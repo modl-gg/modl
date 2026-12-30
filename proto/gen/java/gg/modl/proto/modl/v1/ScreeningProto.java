@@ -92,7 +92,7 @@ public final class ScreeningProto extends com.google.protobuf.GeneratedFile {
       "\n\rlines_per_day\030\001 \001(\003B\014\272H\t\"\007\030\200\302\327/(\001R\013lin" +
       "esPerDay\0223\n\016tokens_per_day\030\002 \001(\003B\r\272H\n\"\010\030" +
       "\200\224\353\334\003(\001R\014tokensPerDay\0224\n\020concurrent_call" +
-      "s\030\003 \001(\005B\t\272H\006\032\004\030\020(\001R\017concurrentCalls\"\370\002\n\027" +
+      "s\030\003 \001(\005B\t\272H\006\032\004\030\020(\001R\017concurrentCalls\"\245\003\n\027" +
       "ScreeningConnectionInfo\022*\n\004kind\030\001 \001(\0162\026." +
       "modl.v1.ScreeningKindR\004kind\0223\n\026has_moder" +
       "ation_api_key\030\002 \001(\010R\023hasModerationApiKey" +
@@ -101,69 +101,72 @@ public final class ScreeningProto extends com.google.protobuf.GeneratedFile {
       "ard_model\030\005 \001(\tH\000R\nguardModel\210\001\001\022;\n\013veri" +
       "fied_at\030\006 \001(\0132\032.google.protobuf.Timestam" +
       "pR\nverifiedAt\022?\n\016resolved_scope\030\007 \001(\0162\030." +
-      "modl.v1.AiResolvedScopeR\rresolvedScopeB\016" +
-      "\n\014_guard_model\"v\n\026ScreeningManagedFields" +
-      "\022\022\n\004kind\030\001 \001(\010R\004kind\022\027\n\007api_key\030\002 \001(\010R\006a" +
-      "piKey\022\031\n\010base_url\030\003 \001(\010R\007baseUrl\022\024\n\005mode" +
-      "l\030\004 \001(\010R\005model\"\351\002\n\017ScreeningHealth\022B\n\017la" +
-      "st_success_at\030\001 \001(\0132\032.google.protobuf.Ti" +
-      "mestampR\rlastSuccessAt\0225\n\014last_failure\030\002" +
-      " \001(\0162\022.modl.v1.AiFailureR\013lastFailure\022B\n" +
-      "\017last_failure_at\030\003 \001(\0132\032.google.protobuf" +
-      ".TimestampR\rlastFailureAt\022=\n\014paused_unti" +
-      "l\030\004 \001(\0132\032.google.protobuf.TimestampR\013pau" +
-      "sedUntil\022\037\n\013lines_today\030\005 \001(\003R\nlinesToda" +
-      "y\022!\n\014tokens_today\030\006 \001(\003R\013tokensTodayJ\004\010\007" +
-      "\020\010R\016requests_today\"\257\004\n\031ScreeningSettings" +
-      "Response\022@\n\nconnection\030\001 \001(\0132 .modl.v1.S" +
-      "creeningConnectionInfoR\nconnection\0229\n\007ma" +
-      "naged\030\002 \001(\0132\037.modl.v1.ScreeningManagedFi" +
-      "eldsR\007managed\0222\n\treadiness\030\003 \001(\0162\024.modl." +
-      "v1.AiReadinessR\treadiness\0220\n\006limits\030\004 \001(" +
-      "\0132\030.modl.v1.ScreeningLimitsR\006limits\022%\n\016l" +
-      "imits_version\030\005 \001(\003R\rlimitsVersion\0220\n\006he" +
-      "alth\030\006 \001(\0132\030.modl.v1.ScreeningHealthR\006he" +
-      "alth\022N\n\020acknowledgements\030\007 \003(\0132\".modl.v1" +
-      ".ProcessingAcknowledgementR\020acknowledgem" +
-      "ents\022\036\n\ncategories\030\010 \003(\tR\ncategories\022f\n\034" +
-      "acknowledgement_requirements\030\t \003(\0132#.mod" +
-      "l.v1.AcknowledgementRequirementR\033acknowl" +
-      "edgementRequirements\"\315\003\n\036SaveScreeningCo" +
-      "nnectionRequest\0226\n\004kind\030\001 \001(\0162\026.modl.v1." +
-      "ScreeningKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022;\n\022moder" +
-      "ation_api_key\030\002 \001(\tB\010\272H\005r\003\030\200\004H\000R\020moderat" +
-      "ionApiKey\210\001\001\0223\n\016guard_base_url\030\003 \001(\tB\010\272H" +
-      "\005r\003\030\200\020H\001R\014guardBaseUrl\210\001\001\022*\n\tguard_key\030\004" +
-      " \001(\tB\010\272H\005r\003\030\200\004H\002R\010guardKey\210\001\001\022.\n\013guard_m" +
-      "odel\030\005 \001(\tB\010\272H\005r\003\030\310\001H\003R\nguardModel\210\001\001\022]\n" +
-      "\020acknowledgements\030\006 \003(\0132\'.modl.v1.Proces" +
-      "singAcknowledgementInputB\010\272H\005\222\001\002\020\010R\020ackn" +
-      "owledgementsB\025\n\023_moderation_api_keyB\021\n\017_" +
-      "guard_base_urlB\014\n\n_guard_keyB\016\n\014_guard_m" +
-      "odel\"\205\001\n\025ScreeningLimitsUpdate\0222\n\020expect" +
-      "ed_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersi" +
-      "on\0228\n\006limits\030\002 \001(\0132\030.modl.v1.ScreeningLi" +
-      "mitsB\006\272H\003\310\001\001R\006limits\"\304\001\n\036UpdateScreening" +
-      "SettingsRequest\022C\n\rlimits_update\030\001 \001(\0132\036" +
-      ".modl.v1.ScreeningLimitsUpdateR\014limitsUp" +
-      "date\022]\n\020acknowledgements\030\002 \003(\0132\'.modl.v1" +
-      ".ProcessingAcknowledgementInputB\010\272H\005\222\001\002\020" +
-      "\010R\020acknowledgements\"q\n\036TestScreeningConn" +
-      "ectionRequest\022O\n\nconnection\030\001 \001(\0132\'.modl" +
-      ".v1.SaveScreeningConnectionRequestB\006\272H\003\310" +
-      "\001\001R\nconnection\"\326\001\n\025ScreeningTestResponse" +
-      "\022\030\n\007success\030\001 \001(\010R\007success\022,\n\007failure\030\002 " +
-      "\001(\0162\022.modl.v1.AiFailureR\007failure\022\035\n\nlate" +
-      "ncy_ms\030\003 \001(\003R\tlatencyMs\022?\n\016resolved_scop" +
-      "e\030\005 \001(\0162\030.modl.v1.AiResolvedScopeR\rresol" +
-      "vedScopeJ\004\010\004\020\005R\017upstream_status*\213\001\n\rScre" +
-      "eningKind\022\036\n\032SCREENING_KIND_UNSPECIFIED\020" +
-      "\000\022\027\n\023SCREENING_KIND_NONE\020\001\022!\n\035SCREENING_" +
-      "KIND_MODERATION_API\020\002\022\036\n\032SCREENING_KIND_" +
-      "GUARD_MODEL\020\003Bd\n\025gg.modl.proto.modl.v1B\016" +
-      "ScreeningProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\" +
-      "V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006pro" +
-      "to3"
+      "modl.v1.AiResolvedScopeR\rresolvedScope\022\036" +
+      "\n\010ai_model\030\010 \001(\tH\001R\007aiModel\210\001\001B\016\n\014_guard" +
+      "_modelB\013\n\t_ai_model\"v\n\026ScreeningManagedF" +
+      "ields\022\022\n\004kind\030\001 \001(\010R\004kind\022\027\n\007api_key\030\002 \001" +
+      "(\010R\006apiKey\022\031\n\010base_url\030\003 \001(\010R\007baseUrl\022\024\n" +
+      "\005model\030\004 \001(\010R\005model\"\351\002\n\017ScreeningHealth\022" +
+      "B\n\017last_success_at\030\001 \001(\0132\032.google.protob" +
+      "uf.TimestampR\rlastSuccessAt\0225\n\014last_fail" +
+      "ure\030\002 \001(\0162\022.modl.v1.AiFailureR\013lastFailu" +
+      "re\022B\n\017last_failure_at\030\003 \001(\0132\032.google.pro" +
+      "tobuf.TimestampR\rlastFailureAt\022=\n\014paused" +
+      "_until\030\004 \001(\0132\032.google.protobuf.Timestamp" +
+      "R\013pausedUntil\022\037\n\013lines_today\030\005 \001(\003R\nline" +
+      "sToday\022!\n\014tokens_today\030\006 \001(\003R\013tokensToda" +
+      "yJ\004\010\007\020\010R\016requests_today\"\257\004\n\031ScreeningSet" +
+      "tingsResponse\022@\n\nconnection\030\001 \001(\0132 .modl" +
+      ".v1.ScreeningConnectionInfoR\nconnection\022" +
+      "9\n\007managed\030\002 \001(\0132\037.modl.v1.ScreeningMana" +
+      "gedFieldsR\007managed\0222\n\treadiness\030\003 \001(\0162\024." +
+      "modl.v1.AiReadinessR\treadiness\0220\n\006limits" +
+      "\030\004 \001(\0132\030.modl.v1.ScreeningLimitsR\006limits" +
+      "\022%\n\016limits_version\030\005 \001(\003R\rlimitsVersion\022" +
+      "0\n\006health\030\006 \001(\0132\030.modl.v1.ScreeningHealt" +
+      "hR\006health\022N\n\020acknowledgements\030\007 \003(\0132\".mo" +
+      "dl.v1.ProcessingAcknowledgementR\020acknowl" +
+      "edgements\022\036\n\ncategories\030\010 \003(\tR\ncategorie" +
+      "s\022f\n\034acknowledgement_requirements\030\t \003(\0132" +
+      "#.modl.v1.AcknowledgementRequirementR\033ac" +
+      "knowledgementRequirements\"\204\004\n\036SaveScreen" +
+      "ingConnectionRequest\0226\n\004kind\030\001 \001(\0162\026.mod" +
+      "l.v1.ScreeningKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022;\n\022" +
+      "moderation_api_key\030\002 \001(\tB\010\272H\005r\003\030\200\004H\000R\020mo" +
+      "derationApiKey\210\001\001\0223\n\016guard_base_url\030\003 \001(" +
+      "\tB\010\272H\005r\003\030\200\020H\001R\014guardBaseUrl\210\001\001\022*\n\tguard_" +
+      "key\030\004 \001(\tB\010\272H\005r\003\030\200\004H\002R\010guardKey\210\001\001\022.\n\013gu" +
+      "ard_model\030\005 \001(\tB\010\272H\005r\003\030\310\001H\003R\nguardModel\210" +
+      "\001\001\022]\n\020acknowledgements\030\006 \003(\0132\'.modl.v1.P" +
+      "rocessingAcknowledgementInputB\010\272H\005\222\001\002\020\010R" +
+      "\020acknowledgements\022(\n\010ai_model\030\007 \001(\tB\010\272H\005" +
+      "r\003\030\310\001H\004R\007aiModel\210\001\001B\025\n\023_moderation_api_k" +
+      "eyB\021\n\017_guard_base_urlB\014\n\n_guard_keyB\016\n\014_" +
+      "guard_modelB\013\n\t_ai_model\"\205\001\n\025ScreeningLi" +
+      "mitsUpdate\0222\n\020expected_version\030\001 \001(\003B\007\272H" +
+      "\004\"\002(\000R\017expectedVersion\0228\n\006limits\030\002 \001(\0132\030" +
+      ".modl.v1.ScreeningLimitsB\006\272H\003\310\001\001R\006limits" +
+      "\"\304\001\n\036UpdateScreeningSettingsRequest\022C\n\rl" +
+      "imits_update\030\001 \001(\0132\036.modl.v1.ScreeningLi" +
+      "mitsUpdateR\014limitsUpdate\022]\n\020acknowledgem" +
+      "ents\030\002 \003(\0132\'.modl.v1.ProcessingAcknowled" +
+      "gementInputB\010\272H\005\222\001\002\020\010R\020acknowledgements\"" +
+      "q\n\036TestScreeningConnectionRequest\022O\n\ncon" +
+      "nection\030\001 \001(\0132\'.modl.v1.SaveScreeningCon" +
+      "nectionRequestB\006\272H\003\310\001\001R\nconnection\"\326\001\n\025S" +
+      "creeningTestResponse\022\030\n\007success\030\001 \001(\010R\007s" +
+      "uccess\022,\n\007failure\030\002 \001(\0162\022.modl.v1.AiFail" +
+      "ureR\007failure\022\035\n\nlatency_ms\030\003 \001(\003R\tlatenc" +
+      "yMs\022?\n\016resolved_scope\030\005 \001(\0162\030.modl.v1.Ai" +
+      "ResolvedScopeR\rresolvedScopeJ\004\010\004\020\005R\017upst" +
+      "ream_status*\250\001\n\rScreeningKind\022\036\n\032SCREENI" +
+      "NG_KIND_UNSPECIFIED\020\000\022\027\n\023SCREENING_KIND_" +
+      "NONE\020\001\022!\n\035SCREENING_KIND_MODERATION_API\020" +
+      "\002\022\036\n\032SCREENING_KIND_GUARD_MODEL\020\003\022\033\n\027SCR" +
+      "EENING_KIND_AI_MODEL\020\004Bd\n\025gg.modl.proto." +
+      "modl.v1B\016ScreeningProtoP\001\242\002\003MXX\252\002\007Modl.V" +
+      "1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl" +
+      "::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -184,7 +187,7 @@ public final class ScreeningProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ScreeningConnectionInfo_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ScreeningConnectionInfo_descriptor,
-        new java.lang.String[] { "Kind", "HasModerationApiKey", "GuardBaseUrl", "HasGuardKey", "GuardModel", "VerifiedAt", "ResolvedScope", });
+        new java.lang.String[] { "Kind", "HasModerationApiKey", "GuardBaseUrl", "HasGuardKey", "GuardModel", "VerifiedAt", "ResolvedScope", "AiModel", });
     internal_static_modl_v1_ScreeningManagedFields_descriptor =
       getDescriptor().getMessageType(2);
     internal_static_modl_v1_ScreeningManagedFields_fieldAccessorTable = new
@@ -208,7 +211,7 @@ public final class ScreeningProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_SaveScreeningConnectionRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_SaveScreeningConnectionRequest_descriptor,
-        new java.lang.String[] { "Kind", "ModerationApiKey", "GuardBaseUrl", "GuardKey", "GuardModel", "Acknowledgements", });
+        new java.lang.String[] { "Kind", "ModerationApiKey", "GuardBaseUrl", "GuardKey", "GuardModel", "Acknowledgements", "AiModel", });
     internal_static_modl_v1_ScreeningLimitsUpdate_descriptor =
       getDescriptor().getMessageType(6);
     internal_static_modl_v1_ScreeningLimitsUpdate_fieldAccessorTable = new

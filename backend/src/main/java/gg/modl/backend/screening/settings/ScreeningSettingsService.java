@@ -11,11 +11,15 @@ import gg.modl.backend.ai.capability.EndpointResolution;
 import gg.modl.backend.ai.capability.EndpointValues;
 import gg.modl.backend.ai.capability.EndpointVerification;
 import gg.modl.backend.ai.capability.RecordedScope;
+import gg.modl.backend.ai.connection.AiConnectionChanged;
+import gg.modl.backend.ai.connection.AiCredentialRules;
+import gg.modl.backend.ai.connection.SharedAiConnection;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.TextValues;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.settings.acknowledgement.AcceptedAcknowledgements;
@@ -28,10 +32,13 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -48,13 +55,14 @@ public class ScreeningSettingsService {
     private final AuditActors auditActors;
     private final InstanceContext instance;
     private final CapabilityScopes scopes;
+    private final SharedAiConnection sharedAi;
     private final List<ScreeningSettingsListener> listeners;
     private final Clock clock;
 
     public ScreeningSettingsService(ScreeningSettingsStore store, ScreeningCatalog catalog, AiBaseUrlPolicy baseUrlPolicy,
                                     CapabilityEnvironmentReader environment, CapabilitySettingsWrites writes, AuditActors auditActors,
-                                    InstanceContext instance, AiScopeResolver scopes, List<ScreeningSettingsListener> listeners,
-                                    Clock clock) {
+                                    InstanceContext instance, AiScopeResolver scopes, SharedAiConnection sharedAi,
+                                    List<ScreeningSettingsListener> listeners, Clock clock) {
         this.store = store;
         this.endpoints = new CapabilityEndpoints<>(AiCapability.SCREENING, environment.read(AiCapability.SCREENING), catalog,
             baseUrlPolicy);
@@ -62,26 +70,30 @@ public class ScreeningSettingsService {
         this.auditActors = auditActors;
         this.instance = instance;
         this.scopes = new CapabilityScopes(scopes);
+        this.sharedAi = sharedAi;
         this.listeners = List.copyOf(listeners);
         this.clock = clock;
     }
 
     public ScreeningConnectionState state() {
-        return ScreeningConnectionState.of(resolve(store.current()));
+        return stateOf(resolve(store.current()));
     }
 
-    public ScreeningSettings settings() {
-        return store.current();
+    public Optional<ScreeningUse> use() {
+        ScreeningSettings stored = store.current();
+        return stateOf(resolve(stored)).ready().map(connection -> new ScreeningUse(connection,
+            scopeOf(connection.kind(), connection.baseUrl(), stored).filter(AiResolvedScope.LOCAL::equals).isPresent(),
+            stored.effectiveAcknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(connection.baseUrl()))));
     }
 
     public ScreeningSettingsView view() {
         ScreeningSettings stored = store.current();
         EndpointResolution<ScreeningProvider> resolution = resolve(stored);
-        ScreeningConnectionState state = ScreeningConnectionState.of(resolution);
+        ScreeningConnectionState state = stateOf(resolution);
         Optional<CapabilityEndpoint<ScreeningProvider>> endpoint = resolution.endpoint();
         Instant verifiedAt = endpoint.flatMap(effective -> stored.verification(effective.provider().id())
             .flatMap(verification -> verification.verifiedFor(Optional.of(effective.fingerprint())))).orElse(null);
-        AiResolvedScope scope = endpoint.map(effective -> scopes.shown(effective.baseUrl(), stored.scope(effective.provider().id())))
+        AiResolvedScope scope = endpoint.flatMap(effective -> scopeOf(effective.provider().kind(), effective.baseUrl(), stored))
             .orElse(null);
         Optional<CapabilityEndpoint<ScreeningProvider>> guard = effectiveOf(ScreeningCatalog.GUARD_MODEL, stored);
         Optional<CapabilityEndpoint<ScreeningProvider>> moderation = effectiveOf(ScreeningCatalog.MODERATION_API, stored);
@@ -90,6 +102,7 @@ public class ScreeningSettingsService {
             guard.map(CapabilityEndpoint::baseUrl).map(URI::toString).orElse(null),
             guard.map(CapabilityEndpoint::apiKey).isPresent(),
             guard.map(CapabilityEndpoint::model).orElse(null),
+            effectiveOf(ScreeningCatalog.AI_MODEL, stored).map(CapabilityEndpoint::model).orElse(null),
             verifiedAt, scope, state.managed(), state.readiness(), stored.effectiveLimits(), stored.limitsVersion(),
             stored.effectiveAcknowledgements(), ACCEPTED_ACKNOWLEDGEMENTS, ScreeningCatalog.categories(state.kind()));
     }
@@ -103,6 +116,7 @@ public class ScreeningSettingsService {
             return view();
         }
         ScreeningProvider provider = chosen.get();
+        requireSharedModel(input);
         EndpointInput endpoint = input.endpoint();
         String acknowledgedBy = acknowledger(actorEmail, acknowledgements);
         Instant now = clock.instant();
@@ -113,8 +127,7 @@ public class ScreeningSettingsService {
             if (endpoints.environmentProvider() == null) {
                 next = next.withActiveProvider(provider.id());
             }
-            EndpointResolution<ScreeningProvider> resolution = resolve(next);
-            if (resolution.ready().filter(ready -> ready.provider().equals(provider)).isEmpty()) {
+            if (stateOf(resolve(next)).ready().filter(ready -> ready.kind() == provider.kind()).isEmpty()) {
                 throw endpoints.notReady();
             }
             return acknowledged(next, acknowledgements, acknowledgedBy, now);
@@ -150,8 +163,12 @@ public class ScreeningSettingsService {
 
     public ScreeningConnection draft(ScreeningConnectionInput input, boolean requireModel) {
         ScreeningProvider provider = ScreeningCatalog.of(input.kind()).orElseThrow(endpoints::notReady);
-        return ScreeningConnection.of(endpoints.draft(provider, store.current().connection(provider.id()), input.endpoint(),
-            requireModel));
+        requireSharedModel(input);
+        Optional<StoredScreeningConnection> stored = endpointOf(provider, store.current());
+        if (provider == ScreeningCatalog.AI_MODEL && stored.isEmpty()) {
+            throw endpoints.notReady();
+        }
+        return connection(endpoints.draft(provider, stored, input.endpoint(), requireModel)).orElseThrow(endpoints::notReady);
     }
 
     public boolean recordVerified(ScreeningConnection used, Optional<AiResolvedScope> scope) {
@@ -165,8 +182,68 @@ public class ScreeningSettingsService {
     }
 
     private ScreeningSettings connected(ScreeningSettings settings, ScreeningProvider provider, EndpointInput endpoint) {
-        EndpointValues values = endpoints.saved(provider, settings.connection(provider.id()), endpoint);
-        return settings.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), values.apiKey(), values.model()));
+        EndpointValues values = endpoints.saved(provider, endpointOf(provider, settings), endpoint);
+        String ownKey = provider == ScreeningCatalog.AI_MODEL ? null : values.apiKey();
+        return settings.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), ownKey, values.model()));
+    }
+
+    private Optional<StoredScreeningConnection> endpointOf(ScreeningProvider provider, ScreeningSettings settings) {
+        Optional<StoredScreeningConnection> stored = settings.connection(provider.id());
+        if (provider != ScreeningCatalog.AI_MODEL) {
+            return stored;
+        }
+        return sharedAi.ready().map(shared -> {
+            String baseUrl = shared.baseUrl().toString();
+            return new StoredScreeningConnection(baseUrl, shared.apiKey(),
+                stored.filter(chosen -> baseUrl.equals(chosen.baseUrl())).map(StoredScreeningConnection::model).orElse(null));
+        });
+    }
+
+    private Optional<ScreeningConnection> connection(CapabilityEndpoint<ScreeningProvider> endpoint) {
+        ScreeningConnection connection = ScreeningConnection.of(endpoint);
+        if (endpoint.provider() != ScreeningCatalog.AI_MODEL) {
+            return Optional.of(connection);
+        }
+        return sharedAi.ready()
+            .filter(shared -> shared.baseUrl().equals(endpoint.baseUrl()) && Objects.equals(shared.apiKey(), endpoint.apiKey()))
+            .map(connection::through);
+    }
+
+    private ScreeningConnectionState stateOf(EndpointResolution<ScreeningProvider> resolution) {
+        return ScreeningConnectionState.of(resolution, resolution.endpoint().flatMap(this::connection));
+    }
+
+    private Optional<AiResolvedScope> scopeOf(ScreeningKind kind, URI baseUrl, ScreeningSettings settings) {
+        return Optional.ofNullable(scopes.shown(baseUrl, recordedScope(kind, baseUrl, settings)));
+    }
+
+    private Optional<RecordedScope> recordedScope(ScreeningKind kind, URI baseUrl, ScreeningSettings settings) {
+        Optional<RecordedScope> shared = kind == ScreeningKind.AI_MODEL ? sharedAi.recordedScope() : Optional.empty();
+        List<RecordedScope> recorded = Stream.of(kind.providerId().flatMap(settings::scope), shared)
+            .flatMap(Optional::stream)
+            .filter(scope -> scope.forUrl(baseUrl).isPresent())
+            .toList();
+        return recorded.stream().filter(scope -> scope.scope() == AiResolvedScope.PUBLIC).findFirst()
+            .or(() -> recorded.stream().findFirst());
+    }
+
+    private void requireSharedModel(ScreeningConnectionInput input) {
+        String model = TextValues.blankToNull(input.aiModel());
+        if (input.kind() == ScreeningKind.AI_MODEL && model != null
+            && sharedAi.ready().filter(shared -> !AiCredentialRules.validModel(shared.provider(), model.trim())).isPresent()) {
+            throw new ValidationException("The model ID is not valid", AiCredentialRules.MODEL_INVALID);
+        }
+    }
+
+    @EventListener(AiConnectionChanged.class)
+    public void sharedConnectionChanged() {
+        if (resolve(store.current()).provider() == ScreeningCatalog.AI_MODEL) {
+            announceChange();
+        }
+    }
+
+    private void announceChange() {
+        listeners.forEach(ScreeningSettingsListener::screeningConnectionChanged);
     }
 
     public static String screenedHost(URI baseUrl) {
@@ -185,31 +262,34 @@ public class ScreeningSettingsService {
     }
 
     private AcceptedAcknowledgements accepted(ScreeningSettings current) {
-        Optional<String> guardHost = effectiveOf(ScreeningCatalog.GUARD_MODEL, current).map(endpoint -> screenedHost(endpoint.baseUrl()));
+        List<String> hosts = Stream.of(ScreeningCatalog.GUARD_MODEL, ScreeningCatalog.AI_MODEL)
+            .flatMap(provider -> effectiveOf(provider, current).stream())
+            .map(endpoint -> screenedHost(endpoint.baseUrl()))
+            .toList();
         return AcceptedAcknowledgements.of(ACCEPTED_ACKNOWLEDGEMENTS)
-            .withSubjects(AcknowledgementKind.PUBLIC_SCREENING, host -> guardHost.filter(host::equals).isPresent());
+            .withSubjects(AcknowledgementKind.PUBLIC_SCREENING, hosts::contains);
     }
 
     private EndpointResolution<ScreeningProvider> resolve(ScreeningSettings stored) {
-        return endpoints.resolve(stored.activeProvider(), stored::connection);
+        return endpoints.resolve(stored.activeProvider(), id -> endpointOf(endpoints.provider(id), stored));
     }
 
     private Optional<CapabilityEndpoint<ScreeningProvider>> effectiveOf(ScreeningProvider provider, ScreeningSettings stored) {
         if (stored.connection(provider.id()).isEmpty() && !endpoints.manages(provider)) {
             return Optional.empty();
         }
-        return endpoints.effective(provider, stored.connection(provider.id())).endpoint();
+        return endpoints.effective(provider, endpointOf(provider, stored)).endpoint();
     }
 
     private void mutate(String actorEmail, UnaryOperator<ScreeningSettings> change,
                         Function<ScreeningSettingsChange, Optional<String>> audit) {
         writes.write(store::change, actorEmail, change, (before, after) -> audit.apply(new ScreeningSettingsChange(before, after)),
-            this::permittedUse, () -> listeners.forEach(ScreeningSettingsListener::screeningConnectionChanged));
+            this::permittedUse, this::announceChange);
     }
 
     private Optional<String> permittedUse(ScreeningSettings settings) {
-        return resolve(settings).ready().map(endpoint -> String.join(":", endpoint.fingerprint(),
-            String.valueOf(settings.effectiveAcknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(endpoint.baseUrl()))),
-            settings.scope(endpoint.provider().id()).flatMap(scope -> scope.forUrl(endpoint.baseUrl())).map(AiResolvedScope::name).orElse("")));
+        return stateOf(resolve(settings)).ready().map(connection -> String.join(":", connection.fingerprint(),
+            String.valueOf(settings.effectiveAcknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(connection.baseUrl()))),
+            recordedScope(connection.kind(), connection.baseUrl(), settings).map(recorded -> recorded.scope().name()).orElse("")));
     }
 }

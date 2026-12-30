@@ -1565,7 +1565,8 @@
         "label": "プロバイダー",
         "none": "オフ",
         "moderationApi": "OpenAI モデレーション",
-        "guardModel": "ガードモデル"
+        "guardModel": "ガードモデル",
+        "aiModel": "AI モデレーションのモデル"
       },
       "error": {
         "notReady": "先に必要なキー、アドレス、モデルを追加してください。",

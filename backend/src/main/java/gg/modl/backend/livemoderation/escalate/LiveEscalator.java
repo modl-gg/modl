@@ -42,7 +42,6 @@ public class LiveEscalator {
     static final int EXPECTED_ANSWER_TOKENS_PER_EPISODE = 300;
     static final Duration DEADLINE = Duration.ofSeconds(30);
     static final Duration REPORT_PRIORITY_WAIT = AITicketAnalysisService.ANALYSIS_DEADLINE.plusSeconds(10);
-    private static final int CHARACTERS_PER_TOKEN = 4;
     private static final Set<AiFailureKind> CAUSED_BY_ONE_EPISODE =
         EnumSet.of(AiFailureKind.TRUNCATED, AiFailureKind.REFUSED, AiFailureKind.FILTERED);
 
@@ -124,7 +123,7 @@ public class LiveEscalator {
         AiConnection model = escalation.connection();
         ModerationPromptBuilder.EpisodesPrompt prompt = promptBuilder.buildEpisodesPrompt(episodes, escalation.offered());
         long characters = (long) prompt.systemInstruction().length() + prompt.userContent().length();
-        long inputTokens = characters / CHARACTERS_PER_TOKEN;
+        long inputTokens = characters / AiOutcome.CHARACTERS_PER_TOKEN;
         long estimate = inputTokens + (long) EXPECTED_ANSWER_TOKENS_PER_EPISODE * episodes.size();
         UsageGuard.Admission admission = usage.admit(escalation.limits(), estimate);
         if (admission.granted().isEmpty()) {
@@ -136,7 +135,7 @@ public class LiveEscalator {
             ModerationSchema.forEpisodes(prompt.typeIds(), prompt.episodeIds()), maxOutputTokens);
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
             AiOutcome outcome = completer.complete(model, request, deadline, escalation.sends());
-            AiTokenUsage spent = spent(outcome, inputTokens, maxOutputTokens);
+            AiTokenUsage spent = outcome.spent(inputTokens, maxOutputTokens);
             UsageUnit actual = new UsageUnit.CallsAndTokens(0, spent.inputTokens() + spent.outputTokens());
             admitted.settle(actual);
             stats.add(LiveStats.Counter.ESCALATION_INPUT_TOKENS, spent.inputTokens());
@@ -161,23 +160,6 @@ public class LiveEscalator {
                 }
             };
         }
-    }
-
-    static AiTokenUsage spent(AiOutcome outcome, long estimatedInputTokens, int maxOutputTokens) {
-        return switch (outcome) {
-            case AiOutcome.Completed completed -> {
-                AiTokenUsage reported = completed.usage();
-                yield reported != null ? reported
-                    : new AiTokenUsage(estimatedInputTokens, completed.text().length() / CHARACTERS_PER_TOKEN);
-            }
-            case AiOutcome.Failed failed -> {
-                AiFailureKind kind = failed.failure().kind();
-                if (!kind.answered()) {
-                    yield new AiTokenUsage(0, 0);
-                }
-                yield new AiTokenUsage(estimatedInputTokens, kind == AiFailureKind.TRUNCATED ? maxOutputTokens : 0);
-            }
-        };
     }
 
     private static List<Optional<LiveVerdict>> unanswered(int episodes) {

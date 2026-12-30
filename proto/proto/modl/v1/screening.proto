@@ -11,6 +11,7 @@ enum ScreeningKind {
   SCREENING_KIND_NONE = 1;
   SCREENING_KIND_MODERATION_API = 2;
   SCREENING_KIND_GUARD_MODEL = 3;
+  SCREENING_KIND_AI_MODEL = 4;
 }
 
 message ScreeningLimits {
@@ -45,6 +46,7 @@ message ScreeningConnectionInfo {
   optional string guard_model = 5 [json_name = "guardModel"];
   google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];
   AiResolvedScope resolved_scope = 7 [json_name = "resolvedScope"];
+  optional string ai_model = 8 [json_name = "aiModel"];
 }
 
 message ScreeningManagedFields {
@@ -100,6 +102,10 @@ message SaveScreeningConnectionRequest {
     (buf.validate.field).string.max_len = 200
   ];
   repeated ProcessingAcknowledgementInput acknowledgements = 6 [(buf.validate.field).repeated.max_items = 8];
+  optional string ai_model = 7 [
+    json_name = "aiModel",
+    (buf.validate.field).string.max_len = 200
+  ];
 }
 
 message ScreeningLimitsUpdate {

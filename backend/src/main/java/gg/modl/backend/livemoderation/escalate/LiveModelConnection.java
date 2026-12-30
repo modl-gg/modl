@@ -24,8 +24,7 @@ public class LiveModelConnection {
         return connections.state().ready().flatMap(connection -> store.current().connection(connection.provider().id())
             .map(AiProviderSettings.StoredConnection::liveModel)
             .filter(model -> !model.isBlank())
-            .map(model -> new AiConnection(connection.provider(), connection.baseUrl(), connection.apiKey(), model,
-                model.equals(connection.model()) ? connection.shape() : null)));
+            .map(connection::withModel));
     }
 
     public boolean sendsToPublicProvider() {

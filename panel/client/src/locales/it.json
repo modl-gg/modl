@@ -1566,7 +1566,8 @@
         "label": "Provider",
         "none": "Disattivato",
         "moderationApi": "Moderazione OpenAI",
-        "guardModel": "Modello guardiano"
+        "guardModel": "Modello guardiano",
+        "aiModel": "Modello di moderazione IA"
       },
       "error": {
         "notReady": "Aggiungi prima la chiave, l'indirizzo e il modello richiesti.",

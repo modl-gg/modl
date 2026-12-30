@@ -112,4 +112,21 @@ public interface SaveScreeningConnectionRequestOrBuilder extends
    */
   gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder getAcknowledgementsOrBuilder(
       int index);
+
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return Whether the aiModel field is set.
+   */
+  boolean hasAiModel();
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return The aiModel.
+   */
+  java.lang.String getAiModel();
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for aiModel.
+   */
+  com.google.protobuf.ByteString
+      getAiModelBytes();
 }

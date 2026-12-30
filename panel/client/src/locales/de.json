@@ -1565,7 +1565,8 @@
         "label": "Anbieter",
         "none": "Aus",
         "moderationApi": "OpenAI-Moderation",
-        "guardModel": "Guard-Modell"
+        "guardModel": "Guard-Modell",
+        "aiModel": "Modell der KI-Moderation"
       },
       "error": {
         "notReady": "Füge zuerst den erforderlichen Schlüssel, die Adresse und das Modell hinzu.",

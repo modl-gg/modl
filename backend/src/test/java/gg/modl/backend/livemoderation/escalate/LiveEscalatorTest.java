@@ -251,11 +251,11 @@ class LiveEscalatorTest {
     void aFailureCountsOnlyTokensTheProviderSpent() {
         AiRequestShape shape = mock(AiRequestShape.class);
 
-        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.RATE_LIMITED), shape), 500, 300))
+        assertThat(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.RATE_LIMITED), shape).spent(500, 300))
             .isEqualTo(new AiTokenUsage(0, 0));
-        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.REFUSED), shape), 500, 300))
+        assertThat(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.REFUSED), shape).spent(500, 300))
             .isEqualTo(new AiTokenUsage(500, 0));
-        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.TRUNCATED), shape), 500, 300))
+        assertThat(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.TRUNCATED), shape).spent(500, 300))
             .isEqualTo(new AiTokenUsage(500, 300));
     }
 

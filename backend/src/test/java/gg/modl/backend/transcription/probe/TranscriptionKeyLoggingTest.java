@@ -13,6 +13,7 @@ import gg.modl.backend.ai.http.AiProviderCallFactory;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.screening.probe.ScreeningProbeService;
 import gg.modl.backend.screening.protocol.ScreeningCall;
+import gg.modl.backend.screening.protocol.SharedModelCall;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
@@ -84,7 +85,7 @@ class TranscriptionKeyLoggingTest {
             TranscriptionFixtures.clients(scopes), new TranscriptionAudioPreparer(decoder), new TranscriptionProbeSample(),
             mock(TranscriptionHintSource.class), mock(TranscriptionUsage.class), scopes);
         ScreeningProbeService screening = new ScreeningProbeService(mock(ScreeningSettingsService.class),
-            new ScreeningCall(AiProviderCallFactory.local(scopes)), mock(ScreeningUsage.class), scopes);
+            new ScreeningCall(AiProviderCallFactory.local(scopes), mock(SharedModelCall.class)), mock(ScreeningUsage.class), scopes);
         try (LocalAiServer server = LocalAiServer.start()) {
             server.json("/v1/audio/transcriptions", 401, "{\"error\":{\"message\":\"Invalid key " + KEY + "\"}}");
             server.json("/v1/listen", 500, "{\"err_msg\":\"boom\"}");

@@ -1566,7 +1566,8 @@
         "label": "Fournisseur",
         "none": "Désactivé",
         "moderationApi": "Modération OpenAI",
-        "guardModel": "Modèle de garde"
+        "guardModel": "Modèle de garde",
+        "aiModel": "Modèle de modération IA"
       },
       "error": {
         "notReady": "Ajoutez d'abord la clé, l'adresse et le modèle requis.",

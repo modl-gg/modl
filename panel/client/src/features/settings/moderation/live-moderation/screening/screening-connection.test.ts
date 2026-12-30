@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { AiConnectionInfo, AiProvider, AiSettingsState } from '@/features/settings/moderation/ai-connection/ai';
 import type { ScreeningSettingsState } from '@/features/settings/moderation/live-moderation/screening/screening-settings';
 import { draftOf } from '../../ai-connection/ai-connection.ts';
 import {
-  guardHostToAcknowledge,
+  hostToAcknowledge,
   screeningConnections,
   screeningDraftComplete,
   screeningInput,
@@ -11,6 +12,8 @@ import {
   screeningProvider,
   screeningScope,
   SCREENING_LIMIT_BOUNDS,
+  sharedAiConnection,
+  sharedModelDraft,
 } from './screening-connection.ts';
 
 function state(connection: Partial<ScreeningSettingsState['connection']>): ScreeningSettingsState {
@@ -21,6 +24,7 @@ function state(connection: Partial<ScreeningSettingsState['connection']>): Scree
       guardBaseUrl: '',
       hasGuardKey: false,
       guardModel: null,
+      aiModel: null,
       verifiedAt: null,
       resolvedScope: null,
       ...connection,
@@ -39,7 +43,7 @@ function state(connection: Partial<ScreeningSettingsState['connection']>): Scree
 await test('a guard model keeps its saved key only for the saved address', () => {
   const saved = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: true, guardModel: 'guard' });
   const guard = screeningProvider('guardModel', 'Guard');
-  const connection = screeningConnections(saved).find((info) => info.provider === guard.id) ?? null;
+  const connection = screeningConnections(saved, null).find((info) => info.provider === guard.id) ?? null;
 
   assert.equal(draftOf(guard, connection, null).storedKeyApplies, true);
   assert.equal(draftOf(guard, connection, { baseUrl: 'http://10.0.0.6:8000/v1' }).storedKeyApplies, false);
@@ -59,7 +63,7 @@ await test('clearing a guard key sends an empty key', () => {
   const saved = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: true, guardModel: 'guard' });
   const guard = screeningProvider('guardModel', 'Guard');
   const edits = { apiKey: '', clearKey: true };
-  const draft = draftOf(guard, screeningConnections(saved)[0] ?? null, edits);
+  const draft = draftOf(guard, screeningConnections(saved, null)[0] ?? null, edits);
 
   assert.deepEqual(screeningInput('guardModel', draft, edits), { kind: 'guardModel', guardKey: '' });
 });
@@ -67,7 +71,7 @@ await test('clearing a guard key sends an empty key', () => {
 await test('a guard save sends only the fields that were edited', () => {
   const managed = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: false, guardModel: 'guard' });
   const guard = screeningProvider('guardModel', 'Guard');
-  const saved = screeningConnections(managed)[0] ?? null;
+  const saved = screeningConnections(managed, null)[0] ?? null;
   const keyOnly = { apiKey: ' sk-guard ' };
   const edited = { baseUrl: ' http://10.0.0.6:8000/v1 ', model: ' guard-2 ' };
 
@@ -86,13 +90,13 @@ await test('a guard model outside the network needs its host acknowledged once',
     acknowledgements: [{ kind: 'publicScreening', textRevision: 2, acknowledgedBy: 'Owner', acknowledgedAt: null, subject: 'guard.example' }],
   } satisfies ScreeningSettingsState;
 
-  assert.equal(guardHostToAcknowledge(pending, guard), 'guard.example');
-  assert.equal(guardHostToAcknowledge(held, guard), null);
-  assert.equal(guardHostToAcknowledge(held, { ...guard, baseUrl: 'https://other.example/v1' }), 'other.example');
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, testedScope: 'local' }), null);
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, baseUrl: 'http://10.0.0.5:8000/v1', testedScope: null }), null);
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, testedScope: null }), 'guard.example');
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, kind: 'moderationApi' }), null);
+  assert.equal(hostToAcknowledge(pending, guard), 'guard.example');
+  assert.equal(hostToAcknowledge(held, guard), null);
+  assert.equal(hostToAcknowledge(held, { ...guard, baseUrl: 'https://other.example/v1' }), 'other.example');
+  assert.equal(hostToAcknowledge(pending, { ...guard, testedScope: 'local' }), null);
+  assert.equal(hostToAcknowledge(pending, { ...guard, baseUrl: 'http://10.0.0.5:8000/v1', testedScope: null }), null);
+  assert.equal(hostToAcknowledge(pending, { ...guard, testedScope: null }), 'guard.example');
+  assert.equal(hostToAcknowledge(pending, { ...guard, kind: 'moderationApi' }), null);
 });
 
 await test('a saved guard whose scope is unknown needs its host acknowledged even when the name looks private', () => {
@@ -100,12 +104,61 @@ await test('a saved guard whose scope is unknown needs its host acknowledged eve
   const local = state({ kind: 'guardModel', guardBaseUrl: 'http://guard:8000/v1', guardModel: 'guard', resolvedScope: 'local' });
   const guard = { kind: 'guardModel', baseUrl: 'http://guard:8000/v1', testedScope: null } as const;
 
-  assert.equal(guardHostToAcknowledge(unresolved, guard), 'guard');
-  assert.equal(guardHostToAcknowledge(unresolved, { ...guard, testedScope: 'local' }), null);
-  assert.equal(guardHostToAcknowledge(unresolved, { ...guard, baseUrl: 'http://other:8000/v1' }), null);
-  assert.equal(guardHostToAcknowledge(local, guard), null);
+  assert.equal(hostToAcknowledge(unresolved, guard), 'guard');
+  assert.equal(hostToAcknowledge(unresolved, { ...guard, testedScope: 'local' }), null);
+  assert.equal(hostToAcknowledge(unresolved, { ...guard, baseUrl: 'http://other:8000/v1' }), null);
+  assert.equal(hostToAcknowledge(local, guard), null);
   assert.equal(screeningScope(local, guard), 'local');
   assert.equal(screeningScope(local, { ...guard, baseUrl: 'http://other:8000/v1' }), null);
+});
+
+const OPENAI: AiProvider = {
+  id: 'openai', displayName: 'OpenAI', group: 'cloud', endpoints: [], baseUrlEditable: false, apiKeyRequired: true, keyPageUrl: null,
+};
+const OPENAI_CONNECTION: AiConnectionInfo = {
+  provider: 'openai', baseUrl: 'https://api.openai.com/v1', hasApiKey: true, model: 'report-model', outputMode: null, verifiedAt: null,
+  liveModel: null, livePrices: null, resolvedScope: 'public',
+};
+
+function aiSettings(patch: Partial<AiSettingsState>): AiSettingsState {
+  return {
+    providers: [OPENAI],
+    activeProvider: 'openai',
+    connections: [OPENAI_CONNECTION],
+    managed: { provider: false, apiKey: false, model: false, baseUrl: false },
+    readiness: 'ready',
+    limits: { callsPerHour: 1, callsPerDay: 1, reportsPerReporterPerHour: 1, concurrentCalls: 1, maxOutputTokens: 256 },
+    limitsVersion: 0,
+    health: { lastSuccessAt: null, lastFailure: null, lastFailureAt: null, pausedUntil: null, callsThisHour: 0, callsToday: 0, modelWarning: null, modelRetiresOn: null },
+    ...patch,
+  };
+}
+
+await test('the AI moderation model needs a connected provider and its own model, and sends no address or key', () => {
+  assert.equal(sharedAiConnection(aiSettings({ activeProvider: null })), null);
+  assert.equal(sharedAiConnection(aiSettings({ readiness: 'keyMissing' })), null);
+
+  const shared = sharedAiConnection(aiSettings({}));
+  const provider = screeningProvider('aiModel', 'AI moderation model');
+  const connection = screeningConnections(state({}), shared).find((info) => info.provider === provider.id) ?? null;
+  const untouched = draftOf(provider, connection, null);
+  const chosen = draftOf(provider, connection, { model: ' cheap-model ' });
+
+  assert.equal(screeningDraftComplete('aiModel', draftOf(provider, null, { model: 'cheap-model' })), false);
+  assert.equal(screeningDraftComplete('aiModel', untouched), false);
+  assert.equal(screeningDraftComplete('aiModel', chosen), true);
+  assert.deepEqual(screeningInput('aiModel', chosen, { model: ' cheap-model ' }), { kind: 'aiModel', aiModel: 'cheap-model' });
+  assert.equal(sharedModelDraft(shared, chosen)?.provider.id, 'openai');
+  assert.equal(sharedModelDraft(shared, chosen)?.storedKeyApplies, true);
+  assert.equal(sharedModelDraft(null, chosen), null);
+});
+
+await test('the AI provider outside the network needs its host acknowledged for screening', () => {
+  const saved = state({ kind: 'aiModel', aiModel: 'cheap-model', resolvedScope: 'public' });
+  const address = { kind: 'aiModel', baseUrl: 'https://api.openai.com/v1', testedScope: 'public' } as const;
+
+  assert.equal(hostToAcknowledge(saved, address), 'api.openai.com');
+  assert.equal(hostToAcknowledge(saved, { ...address, testedScope: 'local' }), null);
 });
 
 await test('the limit bounds are the bounds of the save request', () => {
@@ -119,5 +172,6 @@ await test('the limit bounds are the bounds of the save request', () => {
 await test('provider ids map back to their kind', () => {
   assert.equal(screeningKindOf('guard-model'), 'guardModel');
   assert.equal(screeningKindOf('moderation-api'), 'moderationApi');
+  assert.equal(screeningKindOf('ai-model'), 'aiModel');
   assert.equal(screeningKindOf(''), 'none');
 });

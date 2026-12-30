@@ -34,6 +34,7 @@ private static final long serialVersionUID = 0L;
     guardKey_ = "";
     guardModel_ = "";
     acknowledgements_ = java.util.Collections.emptyList();
+    aiModel_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -302,6 +303,53 @@ private static final long serialVersionUID = 0L;
     return acknowledgements_.get(index);
   }
 
+  public static final int AI_MODEL_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object aiModel_ = "";
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return Whether the aiModel field is set.
+   */
+  @java.lang.Override
+  public boolean hasAiModel() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return The aiModel.
+   */
+  @java.lang.Override
+  public java.lang.String getAiModel() {
+    java.lang.Object ref = aiModel_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      aiModel_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for aiModel.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getAiModelBytes() {
+    java.lang.Object ref = aiModel_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      aiModel_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -334,6 +382,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < acknowledgements_.size(); i++) {
       output.writeMessage(6, acknowledgements_.get(i));
     }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 7, aiModel_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -363,6 +414,9 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(7, aiModel_);
+    }
     return size;
   }
   @java.lang.Override
@@ -410,6 +464,11 @@ private static final long serialVersionUID = 0L;
     }
     if (!getAcknowledgementsList()
         .equals(other.getAcknowledgementsList())) return false;
+    if (hasAiModel() != other.hasAiModel()) return false;
+    if (hasAiModel()) {
+      if (!getAiModel()
+          .equals(other.getAiModel())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -442,6 +501,10 @@ private static final long serialVersionUID = 0L;
     if (getAcknowledgementsCount() > 0) {
       hash = (37 * hash) + ACKNOWLEDGEMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getAcknowledgementsList().hashCode();
+    }
+    if (hasAiModel()) {
+      hash = (37 * hash) + AI_MODEL_FIELD_NUMBER;
+      hash = (53 * hash) + getAiModel().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -586,6 +649,7 @@ private static final long serialVersionUID = 0L;
         acknowledgementsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
+      aiModel_ = "";
       return this;
     }
 
@@ -652,6 +716,10 @@ private static final long serialVersionUID = 0L;
         result.guardModel_ = guardModel_;
         to_bitField0_ |= 0x00000008;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.aiModel_ = aiModel_;
+        to_bitField0_ |= 0x00000010;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -716,6 +784,11 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.hasAiModel()) {
+        aiModel_ = other.aiModel_;
+        bitField0_ |= 0x00000040;
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -778,6 +851,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
+            case 58: {
+              aiModel_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1395,6 +1473,85 @@ private static final long serialVersionUID = 0L;
         acknowledgements_ = null;
       }
       return acknowledgementsBuilder_;
+    }
+
+    private java.lang.Object aiModel_ = "";
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @return Whether the aiModel field is set.
+     */
+    public boolean hasAiModel() {
+      return ((bitField0_ & 0x00000040) != 0);
+    }
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @return The aiModel.
+     */
+    public java.lang.String getAiModel() {
+      java.lang.Object ref = aiModel_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        aiModel_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for aiModel.
+     */
+    public com.google.protobuf.ByteString
+        getAiModelBytes() {
+      java.lang.Object ref = aiModel_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        aiModel_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @param value The aiModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAiModel(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      aiModel_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAiModel() {
+      aiModel_ = getDefaultInstance().getAiModel();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string ai_model = 7 [json_name = "aiModel", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for aiModel to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAiModelBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      aiModel_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.SaveScreeningConnectionRequest)

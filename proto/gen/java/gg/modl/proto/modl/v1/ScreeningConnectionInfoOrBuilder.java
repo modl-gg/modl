@@ -87,4 +87,21 @@ public interface ScreeningConnectionInfoOrBuilder extends
    * @return The resolvedScope.
    */
   gg.modl.proto.modl.v1.AiResolvedScope getResolvedScope();
+
+  /**
+   * <code>optional string ai_model = 8 [json_name = "aiModel"];</code>
+   * @return Whether the aiModel field is set.
+   */
+  boolean hasAiModel();
+  /**
+   * <code>optional string ai_model = 8 [json_name = "aiModel"];</code>
+   * @return The aiModel.
+   */
+  java.lang.String getAiModel();
+  /**
+   * <code>optional string ai_model = 8 [json_name = "aiModel"];</code>
+   * @return The bytes for aiModel.
+   */
+  com.google.protobuf.ByteString
+      getAiModelBytes();
 }

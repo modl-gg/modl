@@ -1,4 +1,4 @@
-import type { AiConnectionInfo, AiProvider, AiResolvedScopeId } from '@/features/settings/moderation/ai-connection/ai';
+import type { AiConnectionInfo, AiProvider, AiResolvedScopeId, AiSettingsState } from '@/features/settings/moderation/ai-connection/ai';
 import { holdsAcknowledgement } from '@/features/settings/moderation/acknowledgements';
 import type {
   ScreeningConnectionInput,
@@ -7,14 +7,14 @@ import type {
   ScreeningSettingsState,
 } from '@/features/settings/moderation/live-moderation/screening/screening-settings';
 import { ScreeningLimitsSchema } from '@proto/modl/v1/screening_pb.ts';
-import { canSave, hasUsableKey, normalizedBaseUrl, type AiDraft, type AiDraftEdits } from '../../ai-connection/ai-connection.ts';
+import { canSave, draftOf, hasUsableKey, normalizedBaseUrl, savedConnectionFor, type AiDraft, type AiDraftEdits } from '../../ai-connection/ai-connection.ts';
 import { isPrivateHost } from '@/lib/host-scope.ts';
 import { inclusiveRangeOf } from '@/api/proto-bounds.ts';
 import type { WholeNumberRange } from '@/lib/whole-number.ts';
 
 export type ScreeningProviderKind = Exclude<ScreeningKindId, 'none'>;
 
-export const SCREENING_PROVIDER_KINDS: readonly ScreeningProviderKind[] = ['moderationApi', 'guardModel'];
+export const SCREENING_PROVIDER_KINDS: readonly ScreeningProviderKind[] = ['moderationApi', 'aiModel', 'guardModel'];
 
 export const SCREENING_LIMIT_BOUNDS: Readonly<Record<keyof ScreeningLimitsValue, WholeNumberRange>> = {
   linesPerDay: inclusiveRangeOf(ScreeningLimitsSchema.field.linesPerDay),
@@ -25,7 +25,24 @@ export const SCREENING_LIMIT_BOUNDS: Readonly<Record<keyof ScreeningLimitsValue,
 export const SCREENING_PROVIDER_IDS: Readonly<Record<ScreeningProviderKind, string>> = {
   moderationApi: 'moderation-api',
   guardModel: 'guard-model',
+  aiModel: 'ai-model',
 };
+
+export interface SharedAiConnection {
+  provider: AiProvider;
+  connection: AiConnectionInfo;
+}
+
+export function sharedAiConnection({ providers, connections, activeProvider, readiness }: AiSettingsState): SharedAiConnection | null {
+  if (activeProvider === null || readiness !== 'ready') return null;
+  const provider = providers.find((candidate) => candidate.id === activeProvider);
+  const connection = savedConnectionFor(connections, activeProvider);
+  return provider === undefined || connection === null ? null : { provider, connection };
+}
+
+export function sharedModelDraft(shared: SharedAiConnection | null, draft: AiDraft | null): AiDraft | null {
+  return shared === null || draft === null ? null : draftOf(shared.provider, shared.connection, { model: draft.model });
+}
 
 export function screeningKindOf(providerId: string): ScreeningKindId {
   return SCREENING_PROVIDER_KINDS.find((kind) => SCREENING_PROVIDER_IDS[kind] === providerId) ?? 'none';
@@ -38,6 +55,8 @@ export function screeningProvider(kind: ScreeningProviderKind, displayName: stri
       return { id, displayName, group: 'cloud', endpoints: [], baseUrlEditable: false, apiKeyRequired: true, keyPageUrl: null };
     case 'guardModel':
       return { id, displayName, group: 'custom', endpoints: [], baseUrlEditable: true, apiKeyRequired: false, keyPageUrl: null };
+    case 'aiModel':
+      return { id, displayName, group: 'cloud', endpoints: [], baseUrlEditable: false, apiKeyRequired: false, keyPageUrl: null };
   }
 }
 
@@ -57,7 +76,7 @@ function savedInfo(state: ScreeningSettingsState, kind: ScreeningProviderKind, b
   };
 }
 
-export function screeningConnections(state: ScreeningSettingsState): AiConnectionInfo[] {
+export function screeningConnections(state: ScreeningSettingsState, shared: SharedAiConnection | null): AiConnectionInfo[] {
   const { connection } = state;
   const saved: AiConnectionInfo[] = [];
   if (connection.hasModerationApiKey || connection.kind === 'moderationApi') {
@@ -65,6 +84,9 @@ export function screeningConnections(state: ScreeningSettingsState): AiConnectio
   }
   if (connection.guardBaseUrl !== '' || connection.kind === 'guardModel') {
     saved.push(savedInfo(state, 'guardModel', connection.guardBaseUrl, connection.hasGuardKey, connection.guardModel));
+  }
+  if (shared !== null) {
+    saved.push(savedInfo(state, 'aiModel', shared.connection.baseUrl, false, connection.aiModel));
   }
   return saved;
 }
@@ -76,6 +98,7 @@ export function screeningDraftComplete(kind: ScreeningKindId, draft: AiDraft | n
     case 'moderationApi':
       return draft !== null && hasUsableKey(draft);
     case 'guardModel':
+    case 'aiModel':
       return draft !== null && canSave(draft);
   }
 }
@@ -94,9 +117,9 @@ export function screeningScope(state: ScreeningSettingsState, address: Screening
   return address.testedScope ?? (isSavedAddress(state, address) ? state.connection.resolvedScope : null);
 }
 
-export function guardHostToAcknowledge(state: ScreeningSettingsState, address: ScreeningAddress): string | null {
+export function hostToAcknowledge(state: ScreeningSettingsState, address: ScreeningAddress): string | null {
   const baseUrl = address.baseUrl.trim();
-  if (address.kind !== 'guardModel' || !URL.canParse(baseUrl)) return null;
+  if ((address.kind !== 'guardModel' && address.kind !== 'aiModel') || !URL.canParse(baseUrl)) return null;
   const host = new URL(baseUrl).hostname;
   const scope = screeningScope(state, address);
   const local = scope === null ? !isSavedAddress(state, address) && isPrivateHost(host) : scope === 'local';
@@ -122,5 +145,7 @@ export function screeningInput(kind: ScreeningKindId, draft: AiDraft | null, edi
       if (edits?.model !== undefined) input.guardModel = draft.model.trim();
       return input;
     }
+    case 'aiModel':
+      return edits?.model === undefined ? { kind } : { kind, aiModel: draft.model.trim() };
   }
 }

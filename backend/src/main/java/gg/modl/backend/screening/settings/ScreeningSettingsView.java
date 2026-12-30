@@ -16,6 +16,7 @@ public record ScreeningSettingsView(
     @Nullable String guardBaseUrl,
     boolean hasGuardKey,
     @Nullable String guardModel,
+    @Nullable String aiModel,
     @Nullable Instant verifiedAt,
     @Nullable AiResolvedScope resolvedScope,
     Managed managed,

@@ -36,10 +36,12 @@ export const SCREENING_KINDS: Readonly<Record<ScreeningKind, ScreeningKindId>> =
   [ScreeningKind.NONE]: 'none',
   [ScreeningKind.MODERATION_API]: 'moderationApi',
   [ScreeningKind.GUARD_MODEL]: 'guardModel',
+  [ScreeningKind.AI_MODEL]: 'aiModel',
 };
 
 export const WIRE_SCREENING_KINDS: Readonly<Record<ScreeningKindId, ScreeningKind>> = {
   none: ScreeningKind.NONE,
   moderationApi: ScreeningKind.MODERATION_API,
   guardModel: ScreeningKind.GUARD_MODEL,
+  aiModel: ScreeningKind.AI_MODEL,
 };

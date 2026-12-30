@@ -27,6 +27,10 @@ public enum ScreeningKind
    * <code>SCREENING_KIND_GUARD_MODEL = 3;</code>
    */
   SCREENING_KIND_GUARD_MODEL(3),
+  /**
+   * <code>SCREENING_KIND_AI_MODEL = 4;</code>
+   */
+  SCREENING_KIND_AI_MODEL(4),
   UNRECOGNIZED(-1),
   ;
 
@@ -55,6 +59,10 @@ public enum ScreeningKind
    * <code>SCREENING_KIND_GUARD_MODEL = 3;</code>
    */
   public static final int SCREENING_KIND_GUARD_MODEL_VALUE = 3;
+  /**
+   * <code>SCREENING_KIND_AI_MODEL = 4;</code>
+   */
+  public static final int SCREENING_KIND_AI_MODEL_VALUE = 4;
 
 
   public final int getNumber() {
@@ -85,6 +93,7 @@ public enum ScreeningKind
       case 1: return SCREENING_KIND_NONE;
       case 2: return SCREENING_KIND_MODERATION_API;
       case 3: return SCREENING_KIND_GUARD_MODEL;
+      case 4: return SCREENING_KIND_AI_MODEL;
       default: return null;
     }
   }

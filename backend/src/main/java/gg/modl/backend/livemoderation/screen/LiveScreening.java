@@ -4,19 +4,19 @@ import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageUnit;
 import gg.modl.backend.ai.capability.UsageWindow;
-import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.LiveStats;
+import gg.modl.backend.screening.protocol.Classification;
 import gg.modl.backend.screening.protocol.ScreeningCall;
 import gg.modl.backend.screening.settings.ScreeningCatalog;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
+import gg.modl.backend.screening.settings.ScreeningUse;
 import gg.modl.backend.screening.usage.ScreeningUsage;
-import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,16 +59,20 @@ public class LiveScreening {
         return usable().map(ScreeningConnection::kind).orElse(ScreeningKind.NONE);
     }
 
+    public Optional<String> activeProviderName() {
+        return usable().map(ScreeningConnection::providerName);
+    }
+
     public boolean sendsToPublicProvider() {
-        return usable().isPresent() && settings.view().resolvedScope() != AiResolvedScope.LOCAL;
+        return settings.use().filter(ScreeningUse::allowed).filter(use -> !use.local()).isPresent();
     }
 
     public boolean acknowledgementMissing() {
-        return settings.state().ready().isPresent() && usable().isEmpty();
+        return settings.use().filter(use -> !use.allowed()).isPresent();
     }
 
     public ScreeningKind configuredKind() {
-        return settings.state().ready().map(ScreeningConnection::kind).orElse(ScreeningKind.NONE);
+        return settings.use().map(ScreeningUse::connection).map(ScreeningConnection::kind).orElse(ScreeningKind.NONE);
     }
 
     public ScreenOutcome screen(List<ScreenItem> items) {
@@ -100,7 +104,8 @@ public class LiveScreening {
         Map<String, ScreenItem> byKey = new LinkedHashMap<>();
         chunk.forEach(item -> byKey.put(item.key(), item));
         long lines = chunk.stream().mapToLong(item -> item.lines().size()).sum();
-        long tokens = chunk.stream().mapToLong(item -> item.joined().length() / CHARACTERS_PER_TOKEN + TOKENS_PER_ITEM).sum();
+        long tokens = chunk.stream().mapToLong(item -> item.joined().length() / CHARACTERS_PER_TOKEN + TOKENS_PER_ITEM).sum()
+            + ScreeningCall.expectedOverheadTokens(connection.kind(), chunk.size());
         UsageUnit.ScreenedLines charge = new UsageUnit.ScreenedLines(lines, tokens, 1);
         UsageGuard.Admission admission = usage.admit(charge);
         if (admission.granted().isEmpty()) {
@@ -109,31 +114,47 @@ public class LiveScreening {
             }
             return new ChunkResult(Map.of(), true);
         }
-        stats.add(LiveStats.Counter.SCREENED_TOKENS, tokens);
         Map<String, ScreenScores> scored = new LinkedHashMap<>();
+        UsageUnit.ScreenedLines actual = charge;
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
-            try {
-                Map<String, ScreenScores> fresh = call(connection, byKey);
-                admitted.succeeded();
-                byKey.forEach((key, item) -> {
-                    ScreenScores found = fresh.get(key);
-                    if (found != null) {
-                        scored.put(key, found);
-                        cache.put(cacheKey(connection, item), found, now);
-                    }
-                });
-            } catch (AiCallFailedException failed) {
-                log.info("Live screening failed: kind {}", failed.failure().kind());
-                admitted.failed(failed.failure().kind(), charge);
+            Answer answer = answer(connection, byKey);
+            Optional<AiFailureKind> failure = answer.failure();
+            if (answer.tokens().isPresent()) {
+                actual = new UsageUnit.ScreenedLines(lines, answer.tokens().get(), 1);
+                if (failure.isEmpty() || failure.get().answered()) {
+                    admitted.settle(actual);
+                }
             }
+            if (failure.isPresent()) {
+                log.info("Live screening failed: kind {}", failure.get());
+                admitted.failed(failure.get(), actual);
+            } else {
+                admitted.succeeded();
+            }
+            byKey.forEach((key, item) -> {
+                ScreenScores found = answer.scores().get(key);
+                if (found != null) {
+                    scored.put(key, found);
+                    cache.put(cacheKey(connection, item), found, now);
+                }
+            });
         }
+        stats.add(LiveStats.Counter.SCREENED_TOKENS, actual.tokens());
         return new ChunkResult(scored, false);
     }
 
-    private Map<String, ScreenScores> call(ScreeningConnection connection, Map<String, ScreenItem> items) throws AiCallFailedException {
+    private Answer answer(ScreeningConnection connection, Map<String, ScreenItem> items) {
+        try {
+            return call(connection, items);
+        } catch (AiCallFailedException failed) {
+            return new Answer(Map.of(), Optional.empty(), Optional.of(failed.failure().kind()));
+        }
+    }
+
+    private Answer call(ScreeningConnection connection, Map<String, ScreenItem> items) throws AiCallFailedException {
         AiDeadline deadline = AiDeadline.after(DEADLINE);
-        Map<String, ScreenScores> scored = new LinkedHashMap<>();
         if (connection.kind() == ScreeningKind.MODERATION_API) {
+            Map<String, ScreenScores> scored = new LinkedHashMap<>();
             List<String> keys = List.copyOf(items.keySet());
             List<Map<String, Double>> results = call.moderate(connection, items.values().stream().map(ScreenItem::joined).toList(),
                 deadline);
@@ -142,7 +163,7 @@ public class LiveScreening {
                     scored.put(keys.get(index), new ScreenScores(results.get(index)));
                 }
             }
-            return scored;
+            return new Answer(scored, Optional.empty(), Optional.empty());
         }
         Map<String, String> handles = new LinkedHashMap<>();
         Map<String, List<String>> byHandle = new LinkedHashMap<>();
@@ -152,27 +173,29 @@ public class LiveScreening {
             handles.put(handle, item.key());
             byHandle.put(handle, item.lines());
         }
-        call.guard(connection, byHandle, ScreeningCatalog.categories(ScreeningKind.GUARD_MODEL), deadline)
-            .forEach((handle, found) -> scored.put(handles.get(handle), new ScreenScores(found)));
+        List<String> categories = ScreeningCatalog.categories(connection.kind());
+        if (connection.kind() == ScreeningKind.AI_MODEL) {
+            Classification classified = call.classify(connection, byHandle, categories, deadline);
+            return new Answer(byKey(classified.scores(), handles), Optional.of(classified.tokens()), classified.failure());
+        }
+        return new Answer(byKey(call.guard(connection, byHandle, categories, deadline), handles), Optional.empty(), Optional.empty());
+    }
+
+    private static Map<String, ScreenScores> byKey(Map<String, Map<String, Double>> scores, Map<String, String> handles) {
+        Map<String, ScreenScores> scored = new LinkedHashMap<>();
+        scores.forEach((handle, found) -> scored.put(handles.get(handle), new ScreenScores(found)));
         return scored;
     }
 
     private Optional<ScreeningConnection> usable() {
-        Optional<ScreeningConnection> ready = settings.state().ready();
-        if (ready.isEmpty()) {
-            return Optional.empty();
-        }
-        ScreeningConnection connection = ready.get();
-        if (connection.kind() == ScreeningKind.GUARD_MODEL && settings.view().resolvedScope() != AiResolvedScope.LOCAL
-            && !settings.settings().effectiveAcknowledgements()
-                .holds(AcknowledgementKind.PUBLIC_SCREENING, ScreeningSettingsService.screenedHost(connection.baseUrl()))) {
-            return Optional.empty();
-        }
-        return ready;
+        return settings.use().filter(ScreeningUse::allowed).map(ScreeningUse::connection);
     }
 
     private static String cacheKey(ScreeningConnection connection, ScreenItem item) {
         return CapabilityDigest.of(connection.kind().name(), connection.fingerprint(), item.joined());
+    }
+
+    private record Answer(Map<String, ScreenScores> scores, Optional<Long> tokens, Optional<AiFailureKind> failure) {
     }
 
     private record ChunkResult(Map<String, ScreenScores> scores, boolean refused) {

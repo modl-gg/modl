@@ -6,7 +6,8 @@ import org.jspecify.annotations.Nullable;
 public enum ScreeningKind {
     NONE(null),
     MODERATION_API("moderation-api"),
-    GUARD_MODEL("guard-model");
+    GUARD_MODEL("guard-model"),
+    AI_MODEL("ai-model");
 
     @Nullable
     private final String providerId;

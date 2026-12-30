@@ -1565,7 +1565,8 @@
         "label": "प्रदाता",
         "none": "बंद",
         "moderationApi": "OpenAI मॉडरेशन",
-        "guardModel": "गार्ड मॉडल"
+        "guardModel": "गार्ड मॉडल",
+        "aiModel": "AI मॉडरेशन मॉडल"
       },
       "error": {
         "notReady": "पहले आवश्यक कुंजी, पता और मॉडल जोड़ें।",

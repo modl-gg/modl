@@ -1565,7 +1565,8 @@
         "label": "提供商",
         "none": "关闭",
         "moderationApi": "OpenAI 审核",
-        "guardModel": "守卫模型"
+        "guardModel": "守卫模型",
+        "aiModel": "AI 审核模型"
       },
       "error": {
         "notReady": "请先添加所需的密钥、地址和模型。",

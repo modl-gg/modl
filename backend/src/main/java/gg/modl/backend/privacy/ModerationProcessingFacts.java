@@ -13,8 +13,6 @@ import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 import gg.modl.backend.retention.settings.DataRetentionSettings;
 import gg.modl.backend.retention.settings.DataRetentionSettingsService;
-import gg.modl.backend.screening.settings.ScreeningCatalog;
-import gg.modl.backend.screening.settings.ScreeningProvider;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.voice.data.VoiceClipReason;
@@ -46,7 +44,7 @@ public class ModerationProcessingFacts {
             ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
             : null;
         String screeningProvider = live.chatMode().ingests() || liveVoice.processes()
-            ? ScreeningCatalog.of(screening.activeKind()).map(ScreeningProvider::displayName).orElse(null)
+            ? screening.activeProviderName().orElse(null)
             : null;
         return new Facts(voice.evidenceEnabled(), live.chatMode(), liveVoice, voice.clipSeconds(),
             retention.getVoiceClipDays(), retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakerLimit(VoiceClipReason.REPORT),

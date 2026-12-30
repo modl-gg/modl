@@ -1565,7 +1565,8 @@
         "label": "Provider",
         "none": "Off",
         "moderationApi": "OpenAI moderation",
-        "guardModel": "Guard model"
+        "guardModel": "Guard model",
+        "aiModel": "AI moderation model"
       },
       "error": {
         "notReady": "Add the required key, address, and model first.",

@@ -32,7 +32,7 @@ export const SCREENING_SETTINGS_PATH = '/v1/panel/settings/screening';
 export const SCREENING_MODELS_PATH = `${SCREENING_SETTINGS_PATH}/models`;
 const SCREENING_QUERY_KEY = [SCREENING_SETTINGS_PATH] as const;
 
-export type ScreeningKindId = 'none' | 'moderationApi' | 'guardModel';
+export type ScreeningKindId = 'none' | 'moderationApi' | 'guardModel' | 'aiModel';
 
 export interface ScreeningLimitsValue {
   linesPerDay: number;
@@ -53,6 +53,7 @@ export interface ScreeningConnectionValue {
   guardBaseUrl: string;
   hasGuardKey: boolean;
   guardModel: string | null;
+  aiModel: string | null;
   verifiedAt: string | null;
   resolvedScope: AiResolvedScopeId | null;
 }
@@ -82,6 +83,7 @@ export interface ScreeningConnectionInput {
   guardBaseUrl?: string;
   guardKey?: string;
   guardModel?: string;
+  aiModel?: string;
 }
 
 export interface ScreeningConnectionSave {
@@ -135,6 +137,7 @@ function toSettings(response: ScreeningSettingsResponse): ScreeningSettingsState
       guardBaseUrl: connection?.guardBaseUrl ?? '',
       hasGuardKey: connection?.hasGuardKey ?? false,
       guardModel: connection?.guardModel ?? null,
+      aiModel: connection?.aiModel ?? null,
       verifiedAt: tsToIso(connection?.verifiedAt),
       resolvedScope: connection ? RESOLVED_SCOPES[connection.resolvedScope] : null,
     },
@@ -170,6 +173,7 @@ function connectionMessage(input: ScreeningConnectionInput, acknowledge: readonl
     ...optionalField('guardBaseUrl', input.guardBaseUrl),
     ...optionalField('guardKey', input.guardKey),
     ...optionalField('guardModel', input.guardModel),
+    ...optionalField('aiModel', input.aiModel),
     acknowledgements: acknowledgementInputs(acknowledge),
   });
 }

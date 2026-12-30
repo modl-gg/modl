@@ -60,7 +60,7 @@ Chat logging must be on (`logging.chat` in `config.yml`); the chat modes other t
 
 | Setting | What it does |
 |---|---|
-| Screening: Provider | the service that scores chat: Off, OpenAI moderation, or a guard model you run or rent |
+| Screening: Provider | the service that scores chat: Off, OpenAI moderation, the AI moderation model, or a guard model you run or rent |
 | Screening: Window | how long chat is collected before it's sent, so fewer requests are needed |
 | Harassment, Hate, and the other categories | the score a line needs to be flagged. Lower catches more, and also more harmless lines |
 | Chat lines per day, Tokens per day, Concurrent calls | the most that is sent for screening |
@@ -119,10 +119,12 @@ Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`
 
 | Step | Sends | Set up |
 |---|---|---|
-| Screening | each logged chat line, with no player names, in batches the provider accepts | the screening connection on the same page (owner only): a moderation API or a guard model; thresholds per category of the connected kind (default 80%) and the window (10 seconds, 5 to 30) |
+| Screening | each logged chat line, with no player names, in batches the provider accepts | the screening connection on the same page (owner only): a moderation API, the AI moderation model, or a guard model; thresholds per category of the connected kind (default 80%) and the window (10 seconds, 5 to 30) |
 | Escalation | the flagged line and the server's recent chat (20 lines, 120 seconds by default), players named by handles | the AI connection of [AI Moderation](AI-Moderation) and a live model, chosen by the owner on the same page; off by default. With the model's token prices entered, the page shows the cost per day |
 
-A guard model outside your own network needs the box I understand, which confirms that chat is sent to it; screening stays off until the owner has confirmed it.
+The AI moderation model uses the provider and key of [AI Moderation](AI-Moderation), with a model you pick just for screening. Every chat line goes through it, so pick a cheap, fast one. When you change the AI provider, pick the screening model again.
+
+A guard model or AI provider outside your own network needs the box I understand, which confirms that chat is sent to it; screening stays off until the owner has confirmed it.
 
 These limits are under Advanced in the AI tab.
 
@@ -152,7 +154,7 @@ A change to the rules, the screening connection or its thresholds, the window, t
 
 - Self-harm and threats send an alert to staff with `ticket.view.all` (in game, and to the webhook when automod tickets go there), at most once per player per hour for each of the two, across chat and voice, with the player name and the server only. The first such finding in that hour is handled and alerted even within the [seconds between escalations](#screening-and-escalation) of the player's last finding.
 - Automod tickets per day (under Advanced): 50 (1 to 1,000) new tickets. Beyond it, new findings are counted, not ticketed.
-- Open tickets without escalation: a moderation API score at or above the set value (default 97%) opens a ticket even while escalation is off or paused. Not offered for a guard model, whose scores never open a ticket without escalation.
+- Open tickets without escalation: a moderation API score at or above the set value (default 97%) opens a ticket even while escalation is off or paused. Not offered for a guard model or the AI moderation model, whose scores never open a ticket without escalation.
 - Send automod tickets to webhooks: off by default; when on, a summary of the episodes is sent every 10 minutes.
 
 ## Automod tickets

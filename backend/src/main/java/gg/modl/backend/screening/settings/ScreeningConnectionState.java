@@ -7,10 +7,11 @@ import java.util.Optional;
 
 public record ScreeningConnectionState(Readiness readiness, ScreeningKind kind, Optional<ScreeningConnection> connection,
                                        Managed managed) {
-    static ScreeningConnectionState of(EndpointResolution<ScreeningProvider> resolution) {
+    static ScreeningConnectionState of(EndpointResolution<ScreeningProvider> resolution, Optional<ScreeningConnection> connection) {
         ScreeningKind kind = resolution.provider() == null ? ScreeningKind.NONE : resolution.provider().kind();
-        return new ScreeningConnectionState(resolution.readiness(), kind, resolution.endpoint().map(ScreeningConnection::of),
-            resolution.managed());
+        Readiness readiness = resolution.readiness() == Readiness.READY && connection.isEmpty() ? Readiness.BASE_URL_INVALID
+            : resolution.readiness();
+        return new ScreeningConnectionState(readiness, kind, connection, resolution.managed());
     }
 
     public Optional<ScreeningConnection> ready() {

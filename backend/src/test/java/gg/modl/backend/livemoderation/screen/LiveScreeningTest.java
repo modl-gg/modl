@@ -11,28 +11,25 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageUnit;
-import gg.modl.backend.ai.http.AiResolvedScope;
-import gg.modl.backend.ai.model.AiConnectionState;
+import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiFailureKind;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
+import gg.modl.backend.ai.provider.AiProviderCatalog;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.LiveStats;
+import gg.modl.backend.screening.protocol.Classification;
 import gg.modl.backend.screening.protocol.ScreeningCall;
 import gg.modl.backend.screening.settings.ScreeningConnection;
-import gg.modl.backend.screening.settings.ScreeningConnectionState;
 import gg.modl.backend.screening.settings.ScreeningKind;
-import gg.modl.backend.screening.settings.ScreeningSettings;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
-import gg.modl.backend.screening.settings.ScreeningSettingsView;
+import gg.modl.backend.screening.settings.ScreeningUse;
 import gg.modl.backend.screening.usage.ScreeningUsage;
-import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
-import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgement;
-import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.support.MutableClock;
 import java.net.URI;
 import java.time.Instant;
@@ -58,8 +55,7 @@ class LiveScreeningTest {
 
     @BeforeEach
     void setUp() throws AiCallFailedException {
-        when(settings.state()).thenReturn(new ScreeningConnectionState(AiConnectionState.Readiness.READY, ScreeningKind.MODERATION_API,
-            Optional.of(MODERATION), CapabilityEnvironment.Managed.NONE));
+        uses(MODERATION, false, false);
         when(usage.admit(any())).thenAnswer(invocation -> granted());
         when(call.moderate(any(), anyList(), any())).thenAnswer(invocation -> {
             List<String> inputs = invocation.getArgument(1);
@@ -105,8 +101,7 @@ class LiveScreeningTest {
         screening.screen(items(10));
         ScreeningConnection moved = new ScreeningConnection(ScreeningKind.MODERATION_API,
             URI.create("https://other.example.com/v1"), "key", "omni-moderation-latest");
-        when(settings.state()).thenReturn(new ScreeningConnectionState(AiConnectionState.Readiness.READY, ScreeningKind.MODERATION_API,
-            Optional.of(moved), CapabilityEnvironment.Managed.NONE));
+        uses(moved, false, false);
 
         screening.screen(items(10));
 
@@ -185,32 +180,83 @@ class LiveScreeningTest {
     }
 
     @Test
-    void aPublicGuardModelIsNotUsedUntilItsWarningIsAccepted() throws AiCallFailedException {
-        ScreeningConnection guard = new ScreeningConnection(ScreeningKind.GUARD_MODEL, URI.create("https://guard.example/v1"), null, "guard");
-        when(settings.state()).thenReturn(new ScreeningConnectionState(AiConnectionState.Readiness.READY, ScreeningKind.GUARD_MODEL,
-            Optional.of(guard), CapabilityEnvironment.Managed.NONE));
-        ScreeningSettingsView view = mock(ScreeningSettingsView.class);
-        when(view.resolvedScope()).thenReturn(AiResolvedScope.PUBLIC);
-        when(settings.view()).thenReturn(view);
-        when(settings.settings()).thenReturn(ScreeningSettings.EMPTY);
+    void aPublicModelIsNotUsedUntilItsWarningIsAccepted() throws AiCallFailedException {
+        for (ScreeningKind kind : List.of(ScreeningKind.GUARD_MODEL, ScreeningKind.AI_MODEL)) {
+            ScreeningConnection model = new ScreeningConnection(kind, URI.create("https://model.example/v1"), null, "model");
+            uses(model, false, false);
 
-        assertThat(screening.acknowledgementMissing()).isTrue();
-        assertThat(screening.activeKind()).isEqualTo(ScreeningKind.NONE);
+            assertThat(screening.acknowledgementMissing()).isTrue();
+            assertThat(screening.activeKind()).isEqualTo(ScreeningKind.NONE);
+            assertThat(screening.sendsToPublicProvider()).isFalse();
+            assertThat(screening.activeProviderName()).isEmpty();
+            assertThat(screening.screen(items(1)).scores()).isEmpty();
+
+            uses(model, false, true);
+            assertThat(screening.acknowledgementMissing()).isFalse();
+            assertThat(screening.activeKind()).isEqualTo(kind);
+            assertThat(screening.sendsToPublicProvider()).isTrue();
+
+            uses(model, true, false);
+            assertThat(screening.activeKind()).isEqualTo(kind);
+            assertThat(screening.sendsToPublicProvider()).isFalse();
+        }
+        verifyNoInteractions(call);
+    }
+
+    @Test
+    void theAiModelIsNamedAfterTheProviderThatGetsTheChat() {
+        AiConnection anthropic = new AiConnection(new AiProviderCatalog().find("anthropic").orElseThrow(),
+            URI.create("https://api.anthropic.com/v1"), "key", "cheap", null);
+        uses(new ScreeningConnection(ScreeningKind.AI_MODEL, anthropic.baseUrl(), "key", "cheap", anthropic), false, true);
+        assertThat(screening.activeProviderName()).contains(anthropic.provider().displayName());
+
+        uses(MODERATION, false, false);
+        assertThat(screening.activeProviderName()).contains("OpenAI moderation");
+    }
+
+    @Test
+    void theAiModelIsChargedWhatItUsed() throws AiCallFailedException {
+        UsageGuard.Admitted admitted = aiModelAnswers(new Classification(Map.of("i1", Map.of("harassment", 0.9)), null,
+            new AiTokenUsage(400, 100)));
+
+        ScreenOutcome outcome = screening.screen(items(1));
+
+        assertThat(outcome.kind()).isEqualTo(ScreeningKind.AI_MODEL);
+        assertThat(outcome.of("player-0")).isEqualTo(new ScreenScores(Map.of("harassment", 0.9)));
+        verify(admitted).settle(new UsageUnit.ScreenedLines(1, 500, 1));
+        verify(admitted).succeeded();
+    }
+
+    @Test
+    void aCutOffAnswerIsChargedAndAnUnansweredCallIsNot() throws AiCallFailedException {
+        UsageGuard.Admitted cutOff = aiModelAnswers(new Classification(Map.of(), AiFailureKind.TRUNCATED, new AiTokenUsage(400, 4096)));
         assertThat(screening.screen(items(1)).scores()).isEmpty();
-        verify(call, never()).guard(any(), any(), any(), any());
+        UsageUnit.ScreenedLines billed = new UsageUnit.ScreenedLines(1, 4496, 1);
+        verify(cutOff).settle(billed);
+        verify(cutOff).failed(AiFailureKind.TRUNCATED, billed);
 
-        when(settings.settings()).thenReturn(ScreeningSettings.EMPTY.withAcknowledgements(new ProcessingAcknowledgements(List.of(
-            new ProcessingAcknowledgement(AcknowledgementKind.PUBLIC_SCREENING, AcknowledgementKind.PUBLIC_SCREENING.textRevision(),
-                "Owner", 1L, "guard.example")))));
-
-        assertThat(screening.acknowledgementMissing()).isFalse();
-        assertThat(screening.activeKind()).isEqualTo(ScreeningKind.GUARD_MODEL);
+        UsageGuard.Admitted unanswered = aiModelAnswers(new Classification(Map.of(), AiFailureKind.RATE_LIMITED, new AiTokenUsage(0, 0)));
+        assertThat(screening.screen(items(1)).scores()).isEmpty();
+        verify(unanswered, never()).settle(any());
+        verify(unanswered).failed(eq(AiFailureKind.RATE_LIMITED), any());
     }
 
     @Test
     void theGuardModelChunkFitsItsAnswerBudget() {
         assertThat(ScreeningCall.maxItemsPerCall(ScreeningKind.GUARD_MODEL)).isPositive();
         assertThat(ScreeningCall.maxItemsPerCall(ScreeningKind.NONE)).isZero();
+    }
+
+    private void uses(ScreeningConnection connection, boolean local, boolean acknowledged) {
+        when(settings.use()).thenReturn(Optional.of(new ScreeningUse(connection, local, acknowledged)));
+    }
+
+    private UsageGuard.Admitted aiModelAnswers(Classification answer) throws AiCallFailedException {
+        uses(new ScreeningConnection(ScreeningKind.AI_MODEL, URI.create("https://model.example/v1"), "key", "cheap"), false, true);
+        UsageGuard.Admitted admitted = mock(UsageGuard.Admitted.class);
+        doReturn(new UsageGuard.Admission(admitted, null, false, null)).when(usage).admit(any());
+        when(call.classify(any(), any(), any(), any())).thenReturn(answer);
+        return admitted;
     }
 
     private static List<ScreenItem> items(int count) {

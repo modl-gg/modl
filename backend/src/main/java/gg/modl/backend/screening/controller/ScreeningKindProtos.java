@@ -11,6 +11,7 @@ public final class ScreeningKindProtos {
         return switch (kind) {
             case SCREENING_KIND_MODERATION_API -> ScreeningKind.MODERATION_API;
             case SCREENING_KIND_GUARD_MODEL -> ScreeningKind.GUARD_MODEL;
+            case SCREENING_KIND_AI_MODEL -> ScreeningKind.AI_MODEL;
             case SCREENING_KIND_NONE -> ScreeningKind.NONE;
             case SCREENING_KIND_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("Choose a screening kind");
         };
@@ -21,6 +22,7 @@ public final class ScreeningKindProtos {
             case NONE -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_NONE;
             case MODERATION_API -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_MODERATION_API;
             case GUARD_MODEL -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_GUARD_MODEL;
+            case AI_MODEL -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_AI_MODEL;
         };
     }
 }

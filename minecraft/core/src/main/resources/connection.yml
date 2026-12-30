@@ -28,9 +28,9 @@ embedded:
     model: ""                # model id at the provider
     base-url: ""             # optional override; plain http only for local and private addresses
   screening:                 # optional live moderation screening, can also be set in the panel
-    kind: ""                 # moderation-api or guard-model
+    kind: ""                 # moderation-api, ai-model, or guard-model
     api-key: ""
-    model: ""                # guard model id
+    model: ""                # model id for ai-model or guard-model
     base-url: ""             # guard model address (OpenAI-compatible)
   smtp:                      # optional, can also be set in the panel; without it, login codes go to the console
     host: ""

@@ -53,9 +53,9 @@ embedded:                    # only for mode: embedded
     model: ""
     base-url: ""
   screening:
-    kind: ""                 # moderation-api or guard-model
+    kind: ""                 # moderation-api, ai-model, or guard-model
     api-key: ""
-    model: ""                # guard model id
+    model: ""                # model id for ai-model or guard-model
     base-url: ""             # guard model address (OpenAI-compatible)
   smtp:
     host: ""
@@ -128,9 +128,9 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_TRANSCRIPTION_API_KEY` | | |
 | `MODL_TRANSCRIPTION_MODEL` | | Model id at the provider. |
 | `MODL_TRANSCRIPTION_BASE_URL` | | Override the provider address. |
-| `MODL_SCREENING_KIND` | | Live chat screening: `moderation-api` (OpenAI moderation) or `guard-model` (an OpenAI-compatible guard model). Each variable fixes its field; a key also fixes the kind and base URL. |
+| `MODL_SCREENING_KIND` | | Live chat screening: `moderation-api` (OpenAI moderation), `ai-model` (the provider and key of `MODL_AI_*`, set only the kind and model), or `guard-model` (an OpenAI-compatible guard model). Each variable fixes its field; a key also fixes the kind and base URL. |
 | `MODL_SCREENING_API_KEY` | | |
-| `MODL_SCREENING_MODEL` | | Guard model id. |
+| `MODL_SCREENING_MODEL` | | Model id for `ai-model` or `guard-model`. |
 | `MODL_SCREENING_BASE_URL` | | Guard model address, or another moderation endpoint. |
 | `MODL_STORAGE` | `local` | `local` or `s3`. |
 | `MODL_S3_ENDPOINT` | AWS | S3 endpoint URL. |

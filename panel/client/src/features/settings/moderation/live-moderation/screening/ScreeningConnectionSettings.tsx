@@ -18,10 +18,11 @@ import {
   type ScreeningTestResult,
 } from '@/features/settings/moderation/live-moderation/screening/screening-settings';
 import { acknowledgementRequest } from '@/features/settings/moderation/acknowledgements';
+import { AI_MODELS_PATH, useAiSettings } from '@/features/settings/moderation/ai-connection/ai';
 import { environmentMisconfigured } from '@/features/settings/moderation/ai-connection/ai-connection';
 import { connectionWrite } from '@/features/settings/moderation/ai-connection/connection-write';
 import {
-  guardHostToAcknowledge,
+  hostToAcknowledge,
   SCREENING_PROVIDER_IDS,
   SCREENING_PROVIDER_KINDS,
   screeningConnections,
@@ -30,6 +31,9 @@ import {
   screeningKindOf,
   screeningProvider,
   screeningScope,
+  sharedAiConnection,
+  sharedModelDraft,
+  type SharedAiConnection,
 } from '@/features/settings/moderation/live-moderation/screening/screening-connection';
 import { AcknowledgementNotice } from '../../ai-connection/AcknowledgementNotice';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../../ai-connection/AiConnectionTestStatus';
@@ -39,6 +43,7 @@ import { AiModelPicker } from '../../ai-connection/AiModelPicker';
 import { useAiProviderDraft } from '../../ai-connection/use-ai-provider-draft';
 import { useConnectionForm } from '../../ai-connection/use-connection-form';
 import { SettingsLoadPlaceholder } from '../../../layout/SettingsSections';
+import { SetupLink } from '../../../layout/SetupLink';
 import { useSettingsSaveSource } from '../../../save/SettingsSaveScope';
 import { ScreeningLimitsFields } from './ScreeningLimitsFields';
 import { screeningErrorMessageKey } from './screening-messages';
@@ -47,11 +52,17 @@ const KIND_LABELS: Record<ScreeningKindId, string> = {
   none: 'settings.screening.kind.none',
   moderationApi: 'settings.screening.kind.moderationApi',
   guardModel: 'settings.screening.kind.guardModel',
+  aiModel: 'settings.screening.kind.aiModel',
 };
 
 const KIND_ORDER: readonly ScreeningKindId[] = ['none', ...SCREENING_PROVIDER_KINDS];
 
-function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
+interface ScreeningConnectionFormProps {
+  state: ScreeningSettingsState;
+  shared: SharedAiConnection | null;
+}
+
+function ScreeningConnectionForm({ state, shared }: ScreeningConnectionFormProps) {
   const { t } = useTranslation();
   const saveConnection = useSaveScreeningConnection();
   const updateSettings = useUpdateScreeningSettings();
@@ -64,9 +75,11 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const { providerId, draft, edits, changed, choose, edit, reset } = useAiProviderDraft({
     providers,
     activeProvider: activeKind === 'none' ? null : SCREENING_PROVIDER_IDS[activeKind],
-    connections: screeningConnections(state),
+    connections: screeningConnections(state, shared),
   });
   const kind = screeningKindOf(providerId);
+  const needsAiProvider = kind === 'aiModel' && shared === null;
+  const modelDraft = kind === 'aiModel' ? sharedModelDraft(shared, draft) : draft;
   const { managed } = state;
   const configured = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
   const misconfigured = environmentMisconfigured(state.readiness);
@@ -75,22 +88,23 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const ready = screeningDraftComplete(kind, draft);
   const input = screeningInput(kind, draft, edits);
   const form = useConnectionForm<ScreeningTestResult>({
-    tested: [input, draft?.storedKeyApplies],
+    tested: [input, draft?.storedKeyApplies, draft?.baseUrl, modelDraft?.provider.id],
     reset,
     clearExtras: () => { setAcceptedHost(null); },
     errorMessageKey: screeningErrorMessageKey,
   });
   const testResult = form.outcome?.kind === 'result' ? form.outcome.result : null;
-  const address = { kind, baseUrl: draft?.baseUrl ?? '', testedScope: testResult?.resolvedScope ?? null };
-  const hostToAcknowledge = guardHostToAcknowledge(state, address);
-  const needsAcknowledgement = hostToAcknowledge !== null;
-  const accepted = needsAcknowledgement && acceptedHost === hostToAcknowledge;
-  const write = connectionWrite({ connectionChanged: changed, needsAcknowledgement, accepted, connectionExists: activeKind === 'guardModel' });
+  const sharedScope = kind === 'aiModel' ? shared?.connection.resolvedScope ?? null : null;
+  const address = { kind, baseUrl: draft?.baseUrl ?? '', testedScope: testResult?.resolvedScope ?? sharedScope };
+  const unconfirmedHost = hostToAcknowledge(state, address);
+  const needsAcknowledgement = unconfirmedHost !== null;
+  const accepted = needsAcknowledgement && acceptedHost === unconfirmedHost;
+  const write = connectionWrite({ connectionChanged: changed, needsAcknowledgement, accepted, connectionExists: activeKind !== 'none' });
 
   const save = async () => {
-    const acknowledge = hostToAcknowledge === null
+    const acknowledge = unconfirmedHost === null
       ? []
-      : [acknowledgementRequest(state.acknowledgementRequirements, 'publicScreening', hostToAcknowledge)];
+      : [acknowledgementRequest(state.acknowledgementRequirements, 'publicScreening', unconfirmedHost)];
     return form.runSave(async () => (write === 'acknowledgement'
       ? updateSettings.mutateAsync({ acknowledge })
       : saveConnection.mutateAsync({ input, acknowledge })), 'settings.screening.saveFailed');
@@ -101,12 +115,16 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
     isValid: write === 'acknowledgement' || (ready && (!needsAcknowledgement || accepted)),
     save,
     reset: form.resetAll,
+    waitsFor: needsAiProvider ? 'ai-moderation' : undefined,
   });
 
   return (
     <PageForm className="max-w-md space-y-4">
       {configured && <Notice variant="info">{t('settings.screening.managed')}</Notice>}
-      <Field label={t('settings.screening.kind.label')}>
+      <Field
+        label={t('settings.screening.kind.label')}
+        hint={needsAiProvider && <SetupLink page="ai-moderation">{t('settings.needs.aiProvider')}</SetupLink>}
+      >
         {(control) => (
           <Select
             value={kind}
@@ -128,7 +146,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
         )}
       </Field>
 
-      {draft && (
+      {draft && modelDraft && (
         <>
           <AiEndpointField
             draft={draft}
@@ -137,22 +155,24 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               edit({ baseUrl });
             }}
           />
-          <AiKeyField
-            key={providerId}
-            draft={draft}
-            disabled={locked || managed.apiKey}
-            onChange={(apiKey) => {
-              edit({ apiKey, clearKey: false });
-            }}
-            onClear={() => {
-              edit({ apiKey: '', clearKey: true });
-            }}
-          />
-          {kind === 'guardModel' && (
+          {kind !== 'aiModel' && (
+            <AiKeyField
+              key={providerId}
+              draft={draft}
+              disabled={locked || managed.apiKey}
+              onChange={(apiKey) => {
+                edit({ apiKey, clearKey: false });
+              }}
+              onClear={() => {
+                edit({ apiKey: '', clearKey: true });
+              }}
+            />
+          )}
+          {kind !== 'moderationApi' && (
             <AiModelPicker
               key={`model-${providerId}`}
-              draft={draft}
-              modelsPath={SCREENING_MODELS_PATH}
+              draft={modelDraft}
+              modelsPath={kind === 'aiModel' ? AI_MODELS_PATH : SCREENING_MODELS_PATH}
               disabled={locked || managed.model}
               onChange={(model) => {
                 edit({ model });
@@ -166,7 +186,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               accepted={accepted}
               disabled={locked}
               onAccept={(checked) => {
-                setAcceptedHost(checked ? hostToAcknowledge : null);
+                setAcceptedHost(checked ? unconfirmedHost : null);
               }}
             />
           )}
@@ -208,8 +228,9 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
 
 export function ScreeningConnectionSettings() {
   const load = useScreeningSettings(true);
-  if (load.data === undefined) return <SettingsLoadPlaceholder loads={[load]} />;
-  return <ScreeningConnectionForm state={load.data} />;
+  const ai = useAiSettings(true);
+  if (load.data === undefined || ai.data === undefined) return <SettingsLoadPlaceholder loads={[load, ai]} />;
+  return <ScreeningConnectionForm state={load.data} shared={sharedAiConnection(ai.data)} />;
 }
 
 export function ScreeningLimits() {

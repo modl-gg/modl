@@ -24,6 +24,10 @@ public record AiConnection(
         return new AiConnection(provider, baseUrl, apiKey, model, requestShape);
     }
 
+    public AiConnection withModel(String chosen) {
+        return new AiConnection(provider, baseUrl, apiKey, chosen, chosen.equals(model) ? shape : null);
+    }
+
     public String fingerprint() {
         return digest(provider.id(), baseUrl.toString(), model == null ? "" : model, apiKey == null ? "" : apiKey);
     }

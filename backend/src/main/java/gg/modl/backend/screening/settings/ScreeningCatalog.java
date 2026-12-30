@@ -21,14 +21,15 @@ public class ScreeningCatalog implements CapabilityCatalog<ScreeningProvider> {
     public static final ScreeningProvider MODERATION_API =
         new ScreeningProvider(ScreeningKind.MODERATION_API, "OpenAI moderation", MODERATION_BASE_URL, true, MODERATION_MODEL);
     public static final ScreeningProvider GUARD_MODEL = new ScreeningProvider(ScreeningKind.GUARD_MODEL, "Guard model", null, false, null);
+    public static final ScreeningProvider AI_MODEL = new ScreeningProvider(ScreeningKind.AI_MODEL, "AI moderation", null, false, null);
     private static final Pattern MODEL_ID = Pattern.compile("[\\x21-\\x7E]{1,200}");
-    private static final List<ScreeningProvider> PROVIDERS = List.of(MODERATION_API, GUARD_MODEL);
+    private static final List<ScreeningProvider> PROVIDERS = List.of(MODERATION_API, GUARD_MODEL, AI_MODEL);
 
     public static List<String> categories(ScreeningKind kind) {
         return switch (kind) {
             case NONE -> List.of();
             case MODERATION_API -> MODERATION_CATEGORIES;
-            case GUARD_MODEL -> GUARD_CATEGORIES;
+            case GUARD_MODEL, AI_MODEL -> GUARD_CATEGORIES;
         };
     }
 

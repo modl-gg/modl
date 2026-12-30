@@ -1565,7 +1565,8 @@
         "label": "Provider",
         "none": "Uit",
         "moderationApi": "OpenAI-moderatie",
-        "guardModel": "Guard-model"
+        "guardModel": "Guard-model",
+        "aiModel": "Model van AI-moderatie"
       },
       "error": {
         "notReady": "Voeg eerst de vereiste sleutel, het adres en het model toe.",

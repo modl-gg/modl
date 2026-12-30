@@ -18,6 +18,8 @@ record ScreeningSettingsChange(ScreeningSettings before, ScreeningSettings after
         CapabilityAudit.valuePart("guard base URL", guardBefore.baseUrl(), guardAfter.baseUrl()).ifPresent(parts::add);
         CapabilityAudit.keyPart(guardBefore.apiKey(), guardAfter.apiKey()).map(part -> "guard " + part).ifPresent(parts::add);
         CapabilityAudit.valuePart("guard model", guardBefore.model(), guardAfter.model()).ifPresent(parts::add);
+        CapabilityAudit.valuePart("AI model", connection(before, ScreeningCatalog.AI_MODEL).model(),
+            connection(after, ScreeningCatalog.AI_MODEL).model()).ifPresent(parts::add);
         parts.addAll(acknowledged());
         return CapabilityAudit.sentence("Changed the screening connection", parts);
     }

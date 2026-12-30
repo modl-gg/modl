@@ -58,7 +58,8 @@ final class ScreeningSettingsProtoMapper {
             request.hasModerationApiKey() ? request.getModerationApiKey() : null,
             request.hasGuardBaseUrl() ? request.getGuardBaseUrl() : null,
             request.hasGuardKey() ? request.getGuardKey() : null,
-            request.hasGuardModel() ? request.getGuardModel() : null);
+            request.hasGuardModel() ? request.getGuardModel() : null,
+            request.hasAiModel() ? request.getAiModel() : null);
     }
 
     static ScreeningConnectionInput toListingInput(AiConnectionDraft draft) {
@@ -68,7 +69,7 @@ final class ScreeningSettingsProtoMapper {
         return new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null,
             draft.hasBaseUrl() ? draft.getBaseUrl() : null,
             draft.hasApiKey() ? draft.getApiKey() : null,
-            draft.hasModel() ? draft.getModel() : null);
+            draft.hasModel() ? draft.getModel() : null, null);
     }
 
     static ScreeningLimitsWrite toLimitsUpdate(ScreeningLimitsUpdate update) {
@@ -86,6 +87,9 @@ final class ScreeningSettingsProtoMapper {
             .setResolvedScope(AiSettingsProtoMapper.scope(view.resolvedScope()));
         if (view.guardModel() != null) {
             info.setGuardModel(view.guardModel());
+        }
+        if (view.aiModel() != null) {
+            info.setAiModel(view.aiModel());
         }
         if (view.verifiedAt() != null) {
             info.setVerifiedAt(toTimestamp(view.verifiedAt()));
