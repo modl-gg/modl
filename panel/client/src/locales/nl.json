@@ -51,7 +51,9 @@
     "reorderItem": "{{item}} verplaatsen",
     "checkWarning": "Waarschuwing",
     "itemMoved": "{{item}} verplaatst naar positie {{position}} van {{total}}",
-    "reorderItemInGroup": "{{item}} in {{group}} verplaatsen"
+    "reorderItemInGroup": "{{item}} in {{group}} verplaatsen",
+    "advanced": "Geavanceerd",
+    "edit": "Bewerken"
   },
   "table": {
     "type": "Type",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "Weet je zeker dat je het label \"{{name}}\" wilt verwijderen?",
       "noCategoriesYet": "Nog geen categorieën.",
       "addCategory": "Categorie toevoegen",
-      "enableAIPunishmentType": "AI-straftype inschakelen",
-      "configureAIDescFor": "AI-moderatie configureren voor {{name}}",
-      "configureAIDescSelected": "AI-moderatie-instellingen configureren",
-      "selectPunishmentTypeForAI": "Selecteer een straftype om AI-moderatie in te schakelen",
       "selectPunishmentType": "Straftype selecteren",
       "choosePunishmentType": "Kies een straftype",
       "aiDescription": "AI-beschrijving",
       "aiDescriptionPlaceholder": "Beschrijf voor welk gedrag deze straf geldt...",
-      "enableForAI": "Inschakelen voor AI",
       "deleteFormFieldTitle": "Formulierveld verwijderen",
       "deleteSectionTitle": "Sectie verwijderen",
       "deleteQuickResponseTitle": "Snel antwoord verwijderen",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Geautomatiseerde acties inschakelen",
       "aiPunishmentTypes": "AI-straftypen",
       "aiPunishmentTypeIneligible": "AI-suggesties kunnen een van deze straftypen niet gebruiken: handmatig, identiteitsgebonden of zonder duur voor een ernst- en overtredingsniveau. De wijziging is niet opgeslagen.",
-      "noAIPunishmentTypes": "Geen AI-straftypen geconfigureerd.",
       "addPunishmentType": "Straftype toevoegen",
       "actionName": "Naam",
       "actionNamePlaceholder": "bijv. Sluiten - Opgelost",
@@ -577,11 +573,9 @@
       "noLabels": "Nog geen labels.",
       "labelColor": "Labelkleur",
       "customColor": "Aangepaste kleur",
-      "reviewTitle": "Beoordeling van chatmeldingen",
       "editLabel": "Label bewerken",
       "deleteCategoryTitle": "Categorie verwijderen",
       "deleteCategoryConfirm": "Weet je zeker dat je de categorie \"{{name}}\" en de snelle antwoorden erin wilt verwijderen?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Spraakmeldingen",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "De provider vermeldt het gekozen model niet meer."
       },
       "limits": {
-        "title": "Gebruikslimieten",
         "callsPerHour": "Verzoeken per uur",
         "callsPerDay": "Verzoeken per dag",
         "perReporter": "Analyses per melder per uur",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "Opgeslagen sleutel verwijderen?",
       "apiKeyClearDesc": "De opgeslagen sleutel voor {{provider}} wordt bij het opslaan verwijderd.",
-      "acknowledge": "Ik begrijp het"
+      "acknowledge": "Ik begrijp het",
+      "tabs": {
+        "reports": "Meldingen"
+      }
     },
     "mail": {
       "statusConfig": "De mailserver is ingesteld via de serverconfiguratie (MODL_SMTP_* of embedded.smtp in connection.yml). Wijzig hem daar.",
@@ -1566,7 +1562,7 @@
       "removeTitle": "De controleverbinding verwijderen?",
       "removeConfirm": "De opgeslagen sleutels, het adres en het model worden verwijderd.",
       "kind": {
-        "label": "Controle",
+        "label": "Provider",
         "none": "Uit",
         "moderationApi": "OpenAI-moderatie",
         "guardModel": "Guard-model"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "De instellingen voor live moderatie konden niet worden geladen.",
-      "outOfRange": "Voer een geheel getal van {{min}} tot {{max}} in.",
       "seconds": "seconden",
-      "minutes": "minuten",
-      "hours": "uur",
       "percent": "%",
       "errors": {
         "notReady": "Deze uitkomst heeft de overeenstemming die nodig is om te handelen nog niet bereikt.",
@@ -1629,8 +1622,8 @@
         "minutes_other": "Ongeveer {{count}} getranscribeerde minuten per dag."
       },
       "rules": {
-        "termLists": "Termenlijsten",
-        "addList": "Lijst toevoegen",
+        "termLists": "Woordenlijsten",
+        "addList": "Woordenlijst toevoegen",
         "match": "Overeenkomst",
         "matchWholeWord": "Heel woord",
         "matchAnywhere": "Overal",
@@ -1643,13 +1636,12 @@
         "actionBlock": "Blokkeren",
         "outcome": "Uitkomst",
         "noOutcome": "Geen",
-        "terms": "Termen, één per regel",
-        "allowTerms": "Toegestane termen, één per regel",
+        "terms": "Woorden, één per regel",
+        "allowTerms": "Toegestane woorden, één per regel",
         "regexRules": "Patronen",
         "addRegex": "Patroon toevoegen",
         "pattern": "Patroon",
-        "patternRequired": "Voer een patroon in.",
-        "heuristics": "Heuristieken",
+        "heuristics": "Spamcontroles",
         "heuristicMessageRate": "Berichtfrequentie",
         "heuristicRepetition": "Herhaalde berichten",
         "heuristicSimilarity": "Vergelijkbare berichten",
@@ -1657,11 +1649,7 @@
         "heuristicLinks": "Links",
         "heuristicIpAddresses": "IP-adressen",
         "heuristicNewAccounts": "Nieuwe accounts",
-        "threshold": "Drempel",
-        "thresholdMessages": "Berichten",
-        "thresholdRepeats": "Herhalingen",
-        "thresholdCaps": "Hoofdletters",
-        "thresholdAccountAge": "Accountleeftijd onder",
+        "threshold": "Limiet",
         "window": "Venster",
         "linkAllowlist": "Toegestane linkhosts, één per regel",
         "tooManyEntries": "Hoogstens {{max}} regels.",
@@ -1670,7 +1658,18 @@
         "testLine": "Regel",
         "test": "Testen",
         "testFailed": "De regels konden niet worden getest.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "Geen woorden",
+        "editList": "Woordenlijst bewerken",
+        "deleteList": "Woordenlijst verwijderen",
+        "deleteListConfirm": "Weet je zeker dat je deze woordenlijst wilt verwijderen?",
+        "exceptions": "Uitzonderingen",
+        "allowedTerms": "Toegestane woorden",
+        "allowedHosts": "Toegestane linkhosts",
+        "editRegex": "Patroon bewerken",
+        "deleteRegex": "Patroon verwijderen",
+        "deleteRegexConfirm": "Weet je zeker dat je het patroon \"{{pattern}}\" wilt verwijderen?",
+        "noHit": "Geen regel komt overeen"
       },
       "screen": {
         "title": "Controle",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "Automod-tickets per dag",
         "ticketWithoutEscalation": "Tickets openen zonder escalatie",
         "ticketScore": "Controlescore",
-        "webhook": "Automod-tickets naar webhooks sturen"
+        "webhook": "Automod-tickets naar webhooks sturen",
+        "staffAgreed": "Overeenstemming"
       },
       "raid": {
         "title": "Raid-detectie",
@@ -1748,6 +1748,11 @@
         "until": "Tot {{time}}",
         "stop": "Stoppen",
         "stopFailed": "Het volgen van de speler kon niet worden gestopt."
+      },
+      "tabs": {
+        "rules": "Regels",
+        "ai": "AI",
+        "actions": "Acties"
       }
     }
   },

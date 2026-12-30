@@ -3,8 +3,8 @@ import { useUpdateAiSettings, type AiSettingsState } from '@/features/settings/m
 import { isConflictError } from '@/api/http-error';
 import { AI_LIMIT_BOUNDS, AI_LIMIT_FIELDS, limitsFrom, type AiLimitField } from '@/features/settings/moderation/ai-connection/ai-connection';
 import { aiErrorMessageKey } from '../../moderation/ai-connection/ai-messages';
+import { AdvancedSettings } from '../../layout/AdvancedSettings';
 import { NumberField } from '../../layout/SettingFields';
-import { SettingsSection } from '../../layout/SettingsSections';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
 const FIELD_LABELS: Record<AiLimitField, string> = {
@@ -45,18 +45,17 @@ export function AiLimitsFields({ settings }: { settings: VersionedLimits }) {
   const values = draft.value;
 
   return (
-    <SettingsSection title={t('settings.ai.limits.title')} className="border-t pt-6">
-      <div className="grid max-w-xl grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-        {AI_LIMIT_FIELDS.map((field) => (
-          <NumberField
-            key={field}
-            label={t(FIELD_LABELS[field])}
-            range={AI_LIMIT_BOUNDS[field]}
-            value={values[field]}
-            onChange={(value) => { draft.update((current) => ({ ...current, [field]: value })); }}
-          />
-        ))}
-      </div>
-    </SettingsSection>
+    <AdvancedSettings>
+      {AI_LIMIT_FIELDS.map((field) => (
+        <NumberField
+          layout="row"
+          key={field}
+          label={t(FIELD_LABELS[field])}
+          range={AI_LIMIT_BOUNDS[field]}
+          value={values[field]}
+          onChange={(value) => { draft.update((current) => ({ ...current, [field]: value })); }}
+        />
+      ))}
+    </AdvancedSettings>
   );
 }

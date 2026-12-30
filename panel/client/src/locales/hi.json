@@ -51,7 +51,9 @@
     "reorderItem": "{{item}} को खिसकाएँ",
     "checkWarning": "चेतावनी",
     "itemMoved": "{{item}} को {{total}} में से स्थान {{position}} पर ले जाया गया",
-    "reorderItemInGroup": "{{group}} में {{item}} को खिसकाएँ"
+    "reorderItemInGroup": "{{group}} में {{item}} को खिसकाएँ",
+    "advanced": "उन्नत",
+    "edit": "संपादित करें"
   },
   "table": {
     "type": "प्रकार",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "क्या आप वाकई लेबल \"{{name}}\" को हटाना चाहते हैं?",
       "noCategoriesYet": "अभी कोई श्रेणी नहीं।",
       "addCategory": "श्रेणी जोड़ें",
-      "enableAIPunishmentType": "AI सज़ा प्रकार सक्षम करें",
-      "configureAIDescFor": "{{name}} के लिए AI मॉडरेशन कॉन्फ़िगर करें",
-      "configureAIDescSelected": "AI मॉडरेशन सेटिंग्स कॉन्फ़िगर करें",
-      "selectPunishmentTypeForAI": "AI मॉडरेशन सक्षम करने के लिए सज़ा का एक प्रकार चुनें",
       "selectPunishmentType": "सज़ा का प्रकार चुनें",
       "choosePunishmentType": "सज़ा का प्रकार चुनें",
       "aiDescription": "AI विवरण",
       "aiDescriptionPlaceholder": "वर्णन करें कि यह सज़ा किस व्यवहार के लिए है...",
-      "enableForAI": "AI के लिए सक्षम करें",
       "deleteFormFieldTitle": "फ़ॉर्म फ़ील्ड हटाएं",
       "deleteSectionTitle": "अनुभाग हटाएं",
       "deleteQuickResponseTitle": "त्वरित उत्तर हटाएं",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "स्वचालित कार्रवाइयां सक्षम करें",
       "aiPunishmentTypes": "AI सज़ा प्रकार",
       "aiPunishmentTypeIneligible": "AI सुझाव इनमें से किसी सज़ा प्रकार का उपयोग नहीं कर सकते: मैनुअल, पहचान-प्रतिबंधित, या किसी गंभीरता और अपराध स्तर के लिए अवधि के बिना। परिवर्तन सहेजा नहीं गया।",
-      "noAIPunishmentTypes": "कोई AI सज़ा प्रकार कॉन्फ़िगर नहीं किया गया।",
       "addPunishmentType": "सज़ा का प्रकार जोड़ें",
       "actionName": "नाम",
       "actionNamePlaceholder": "जैसे बंद करें - हल हो गया",
@@ -577,11 +573,9 @@
       "noLabels": "अभी कोई लेबल नहीं है।",
       "labelColor": "लेबल का रंग",
       "customColor": "कस्टम रंग",
-      "reviewTitle": "चैट रिपोर्ट समीक्षा",
       "editLabel": "लेबल संपादित करें",
       "deleteCategoryTitle": "श्रेणी हटाएं",
       "deleteCategoryConfirm": "क्या आप वाकई श्रेणी \"{{name}}\" और उसके त्वरित उत्तरों को हटाना चाहते हैं?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "वॉइस रिपोर्ट",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "प्रदाता अब चुने गए मॉडल को सूची में नहीं दिखाता।"
       },
       "limits": {
-        "title": "उपयोग सीमाएँ",
         "callsPerHour": "प्रति घंटा अनुरोध",
         "callsPerDay": "प्रति दिन अनुरोध",
         "perReporter": "प्रति रिपोर्टकर्ता प्रति घंटा विश्लेषण",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "सहेजी गई कुंजी निकालें?",
       "apiKeyClearDesc": "सहेजने पर {{provider}} की सहेजी गई कुंजी हटा दी जाएगी।",
-      "acknowledge": "मैं समझता हूँ"
+      "acknowledge": "मैं समझता हूँ",
+      "tabs": {
+        "reports": "रिपोर्ट"
+      }
     },
     "mail": {
       "statusConfig": "मेल सर्वर सर्वर कॉन्फ़िगरेशन द्वारा सेट किया गया है (MODL_SMTP_* या connection.yml में embedded.smtp)। इसे वहीं बदलें।",
@@ -1566,7 +1562,7 @@
       "removeTitle": "जाँच कनेक्शन हटाएँ?",
       "removeConfirm": "सहेजी गई कुंजियाँ, पता और मॉडल हटा दिए जाएँगे।",
       "kind": {
-        "label": "जाँच",
+        "label": "प्रदाता",
         "none": "बंद",
         "moderationApi": "OpenAI मॉडरेशन",
         "guardModel": "गार्ड मॉडल"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "लाइव मॉडरेशन सेटिंग्स लोड नहीं हो सकीं।",
-      "outOfRange": "{{min}} से {{max}} तक एक पूर्ण संख्या दर्ज करें।",
       "seconds": "सेकंड",
-      "minutes": "मिनट",
-      "hours": "घंटे",
       "percent": "%",
       "errors": {
         "notReady": "यह परिणाम कार्रवाई के लिए ज़रूरी सहमति तक अभी नहीं पहुँचा है।",
@@ -1630,7 +1623,7 @@
       },
       "rules": {
         "termLists": "शब्द सूचियाँ",
-        "addList": "सूची जोड़ें",
+        "addList": "शब्द सूची जोड़ें",
         "match": "मिलान",
         "matchWholeWord": "पूरा शब्द",
         "matchAnywhere": "कहीं भी",
@@ -1648,8 +1641,7 @@
         "regexRules": "पैटर्न",
         "addRegex": "पैटर्न जोड़ें",
         "pattern": "पैटर्न",
-        "patternRequired": "एक पैटर्न दर्ज करें।",
-        "heuristics": "ह्यूरिस्टिक्स",
+        "heuristics": "स्पैम जाँच",
         "heuristicMessageRate": "संदेश दर",
         "heuristicRepetition": "दोहराए गए संदेश",
         "heuristicSimilarity": "मिलते-जुलते संदेश",
@@ -1658,10 +1650,6 @@
         "heuristicIpAddresses": "IP पते",
         "heuristicNewAccounts": "नए खाते",
         "threshold": "सीमा",
-        "thresholdMessages": "संदेश",
-        "thresholdRepeats": "दोहराव",
-        "thresholdCaps": "बड़े अक्षर",
-        "thresholdAccountAge": "खाते की आयु इससे कम",
         "window": "अवधि",
         "linkAllowlist": "अनुमत लिंक होस्ट, प्रति पंक्ति एक",
         "tooManyEntries": "अधिकतम {{max}} प्रविष्टियाँ।",
@@ -1670,7 +1658,18 @@
         "testLine": "पंक्ति",
         "test": "जाँचें",
         "testFailed": "नियमों की जाँच नहीं हो सकी।",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "कोई शब्द नहीं",
+        "editList": "शब्द सूची संपादित करें",
+        "deleteList": "शब्द सूची हटाएँ",
+        "deleteListConfirm": "क्या आप वाकई यह शब्द सूची हटाना चाहते हैं?",
+        "exceptions": "अपवाद",
+        "allowedTerms": "अनुमत शब्द",
+        "allowedHosts": "अनुमत लिंक होस्ट",
+        "editRegex": "पैटर्न संपादित करें",
+        "deleteRegex": "पैटर्न हटाएँ",
+        "deleteRegexConfirm": "क्या आप वाकई पैटर्न \"{{pattern}}\" हटाना चाहते हैं?",
+        "noHit": "कोई नियम मेल नहीं खाता"
       },
       "screen": {
         "title": "जाँच",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "प्रति दिन ऑटोमॉड टिकट",
         "ticketWithoutEscalation": "एस्केलेशन के बिना टिकट खोलें",
         "ticketScore": "जाँच स्कोर",
-        "webhook": "ऑटोमॉड टिकट वेबहुक पर भेजें"
+        "webhook": "ऑटोमॉड टिकट वेबहुक पर भेजें",
+        "staffAgreed": "सहमति"
       },
       "raid": {
         "title": "रेड पहचान",
@@ -1748,6 +1748,11 @@
         "until": "{{time}} तक",
         "stop": "रोकें",
         "stopFailed": "खिलाड़ी की निगरानी रोकी नहीं जा सकी।"
+      },
+      "tabs": {
+        "rules": "नियम",
+        "ai": "AI",
+        "actions": "कार्रवाइयाँ"
       }
     }
   },

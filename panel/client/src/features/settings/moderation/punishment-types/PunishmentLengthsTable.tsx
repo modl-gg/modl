@@ -1,6 +1,6 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/Input';
+import { EditableCell, NumberCellInput } from '@/components/ui/EditableCell';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import {
   DURATION_UNITS,
@@ -10,9 +10,8 @@ import {
   type DurationUnit,
   type OffenseLevel,
 } from '@/features/punishment/punishment-durations';
-import { useOutsideInteraction } from '@/lib/browser/use-outside-interaction';
-import { cn } from '@/lib/utils';
 import type { WholeNumberRange } from '@/lib/whole-number';
+import { SettingsTable } from '../../layout/SettingsTable';
 import {
   lengthAt,
   lengthColumnsOf,
@@ -77,7 +76,7 @@ function useLengthText() {
   };
 }
 
-interface NumberCellInputProps {
+interface LengthNumberInputProps {
   labelledBy: string;
   range: WholeNumberRange;
   value: number;
@@ -85,81 +84,17 @@ interface NumberCellInputProps {
   onChange: (value: number) => void;
 }
 
-function NumberCellInput({ labelledBy, range, value, invalid = false, onChange }: NumberCellInputProps) {
+function LengthNumberInput({ range, value, onChange, ...cell }: LengthNumberInputProps) {
   return (
-    <Input
-      autoFocus
-      type="number"
-      inputMode="numeric"
-      aria-labelledby={labelledBy}
-      aria-invalid={invalid}
-      min={range.min}
-      max={range.max}
-      value={value === 0 ? '' : value}
-      className="no-spinner w-11 shrink-0 px-2"
-      onFocus={(event) => { event.target.select(); }}
-      onChange={(event) => {
-        const next = wholeNumberInputValue(event.target.value, range);
+    <NumberCellInput
+      {...cell}
+      range={range}
+      value={value === 0 ? '' : String(value)}
+      onChange={(text) => {
+        const next = wholeNumberInputValue(text, range);
         if (next !== null) onChange(next);
       }}
     />
-  );
-}
-
-function CellEditor({ onClose, children }: { onClose: (refocus: boolean) => void; children: ReactNode }) {
-  const inside = useOutsideInteraction(() => { onClose(false); });
-  const closeOnKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const confirms = event.key === 'Enter' && event.target instanceof HTMLInputElement;
-    const leaves = event.key === 'Escape' && event.target instanceof Node && event.currentTarget.contains(event.target);
-    if (!confirms && !leaves) return;
-    event.preventDefault();
-    onClose(true);
-  };
-  return <div className="flex gap-1 pr-1" onKeyDown={closeOnKey} {...inside}>{children}</div>;
-}
-
-interface EditableCellProps {
-  labelledBy: string;
-  text: string;
-  invalid?: boolean;
-  children: ReactNode;
-}
-
-function EditableCell({ labelledBy, text, invalid = false, children }: EditableCellProps) {
-  const buttonId = useId();
-  const [editing, setEditing] = useState(false);
-  const refocusRef = useRef(false);
-
-  if (editing) {
-    return (
-      <CellEditor
-        onClose={(refocus) => {
-          refocusRef.current = refocus;
-          setEditing(false);
-        }}
-      >
-        {children}
-      </CellEditor>
-    );
-  }
-  return (
-    <button
-      ref={(button) => {
-        if (button === null || !refocusRef.current) return;
-        refocusRef.current = false;
-        button.focus();
-      }}
-      id={buttonId}
-      type="button"
-      aria-labelledby={`${labelledBy} ${buttonId}`}
-      className={cn(
-        '-ml-3 flex h-10 w-full items-center rounded-md px-3 text-left hover:bg-field focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-        invalid && 'text-destructive-text',
-      )}
-      onClick={() => { setEditing(true); }}
-    >
-      {text}
-    </button>
   );
 }
 
@@ -180,7 +115,7 @@ function LengthCell({ labelledBy, level, setting, onChange }: LengthCellProps) {
   return (
     <EditableCell labelledBy={labelledBy} text={lengthText(setting)} invalid={invalid}>
       {unit !== 'permanent' && (
-        <NumberCellInput
+        <LengthNumberInput
           labelledBy={labelledBy}
           range={DURATION_VALUE_RANGE}
           value={setting.value}
@@ -241,49 +176,47 @@ export function PunishmentLengthsTable({ type, onChange }: PunishmentLengthsTabl
   const pointsId = `${tableId}-points`;
 
   return (
-    <div className="-mx-3 overflow-x-auto px-3">
-      <table className={cn('w-full table-fixed text-sm', columns.length > 1 && 'min-w-3xl max-xl:min-w-4xl')}>
-        <thead>
-          <tr className="border-b text-left text-label">
-            <td className="w-38" />
-            {columns.map((column) => (
-              <th key={column} id={columnId(column)} scope="col" className="pb-3 font-semibold">{t(COLUMN_LABEL_KEYS[column])}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {OFFENSE_LEVELS.map((level) => (
-            <tr key={level} className="h-13">
-              <th id={levelId(level)} scope="row" className="text-left font-medium">{t(LEVEL_LABEL_KEYS[level])}</th>
-              {columns.map((column) => (
-                <td key={column}>
-                  <LengthCell
-                    labelledBy={`${levelId(level)} ${columnId(column)}`}
-                    level={level}
-                    setting={lengthAt(type, column, level)}
-                    onChange={(setting) => { onChange((current) => withLengthAt(current, column, level, setting)); }}
-                  />
-                </td>
-              ))}
-            </tr>
+    <SettingsTable
+      className={columns.length > 1 ? 'min-w-3xl max-xl:min-w-4xl' : undefined}
+      head={(
+        <>
+          <td className="w-38" />
+          {columns.map((column) => (
+            <th key={column} id={columnId(column)} scope="col">{t(COLUMN_LABEL_KEYS[column])}</th>
           ))}
-          <tr className="h-13">
-            <th id={pointsId} scope="row" className="text-left font-medium">{t('settings.punishmentTypeDialog.pointsPlaceholder')}</th>
-            {columns.map((column) => (
-              <td key={column}>
-                <EditableCell labelledBy={`${pointsId} ${columnId(column)}`} text={String(pointsAt(type, column))}>
-                  <NumberCellInput
-                    labelledBy={`${pointsId} ${columnId(column)}`}
-                    range={PUNISHMENT_POINTS_RANGE}
-                    value={pointsAt(type, column)}
-                    onChange={(points) => { onChange((current) => withPointsAt(current, column, points)); }}
-                  />
-                </EditableCell>
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-    </div>
+        </>
+      )}
+    >
+      {OFFENSE_LEVELS.map((level) => (
+        <tr key={level}>
+          <th id={levelId(level)} scope="row" className="text-left font-medium">{t(LEVEL_LABEL_KEYS[level])}</th>
+          {columns.map((column) => (
+            <td key={column}>
+              <LengthCell
+                labelledBy={`${levelId(level)} ${columnId(column)}`}
+                level={level}
+                setting={lengthAt(type, column, level)}
+                onChange={(setting) => { onChange((current) => withLengthAt(current, column, level, setting)); }}
+              />
+            </td>
+          ))}
+        </tr>
+      ))}
+      <tr>
+        <th id={pointsId} scope="row" className="text-left font-medium">{t('settings.punishmentTypeDialog.pointsPlaceholder')}</th>
+        {columns.map((column) => (
+          <td key={column}>
+            <EditableCell labelledBy={`${pointsId} ${columnId(column)}`} text={String(pointsAt(type, column))}>
+              <LengthNumberInput
+                labelledBy={`${pointsId} ${columnId(column)}`}
+                range={PUNISHMENT_POINTS_RANGE}
+                value={pointsAt(type, column)}
+                onChange={(points) => { onChange((current) => withPointsAt(current, column, points)); }}
+              />
+            </EditableCell>
+          </td>
+        ))}
+      </tr>
+    </SettingsTable>
   );
 }

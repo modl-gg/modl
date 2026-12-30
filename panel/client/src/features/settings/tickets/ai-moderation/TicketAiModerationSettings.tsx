@@ -1,19 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { punishmentCategoryLabelKey } from '@/features/punishment/punishment-category-labels';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Plus } from 'lucide-react';
 import { Field } from '@/components/ui/Field';
-import { GroupRow, GroupRows } from '@/components/ui/GroupList';
 import { IconAction } from '@/components/ui/IconAction';
 import { Label } from '@/components/ui/Label';
-import { Badge } from '@/components/ui/Badge';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Notice } from '@/components/ui/Notice';
 import { Switch } from '@/components/ui/Switch';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
-import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/Dialog';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import {
   REPORT_TRANSCRIPTION_MODES,
@@ -23,6 +20,7 @@ import {
 } from '@/features/settings/tickets/ai-moderation/ai-moderation-settings';
 import { usePermissions } from '@/app/session/use-permissions';
 import { useConfirmation } from '@/components/ui/use-confirmation';
+import { AiWarnings } from './AiNotices';
 import { AiProviderSettings } from './AiProviderSettings';
 import { SwitchRow } from '../../layout/SettingFields';
 import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
@@ -30,6 +28,8 @@ import { aiPunishmentConfigKey, canToggleAiReview, selectableAiPunishmentTypes }
 import { useAiStatus } from '@/features/settings/moderation/ai-connection/ai';
 import { usePunishmentTypes } from '@/features/punishment/punishments';
 import { SettingsLoadGate, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { SettingsEditorDialog } from '../../layout/SettingsEditorDialog';
+import { SettingsTabs } from '../../layout/SettingsTabs';
 import { useAiModerationDraft } from './use-ai-moderation-state';
 
 export interface AIPunishmentConfig {
@@ -56,6 +56,7 @@ const TicketAiModerationSettings = () => {
   const aiModerationSettings = draft.value;
   const setAiModerationSettings = draft.update;
   const configs = Object.values(aiModerationSettings.aiPunishmentConfigs);
+  const addableTypes = selectableAiPunishmentTypes(punishmentTypes, Object.keys(aiModerationSettings.aiPunishmentConfigs));
 
   const removeConfig = async (config: AIPunishmentConfig) => {
     const confirmed = await confirmation.confirm({
@@ -71,14 +72,17 @@ const TicketAiModerationSettings = () => {
     }));
   };
 
-  return (
-    <SettingsSections>
-      <SettingsSection>
-        <AiProviderSettings />
-      </SettingsSection>
+  const changeConfig = (config: AIPunishmentConfig, change: Partial<AIPunishmentConfig>) => {
+    setAiModerationSettings((prev) => ({
+      ...prev,
+      aiPunishmentConfigs: { ...prev.aiPunishmentConfigs, [config.id]: { ...(prev.aiPunishmentConfigs[config.id] ?? config), ...change } },
+    }));
+  };
 
-      <SettingsLoadGate loads={canLoadPunishmentTypes ? [load, punishmentTypesQuery] : [load]}>
-        <SettingsSection title={t('settings.tickets.reviewTitle')}>
+  const reports = (
+    <SettingsLoadGate loads={canLoadPunishmentTypes ? [load, punishmentTypesQuery] : [load]}>
+      <SettingsSections>
+        <div className="space-y-5">
           <SwitchRow
             id="ai-review-enabled"
             label={t('settings.tickets.enableAIModeration')}
@@ -87,61 +91,53 @@ const TicketAiModerationSettings = () => {
             onChange={(enableAIReview) => { setAiModerationSettings((prev) => ({ ...prev, enableAIReview })); }}
           />
           {aiModerationSettings.enableAIReview && (
-            <>
-              <SwitchRow
-                id="ai-automated-actions"
-                label={t('settings.tickets.enableAutomatedActions')}
-                checked={aiModerationSettings.enableAutomatedActions}
-                disabled={!canModify}
-                onChange={(enableAutomatedActions) => { setAiModerationSettings((prev) => ({ ...prev, enableAutomatedActions })); }}
-              />
-
-              <div className="space-y-3">
-                <div className="flex min-h-9 items-center justify-between gap-2">
-                  <h4 className="text-sm font-medium">{t('settings.tickets.aiPunishmentTypes')}</h4>
-                  {canModify && <IconAction icon={Plus} label={t('settings.tickets.addPunishmentType')} variant="secondary" onClick={() => { setIsAddDialogOpen(true); }} />}
-                </div>
-                {configs.length > 0 ? (
-                  <GroupRows>
-                    {configs.map((config) => (
-                      <GroupRow
-                        key={config.id}
-                        leading={(
-                          <Switch
-                            checked={config.enabled}
-                            disabled={!canModify}
-                            aria-label={config.name || t('common.unknown')}
-                            onCheckedChange={(checked) => {
-                              setAiModerationSettings((prev) => ({
-                                ...prev,
-                                aiPunishmentConfigs: { ...prev.aiPunishmentConfigs, [config.id]: { ...(prev.aiPunishmentConfigs[config.id] ?? config), enabled: checked } },
-                              }));
-                            }}
-                          />
-                        )}
-                        title={config.name || t('common.unknown')}
-                        description={config.aiDescription}
-                        actions={canModify && (
-                          <>
-                            <IconAction icon={Pencil} label={t('settings.tickets.editAIPunishmentConfig')} onClick={() => { setEditedConfig(config); }} />
-                            <IconAction
-                              icon={Trash2}
-                              label={t('settings.tickets.removeAIPunishmentTitle')}
-                              destructive
-                              onClick={() => { void removeConfig(config); }}
-                            />
-                          </>
-                        )}
-                      />
-                    ))}
-                  </GroupRows>
-                ) : (
-                  <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.tickets.noAIPunishmentTypes')}</p>
-                )}
-              </div>
-            </>
+            <SwitchRow
+              id="ai-automated-actions"
+              label={t('settings.tickets.enableAutomatedActions')}
+              checked={aiModerationSettings.enableAutomatedActions}
+              disabled={!canModify}
+              onChange={(enableAutomatedActions) => { setAiModerationSettings((prev) => ({ ...prev, enableAutomatedActions })); }}
+            />
           )}
-        </SettingsSection>
+        </div>
+        {aiModerationSettings.enableAIReview && (
+          <ListGroup
+            title={t('settings.tickets.aiPunishmentTypes')}
+            count={configs.length}
+            actions={canModify && (
+              <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addPunishmentType')} disabled={addableTypes.length === 0} onClick={() => { setIsAddDialogOpen(true); }} />
+            )}
+          >
+            <ListRows>
+              {configs.map((config) => (
+                <ListRow
+                  key={config.id}
+                  title={config.name || t('common.unknown')}
+                  description={config.aiDescription}
+                  onOpen={() => { setEditedConfig(config); }}
+                  actions={(
+                    <>
+                      <div className="flex items-center pr-2">
+                        <Switch
+                          checked={config.enabled}
+                          disabled={!canModify}
+                          aria-label={config.name || t('common.unknown')}
+                          onCheckedChange={(enabled) => { changeConfig(config, { enabled }); }}
+                        />
+                      </div>
+                      {canModify && (
+                        <>
+                          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editAIPunishmentConfig')} onClick={() => { setEditedConfig(config); }} />
+                          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.removeAIPunishmentTitle')} destructive onClick={() => { void removeConfig(config); }} />
+                        </>
+                      )}
+                    </>
+                  )}
+                />
+              ))}
+            </ListRows>
+          </ListGroup>
+        )}
         {readiness !== null && (
           <VoiceReportsSection
             value={aiModerationSettings}
@@ -152,48 +148,44 @@ const TicketAiModerationSettings = () => {
             onChange={setAiModerationSettings}
           />
         )}
-      </SettingsLoadGate>
+      </SettingsSections>
+    </SettingsLoadGate>
+  );
+
+  return (
+    <div className="space-y-6">
+      <AiWarnings />
+      <SettingsTabs
+        tabs={[
+          { id: 'provider', label: t('settings.ai.provider'), disabled: !isSuperAdmin && aiStatus?.ready === false, content: <AiProviderSettings /> },
+          { id: 'reports', label: t('settings.ai.tabs.reports'), invalid: draft.isDirty && !draft.isValid, content: reports },
+        ]}
+      />
 
       {isAddDialogOpen && (
         <AddAIPunishmentDialog
-          punishmentTypes={punishmentTypes}
-          existingConfigs={aiModerationSettings.aiPunishmentConfigs}
-          onEnable={(selectedType, aiDescription) => {
-            const configKey = aiPunishmentConfigKey(selectedType);
-            if (configKey !== null) {
-              setAiModerationSettings((prev) => ({
-                ...prev,
-                aiPunishmentConfigs: {
-                  ...prev.aiPunishmentConfigs,
-                  [configKey]: { id: configKey, name: selectedType.name, aiDescription, enabled: true },
-                },
-              }));
-            }
+          punishmentTypes={addableTypes}
+          onAdd={(type, aiDescription) => {
+            const id = aiPunishmentConfigKey(type);
+            if (id !== null) changeConfig({ id, name: type.name, aiDescription, enabled: true }, {});
             setIsAddDialogOpen(false);
           }}
           onClose={() => { setIsAddDialogOpen(false); }}
         />
       )}
-
-      {confirmation.dialog}
-
-      {editedConfig && (
+      {editedConfig !== null && (
         <EditAIPunishmentDialog
           config={editedConfig}
+          readOnly={!canModify}
           onSave={(aiDescription) => {
-            setAiModerationSettings((prev) => ({
-              ...prev,
-              aiPunishmentConfigs: {
-                ...prev.aiPunishmentConfigs,
-                [editedConfig.id]: { ...(prev.aiPunishmentConfigs[editedConfig.id] ?? editedConfig), aiDescription },
-              },
-            }));
+            changeConfig(editedConfig, { aiDescription });
             setEditedConfig(null);
           }}
           onClose={() => { setEditedConfig(null); }}
         />
       )}
-    </SettingsSections>
+      {confirmation.dialog}
+    </div>
   );
 };
 
@@ -285,150 +277,68 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
   );
 };
 
+const AiDescriptionField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+  const { t } = useTranslation();
+  return (
+    <Field label={t('settings.tickets.aiDescription')}>
+      {(control) => (
+        <Textarea {...control} rows={5} placeholder={t('settings.tickets.aiDescriptionPlaceholder')} value={value}
+          onChange={(event) => { onChange(event.target.value); }} />
+      )}
+    </Field>
+  );
+};
+
 interface AddAIPunishmentDialogProps {
   punishmentTypes: PunishmentType[];
-  existingConfigs: Record<string, AIPunishmentConfig>;
-  onEnable: (punishmentType: PunishmentType, aiDescription: string) => void;
+  onAdd: (punishmentType: PunishmentType, aiDescription: string) => void;
   onClose: () => void;
 }
 
-const AddAIPunishmentDialog = ({ punishmentTypes, existingConfigs, onEnable, onClose }: AddAIPunishmentDialogProps) => {
+const AddAIPunishmentDialog = ({ punishmentTypes, onAdd, onClose }: AddAIPunishmentDialogProps) => {
   const { t } = useTranslation();
-  const categoryLabel = (category: string): string => {
-    const key = punishmentCategoryLabelKey(category);
-    return key === undefined ? category : t(key);
-  };
-  const [selectedTypeId, setSelectedTypeId] = useState<number | null>(null);
+  const [typeId, setTypeId] = useState('');
   const [description, setDescription] = useState('');
-  const selectedType = selectedTypeId !== null ? punishmentTypes.find(pt => pt.id === selectedTypeId) : undefined;
-
+  const selected = punishmentTypes.find((type) => String(type.id) === typeId);
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <EditorDialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('settings.tickets.enableAIPunishmentType')}</DialogTitle>
-          <DialogDescription>
-            {selectedTypeId !== null
-              ? (selectedType ? t('settings.tickets.configureAIDescFor', { name: selectedType.name }) : t('settings.tickets.configureAIDescSelected'))
-              : t('settings.tickets.selectPunishmentTypeForAI')}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          {selectedType && (
-            <div className="bg-muted/30 p-3 rounded-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h5 className="font-medium">{selectedType.name}</h5>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge variant="outline">{categoryLabel(selectedType.category)}</Badge>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {selectedTypeId === null && (
-            <Field label={t('settings.tickets.selectPunishmentType')}>
-              {(control) => (
-                <Select value="" onValueChange={(value) => setSelectedTypeId(Number.parseInt(value, 10))}>
-                  <SelectTrigger {...control}>
-                    <SelectValue placeholder={t('settings.tickets.choosePunishmentType')} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60 overflow-y-auto">
-                    {selectableAiPunishmentTypes(punishmentTypes, Object.keys(existingConfigs))
-                      .map((punishmentType) => (
-                        <SelectItem key={punishmentType.id} value={String(punishmentType.id)}>
-                          {t('settings.tickets.punishmentTypeOption', { name: punishmentType.name, category: categoryLabel(punishmentType.category) })}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Field>
-          )}
-
-          {selectedTypeId !== null && (
-            <div className="space-y-2">
-              <Label htmlFor="ai-punishment-desc">{t('settings.tickets.aiDescription')}</Label>
-              <Textarea
-                id="ai-punishment-desc"
-                className="min-h-[100px]"
-                placeholder={t('settings.tickets.aiDescriptionPlaceholder')}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            onClick={() => {
-              if (selectedType && description.trim()) {
-                onEnable(selectedType, description.trim());
-              }
-            }}
-            disabled={!selectedType || !description.trim()}
-          >
-            {t('settings.tickets.enableForAI')}
-          </Button>
-        </DialogFooter>
-      </EditorDialogContent>
-    </Dialog>
+    <SettingsEditorDialog
+      title={t('settings.tickets.addPunishmentType')}
+      complete={selected !== undefined && description.trim() !== ''}
+      readOnly={false}
+      onSave={() => { if (selected !== undefined) onAdd(selected, description.trim()); }}
+      onClose={onClose}
+    >
+      <Field label={t('settings.tickets.selectPunishmentType')}>
+        {(control) => (
+          <Select value={typeId} onValueChange={setTypeId}>
+            <SelectTrigger {...control}>
+              <SelectValue placeholder={t('settings.tickets.choosePunishmentType')} />
+            </SelectTrigger>
+            <SelectContent className="max-h-60 overflow-y-auto">
+              {punishmentTypes.map((type) => <SelectItem key={type.id} value={String(type.id)}>{type.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+      <AiDescriptionField value={description} onChange={setDescription} />
+    </SettingsEditorDialog>
   );
 };
 
 interface EditAIPunishmentDialogProps {
   config: AIPunishmentConfig;
+  readOnly: boolean;
   onSave: (aiDescription: string) => void;
   onClose: () => void;
 }
 
-const EditAIPunishmentDialog = ({ config, onSave, onClose }: EditAIPunishmentDialogProps) => {
-  const { t } = useTranslation();
+const EditAIPunishmentDialog = ({ config, readOnly, onSave, onClose }: EditAIPunishmentDialogProps) => {
   const [description, setDescription] = useState(config.aiDescription);
-
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <EditorDialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('settings.tickets.editAIPunishmentConfig')}</DialogTitle>
-          <DialogDescription className="sr-only">{config.name}</DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="edit-ai-punishment-desc">{t('settings.tickets.aiDescription')}</Label>
-            <Textarea
-              id="edit-ai-punishment-desc"
-              className="min-h-[100px]"
-              value={description}
-              onChange={(e) => { setDescription(e.target.value); }}
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            onClick={() => {
-              if (description.trim()) {
-                onSave(description.trim());
-              }
-            }}
-            disabled={!description.trim()}
-          >
-            {t('common.save')}
-          </Button>
-        </DialogFooter>
-      </EditorDialogContent>
-    </Dialog>
+    <SettingsEditorDialog title={config.name} complete={description.trim() !== ''} readOnly={readOnly}
+      onSave={() => { onSave(description.trim()); }} onClose={onClose}>
+      <AiDescriptionField value={description} onChange={setDescription} />
+    </SettingsEditorDialog>
   );
 };
 

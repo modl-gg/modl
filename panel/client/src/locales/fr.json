@@ -51,7 +51,9 @@
     "reorderItem": "Déplacer {{item}}",
     "checkWarning": "Avertissement",
     "itemMoved": "{{item}} déplacé en position {{position}} sur {{total}}",
-    "reorderItemInGroup": "Déplacer {{item}} dans {{group}}"
+    "reorderItemInGroup": "Déplacer {{item}} dans {{group}}",
+    "advanced": "Avancé",
+    "edit": "Modifier"
   },
   "table": {
     "type": "Type",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "Êtes-vous sûr de vouloir supprimer l'étiquette \"{{name}}\" ?",
       "noCategoriesYet": "Aucune catégorie pour l'instant.",
       "addCategory": "Ajouter une catégorie",
-      "enableAIPunishmentType": "Activer le type de sanction par IA",
-      "configureAIDescFor": "Configurer la modération par IA pour {{name}}",
-      "configureAIDescSelected": "Configurer les paramètres de modération par IA",
-      "selectPunishmentTypeForAI": "Sélectionnez un type de sanction pour activer la modération par IA",
       "selectPunishmentType": "Sélectionner le type de sanction",
       "choosePunishmentType": "Choisir un type de sanction",
       "aiDescription": "Description pour l'IA",
       "aiDescriptionPlaceholder": "Décrivez pour quel comportement cette sanction est prévue...",
-      "enableForAI": "Activer pour l'IA",
       "deleteFormFieldTitle": "Supprimer le champ du formulaire",
       "deleteSectionTitle": "Supprimer la section",
       "deleteQuickResponseTitle": "Supprimer la réponse rapide",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Activer les actions automatisées",
       "aiPunishmentTypes": "Types de sanctions IA",
       "aiPunishmentTypeIneligible": "Les suggestions de l'IA ne peuvent pas utiliser l'un de ces types de sanction : manuel, lié à l'identité ou sans durée pour un niveau de gravité et d'infraction. La modification n'a pas été enregistrée.",
-      "noAIPunishmentTypes": "Aucun type de sanction IA configuré.",
       "addPunishmentType": "Ajouter un type de sanction",
       "actionName": "Nom",
       "actionNamePlaceholder": "ex: Fermer - Résolu",
@@ -577,11 +573,9 @@
       "noLabels": "Aucune étiquette pour le moment.",
       "labelColor": "Couleur de l'étiquette",
       "customColor": "Couleur personnalisée",
-      "reviewTitle": "Examen des signalements de chat",
       "editLabel": "Modifier l'étiquette",
       "deleteCategoryTitle": "Supprimer la catégorie",
       "deleteCategoryConfirm": "Êtes-vous sûr de vouloir supprimer la catégorie \"{{name}}\" et ses réponses rapides ?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Signalements vocaux",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "Le fournisseur ne répertorie plus le modèle sélectionné."
       },
       "limits": {
-        "title": "Limites d'utilisation",
         "callsPerHour": "Requêtes par heure",
         "callsPerDay": "Requêtes par jour",
         "perReporter": "Analyses par auteur de signalement et par heure",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "Retirer la clé enregistrée ?",
       "apiKeyClearDesc": "La clé {{provider}} enregistrée est supprimée lors de l'enregistrement.",
-      "acknowledge": "Je comprends"
+      "acknowledge": "Je comprends",
+      "tabs": {
+        "reports": "Signalements"
+      }
     },
     "mail": {
       "statusConfig": "Le serveur de messagerie est défini par la configuration du serveur (MODL_SMTP_* ou embedded.smtp dans connection.yml). Modifiez-le à cet endroit.",
@@ -1567,7 +1563,7 @@
       "removeTitle": "Supprimer la connexion de filtrage ?",
       "removeConfirm": "Les clés, l'adresse et le modèle enregistrés seront supprimés.",
       "kind": {
-        "label": "Filtrage",
+        "label": "Fournisseur",
         "none": "Désactivé",
         "moderationApi": "Modération OpenAI",
         "guardModel": "Modèle de garde"
@@ -1585,10 +1581,7 @@
     },
     "live": {
       "loadFailed": "Impossible de charger les paramètres de modération en direct.",
-      "outOfRange": "Saisissez un nombre entier de {{min}} à {{max}}.",
       "seconds": "secondes",
-      "minutes": "minutes",
-      "hours": "heures",
       "percent": "%",
       "errors": {
         "notReady": "Ce résultat n'a pas encore atteint l'accord nécessaire pour agir.",
@@ -1630,8 +1623,8 @@
         "minutes_other": "Environ {{count}} minutes transcrites par jour."
       },
       "rules": {
-        "termLists": "Listes de termes",
-        "addList": "Ajouter une liste",
+        "termLists": "Listes de mots",
+        "addList": "Ajouter une liste de mots",
         "match": "Correspondance",
         "matchWholeWord": "Mot entier",
         "matchAnywhere": "Partout",
@@ -1644,13 +1637,12 @@
         "actionBlock": "Bloquer",
         "outcome": "Résultat",
         "noOutcome": "Aucun",
-        "terms": "Termes, un par ligne",
-        "allowTerms": "Termes autorisés, un par ligne",
+        "terms": "Mots, un par ligne",
+        "allowTerms": "Mots autorisés, un par ligne",
         "regexRules": "Motifs",
         "addRegex": "Ajouter un motif",
         "pattern": "Motif",
-        "patternRequired": "Saisissez un motif.",
-        "heuristics": "Heuristiques",
+        "heuristics": "Contrôles anti-spam",
         "heuristicMessageRate": "Fréquence des messages",
         "heuristicRepetition": "Messages répétés",
         "heuristicSimilarity": "Messages similaires",
@@ -1658,11 +1650,7 @@
         "heuristicLinks": "Liens",
         "heuristicIpAddresses": "Adresses IP",
         "heuristicNewAccounts": "Nouveaux comptes",
-        "threshold": "Seuil",
-        "thresholdMessages": "Messages",
-        "thresholdRepeats": "Répétitions",
-        "thresholdCaps": "Majuscules",
-        "thresholdAccountAge": "Âge du compte inférieur à",
+        "threshold": "Limite",
         "window": "Fenêtre",
         "linkAllowlist": "Hôtes de liens autorisés, un par ligne",
         "tooManyEntries": "{{max}} entrées au maximum.",
@@ -1671,7 +1659,18 @@
         "testLine": "Ligne",
         "test": "Tester",
         "testFailed": "Impossible de tester les règles.",
-        "hit": "{{rule}} : {{action}}"
+        "hit": "{{rule}} : {{action}}",
+        "noTerms": "Aucun mot",
+        "editList": "Modifier la liste de mots",
+        "deleteList": "Supprimer la liste de mots",
+        "deleteListConfirm": "Voulez-vous vraiment supprimer cette liste de mots ?",
+        "exceptions": "Exceptions",
+        "allowedTerms": "Mots autorisés",
+        "allowedHosts": "Hôtes de liens autorisés",
+        "editRegex": "Modifier le motif",
+        "deleteRegex": "Supprimer le motif",
+        "deleteRegexConfirm": "Voulez-vous vraiment supprimer le motif \"{{pattern}}\" ?",
+        "noHit": "Aucune règle ne correspond"
       },
       "screen": {
         "title": "Filtrage",
@@ -1720,7 +1719,8 @@
         "ticketsPerDay": "Tickets d'automodération par jour",
         "ticketWithoutEscalation": "Ouvrir des tickets sans escalade",
         "ticketScore": "Score de filtrage",
-        "webhook": "Envoyer les tickets d'automodération aux webhooks"
+        "webhook": "Envoyer les tickets d'automodération aux webhooks",
+        "staffAgreed": "Accord"
       },
       "raid": {
         "title": "Détection de raids",
@@ -1749,6 +1749,11 @@
         "until": "Jusqu'au {{time}}",
         "stop": "Arrêter",
         "stopFailed": "Impossible d'arrêter la surveillance du joueur."
+      },
+      "tabs": {
+        "rules": "Règles",
+        "ai": "IA",
+        "actions": "Actions"
       }
     }
   },

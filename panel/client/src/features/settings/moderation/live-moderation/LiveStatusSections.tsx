@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
+import { IconAction } from '@/components/ui/IconAction';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
 import { LoadFailure } from '@/components/ui/LoadFailure';
+import { TrashSolid } from '@/components/ui/solid-icons';
+import { PlayerHead } from '@/features/player/PlayerHead';
 import {
   useLiveModerationHealth,
   useLiveModerationProjection,
@@ -113,23 +116,26 @@ export function LiveWatchSection() {
     });
   };
   return (
-    <SettingsSection title={t('settings.live.watch.title')}>
-      <ul className="divide-y">
+    <ListGroup title={t('settings.live.watch.title')} count={entries.length}>
+      <ListRows>
         {entries.map((entry) => (
-          <li key={entry.minecraftUuid} className="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 text-sm">
-            <span className="min-w-0 flex-1 basis-32 break-all font-medium">{entry.username || entry.minecraftUuid}</span>
-            <span className="min-w-0 basis-48 text-muted-foreground">{entry.reason}</span>
-            {entry.expiresAt !== null && (
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {t('settings.live.watch.until', { time: formatDateWithTime(entry.expiresAt) })}
+          <ListRow
+            key={entry.minecraftUuid}
+            title={(
+              <span className="flex items-center gap-3">
+                <PlayerHead uuid={entry.minecraftUuid} />
+                {entry.username || entry.minecraftUuid}
               </span>
             )}
-            <Button type="button" variant="ghost" size="sm" disabled={stop.isPending} onClick={() => { stopWatching(entry.minecraftUuid); }}>
-              {t('settings.live.watch.stop')}
-            </Button>
-          </li>
+            description={entry.reason}
+            column={entry.expiresAt !== null && t('settings.live.watch.until', { time: formatDateWithTime(entry.expiresAt) })}
+            actions={(
+              <IconAction variant="secondary" icon={TrashSolid} label={t('settings.live.watch.stop')} destructive disabled={stop.isPending}
+                onClick={() => { stopWatching(entry.minecraftUuid); }} />
+            )}
+          />
         ))}
-      </ul>
-    </SettingsSection>
+      </ListRows>
+    </ListGroup>
   );
 }

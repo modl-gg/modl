@@ -174,7 +174,7 @@ const Settings = () => {
     <PageContainer>
       <div className={stacked ? 'flex items-start' : 'grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(13rem,1fr)_minmax(0,58rem)_minmax(0,1fr)] xl:gap-10 xl:pr-24'}>
         {!stacked && (
-          <aside className="sticky top-14 max-h-[calc(100dvh-5rem)] w-52 shrink-0 justify-self-end overflow-y-auto">
+          <aside className="sticky top-14 max-h-[calc(100dvh-7rem)] w-52 shrink-0 justify-self-end overflow-y-auto">
             <SettingsNav groups={groups} activePage={activePage} touch={false} />
           </aside>
         )}

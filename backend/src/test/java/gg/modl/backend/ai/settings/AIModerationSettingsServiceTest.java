@@ -21,6 +21,7 @@ import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,6 +55,29 @@ class AIModerationSettingsServiceTest {
     @AfterEach
     void tearDown() {
         kit.close();
+    }
+
+    @Test
+    void aDocumentWithoutAReportTranscriptionModeReadsAsOff() {
+        kit.store(SETTINGS_TYPE, Map.of("enableAIReview", true));
+
+        AIModerationSettings read = service.getAIModerationSettings(kit.server());
+
+        assertThat(read.isEnableAIReview()).isTrue();
+        assertThat(read.getReportTranscription()).isEqualTo(ReportTranscriptionMode.OFF);
+    }
+
+    @Test
+    void aDocumentWithAnEmptyReportTranscriptionModeReadsAsOff() {
+        Map<String, Object> document = new HashMap<>();
+        document.put("enableAIReview", true);
+        document.put("reportTranscription", null);
+        kit.store(SETTINGS_TYPE, document);
+
+        AIModerationSettings read = service.getAIModerationSettings(kit.server());
+
+        assertThat(read.isEnableAIReview()).isTrue();
+        assertThat(read.getReportTranscription()).isEqualTo(ReportTranscriptionMode.OFF);
     }
 
     @Test

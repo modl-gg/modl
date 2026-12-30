@@ -12,15 +12,18 @@ import {
   type VersionedLiveModeration,
 } from '@/features/settings/moderation/live-moderation/live-moderation';
 import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
+import { Notice } from '@/components/ui/Notice';
 import { describeError } from '@/api/http-error';
 import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
-import { isSettingsLoadReady, type SettingsLoad } from '../../layout/settings-load';
-import { SettingsLoadPlaceholder, SettingsSections } from '../../layout/SettingsSections';
+import type { SettingsLoad } from '../../layout/settings-load';
+import { SettingsLoadGate, SettingsLoadPlaceholder, SettingsSections } from '../../layout/SettingsSections';
+import { SettingsTabs } from '../../layout/SettingsTabs';
 import { LiveModeSection, LiveVoiceSection } from './LiveModeSection';
-import { LiveEscalationSection, LiveOutcomeTable, LiveRaidSection, LiveScreenSection } from './LivePolicySections';
-import { LiveRulesEditor, type LiveOutcomeTarget } from './LiveRulesEditor';
+import { LiveActions, LiveEscalationSection, LiveScreenSection } from './LivePolicySections';
+import { LiveRulesEditor } from './LiveRulesEditor';
 import { LiveHealthLines, LiveWatchSection } from './LiveStatusSections';
-import { isValidLiveDraft, needsVoiceAcknowledgement, normalizedLiveValue, visibleLiveValue } from './live-draft';
+import { isValidLiveDraft, liveDraftProblems, needsVoiceAcknowledgement, normalizedLiveValue, visibleLiveValue } from './live-draft';
+import type { LiveOutcomeTarget } from './live-rule-choices';
 import { liveRuleProblemText } from './live-rule-problem';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
@@ -70,11 +73,11 @@ const LiveModerationSettings = () => {
     }),
   });
 
-  if (!isSettingsLoadReady([settings, outcomeTargets.load]) || settings.data === undefined) {
-    return <SettingsLoadPlaceholder loads={[settings, outcomeTargets.load]} failureMessage={describeError(settings.error, t('settings.live.loadFailed'))} />;
+  if (settings.data === undefined) {
+    return <SettingsLoadPlaceholder loads={[settings]} failureMessage={describeError(settings.error, t('settings.live.loadFailed'))} />;
   }
 
-  const { targets } = outcomeTargets;
+  const { load: targetsLoad, targets } = outcomeTargets;
   const value = draft.value;
   const disabled = !canModify;
   const dataFlowDisabled = disabled || !isSuperAdmin;
@@ -93,35 +96,75 @@ const LiveModerationSettings = () => {
   };
   const chatActive = value.dataFlow.chatMode !== 'off';
   const voiceActive = value.dataFlow.voiceMode !== 'off';
+  const active = chatActive || voiceActive;
+  const problems = liveDraftProblems(visibleLiveValue(value, settings.data.value, settings.data.screeningKind), settings.data.heuristicLimits);
 
   return (
-    <SettingsSections>
-      <LiveModeSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} chatLoggingAvailable={health.data?.chatLoggingAvailable ?? true}
-        transcriptionReady={settings.data.voice.transcriptionReady} acknowledgementNeeded={acknowledgementNeeded(value)}
-        acknowledged={value.acknowledgeLiveTranscription} onChange={changeDataFlow} onAcknowledge={acknowledgeVoice} />
-      <LiveHealthLines chatMode={value.dataFlow.chatMode} voiceMode={value.dataFlow.voiceMode} />
-      {voiceActive && (
-        <LiveVoiceSection voice={value.dataFlow.voice} everyoneAllowed={settings.data.voice.everyoneAllowed} disabled={dataFlowDisabled}
-          onChange={(next) => { changeDataFlow({ ...value.dataFlow, voice: next }); }} />
-      )}
-      {(chatActive || voiceActive) && (
-        <>
-          <LiveRulesEditor rules={value.policy.rules} limits={settings.data.heuristicLimits} targets={targets} disabled={disabled}
-            onChange={(rules) => { changePolicy({ rules }); }} />
-          <LiveScreenSection screen={value.policy.screen} acknowledgementMissing={settings.data.screeningAcknowledgementMissing}
-            connectionEditable={isSuperAdmin} disabled={disabled}
-            onChange={(screen) => { changePolicy({ screen }); }} />
-          <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady}
-            modelEditable={isSuperAdmin} disabled={disabled}
-            onChange={(escalation) => { changePolicy({ escalation }); }} />
-          <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []}
-            classifiesSeparately={settings.data.screeningKind === 'moderationApi'} defaults={settings.data.outcomeDefaults} disabled={disabled}
-            onChange={(outcomes) => { changePolicy({ outcomes }); }} />
-          {chatActive && <LiveRaidSection raid={value.policy.raid} disabled={disabled} onChange={(raid) => { changePolicy({ raid }); }} />}
-        </>
-      )}
-      {hasPermission(PERMISSIONS.VOICE_WATCH) && <LiveWatchSection />}
-    </SettingsSections>
+    <div className="space-y-6">
+      {active && settings.data.screeningAcknowledgementMissing && <Notice variant="warning">{t('settings.live.screen.acknowledgementMissing')}</Notice>}
+      <SettingsTabs
+        tabs={[
+          {
+            id: 'general',
+            label: t('settings.groups.general'),
+            invalid: draft.isDirty && acknowledgementNeeded(value) && !value.acknowledgeLiveTranscription,
+            content: (
+              <SettingsSections>
+                <LiveModeSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} chatLoggingAvailable={health.data?.chatLoggingAvailable ?? true}
+                  transcriptionReady={settings.data.voice.transcriptionReady} acknowledgementNeeded={acknowledgementNeeded(value)}
+                  acknowledged={value.acknowledgeLiveTranscription} onChange={changeDataFlow} onAcknowledge={acknowledgeVoice} />
+                {voiceActive && (
+                  <LiveVoiceSection voice={value.dataFlow.voice} everyoneAllowed={settings.data.voice.everyoneAllowed} disabled={dataFlowDisabled}
+                    onChange={(next) => { changeDataFlow({ ...value.dataFlow, voice: next }); }} />
+                )}
+                <LiveHealthLines chatMode={value.dataFlow.chatMode} voiceMode={value.dataFlow.voiceMode} />
+                {hasPermission(PERMISSIONS.VOICE_WATCH) && <LiveWatchSection />}
+              </SettingsSections>
+            ),
+          },
+          {
+            id: 'rules',
+            label: t('settings.live.tabs.rules'),
+            invalid: problems.rules,
+            content: (
+              <SettingsLoadGate loads={[targetsLoad]}>
+                <LiveRulesEditor rules={value.policy.rules} limits={settings.data.heuristicLimits} targets={targets} disabled={disabled}
+                  onChange={(update) => {
+                    draft.update((current) => ({ ...current, policy: { ...current.policy, rules: update(current.policy.rules) } }));
+                  }} />
+              </SettingsLoadGate>
+            ),
+          },
+          {
+            id: 'ai',
+            label: t('settings.live.tabs.ai'),
+            invalid: problems.ai,
+            content: (
+              <SettingsSections>
+                <LiveScreenSection screen={value.policy.screen} connectionEditable={isSuperAdmin} disabled={disabled}
+                  onChange={(screen) => { changePolicy({ screen }); }} />
+                <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady}
+                  modelEditable={isSuperAdmin} disabled={disabled}
+                  onChange={(escalation) => { changePolicy({ escalation }); }} />
+              </SettingsSections>
+            ),
+          },
+          {
+            id: 'actions',
+            label: t('settings.live.tabs.actions'),
+            invalid: problems.actions,
+            content: (
+              <SettingsLoadGate loads={[targetsLoad]}>
+                <LiveActions outcomes={value.policy.outcomes} raid={chatActive ? value.policy.raid : null} targets={targets} stats={stats.data ?? []}
+                  classifiesSeparately={settings.data.screeningKind === 'moderationApi'} defaults={settings.data.outcomeDefaults} disabled={disabled}
+                  onOutcomesChange={(outcomes) => { changePolicy({ outcomes }); }}
+                  onRaidChange={(raid) => { changePolicy({ raid }); }} />
+              </SettingsLoadGate>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 };
 

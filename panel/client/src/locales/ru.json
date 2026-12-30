@@ -53,7 +53,9 @@
     "reorderItem": "Переместить {{item}}",
     "checkWarning": "Предупреждение",
     "itemMoved": "{{item}} теперь на позиции {{position}} из {{total}}",
-    "reorderItemInGroup": "Переместить {{item}} в {{group}}"
+    "reorderItemInGroup": "Переместить {{item}} в {{group}}",
+    "advanced": "Дополнительно",
+    "edit": "Изменить"
   },
   "table": {
     "type": "Тип",
@@ -494,15 +496,10 @@
       "deleteLabelConfirm": "Вы уверены, что хотите удалить метку \"{{name}}\"?",
       "noCategoriesYet": "Категорий пока нет.",
       "addCategory": "Добавить категорию",
-      "enableAIPunishmentType": "Включить тип наказания для ИИ",
-      "configureAIDescFor": "Настроить ИИ-модерацию для {{name}}",
-      "configureAIDescSelected": "Настроить параметры ИИ-модерации",
-      "selectPunishmentTypeForAI": "Выберите тип наказания для включения ИИ-модерации",
       "selectPunishmentType": "Выберите тип наказания",
       "choosePunishmentType": "Выберите тип наказания",
       "aiDescription": "Описание ИИ",
       "aiDescriptionPlaceholder": "Опишите, для какого поведения предназначено это наказание...",
-      "enableForAI": "Включить для ИИ",
       "deleteFormFieldTitle": "Удалить поле формы",
       "deleteSectionTitle": "Удалить раздел",
       "deleteQuickResponseTitle": "Удалить быстрый ответ",
@@ -545,7 +542,6 @@
       "enableAutomatedActions": "Включить автоматические действия",
       "aiPunishmentTypes": "Типы наказаний ИИ",
       "aiPunishmentTypeIneligible": "ИИ не может предлагать один из этих типов наказаний: ручной, привязанный к личности или без длительности для какого-либо уровня тяжести и нарушения. Изменение не сохранено.",
-      "noAIPunishmentTypes": "Типы наказаний ИИ не настроены.",
       "addPunishmentType": "Добавить тип наказания",
       "actionName": "Название",
       "actionNamePlaceholder": "например, Закрыть - Решено",
@@ -581,11 +577,9 @@
       "noLabels": "Меток пока нет.",
       "labelColor": "Цвет метки",
       "customColor": "Свой цвет",
-      "reviewTitle": "Проверка жалоб на чат",
       "editLabel": "Изменить метку",
       "deleteCategoryTitle": "Удалить категорию",
       "deleteCategoryConfirm": "Вы уверены, что хотите удалить категорию \"{{name}}\" вместе с её быстрыми ответами?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Голосовые жалобы",
         "mode": {
@@ -811,7 +805,6 @@
         "notListed": "Провайдер больше не указывает выбранную модель в списке."
       },
       "limits": {
-        "title": "Лимиты использования",
         "callsPerHour": "Запросов в час",
         "callsPerDay": "Запросов в день",
         "perReporter": "Анализов на автора жалобы в час",
@@ -855,7 +848,10 @@
       },
       "apiKeyClearTitle": "Удалить сохранённый ключ?",
       "apiKeyClearDesc": "Сохранённый ключ {{provider}} будет удалён при сохранении.",
-      "acknowledge": "Понятно"
+      "acknowledge": "Понятно",
+      "tabs": {
+        "reports": "Жалобы"
+      }
     },
     "mail": {
       "statusConfig": "Почтовый сервер задан в конфигурации сервера (MODL_SMTP_* или embedded.smtp в connection.yml). Измените его там.",
@@ -1576,7 +1572,7 @@
       "removeTitle": "Удалить подключение проверки?",
       "removeConfirm": "Сохранённые ключи, адрес и модель будут удалены.",
       "kind": {
-        "label": "Проверка",
+        "label": "Провайдер",
         "none": "Выключено",
         "moderationApi": "Модерация OpenAI",
         "guardModel": "Модель-страж"
@@ -1594,10 +1590,7 @@
     },
     "live": {
       "loadFailed": "Не удалось загрузить настройки модерации в реальном времени.",
-      "outOfRange": "Введите целое число от {{min}} до {{max}}.",
       "seconds": "секунд",
-      "minutes": "минут",
-      "hours": "часов",
       "percent": "%",
       "errors": {
         "notReady": "По этому исходу ещё не набрана доля согласия, необходимая для действий.",
@@ -1650,7 +1643,7 @@
       },
       "rules": {
         "termLists": "Списки слов",
-        "addList": "Добавить список",
+        "addList": "Добавить список слов",
         "match": "Совпадение",
         "matchWholeWord": "Целое слово",
         "matchAnywhere": "В любом месте",
@@ -1668,8 +1661,7 @@
         "regexRules": "Шаблоны",
         "addRegex": "Добавить шаблон",
         "pattern": "Шаблон",
-        "patternRequired": "Введите шаблон.",
-        "heuristics": "Эвристики",
+        "heuristics": "Проверки на спам",
         "heuristicMessageRate": "Частота сообщений",
         "heuristicRepetition": "Повторяющиеся сообщения",
         "heuristicSimilarity": "Похожие сообщения",
@@ -1677,11 +1669,7 @@
         "heuristicLinks": "Ссылки",
         "heuristicIpAddresses": "IP-адреса",
         "heuristicNewAccounts": "Новые аккаунты",
-        "threshold": "Порог",
-        "thresholdMessages": "Сообщений",
-        "thresholdRepeats": "Повторов",
-        "thresholdCaps": "Заглавных букв",
-        "thresholdAccountAge": "Возраст аккаунта меньше",
+        "threshold": "Лимит",
         "window": "Окно",
         "linkAllowlist": "Разрешённые хосты ссылок, по одному на строку",
         "tooManyEntries": "Не более {{max}} записей.",
@@ -1690,7 +1678,18 @@
         "testLine": "Строка",
         "test": "Проверить",
         "testFailed": "Не удалось проверить правила.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "Нет слов",
+        "editList": "Изменить список слов",
+        "deleteList": "Удалить список слов",
+        "deleteListConfirm": "Вы уверены, что хотите удалить этот список слов?",
+        "exceptions": "Исключения",
+        "allowedTerms": "Разрешённые слова",
+        "allowedHosts": "Разрешённые хосты ссылок",
+        "editRegex": "Изменить шаблон",
+        "deleteRegex": "Удалить шаблон",
+        "deleteRegexConfirm": "Вы уверены, что хотите удалить шаблон \"{{pattern}}\"?",
+        "noHit": "Ни одно правило не сработало"
       },
       "screen": {
         "title": "Проверка",
@@ -1741,7 +1740,8 @@
         "ticketsPerDay": "Тикетов автомодерации в день",
         "ticketWithoutEscalation": "Создавать тикеты без эскалации",
         "ticketScore": "Оценка проверки",
-        "webhook": "Отправлять тикеты автомодерации в вебхуки"
+        "webhook": "Отправлять тикеты автомодерации в вебхуки",
+        "staffAgreed": "Согласие"
       },
       "raid": {
         "title": "Обнаружение рейдов",
@@ -1770,6 +1770,11 @@
         "until": "До {{time}}",
         "stop": "Остановить",
         "stopFailed": "Не удалось прекратить наблюдение за игроком."
+      },
+      "tabs": {
+        "rules": "Правила",
+        "ai": "ИИ",
+        "actions": "Действия"
       }
     }
   },

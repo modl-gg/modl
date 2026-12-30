@@ -209,10 +209,11 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
 export function ScreeningConnectionSettings() {
   const load = useScreeningSettings(true);
   if (load.data === undefined) return <SettingsLoadPlaceholder loads={[load]} />;
-  return (
-    <>
-      <ScreeningConnectionForm state={load.data} />
-      {load.data.connection.kind !== 'none' && <ScreeningLimitsFields settings={load.data} />}
-    </>
-  );
+  return <ScreeningConnectionForm state={load.data} />;
+}
+
+export function ScreeningLimits() {
+  const { data } = useScreeningSettings(true);
+  if (data === undefined || data.connection.kind === 'none') return null;
+  return <ScreeningLimitsFields settings={data} />;
 }

@@ -1,18 +1,18 @@
 export interface ConnectionFormEffects {
-  readonly showError: (messageKey: string | null) => void;
+  readonly clearError: () => void;
+  readonly showFailure: (error: unknown) => void;
   readonly clearForm: () => void;
 }
 
 export async function runConnectionFormStep(
   step: () => Promise<unknown>,
-  messageKeyOf: (error: unknown) => string,
-  { showError, clearForm }: ConnectionFormEffects,
+  { clearError, showFailure, clearForm }: ConnectionFormEffects,
 ): Promise<boolean> {
-  showError(null);
+  clearError();
   try {
     await step();
   } catch (error) {
-    showError(messageKeyOf(error));
+    showFailure(error);
     return false;
   }
   clearForm();

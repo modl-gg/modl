@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Field } from '@/components/ui/Field';
+import { Field, type FieldLayout } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Switch } from '@/components/ui/Switch';
@@ -34,16 +34,18 @@ interface NumberFieldProps {
   readonly range: WholeNumberRange;
   readonly value: string;
   readonly disabled?: boolean;
+  readonly layout?: FieldLayout;
   readonly onChange: (value: string) => void;
 }
 
-export function NumberField({ label, unit, range, value, disabled = false, onChange }: NumberFieldProps) {
+export function NumberField({ label, unit, range, value, disabled = false, layout = 'stacked', onChange }: NumberFieldProps) {
   const { t } = useTranslation();
   const invalid = wholeNumberInRange(value, range) === null;
+  const row = layout === 'row';
   return (
-    <Field label={label} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
+    <Field layout={layout} label={label} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
       {(control) => (
-        <div className="flex items-center gap-2">
+        <div className={row ? 'relative w-40' : 'flex items-center gap-2'}>
           <Input
             {...control}
             type="number"
@@ -53,10 +55,12 @@ export function NumberField({ label, unit, range, value, disabled = false, onCha
             step={1}
             value={value}
             disabled={disabled}
-            className={FIELD_WIDTH.number}
+            className={row ? cn('no-spinner', unit !== undefined && 'pr-20') : FIELD_WIDTH.number}
             onChange={(event) => { onChange(event.target.value); }}
           />
-          {unit !== undefined && <span className="text-sm text-muted-foreground">{unit}</span>}
+          {unit !== undefined && (
+            <span className={cn('text-sm text-muted-foreground', row && 'pointer-events-none absolute inset-y-0 right-3 flex items-center')}>{unit}</span>
+          )}
         </div>
       )}
     </Field>

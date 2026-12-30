@@ -51,7 +51,9 @@
     "reorderItem": "Move {{item}}",
     "checkWarning": "Warning",
     "itemMoved": "{{item}} moved to position {{position}} of {{total}}",
-    "reorderItemInGroup": "Move {{item}} in {{group}}"
+    "reorderItemInGroup": "Move {{item}} in {{group}}",
+    "advanced": "Advanced",
+    "edit": "Edit"
   },
   "table": {
     "type": "Type",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "Are you sure you want to delete the label \"{{name}}\"?",
       "noCategoriesYet": "No categories yet.",
       "addCategory": "Add category",
-      "enableAIPunishmentType": "Enable AI punishment type",
-      "configureAIDescFor": "Configure AI moderation for {{name}}",
-      "configureAIDescSelected": "Configure AI moderation settings",
-      "selectPunishmentTypeForAI": "Select a punishment type to enable AI moderation",
       "selectPunishmentType": "Select punishment type",
       "choosePunishmentType": "Choose a punishment type",
       "aiDescription": "AI description",
       "aiDescriptionPlaceholder": "Describe what behavior this punishment is for...",
-      "enableForAI": "Enable for AI",
       "deleteFormFieldTitle": "Delete form field",
       "deleteSectionTitle": "Delete section",
       "deleteQuickResponseTitle": "Delete quick reply",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Enable automated actions",
       "aiPunishmentTypes": "AI punishment types",
       "aiPunishmentTypeIneligible": "AI suggestions cannot use one of these punishment types: manual, identity-restricted, or missing a length for some severity and offense level. The change was not saved.",
-      "noAIPunishmentTypes": "No AI punishment types configured.",
       "addPunishmentType": "Add punishment type",
       "actionName": "Name",
       "actionNamePlaceholder": "e.g. Close - Resolved",
@@ -577,11 +573,9 @@
       "noLabels": "No labels yet.",
       "labelColor": "Label color",
       "customColor": "Custom color",
-      "reviewTitle": "Chat report review",
       "editLabel": "Edit label",
       "deleteCategoryTitle": "Delete category",
       "deleteCategoryConfirm": "Are you sure you want to delete the category \"{{name}}\" and its quick replies?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Voice reports",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "The provider no longer lists the selected model."
       },
       "limits": {
-        "title": "Usage limits",
         "callsPerHour": "Requests per hour",
         "callsPerDay": "Requests per day",
         "perReporter": "Analyses per reporter per hour",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "Remove the saved key?",
       "apiKeyClearDesc": "The saved {{provider}} key is deleted when you save.",
-      "acknowledge": "I understand"
+      "acknowledge": "I understand",
+      "tabs": {
+        "reports": "Reports"
+      }
     },
     "mail": {
       "statusConfig": "The mail server is set by the server configuration (MODL_SMTP_* or embedded.smtp in connection.yml). Change it there.",
@@ -1566,7 +1562,7 @@
       "removeTitle": "Remove the screening connection?",
       "removeConfirm": "The saved keys, address, and model will be deleted.",
       "kind": {
-        "label": "Screening",
+        "label": "Provider",
         "none": "Off",
         "moderationApi": "OpenAI moderation",
         "guardModel": "Guard model"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "Could not load the live moderation settings.",
-      "outOfRange": "Enter a whole number from {{min}} to {{max}}.",
       "seconds": "seconds",
-      "minutes": "minutes",
-      "hours": "hours",
       "percent": "%",
       "errors": {
         "notReady": "This outcome has not reached the agreement needed to act.",
@@ -1629,8 +1622,8 @@
         "minutes_other": "About {{count}} transcribed minutes a day."
       },
       "rules": {
-        "termLists": "Term lists",
-        "addList": "Add list",
+        "termLists": "Word lists",
+        "addList": "Add word list",
         "match": "Match",
         "matchWholeWord": "Whole word",
         "matchAnywhere": "Anywhere",
@@ -1643,13 +1636,12 @@
         "actionBlock": "Block",
         "outcome": "Outcome",
         "noOutcome": "None",
-        "terms": "Terms, one per line",
-        "allowTerms": "Allowed terms, one per line",
+        "terms": "Words, one per line",
+        "allowTerms": "Allowed words, one per line",
         "regexRules": "Patterns",
         "addRegex": "Add pattern",
         "pattern": "Pattern",
-        "patternRequired": "Enter a pattern.",
-        "heuristics": "Heuristics",
+        "heuristics": "Spam checks",
         "heuristicMessageRate": "Message rate",
         "heuristicRepetition": "Repeated messages",
         "heuristicSimilarity": "Similar messages",
@@ -1657,11 +1649,7 @@
         "heuristicLinks": "Links",
         "heuristicIpAddresses": "IP addresses",
         "heuristicNewAccounts": "New accounts",
-        "threshold": "Threshold",
-        "thresholdMessages": "Messages",
-        "thresholdRepeats": "Repeats",
-        "thresholdCaps": "Capitals",
-        "thresholdAccountAge": "Account age under",
+        "threshold": "Limit",
         "window": "Window",
         "linkAllowlist": "Allowed link hosts, one per line",
         "tooManyEntries": "At most {{max}} entries.",
@@ -1670,7 +1658,18 @@
         "testLine": "Line",
         "test": "Test",
         "testFailed": "Could not test the rules.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "No words",
+        "editList": "Edit word list",
+        "deleteList": "Delete word list",
+        "deleteListConfirm": "Are you sure you want to delete this word list?",
+        "exceptions": "Exceptions",
+        "allowedTerms": "Allowed words",
+        "allowedHosts": "Allowed link hosts",
+        "editRegex": "Edit pattern",
+        "deleteRegex": "Delete pattern",
+        "deleteRegexConfirm": "Are you sure you want to delete the pattern \"{{pattern}}\"?",
+        "noHit": "No rule matches"
       },
       "screen": {
         "title": "Screening",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "Automod tickets per day",
         "ticketWithoutEscalation": "Open tickets without escalation",
         "ticketScore": "Screening score",
-        "webhook": "Send automod tickets to webhooks"
+        "webhook": "Send automod tickets to webhooks",
+        "staffAgreed": "Agreement"
       },
       "raid": {
         "title": "Raid detection",
@@ -1748,6 +1748,11 @@
         "until": "Until {{time}}",
         "stop": "Stop",
         "stopFailed": "Could not stop watching the player."
+      },
+      "tabs": {
+        "rules": "Rules",
+        "ai": "AI",
+        "actions": "Actions"
       }
     }
   },

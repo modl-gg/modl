@@ -4,7 +4,7 @@ An AI model can review reports and suggest or apply a punishment. Only the repor
 
 ## Connect a provider
 
-The owner sets this in Panel > Settings > Tickets > AI moderation, or in `embedded.ai` (plugin) or `MODL_AI_*` (separate panel). No model is preselected.
+The owner sets this in Panel > Settings > Tickets > AI moderation > Provider, or in `embedded.ai` (plugin) or `MODL_AI_*` (separate panel). No model is preselected.
 
 | Provider id | Provider | Key |
 |---|---|---|
@@ -37,9 +37,9 @@ embedded:
 
 ## Behavior
 
-On the same page, staff with `admin.settings.modify` turn on AI review (suggestions shown on the ticket) and automated actions (suggestions applied on their own), and pick which punishment types the AI may suggest, each with a description for the model. A type can be turned on only while it has a length for every severity and offense level and is neither manual nor tied to a username or skin change; a type that stops qualifying later stays in the list but is not offered to the model, and deleting a punishment type removes it from the list. While no selected type qualifies, reports are not analysed, and Punishment types AI can suggest in Settings > System > Status warns. Changes on this page are recorded in the audit log. Staff with `ticket.close.all` and the suggested type's `punishment.apply.<ordinal>` apply a suggestion from the ticket, which closes and locks the report; staff with `ticket.reply.all` dismiss it.
+In the Reports tab of the same page, staff with `admin.settings.modify` turn on AI review (suggestions shown on the ticket) and automated actions (suggestions applied on their own), and pick which punishment types the AI may suggest, each with a description for the model. A type can be turned on only while it has a length for every severity and offense level and is neither manual nor tied to a username or skin change; a type that stops qualifying later stays in the list but is not offered to the model, and deleting a punishment type removes it from the list. While no selected type qualifies, reports are not analysed, and Punishment types AI can suggest in Settings > System > Status warns. Changes on this page are recorded in the audit log. Staff with `ticket.close.all` and the suggested type's `punishment.apply.<ordinal>` apply a suggestion from the ticket, which closes and locks the report; staff with `ticket.reply.all` dismiss it.
 
-The owner changes these limits under AI provider > Usage limits.
+The owner changes these limits under Provider > Advanced.
 
 | Limit (default) | Range |
 |---|---|

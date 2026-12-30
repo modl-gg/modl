@@ -51,7 +51,9 @@
     "reorderItem": "移动 {{item}}",
     "checkWarning": "警告",
     "itemMoved": "{{item}} 已移至第 {{position}} 位，共 {{total}} 项",
-    "reorderItemInGroup": "移动 {{group}} 中的 {{item}}"
+    "reorderItemInGroup": "移动 {{group}} 中的 {{item}}",
+    "advanced": "高级",
+    "edit": "编辑"
   },
   "table": {
     "type": "类型",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "你确定要删除标签“{{name}}”吗？",
       "noCategoriesYet": "暂无分类。",
       "addCategory": "添加分类",
-      "enableAIPunishmentType": "启用 AI 处罚类型",
-      "configureAIDescFor": "为 {{name}} 配置 AI 审核",
-      "configureAIDescSelected": "配置 AI 审核设置",
-      "selectPunishmentTypeForAI": "选择处罚类型以启用 AI 审核",
       "selectPunishmentType": "选择处罚类型",
       "choosePunishmentType": "选择一种处罚类型",
       "aiDescription": "AI 描述",
       "aiDescriptionPlaceholder": "描述此处罚针对的行为...",
-      "enableForAI": "对 AI 启用",
       "deleteFormFieldTitle": "删除表单字段",
       "deleteSectionTitle": "删除版块",
       "deleteQuickResponseTitle": "删除快捷回复",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "启用自动操作",
       "aiPunishmentTypes": "AI 处罚类型",
       "aiPunishmentTypeIneligible": "AI 建议无法使用以下某个处罚类型：手动类型、与身份绑定的类型，或某个严重程度和违规级别缺少时长。更改未保存。",
-      "noAIPunishmentTypes": "未配置 AI 处罚类型。",
       "addPunishmentType": "添加处罚类型",
       "actionName": "名称",
       "actionNamePlaceholder": "例如 关闭 - 已解决",
@@ -577,11 +573,9 @@
       "noLabels": "暂无标签。",
       "labelColor": "标签颜色",
       "customColor": "自定义颜色",
-      "reviewTitle": "聊天举报审核",
       "editLabel": "编辑标签",
       "deleteCategoryTitle": "删除分类",
       "deleteCategoryConfirm": "你确定要删除分类“{{name}}”及其快捷回复吗？",
-      "punishmentTypeOption": "{{name}}（{{category}}）",
       "voice": {
         "title": "语音举报",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "提供商不再列出所选模型。"
       },
       "limits": {
-        "title": "用量限制",
         "callsPerHour": "每小时请求数",
         "callsPerDay": "每天请求数",
         "perReporter": "每位举报人每小时分析次数",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "移除已保存的密钥？",
       "apiKeyClearDesc": "保存时将删除已保存的 {{provider}} 密钥。",
-      "acknowledge": "我已了解"
+      "acknowledge": "我已了解",
+      "tabs": {
+        "reports": "举报"
+      }
     },
     "mail": {
       "statusConfig": "邮件服务器由服务器配置设置（MODL_SMTP_* 或 connection.yml 中的 embedded.smtp）。请在那里修改。",
@@ -1566,7 +1562,7 @@
       "removeTitle": "移除筛查连接？",
       "removeConfirm": "已保存的密钥、地址和模型将被删除。",
       "kind": {
-        "label": "筛查",
+        "label": "提供商",
         "none": "关闭",
         "moderationApi": "OpenAI 审核",
         "guardModel": "守卫模型"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "无法加载实时审核设置。",
-      "outOfRange": "请输入 {{min}} 到 {{max}} 之间的整数。",
       "seconds": "秒",
-      "minutes": "分钟",
-      "hours": "小时",
       "percent": "%",
       "errors": {
         "notReady": "该结果尚未达到执行操作所需的一致率。",
@@ -1630,7 +1623,7 @@
       },
       "rules": {
         "termLists": "词语列表",
-        "addList": "添加列表",
+        "addList": "添加词语列表",
         "match": "匹配",
         "matchWholeWord": "整词",
         "matchAnywhere": "任意位置",
@@ -1648,8 +1641,7 @@
         "regexRules": "匹配模式",
         "addRegex": "添加匹配模式",
         "pattern": "匹配模式",
-        "patternRequired": "请输入匹配模式。",
-        "heuristics": "启发式规则",
+        "heuristics": "垃圾消息检查",
         "heuristicMessageRate": "消息频率",
         "heuristicRepetition": "重复消息",
         "heuristicSimilarity": "相似消息",
@@ -1657,11 +1649,7 @@
         "heuristicLinks": "链接",
         "heuristicIpAddresses": "IP 地址",
         "heuristicNewAccounts": "新账户",
-        "threshold": "阈值",
-        "thresholdMessages": "消息数",
-        "thresholdRepeats": "重复次数",
-        "thresholdCaps": "大写字母占比",
-        "thresholdAccountAge": "账户时长少于",
+        "threshold": "限制",
         "window": "时间窗口",
         "linkAllowlist": "允许的链接主机，每行一个",
         "tooManyEntries": "最多 {{max}} 个条目。",
@@ -1670,7 +1658,18 @@
         "testLine": "消息",
         "test": "测试",
         "testFailed": "无法测试规则。",
-        "hit": "{{rule}}：{{action}}"
+        "hit": "{{rule}}：{{action}}",
+        "noTerms": "没有词语",
+        "editList": "编辑词语列表",
+        "deleteList": "删除词语列表",
+        "deleteListConfirm": "确定要删除这个词语列表吗？",
+        "exceptions": "例外",
+        "allowedTerms": "允许的词语",
+        "allowedHosts": "允许的链接主机",
+        "editRegex": "编辑匹配模式",
+        "deleteRegex": "删除匹配模式",
+        "deleteRegexConfirm": "确定要删除匹配模式“{{pattern}}”吗？",
+        "noHit": "没有匹配的规则"
       },
       "screen": {
         "title": "筛查",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "每天自动审核工单数",
         "ticketWithoutEscalation": "不经升级直接创建工单",
         "ticketScore": "筛查分数",
-        "webhook": "将自动审核工单发送到 Webhook"
+        "webhook": "将自动审核工单发送到 Webhook",
+        "staffAgreed": "一致情况"
       },
       "raid": {
         "title": "突袭检测",
@@ -1748,6 +1748,11 @@
         "until": "直到 {{time}}",
         "stop": "停止",
         "stopFailed": "无法停止关注该玩家。"
+      },
+      "tabs": {
+        "rules": "规则",
+        "ai": "AI",
+        "actions": "操作"
       }
     }
   },

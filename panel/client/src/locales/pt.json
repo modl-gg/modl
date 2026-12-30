@@ -51,7 +51,9 @@
     "reorderItem": "Mover {{item}}",
     "checkWarning": "Aviso",
     "itemMoved": "{{item}} movido para a posição {{position}} de {{total}}",
-    "reorderItemInGroup": "Mover {{item}} em {{group}}"
+    "reorderItemInGroup": "Mover {{item}} em {{group}}",
+    "advanced": "Avançado",
+    "edit": "Editar"
   },
   "table": {
     "type": "Tipo",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "Tem certeza de que deseja excluir a etiqueta \"{{name}}\"?",
       "noCategoriesYet": "Nenhuma categoria ainda.",
       "addCategory": "Adicionar Categoria",
-      "enableAIPunishmentType": "Habilitar Tipo de Punição por IA",
-      "configureAIDescFor": "Configurar moderação por IA para {{name}}",
-      "configureAIDescSelected": "Configurar opções de moderação por IA",
-      "selectPunishmentTypeForAI": "Selecione um tipo de punição para habilitar moderação por IA",
       "selectPunishmentType": "Selecionar Tipo de Punição",
       "choosePunishmentType": "Escolha um tipo de punição",
       "aiDescription": "Descrição para IA",
       "aiDescriptionPlaceholder": "Descreva para qual comportamento esta punição serve...",
-      "enableForAI": "Habilitar para IA",
       "deleteFormFieldTitle": "Excluir Campo de Formulário",
       "deleteSectionTitle": "Excluir Seção",
       "deleteQuickResponseTitle": "Excluir Resposta Rápida",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Habilitar Ações Automatizadas",
       "aiPunishmentTypes": "Tipos de Punição por IA",
       "aiPunishmentTypeIneligible": "As sugestões da IA não podem usar um destes tipos de punição: manual, vinculado à identidade ou sem duração para algum nível de gravidade e infração. A alteração não foi salva.",
-      "noAIPunishmentTypes": "Nenhum tipo de punição por IA configurado.",
       "addPunishmentType": "Adicionar Tipo de Punição",
       "actionName": "Nome",
       "actionNamePlaceholder": "ex: Fechar - Resolvido",
@@ -577,11 +573,9 @@
       "noLabels": "Ainda não há etiquetas.",
       "labelColor": "Cor da etiqueta",
       "customColor": "Cor personalizada",
-      "reviewTitle": "Revisão de denúncias de chat",
       "editLabel": "Editar etiqueta",
       "deleteCategoryTitle": "Excluir categoria",
       "deleteCategoryConfirm": "Tem certeza de que deseja excluir a categoria \"{{name}}\" e suas respostas rápidas?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Denúncias de voz",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "O provedor não lista mais o modelo selecionado."
       },
       "limits": {
-        "title": "Limites de uso",
         "callsPerHour": "Solicitações por hora",
         "callsPerDay": "Solicitações por dia",
         "perReporter": "Análises por denunciante por hora",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "Remover a chave salva?",
       "apiKeyClearDesc": "A chave salva do {{provider}} será excluída ao salvar.",
-      "acknowledge": "Entendi"
+      "acknowledge": "Entendi",
+      "tabs": {
+        "reports": "Denúncias"
+      }
     },
     "mail": {
       "statusConfig": "O servidor de e-mail é definido pela configuração do servidor (MODL_SMTP_* ou embedded.smtp no connection.yml). Altere-o lá.",
@@ -1567,7 +1563,7 @@
       "removeTitle": "Remover a conexão de triagem?",
       "removeConfirm": "As chaves, o endereço e o modelo salvos serão excluídos.",
       "kind": {
-        "label": "Triagem",
+        "label": "Provedor",
         "none": "Desativada",
         "moderationApi": "Moderação da OpenAI",
         "guardModel": "Modelo guardião"
@@ -1585,10 +1581,7 @@
     },
     "live": {
       "loadFailed": "Não foi possível carregar as configurações de moderação ao vivo.",
-      "outOfRange": "Digite um número inteiro de {{min}} a {{max}}.",
       "seconds": "segundos",
-      "minutes": "minutos",
-      "hours": "horas",
       "percent": "%",
       "errors": {
         "notReady": "Este resultado ainda não atingiu a concordância necessária para agir.",
@@ -1630,8 +1623,8 @@
         "minutes_other": "Cerca de {{count}} minutos transcritos por dia."
       },
       "rules": {
-        "termLists": "Listas de termos",
-        "addList": "Adicionar lista",
+        "termLists": "Listas de palavras",
+        "addList": "Adicionar lista de palavras",
         "match": "Correspondência",
         "matchWholeWord": "Palavra inteira",
         "matchAnywhere": "Em qualquer lugar",
@@ -1644,13 +1637,12 @@
         "actionBlock": "Bloquear",
         "outcome": "Resultado",
         "noOutcome": "Nenhum",
-        "terms": "Termos, um por linha",
-        "allowTerms": "Termos permitidos, um por linha",
+        "terms": "Palavras, uma por linha",
+        "allowTerms": "Palavras permitidas, uma por linha",
         "regexRules": "Padrões",
         "addRegex": "Adicionar padrão",
         "pattern": "Padrão",
-        "patternRequired": "Digite um padrão.",
-        "heuristics": "Heurísticas",
+        "heuristics": "Verificações de spam",
         "heuristicMessageRate": "Frequência de mensagens",
         "heuristicRepetition": "Mensagens repetidas",
         "heuristicSimilarity": "Mensagens semelhantes",
@@ -1659,10 +1651,6 @@
         "heuristicIpAddresses": "Endereços IP",
         "heuristicNewAccounts": "Contas novas",
         "threshold": "Limite",
-        "thresholdMessages": "Mensagens",
-        "thresholdRepeats": "Repetições",
-        "thresholdCaps": "Maiúsculas",
-        "thresholdAccountAge": "Idade da conta inferior a",
         "window": "Janela",
         "linkAllowlist": "Hosts de links permitidos, um por linha",
         "tooManyEntries": "No máximo {{max}} entradas.",
@@ -1671,7 +1659,18 @@
         "testLine": "Linha",
         "test": "Testar",
         "testFailed": "Não foi possível testar as regras.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "Sem palavras",
+        "editList": "Editar lista de palavras",
+        "deleteList": "Excluir lista de palavras",
+        "deleteListConfirm": "Tem certeza de que deseja excluir esta lista de palavras?",
+        "exceptions": "Exceções",
+        "allowedTerms": "Palavras permitidas",
+        "allowedHosts": "Hosts de links permitidos",
+        "editRegex": "Editar padrão",
+        "deleteRegex": "Excluir padrão",
+        "deleteRegexConfirm": "Tem certeza de que deseja excluir o padrão \"{{pattern}}\"?",
+        "noHit": "Nenhuma regra corresponde"
       },
       "screen": {
         "title": "Triagem",
@@ -1720,7 +1719,8 @@
         "ticketsPerDay": "Tickets de automoderação por dia",
         "ticketWithoutEscalation": "Abrir tickets sem escalada",
         "ticketScore": "Pontuação da triagem",
-        "webhook": "Enviar tickets de automoderação para webhooks"
+        "webhook": "Enviar tickets de automoderação para webhooks",
+        "staffAgreed": "Concordância"
       },
       "raid": {
         "title": "Detecção de raids",
@@ -1749,6 +1749,11 @@
         "until": "Até {{time}}",
         "stop": "Parar",
         "stopFailed": "Não foi possível parar de observar o jogador."
+      },
+      "tabs": {
+        "rules": "Regras",
+        "ai": "IA",
+        "actions": "Ações"
       }
     }
   },

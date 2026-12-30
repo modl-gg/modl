@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Field } from '@/components/ui/Field';
+import { Field, type FieldLayout } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { FIELD_WIDTH } from '../layout/SettingsSections';
 
@@ -11,13 +11,14 @@ interface PriceFieldProps {
   max: number;
   invalid: boolean;
   disabled?: boolean;
+  layout?: FieldLayout;
   onChange: (value: string) => void;
 }
 
-export function PriceField({ label, value, max, invalid, disabled = false, onChange }: PriceFieldProps) {
+export function PriceField({ label, value, max, invalid, disabled = false, layout = 'stacked', onChange }: PriceFieldProps) {
   const { t } = useTranslation();
   return (
-    <Field label={label} error={invalid ? t('settings.transcription.limits.priceRange', { max }) : null}>
+    <Field layout={layout} label={label} error={invalid ? t('settings.transcription.limits.priceRange', { max }) : null}>
       {(control) => (
         <Input
           {...control}

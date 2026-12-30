@@ -27,7 +27,7 @@ interface SaveRegistry {
 }
 
 function sameStatus(left: SaveSourceStatus | undefined, right: SaveSourceStatus): boolean {
-  return left?.isDirty === right.isDirty && left.isValid === right.isValid;
+  return left?.isDirty === right.isDirty && left.isValid === right.isValid && left.group === right.group;
 }
 
 function createSaveRegistry(): SaveRegistry {
@@ -84,9 +84,22 @@ function createSaveRegistry(): SaveRegistry {
 }
 
 const SaveScopeContext = createContext<SaveRegistry | null>(null);
+const SaveGroupContext = createContext<string | undefined>(undefined);
+const NO_GROUPS: ReadonlySet<string> = new Set();
+const subscribeToNothing = () => () => undefined;
+
+export function SettingsSaveGroup({ name, children }: { name: string; children: ReactNode }) {
+  return <SaveGroupContext value={name}>{children}</SaveGroupContext>;
+}
+
+export function useInvalidSaveGroups(): ReadonlySet<string> {
+  const registry = use(SaveScopeContext);
+  return useSyncExternalStore(registry?.subscribe ?? subscribeToNothing, () => registry?.summary().invalidGroups ?? NO_GROUPS);
+}
 
 export function useSettingsSaveSource(source: SaveSource): void {
   const registry = use(SaveScopeContext);
+  const group = use(SaveGroupContext);
   const id = useId();
   const latestRef = useRef<SaveActions>(source);
 
@@ -106,8 +119,8 @@ export function useSettingsSaveSource(source: SaveSource): void {
 
   const { isDirty, isValid } = source;
   useLayoutEffect(() => {
-    registry?.report(id, { isDirty, isValid });
-  }, [registry, id, isDirty, isValid]);
+    registry?.report(id, { isDirty, isValid, group });
+  }, [registry, id, isDirty, isValid, group]);
 }
 
 export function useHoldSaveBarWhile(held: boolean): void {

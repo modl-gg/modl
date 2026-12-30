@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useCheckOutcome, type CheckOutcome } from '@/features/settings/save/use-check-outcome';
+import { useSaveFailureReporter } from '@/features/settings/save/save-failure';
 import { useConfirmation, type ConfirmationRequest } from '@/components/ui/use-confirmation';
 import { runConnectionFormStep } from './connection-form-step';
 
@@ -22,34 +24,41 @@ export interface ConnectionForm<TestResult> {
 }
 
 export function useConnectionForm<TestResult>({ tested, reset, clearExtras, errorMessageKey }: ConnectionFormOptions): ConnectionForm<TestResult> {
+  const { t } = useTranslation();
+  const reportFailure = useSaveFailureReporter();
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const confirmation = useConfirmation();
   const check = useCheckOutcome<TestResult>(JSON.stringify(tested));
 
+  const clearError = () => { setErrorKey(null); };
+
   const resetAll = () => {
-    setErrorKey(null);
+    clearError();
     reset();
     clearExtras?.();
   };
 
-  const run = async (step: () => Promise<unknown>, fallbackKey: string) => runConnectionFormStep(
+  const run = async (step: () => Promise<unknown>, showFailure: (error: unknown) => void) => runConnectionFormStep(
     step,
-    (error) => errorMessageKey(error, fallbackKey),
-    { showError: setErrorKey, clearForm: resetAll },
+    { clearError, showFailure, clearForm: resetAll },
   );
 
   return {
     errorKey,
-    clearError: () => { setErrorKey(null); },
+    clearError,
     dialog: confirmation.dialog,
     outcome: check.outcome,
-    runSave: run,
+    runSave: async (save, fallbackKey) => run(save, (error) => {
+      reportFailure(error, (rejection) => t(errorMessageKey(rejection, fallbackKey)));
+    }),
     runTest: async (test) => {
-      setErrorKey(null);
+      clearError();
       await check.run(test);
     },
     runRemove: async (question, remove, fallbackKey) => {
-      if (await confirmation.confirm(question)) await run(remove, fallbackKey);
+      if (await confirmation.confirm(question)) {
+        await run(remove, (error) => { setErrorKey(errorMessageKey(error, fallbackKey)); });
+      }
     },
     resetAll,
   };

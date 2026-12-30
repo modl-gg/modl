@@ -51,7 +51,9 @@
     "reorderItem": "Mover {{item}}",
     "checkWarning": "Advertencia",
     "itemMoved": "{{item}} movido a la posición {{position}} de {{total}}",
-    "reorderItemInGroup": "Mover {{item}} en {{group}}"
+    "reorderItemInGroup": "Mover {{item}} en {{group}}",
+    "advanced": "Avanzado",
+    "edit": "Editar"
   },
   "table": {
     "type": "Tipo",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "¿Estás seguro de que quieres eliminar la etiqueta \"{{name}}\"?",
       "noCategoriesYet": "Aún no hay categorías.",
       "addCategory": "Añadir categoría",
-      "enableAIPunishmentType": "Habilitar tipo de sanción de IA",
-      "configureAIDescFor": "Configurar moderación de IA para {{name}}",
-      "configureAIDescSelected": "Configurar ajustes de moderación de IA",
-      "selectPunishmentTypeForAI": "Selecciona un tipo de sanción para habilitar la moderación de IA",
       "selectPunishmentType": "Seleccionar tipo de sanción",
       "choosePunishmentType": "Elige un tipo de sanción",
       "aiDescription": "Descripción de IA",
       "aiDescriptionPlaceholder": "Describe para qué comportamiento es esta sanción...",
-      "enableForAI": "Habilitar para IA",
       "deleteFormFieldTitle": "Eliminar campo del formulario",
       "deleteSectionTitle": "Eliminar sección",
       "deleteQuickResponseTitle": "Eliminar respuesta rápida",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Habilitar acciones automatizadas",
       "aiPunishmentTypes": "Tipos de sanción de IA",
       "aiPunishmentTypeIneligible": "Las sugerencias de la IA no pueden usar uno de estos tipos de sanción: manual, ligado a la identidad o sin duración para algún nivel de gravedad e infracción. El cambio no se guardó.",
-      "noAIPunishmentTypes": "No hay tipos de sanción de IA configurados.",
       "addPunishmentType": "Añadir tipo de sanción",
       "actionName": "Nombre",
       "actionNamePlaceholder": "ej. Cerrar - Resuelto",
@@ -577,11 +573,9 @@
       "noLabels": "Aún no hay etiquetas.",
       "labelColor": "Color de la etiqueta",
       "customColor": "Color personalizado",
-      "reviewTitle": "Revisión de reportes de chat",
       "editLabel": "Editar etiqueta",
       "deleteCategoryTitle": "Eliminar categoría",
       "deleteCategoryConfirm": "¿Estás seguro de que quieres eliminar la categoría \"{{name}}\" y sus respuestas rápidas?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Reportes de voz",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "El proveedor ya no ofrece el modelo seleccionado en su lista."
       },
       "limits": {
-        "title": "Límites de uso",
         "callsPerHour": "Solicitudes por hora",
         "callsPerDay": "Solicitudes por día",
         "perReporter": "Análisis por autor del reporte y hora",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "¿Eliminar la clave guardada?",
       "apiKeyClearDesc": "La clave guardada de {{provider}} se elimina al guardar.",
-      "acknowledge": "Lo entiendo"
+      "acknowledge": "Lo entiendo",
+      "tabs": {
+        "reports": "Reportes"
+      }
     },
     "mail": {
       "statusConfig": "El servidor de correo está definido por la configuración del servidor (MODL_SMTP_* o embedded.smtp en connection.yml). Cámbialo allí.",
@@ -1567,7 +1563,7 @@
       "removeTitle": "¿Eliminar la conexión de revisión?",
       "removeConfirm": "Se eliminarán las claves, la dirección y el modelo guardados.",
       "kind": {
-        "label": "Revisión",
+        "label": "Proveedor",
         "none": "Desactivada",
         "moderationApi": "Moderación de OpenAI",
         "guardModel": "Modelo guardián"
@@ -1585,10 +1581,7 @@
     },
     "live": {
       "loadFailed": "No se pudieron cargar los ajustes de moderación en vivo.",
-      "outOfRange": "Introduce un número entero de {{min}} a {{max}}.",
       "seconds": "segundos",
-      "minutes": "minutos",
-      "hours": "horas",
       "percent": "%",
       "errors": {
         "notReady": "Este resultado aún no alcanza el acuerdo necesario para actuar.",
@@ -1630,8 +1623,8 @@
         "minutes_other": "Unos {{count}} minutos transcritos al día."
       },
       "rules": {
-        "termLists": "Listas de términos",
-        "addList": "Añadir lista",
+        "termLists": "Listas de palabras",
+        "addList": "Añadir lista de palabras",
         "match": "Coincidencia",
         "matchWholeWord": "Palabra completa",
         "matchAnywhere": "En cualquier parte",
@@ -1644,13 +1637,12 @@
         "actionBlock": "Bloquear",
         "outcome": "Resultado",
         "noOutcome": "Ninguno",
-        "terms": "Términos, uno por línea",
-        "allowTerms": "Términos permitidos, uno por línea",
+        "terms": "Palabras, una por línea",
+        "allowTerms": "Palabras permitidas, una por línea",
         "regexRules": "Patrones",
         "addRegex": "Añadir patrón",
         "pattern": "Patrón",
-        "patternRequired": "Introduce un patrón.",
-        "heuristics": "Heurísticas",
+        "heuristics": "Comprobaciones de spam",
         "heuristicMessageRate": "Ritmo de mensajes",
         "heuristicRepetition": "Mensajes repetidos",
         "heuristicSimilarity": "Mensajes similares",
@@ -1658,11 +1650,7 @@
         "heuristicLinks": "Enlaces",
         "heuristicIpAddresses": "Direcciones IP",
         "heuristicNewAccounts": "Cuentas nuevas",
-        "threshold": "Umbral",
-        "thresholdMessages": "Mensajes",
-        "thresholdRepeats": "Repeticiones",
-        "thresholdCaps": "Mayúsculas",
-        "thresholdAccountAge": "Antigüedad de la cuenta inferior a",
+        "threshold": "Límite",
         "window": "Ventana",
         "linkAllowlist": "Dominios de enlace permitidos, uno por línea",
         "tooManyEntries": "Como máximo {{max}} entradas.",
@@ -1671,7 +1659,18 @@
         "testLine": "Línea",
         "test": "Probar",
         "testFailed": "No se pudieron probar las reglas.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "Sin palabras",
+        "editList": "Editar lista de palabras",
+        "deleteList": "Eliminar lista de palabras",
+        "deleteListConfirm": "¿Seguro que quieres eliminar esta lista de palabras?",
+        "exceptions": "Excepciones",
+        "allowedTerms": "Palabras permitidas",
+        "allowedHosts": "Dominios de enlace permitidos",
+        "editRegex": "Editar patrón",
+        "deleteRegex": "Eliminar patrón",
+        "deleteRegexConfirm": "¿Seguro que quieres eliminar el patrón \"{{pattern}}\"?",
+        "noHit": "Ninguna regla coincide"
       },
       "screen": {
         "title": "Revisión",
@@ -1720,7 +1719,8 @@
         "ticketsPerDay": "Tickets de automoderación por día",
         "ticketWithoutEscalation": "Abrir tickets sin escalada",
         "ticketScore": "Puntuación de revisión",
-        "webhook": "Enviar tickets de automoderación a webhooks"
+        "webhook": "Enviar tickets de automoderación a webhooks",
+        "staffAgreed": "Acuerdo"
       },
       "raid": {
         "title": "Detección de raids",
@@ -1749,6 +1749,11 @@
         "until": "Hasta {{time}}",
         "stop": "Detener",
         "stopFailed": "No se pudo dejar de vigilar al jugador."
+      },
+      "tabs": {
+        "rules": "Reglas",
+        "ai": "IA",
+        "actions": "Acciones"
       }
     }
   },

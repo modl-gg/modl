@@ -17,6 +17,7 @@ import {
   type LiveModerationValue,
   type LiveOutcomeModeId,
   type LiveOutcomesValue,
+  type LivePolicyValue,
   type LiveRulesValue,
   type LiveTermListValue,
   type LiveVoiceModeId,
@@ -68,6 +69,11 @@ export function inRange(value: number, range: WholeNumberRange): boolean {
   return Number.isSafeInteger(value) && value >= range.min && value <= range.max;
 }
 
+export function clampedTo(value: number, range: WholeNumberRange): number {
+  if (inRange(value, range)) return value;
+  return Number.isFinite(value) && value > range.max ? range.max : range.min;
+}
+
 export function percentOf(score: number): number {
   return Math.round(score * 100);
 }
@@ -99,6 +105,14 @@ export function nextRuleId(prefix: string, taken: readonly string[]): string {
   return `${prefix}-${String(index)}`;
 }
 
+export function withRule<Rule extends { id: string }>(rules: readonly Rule[], rule: Rule): Rule[] {
+  return rules.some(({ id }) => id === rule.id) ? rules.map((current) => (current.id === rule.id ? rule : current)) : [...rules, rule];
+}
+
+export function withoutRule<Rule extends { id: string }>(rules: readonly Rule[], id: string): Rule[] {
+  return rules.filter((rule) => rule.id !== id);
+}
+
 export type EntriesProblem = { kind: 'tooMany'; max: number } | { kind: 'tooLong'; entry: string; max: number };
 
 function tooLongEntry(entries: readonly string[], maxLength: number): EntriesProblem | null {
@@ -120,12 +134,17 @@ export function termListProblems(lists: readonly LiveTermListValue[]): (EntriesP
   });
 }
 
-export function allowTermsProblem(rules: LiveRulesValue): EntriesProblem | null {
-  return entriesProblem(rules.allowTerms, MAX_ALLOW_TERMS, MAX_ALLOW_TERM_LENGTH);
+export function termListProblemOf(lists: readonly LiveTermListValue[], list: LiveTermListValue): EntriesProblem | null {
+  const next = withRule(lists, list);
+  return termListProblems(next)[next.findIndex(({ id }) => id === list.id)] ?? null;
 }
 
-export function linkAllowlistProblem(rules: LiveRulesValue): EntriesProblem | null {
-  return entriesProblem(rules.linkAllowlist, MAX_LINK_HOSTS, MAX_LINK_HOST_LENGTH);
+export function allowTermsProblem(terms: readonly string[]): EntriesProblem | null {
+  return entriesProblem(terms, MAX_ALLOW_TERMS, MAX_ALLOW_TERM_LENGTH);
+}
+
+export function linkAllowlistProblem(hosts: readonly string[]): EntriesProblem | null {
+  return entriesProblem(hosts, MAX_LINK_HOSTS, MAX_LINK_HOST_LENGTH);
 }
 
 export type LiveHeuristicLimitsValue = Readonly<Record<LiveHeuristicId, LiveHeuristicBoundsValue>>;
@@ -142,16 +161,20 @@ function rulesValid(rules: LiveRulesValue, limits: LiveHeuristicLimitsValue): bo
     && rules.termLists.every((list) => RULE_ID.test(list.id))
     && termListProblems(rules.termLists).every((problem) => problem === null)
     && rules.regexRules.every((rule) => RULE_ID.test(rule.id) && rule.pattern.trim() !== '' && rule.pattern.length <= MAX_PATTERN_LENGTH)
-    && allowTermsProblem(rules) === null
-    && linkAllowlistProblem(rules) === null
+    && allowTermsProblem(rules.allowTerms) === null
+    && linkAllowlistProblem(rules.linkAllowlist) === null
     && LIVE_HEURISTIC_IDS.every((id) => heuristicValid(rules.heuristics[id], limits[id]));
 }
 
-export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: LiveHeuristicLimitsValue): boolean {
-  const { escalation, outcomes, raid, screen } = value.policy;
-  const limits = escalation.limits;
-  return rulesValid(value.policy.rules, heuristicLimits)
-    && inRange(screen.windowSeconds, LIVE_RANGES.screenWindowSeconds)
+export interface LiveDraftProblems {
+  rules: boolean;
+  ai: boolean;
+  actions: boolean;
+}
+
+function aiValid({ escalation, screen }: LivePolicyValue): boolean {
+  const { limits } = escalation;
+  return inRange(screen.windowSeconds, LIVE_RANGES.screenWindowSeconds)
     && screen.thresholds.every((threshold) => inRange(percentOf(threshold.score), LIVE_RANGES.thresholdPercent))
     && inRange(limits.callsPerHour, LIVE_RANGES.callsPerHour)
     && inRange(limits.callsPerDay, LIVE_RANGES.callsPerDay)
@@ -159,8 +182,11 @@ export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: Li
     && inRange(limits.concurrentCalls, LIVE_RANGES.concurrentCalls)
     && inRange(limits.playerCooldownSeconds, LIVE_RANGES.playerCooldownSeconds)
     && inRange(escalation.contextLines, LIVE_RANGES.contextLines)
-    && inRange(escalation.contextSeconds, LIVE_RANGES.contextSeconds)
-    && outcomes.rules.every((rule) => rule.mode !== 'act' || (rule.maxMinutes !== null && inRange(rule.maxMinutes, LIVE_RANGES.muteMinutes)))
+    && inRange(escalation.contextSeconds, LIVE_RANGES.contextSeconds);
+}
+
+function actionsValid({ outcomes, raid }: LivePolicyValue): boolean {
+  return outcomes.rules.every((rule) => rule.mode !== 'act' || (rule.maxMinutes !== null && inRange(rule.maxMinutes, LIVE_RANGES.muteMinutes)))
     && inRange(outcomes.automodTicketsPerDay, LIVE_RANGES.automodTicketsPerDay)
     && (outcomes.ticketWithoutEscalation === null || inRange(percentOf(outcomes.ticketWithoutEscalation), LIVE_RANGES.thresholdPercent))
     && inRange(raid.flaggedSharePercent, LIVE_RANGES.flaggedSharePercent)
@@ -171,9 +197,16 @@ export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: Li
     && inRange(raid.repeatWindowSeconds, LIVE_RANGES.repeatWindowSeconds);
 }
 
+export function liveDraftProblems({ policy }: LiveModerationValue, heuristicLimits: LiveHeuristicLimitsValue): LiveDraftProblems {
+  return { rules: !rulesValid(policy.rules, heuristicLimits), ai: !aiValid(policy), actions: !actionsValid(policy) };
+}
+
+export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: LiveHeuristicLimitsValue): boolean {
+  return Object.values(liveDraftProblems(value, heuristicLimits)).every((problem) => problem === false);
+}
+
 export function visibleLiveValue(value: LiveModerationValue, stored: LiveModerationValue, screeningKind: ScreeningKindId): LiveModerationValue {
   const chatActive = value.dataFlow.chatMode !== 'off';
-  if (!chatActive && value.dataFlow.voiceMode === 'off') return { ...value, policy: stored.policy };
   const { escalation, outcomes, raid } = value.policy;
   return {
     ...value,

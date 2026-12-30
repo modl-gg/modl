@@ -9,16 +9,24 @@ export interface FieldControlProps {
   'aria-invalid': boolean;
 }
 
+const LAYOUT_CLASSES = {
+  stacked: 'space-y-2',
+  row: 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 *:[label]:text-sm *:[label]:leading-snug *:[p]:col-span-2 *:[p]:text-right',
+} as const;
+
+export type FieldLayout = keyof typeof LAYOUT_CLASSES;
+
 interface FieldProps {
   label: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
   managed?: ReactNode;
+  layout?: FieldLayout;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
 }
 
-export function Field({ label, hint, error, managed, className, children }: FieldProps) {
+export function Field({ label, hint, error, managed, layout = 'stacked', className, children }: FieldProps) {
   const id = useId();
   const messageId = `${id}-message`;
   const managedId = `${id}-managed`;
@@ -29,7 +37,7 @@ export function Field({ label, hint, error, managed, className, children }: Fiel
   const describedBy = [hasMessage ? messageId : null, hasManaged ? managedId : null].filter((entry) => entry !== null).join(' ');
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className={cn(LAYOUT_CLASSES[layout], className)}>
       <Label htmlFor={id}>{label}</Label>
       {children({ id, 'aria-describedby': describedBy === '' ? undefined : describedBy, 'aria-invalid': invalid })}
       {hasMessage && (

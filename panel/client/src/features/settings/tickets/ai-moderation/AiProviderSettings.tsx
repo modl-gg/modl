@@ -3,7 +3,7 @@ import { PageForm } from '@/components/ui/ActionForm';
 import { Button } from '@/components/ui/Button';
 import { CheckButton } from '@/components/ui/CheckButton';
 import { Notice } from '@/components/ui/Notice';
-import { useBeforeContinue, useContinueGateActive, useContinueReady } from '@/features/setup/use-before-continue';
+import { useBeforeContinue, useContinueReady } from '@/features/setup/use-before-continue';
 import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
 import {
   useAiSettings,
@@ -17,12 +17,12 @@ import {
 import { canSave, draftRequest, environmentMisconfigured, saveRequest } from '@/features/settings/moderation/ai-connection/ai-connection';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../../moderation/ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../../moderation/ai-connection/AiEndpointField';
-import { AiHealthBanner } from './AiHealthBanner';
+import { AiManagedNotice } from './AiNotices';
 import { AiKeyField } from '../../moderation/ai-connection/AiKeyField';
 import { AiLimitsFields } from './AiLimitsFields';
 import { AiModelPicker } from '../../moderation/ai-connection/AiModelPicker';
 import { AiProviderSelect } from '../../moderation/ai-connection/AiProviderSelect';
-import { aiErrorMessageKey, READINESS_MESSAGES } from '../../moderation/ai-connection/ai-messages';
+import { aiErrorMessageKey } from '../../moderation/ai-connection/ai-messages';
 import { useAiProviderDraft } from '../../moderation/ai-connection/use-ai-provider-draft';
 import { useConnectionForm } from '../../moderation/ai-connection/use-connection-form';
 import { SettingsLoadPlaceholder } from '../../layout/SettingsSections';
@@ -139,7 +139,7 @@ function OwnerSettings({ showLimits }: { showLimits: boolean }) {
 
   return (
     <>
-      <AiHealthBanner state={state} />
+      <AiManagedNotice state={state} />
       <AiConnectionForm state={state} />
       {showLimits && <AiLimitsFields settings={state} />}
     </>
@@ -153,12 +153,11 @@ function ViewerStatus() {
 
   if (status === undefined) return <SettingsLoadPlaceholder loads={[load]} failureMessage={t('settings.ai.loadFailed')} />;
 
-  return status.readiness === 'ready' ? (
+  if (!status.ready) return null;
+  return (
     <Notice variant="success">
       {t('settings.ai.statusReady', { provider: status.providerName ?? '', model: status.model ?? '' })}
     </Notice>
-  ) : (
-    <Notice variant="warning">{t(READINESS_MESSAGES[status.readiness])}</Notice>
   );
 }
 
@@ -166,13 +165,10 @@ export function AiProviderSettings({ showLimits = true }: { showLimits?: boolean
   const { t } = useTranslation();
   const { hasPermission, isSuperAdmin } = usePermissions();
 
-  const insideSetup = useContinueGateActive();
-
   if (!isSuperAdmin && !hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW)) return null;
 
   return (
     <section className="space-y-4" aria-label={t('settings.ai.title')}>
-      {!insideSetup && <h3 className="text-label font-semibold">{t('settings.ai.title')}</h3>}
       {isSuperAdmin ? <OwnerSettings showLimits={showLimits} /> : <ViewerStatus />}
     </section>
   );

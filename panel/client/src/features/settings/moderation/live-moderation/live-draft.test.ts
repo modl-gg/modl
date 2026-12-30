@@ -7,14 +7,20 @@ import { sameValue } from '@/features/settings/save/settings-save-model';
 import {
   allowTermsProblem,
   entriesOf,
+  clampedTo,
   isValidLiveDraft,
+  liveDraftProblems,
   linkAllowlistProblem,
   needsVoiceAcknowledgement,
   nextRuleId,
   normalizedLiveValue,
+  termListProblemOf,
   termListProblems,
   visibleLiveValue,
   wholeNumberOf,
+  withRule,
+  withoutRule,
+  type LiveDraftProblems,
   withOutcomeRule,
   type LiveHeuristicLimitsValue,
 } from './live-draft.ts';
@@ -187,11 +193,42 @@ await test('a term is measured in characters, not in code units', () => {
 });
 
 await test('allowed terms and link hosts have limits of their own', () => {
-  const { rules } = VALID.policy;
-  assert.equal(allowTermsProblem({ ...rules, allowTerms: words('a', 1_000) }), null);
-  assert.deepEqual(allowTermsProblem({ ...rules, allowTerms: words('a', 1_001) }), { kind: 'tooMany', max: 1_000 });
-  assert.equal(linkAllowlistProblem({ ...rules, linkAllowlist: words('host', 200) }), null);
-  assert.deepEqual(linkAllowlistProblem({ ...rules, linkAllowlist: words('host', 201) }), { kind: 'tooMany', max: 200 });
+  assert.equal(allowTermsProblem(words('a', 1_000)), null);
+  assert.deepEqual(allowTermsProblem(words('a', 1_001)), { kind: 'tooMany', max: 1_000 });
+  assert.equal(linkAllowlistProblem(words('host', 200)), null);
+  assert.deepEqual(linkAllowlistProblem(words('host', 201)), { kind: 'tooMany', max: 200 });
+});
+
+await test('a list is measured together with the other lists it is saved with', () => {
+  const lists = [termList('a', words('a', 600)), termList('b', words('b', 100))];
+  assert.equal(termListProblemOf(lists, termList('b', words('b', 400))), null);
+  assert.deepEqual(termListProblemOf(lists, termList('b', words('b', 401))), { kind: 'tooMany', max: 1_000 });
+  assert.deepEqual(termListProblemOf(lists, termList('c', words('c', 301))), { kind: 'tooMany', max: 1_000 });
+});
+
+await test('a rule is replaced in place, added at the end, and removed by its id', () => {
+  const lists = [termList('a', ['one']), termList('b', ['two'])];
+  assert.deepEqual(withRule(lists, termList('a', ['three'])).map(({ id, terms }) => [id, terms]), [['a', ['three']], ['b', ['two']]]);
+  assert.deepEqual(withRule(lists, termList('c', ['four'])).map(({ id }) => id), ['a', 'b', 'c']);
+  assert.deepEqual(withoutRule(lists, 'a').map(({ id }) => id), ['b']);
+});
+
+await test('a number that is out of range or missing moves to the nearest bound', () => {
+  const range = { min: 5, max: 60 };
+  assert.deepEqual([4, 5, 30, 61, Number.NaN].map((value) => clampedTo(value, range)), [5, 5, 30, 60, 5]);
+});
+
+await test('a problem is reported for the tab that shows it', () => {
+  const cases: readonly [keyof LiveDraftProblems, (draft: LiveModerationValue) => void][] = [
+    ['rules', (draft) => { draft.policy.rules.regexRules = [{ id: 'regex-1', pattern: '', action: 'flag', outcomeTarget: null }]; }],
+    ['ai', (draft) => { draft.policy.escalation.contextLines = Number.NaN; }],
+    ['actions', (draft) => { draft.policy.raid.repeatPlayers = Number.NaN; }],
+  ];
+  for (const [tab, spoil] of cases) {
+    const draft = structuredClone(VALID);
+    spoil(draft);
+    assert.deepEqual(liveDraftProblems(draft, LIMITS), { rules: false, ai: false, actions: false, [tab]: true });
+  }
 });
 
 interface HiddenCase {
@@ -202,11 +239,6 @@ interface HiddenCase {
 }
 
 const HIDDEN: readonly HiddenCase[] = [
-  {
-    name: 'everything while chat and voice are off',
-    spoil: (draft) => { draft.policy.screen.windowSeconds = 0; },
-    hide: (draft) => { draft.dataFlow.chatMode = 'off'; },
-  },
   {
     name: 'raid limits while chat is off',
     spoil: (draft) => {
@@ -243,6 +275,18 @@ await test('an invalid number blocks Save only while it is shown', () => {
     assert.ok(sameValue({ ...saved.policy, escalation: { ...saved.policy.escalation, enabled: true } }, VALID.policy), `${name}, saved as stored`);
     assert.equal(saved.policy.escalation.enabled, draft.policy.escalation.enabled, `${name}, keeps the switch`);
   }
+});
+
+await test('rules, screening, and outcomes set up while chat and voice are off are checked and saved', () => {
+  const draft = structuredClone(VALID);
+  draft.dataFlow.chatMode = 'off';
+  draft.dataFlow.voiceMode = 'off';
+  draft.policy.rules.allowTerms = ['scunthorpe'];
+  draft.policy.screen.windowSeconds += 1;
+  draft.policy.outcomes.automodTicketsPerDay += 1;
+  assert.ok(sameValue(visibleLiveValue(draft, VALID, 'moderationApi').policy, draft.policy));
+  draft.policy.screen.windowSeconds = 0;
+  assert.equal(isValidLiveDraft(visibleLiveValue(draft, VALID, 'moderationApi'), LIMITS), false);
 });
 
 await test('new rule ids never collide with existing ones', () => {

@@ -51,7 +51,9 @@
     "reorderItem": "{{item}} を移動",
     "checkWarning": "警告",
     "itemMoved": "{{item}} を {{total}} 件中 {{position}} 番目に移動しました",
-    "reorderItemInGroup": "{{group}} 内の {{item}} を移動"
+    "reorderItemInGroup": "{{group}} 内の {{item}} を移動",
+    "advanced": "詳細設定",
+    "edit": "編集"
   },
   "table": {
     "type": "タイプ",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "本当にラベル「{{name}}」を削除しますか？",
       "noCategoriesYet": "カテゴリはまだありません。",
       "addCategory": "カテゴリを追加",
-      "enableAIPunishmentType": "AI 処罰タイプを有効にする",
-      "configureAIDescFor": "{{name}} の AI モデレーションを設定",
-      "configureAIDescSelected": "AI モデレーション設定を構成",
-      "selectPunishmentTypeForAI": "AI モデレーションを有効にする処罰タイプを選択してください",
       "selectPunishmentType": "処罰タイプを選択",
       "choosePunishmentType": "処罰タイプを選択してください",
       "aiDescription": "AI 用説明",
       "aiDescriptionPlaceholder": "この処罰がどのような行為に対するものかを説明してください...",
-      "enableForAI": "AI 用に有効化",
       "deleteFormFieldTitle": "フォームフィールドを削除",
       "deleteSectionTitle": "セクションを削除",
       "deleteQuickResponseTitle": "クイック返信を削除",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "自動アクションを有効にする",
       "aiPunishmentTypes": "AI 処罰タイプ",
       "aiPunishmentTypeIneligible": "AI の提案ではこれらの処罰タイプのいずれかを使用できません: 手動、本人確認に依存、または一部の重大度と違反レベルの期間が未設定です。変更は保存されませんでした。",
-      "noAIPunishmentTypes": "AI 処罰タイプが設定されていません。",
       "addPunishmentType": "処罰タイプを追加",
       "actionName": "名前",
       "actionNamePlaceholder": "例: 終了 - 解決済み",
@@ -577,11 +573,9 @@
       "noLabels": "ラベルはまだありません。",
       "labelColor": "ラベルの色",
       "customColor": "カスタムカラー",
-      "reviewTitle": "チャット通報のレビュー",
       "editLabel": "ラベルを編集",
       "deleteCategoryTitle": "カテゴリを削除",
       "deleteCategoryConfirm": "本当にカテゴリ「{{name}}」とそのクイック返信を削除しますか？",
-      "punishmentTypeOption": "{{name}}（{{category}}）",
       "voice": {
         "title": "ボイス通報",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "選択中のモデルはプロバイダーの一覧にありません。"
       },
       "limits": {
-        "title": "利用制限",
         "callsPerHour": "1 時間あたりのリクエスト数",
         "callsPerDay": "1 日あたりのリクエスト数",
         "perReporter": "通報者ごとの 1 時間あたりの分析数",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "保存済みのキーを削除しますか？",
       "apiKeyClearDesc": "保存すると、保存済みの {{provider}} キーが削除されます。",
-      "acknowledge": "了解しました"
+      "acknowledge": "了解しました",
+      "tabs": {
+        "reports": "通報"
+      }
     },
     "mail": {
       "statusConfig": "メールサーバーはサーバー構成（MODL_SMTP_* または connection.yml の embedded.smtp）で設定されています。変更はそちらで行ってください。",
@@ -1566,7 +1562,7 @@
       "removeTitle": "審査の接続を削除しますか？",
       "removeConfirm": "保存済みのキー、アドレス、モデルは削除されます。",
       "kind": {
-        "label": "審査",
+        "label": "プロバイダー",
         "none": "オフ",
         "moderationApi": "OpenAI モデレーション",
         "guardModel": "ガードモデル"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "ライブモデレーションの設定を読み込めませんでした。",
-      "outOfRange": "{{min}}から{{max}}までの整数を入力してください。",
       "seconds": "秒",
-      "minutes": "分",
-      "hours": "時間",
       "percent": "%",
       "errors": {
         "notReady": "この結果は、対処に必要な一致率にまだ達していません。",
@@ -1629,8 +1622,8 @@
         "minutes_other": "1日あたり約{{count}}分の文字起こし。"
       },
       "rules": {
-        "termLists": "語句リスト",
-        "addList": "リストを追加",
+        "termLists": "単語リスト",
+        "addList": "単語リストを追加",
         "match": "一致",
         "matchWholeWord": "単語全体",
         "matchAnywhere": "どこでも",
@@ -1643,13 +1636,12 @@
         "actionBlock": "ブロック",
         "outcome": "結果",
         "noOutcome": "なし",
-        "terms": "語句 (1行に1つ)",
-        "allowTerms": "許可する語句 (1行に1つ)",
+        "terms": "単語 (1行に1つ)",
+        "allowTerms": "許可する単語 (1行に1つ)",
         "regexRules": "パターン",
         "addRegex": "パターンを追加",
         "pattern": "パターン",
-        "patternRequired": "パターンを入力してください。",
-        "heuristics": "ヒューリスティック",
+        "heuristics": "スパムチェック",
         "heuristicMessageRate": "メッセージの頻度",
         "heuristicRepetition": "繰り返しメッセージ",
         "heuristicSimilarity": "類似メッセージ",
@@ -1657,11 +1649,7 @@
         "heuristicLinks": "リンク",
         "heuristicIpAddresses": "IPアドレス",
         "heuristicNewAccounts": "新規アカウント",
-        "threshold": "しきい値",
-        "thresholdMessages": "メッセージ数",
-        "thresholdRepeats": "繰り返し回数",
-        "thresholdCaps": "大文字の割合",
-        "thresholdAccountAge": "アカウントの経過期間の下限",
+        "threshold": "上限",
         "window": "期間",
         "linkAllowlist": "許可するリンクのホスト (1行に1つ)",
         "tooManyEntries": "最大 {{max}} 件です。",
@@ -1670,7 +1658,18 @@
         "testLine": "行",
         "test": "テスト",
         "testFailed": "ルールをテストできませんでした。",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "単語なし",
+        "editList": "単語リストを編集",
+        "deleteList": "単語リストを削除",
+        "deleteListConfirm": "この単語リストを削除しますか？",
+        "exceptions": "例外",
+        "allowedTerms": "許可する単語",
+        "allowedHosts": "許可するリンクのホスト",
+        "editRegex": "パターンを編集",
+        "deleteRegex": "パターンを削除",
+        "deleteRegexConfirm": "パターン「{{pattern}}」を削除しますか？",
+        "noHit": "一致するルールはありません"
       },
       "screen": {
         "title": "審査",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "1日あたりの自動モデレーションチケット",
         "ticketWithoutEscalation": "エスカレーションなしでチケットを作成",
         "ticketScore": "審査スコア",
-        "webhook": "自動モデレーションチケットをWebhookに送信"
+        "webhook": "自動モデレーションチケットをWebhookに送信",
+        "staffAgreed": "一致"
       },
       "raid": {
         "title": "レイド検知",
@@ -1748,6 +1748,11 @@
         "until": "{{time}}まで",
         "stop": "停止",
         "stopFailed": "プレイヤーの監視を停止できませんでした。"
+      },
+      "tabs": {
+        "rules": "ルール",
+        "ai": "AI",
+        "actions": "アクション"
       }
     }
   },

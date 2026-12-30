@@ -163,6 +163,13 @@ async function settingsStill(shooter: Shooter, name: string, slug: string, headi
   return shooter.roll.still(shooter.page, name, focus);
 }
 
+async function aiProviderStill(shooter: Shooter): Promise<Footage> {
+  const page = shooter.page;
+  await openRenderedSettings(page, shooter.origin, "ai-moderation", "AI moderation");
+  await page.getByRole("tab", { name: "Provider", exact: true }).click();
+  return shooter.roll.still(page, "ai", page.getByRole("region", { name: "AI provider" }));
+}
+
 async function auditStill(shooter: Shooter): Promise<Footage> {
   const page = shooter.page;
   await openRenderedPage(page, `${shooter.origin}/panel/audit`, page.getByRole("heading", { name: "Analytics & audit" }));
@@ -289,7 +296,7 @@ const MONTAGE: readonly MontageSpec[] = [
   },
   { caption: "Tickets", beats: 2, pushIn: true, capture: async ({ shooter }) => still(shooter, "tickets", "/panel/tickets", shooter.page.getByRole("heading", { name: "Tickets" }), shooter.page.getByRole("table")) },
   { caption: "Audit log", beats: 2, pushIn: true, capture: async ({ shooter }) => auditStill(shooter) },
-  { caption: "AI moderation", beats: 2, pushIn: true, capture: async ({ shooter }) => settingsStill(shooter, "ai", "ai-moderation", "AI moderation", shooter.page.getByRole("region", { name: "AI provider" })) },
+  { caption: "AI moderation", beats: 2, pushIn: true, capture: async ({ shooter }) => aiProviderStill(shooter) },
   { caption: "Light and dark", beats: 4, pushIn: true, capture: async ({ browser, shooter }) => themeFootage(browser, shooter.roll, shooter.origin) },
   {
     caption: "Minecraft servers",

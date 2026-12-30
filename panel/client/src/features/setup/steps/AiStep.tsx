@@ -1,4 +1,5 @@
 import { AiProviderSettings } from '@/features/settings/tickets/ai-moderation/AiProviderSettings';
+import { AiWarnings } from '@/features/settings/tickets/ai-moderation/AiNotices';
 import { useAiSettings } from '@/features/settings/moderation/ai-connection/ai';
 import { StepChoice, useStepChoice, type StepOption } from './StepChoice';
 import type { SetupStepProps } from './step-props';
@@ -18,7 +19,12 @@ export function AiStep({ done }: SetupStepProps) {
   return (
     <div className="space-y-6">
       <StepChoice options={OPTIONS} {...choice} />
-      {choice.value === 'on' && <AiProviderSettings showLimits={false} />}
+      {choice.value === 'on' && (
+        <>
+          <AiWarnings />
+          <AiProviderSettings showLimits={false} />
+        </>
+      )}
     </div>
   );
 }

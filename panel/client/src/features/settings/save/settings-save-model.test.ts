@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { editDraft, sameValue, saveDirtySources, settleDraft, summarizeSources, type Loaded } from './settings-save-model.ts';
+import { editDraft, sameValue, saveDirtySources, settleDraft, summarizeSources, type Loaded, type SaveSourceStatus } from './settings-save-model.ts';
 
 interface Snapshot {
   version: number;
@@ -62,10 +62,17 @@ await test('reverting while a save is in flight survives the save', () => {
 });
 
 await test('a page is dirty when any source is, and valid only when every dirty source is', () => {
-  assert.deepEqual(summarizeSources([]), { isDirty: false, isValid: true });
-  assert.deepEqual(summarizeSources([{ isDirty: false, isValid: false }]), { isDirty: false, isValid: true });
-  assert.deepEqual(summarizeSources([{ isDirty: true, isValid: true }, { isDirty: false, isValid: false }]), { isDirty: true, isValid: true });
-  assert.deepEqual(summarizeSources([{ isDirty: true, isValid: true }, { isDirty: true, isValid: false }]), { isDirty: true, isValid: false });
+  const summaryOf = (...statuses: SaveSourceStatus[]) => {
+    const { isDirty, isValid, invalidGroups } = summarizeSources(statuses);
+    return { isDirty, isValid, invalidGroups: [...invalidGroups] };
+  };
+  const VALID = { isDirty: true, isValid: true, group: 'rules' };
+  const INVALID = { isDirty: true, isValid: false, group: 'provider' };
+  assert.deepEqual(summaryOf(), { isDirty: false, isValid: true, invalidGroups: [] });
+  assert.deepEqual(summaryOf({ ...INVALID, isDirty: false }), { isDirty: false, isValid: true, invalidGroups: [] });
+  assert.deepEqual(summaryOf(VALID, { ...INVALID, isDirty: false }), { isDirty: true, isValid: true, invalidGroups: [] });
+  assert.deepEqual(summaryOf(INVALID, VALID), { isDirty: true, isValid: false, invalidGroups: ['provider'] });
+  assert.deepEqual(summaryOf(VALID, { isDirty: true, isValid: false }), { isDirty: true, isValid: false, invalidGroups: [] });
 });
 
 await test('saving runs dirty sources in order and stops at the first failure', async () => {

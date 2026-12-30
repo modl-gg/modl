@@ -51,7 +51,9 @@
     "reorderItem": "{{item}} verschieben",
     "checkWarning": "Warnung",
     "itemMoved": "{{item}} an Position {{position}} von {{total}} verschoben",
-    "reorderItemInGroup": "{{item}} in {{group}} verschieben"
+    "reorderItemInGroup": "{{item}} in {{group}} verschieben",
+    "advanced": "Erweitert",
+    "edit": "Bearbeiten"
   },
   "table": {
     "type": "Typ",
@@ -490,15 +492,10 @@
       "deleteLabelConfirm": "Bist du sicher, dass du das Label \"{{name}}\" löschen möchtest?",
       "noCategoriesYet": "Noch keine Kategorien.",
       "addCategory": "Kategorie hinzufügen",
-      "enableAIPunishmentType": "KI-Straftyp aktivieren",
-      "configureAIDescFor": "KI-Moderation für {{name}} konfigurieren",
-      "configureAIDescSelected": "KI-Moderationseinstellungen konfigurieren",
-      "selectPunishmentTypeForAI": "Wähle einen Straftyp, um KI-Moderation zu aktivieren",
       "selectPunishmentType": "Straftyp auswählen",
       "choosePunishmentType": "Straftyp auswählen",
       "aiDescription": "KI-Beschreibung",
       "aiDescriptionPlaceholder": "Beschreibe, für welches Verhalten diese Strafe gilt...",
-      "enableForAI": "Für KI aktivieren",
       "deleteFormFieldTitle": "Formularfeld löschen",
       "deleteSectionTitle": "Abschnitt löschen",
       "deleteQuickResponseTitle": "Schnellantwort löschen",
@@ -541,7 +538,6 @@
       "enableAutomatedActions": "Automatisierte Aktionen aktivieren",
       "aiPunishmentTypes": "KI-Straftypen",
       "aiPunishmentTypeIneligible": "KI-Vorschläge können einen dieser Straftypen nicht verwenden: manuell, identitätsgebunden oder ohne Dauer für eine Schwere- und Vergehensstufe. Die Änderung wurde nicht gespeichert.",
-      "noAIPunishmentTypes": "Keine KI-Straftypen konfiguriert.",
       "addPunishmentType": "Straftyp hinzufügen",
       "actionName": "Name",
       "actionNamePlaceholder": "z. B. Schließen - Gelöst",
@@ -577,11 +573,9 @@
       "noLabels": "Noch keine Labels.",
       "labelColor": "Labelfarbe",
       "customColor": "Eigene Farbe",
-      "reviewTitle": "Prüfung von Chat-Meldungen",
       "editLabel": "Label bearbeiten",
       "deleteCategoryTitle": "Kategorie löschen",
       "deleteCategoryConfirm": "Bist du sicher, dass du die Kategorie \"{{name}}\" mit ihren Schnellantworten löschen möchtest?",
-      "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Sprachmeldungen",
         "mode": {
@@ -807,7 +801,6 @@
         "notListed": "Der Anbieter führt das ausgewählte Modell nicht mehr auf."
       },
       "limits": {
-        "title": "Nutzungslimits",
         "callsPerHour": "Anfragen pro Stunde",
         "callsPerDay": "Anfragen pro Tag",
         "perReporter": "Analysen pro Meldendem und Stunde",
@@ -851,7 +844,10 @@
       },
       "apiKeyClearTitle": "Gespeicherten Schlüssel entfernen?",
       "apiKeyClearDesc": "Der gespeicherte Schlüssel für {{provider}} wird beim Speichern gelöscht.",
-      "acknowledge": "Verstanden"
+      "acknowledge": "Verstanden",
+      "tabs": {
+        "reports": "Meldungen"
+      }
     },
     "mail": {
       "statusConfig": "Der Mailserver wird durch die Serverkonfiguration festgelegt (MODL_SMTP_* oder embedded.smtp in connection.yml). Ändere ihn dort.",
@@ -1566,7 +1562,7 @@
       "removeTitle": "Die Prüfverbindung entfernen?",
       "removeConfirm": "Die gespeicherten Schlüssel, die Adresse und das Modell werden gelöscht.",
       "kind": {
-        "label": "Prüfung",
+        "label": "Anbieter",
         "none": "Aus",
         "moderationApi": "OpenAI-Moderation",
         "guardModel": "Guard-Modell"
@@ -1584,10 +1580,7 @@
     },
     "live": {
       "loadFailed": "Die Einstellungen der Live-Moderation konnten nicht geladen werden.",
-      "outOfRange": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
       "seconds": "Sekunden",
-      "minutes": "Minuten",
-      "hours": "Stunden",
       "percent": "%",
       "errors": {
         "notReady": "Dieses Ergebnis hat die zum Handeln nötige Übereinstimmung noch nicht erreicht.",
@@ -1629,8 +1622,8 @@
         "minutes_other": "Etwa {{count}} transkribierte Minuten pro Tag."
       },
       "rules": {
-        "termLists": "Begriffslisten",
-        "addList": "Liste hinzufügen",
+        "termLists": "Wortlisten",
+        "addList": "Wortliste hinzufügen",
         "match": "Treffer",
         "matchWholeWord": "Ganzes Wort",
         "matchAnywhere": "Überall",
@@ -1643,13 +1636,12 @@
         "actionBlock": "Blockieren",
         "outcome": "Ergebnis",
         "noOutcome": "Keins",
-        "terms": "Begriffe, einer pro Zeile",
-        "allowTerms": "Erlaubte Begriffe, einer pro Zeile",
+        "terms": "Wörter, eins pro Zeile",
+        "allowTerms": "Erlaubte Wörter, eins pro Zeile",
         "regexRules": "Muster",
         "addRegex": "Muster hinzufügen",
         "pattern": "Muster",
-        "patternRequired": "Gib ein Muster ein.",
-        "heuristics": "Heuristiken",
+        "heuristics": "Spam-Prüfungen",
         "heuristicMessageRate": "Nachrichtenrate",
         "heuristicRepetition": "Wiederholte Nachrichten",
         "heuristicSimilarity": "Ähnliche Nachrichten",
@@ -1657,11 +1649,7 @@
         "heuristicLinks": "Links",
         "heuristicIpAddresses": "IP-Adressen",
         "heuristicNewAccounts": "Neue Konten",
-        "threshold": "Schwelle",
-        "thresholdMessages": "Nachrichten",
-        "thresholdRepeats": "Wiederholungen",
-        "thresholdCaps": "Großbuchstaben",
-        "thresholdAccountAge": "Kontoalter unter",
+        "threshold": "Grenze",
         "window": "Zeitfenster",
         "linkAllowlist": "Erlaubte Link-Hosts, einer pro Zeile",
         "tooManyEntries": "Höchstens {{max}} Einträge.",
@@ -1670,7 +1658,18 @@
         "testLine": "Zeile",
         "test": "Testen",
         "testFailed": "Die Regeln konnten nicht getestet werden.",
-        "hit": "{{rule}}: {{action}}"
+        "hit": "{{rule}}: {{action}}",
+        "noTerms": "Keine Wörter",
+        "editList": "Wortliste bearbeiten",
+        "deleteList": "Wortliste löschen",
+        "deleteListConfirm": "Möchtest du diese Wortliste wirklich löschen?",
+        "exceptions": "Ausnahmen",
+        "allowedTerms": "Erlaubte Wörter",
+        "allowedHosts": "Erlaubte Link-Hosts",
+        "editRegex": "Muster bearbeiten",
+        "deleteRegex": "Muster löschen",
+        "deleteRegexConfirm": "Möchtest du das Muster \"{{pattern}}\" wirklich löschen?",
+        "noHit": "Keine Regel greift"
       },
       "screen": {
         "title": "Prüfung",
@@ -1719,7 +1718,8 @@
         "ticketsPerDay": "Automod-Tickets pro Tag",
         "ticketWithoutEscalation": "Tickets ohne Eskalation eröffnen",
         "ticketScore": "Prüfwert",
-        "webhook": "Automod-Tickets an Webhooks senden"
+        "webhook": "Automod-Tickets an Webhooks senden",
+        "staffAgreed": "Zustimmung"
       },
       "raid": {
         "title": "Raid-Erkennung",
@@ -1748,6 +1748,11 @@
         "until": "Bis {{time}}",
         "stop": "Beenden",
         "stopFailed": "Die Beobachtung des Spielers konnte nicht beendet werden."
+      },
+      "tabs": {
+        "rules": "Regeln",
+        "ai": "KI",
+        "actions": "Aktionen"
       }
     }
   },

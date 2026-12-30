@@ -167,7 +167,9 @@ async function voiceReportsSettings(context: FlowContext): Promise<void> {
   expect(jsonField(before, "transcriptionReady") === true, "no transcription provider is ready for the voice reports section");
   const page = await context.page(true);
   await context.open(page, "/panel/settings/ai-moderation");
+  const openReports = async (): Promise<void> => page.getByRole("tab", { name: context.t("settings.ai.tabs.reports"), exact: true }).click();
   const mode = page.getByRole("combobox", { name: context.t("settings.tickets.voice.mode.label"), exact: true });
+  await openReports();
   await mode.click();
   await page.getByRole("option", { name: context.t("settings.tickets.voice.mode.onOpen"), exact: true }).click();
   const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
@@ -180,6 +182,7 @@ async function voiceReportsSettings(context: FlowContext): Promise<void> {
   expect(hasInJson(jsonField(saved, "acknowledgements"), (entry) => jsonString(entry, "kind") === "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION"),
     "the report transcription acknowledgement was not recorded");
   await page.reload();
+  await openReports();
   await mode.click();
   await page.getByRole("option", { name: context.t("settings.tickets.voice.mode.off"), exact: true }).click();
   expect(await page.getByRole("checkbox", { name: context.t("settings.tickets.voice.acknowledge"), exact: true }).count() === 0,
@@ -424,6 +427,7 @@ export const SERVER_ROLLOUT: Flow = {
 
 type SettingsEdit =
   | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
+  | { page: string; role: "advanced"; tab: string; label: string; value: string }
   | { page: string; role: "switch" | "slider"; label: string }
   | { page: string; role: "dialog"; open: string; label: string; value: string };
 
@@ -436,11 +440,11 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
   { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
-  { page: "live-moderation", role: "spinbutton", label: "settings.live.outcomes.ticketsPerDay", value: "40" },
+  { page: "live-moderation", role: "advanced", tab: "settings.live.tabs.actions", label: "settings.live.outcomes.ticketsPerDay", value: "40" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label" },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category" },
-  { page: "ai-moderation", role: "spinbutton", label: "settings.ai.limits.callsPerHour", value: "50" },
+  { page: "ai-moderation", role: "advanced", tab: "settings.ai.provider", label: "settings.ai.limits.callsPerHour", value: "50" },
   { page: "transcription", role: "spinbutton", label: "settings.transcription.limits.minutesPerHour", value: "45" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
@@ -470,6 +474,26 @@ async function editInDialog(page: Page, context: FlowContext, edit: Extract<Sett
   return field;
 }
 
+async function editInAdvanced(page: Page, context: FlowContext, edit: Extract<SettingsEdit, { role: "advanced" }>): Promise<Locator> {
+  await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
+  await page.getByRole("button", { name: context.t("common.advanced"), exact: true }).click();
+  return page.getByRole("spinbutton", { name: context.t(edit.label), exact: true });
+}
+
+async function openField(page: Page, context: FlowContext, edit: SettingsEdit): Promise<Locator> {
+  switch (edit.role) {
+    case "dialog":
+      return editInDialog(page, context, edit);
+    case "advanced":
+      return editInAdvanced(page, context, edit);
+    case "switch":
+    case "slider":
+    case "textbox":
+    case "spinbutton":
+      return page.getByRole(edit.role, { name: context.t(edit.label), exact: true }).first();
+  }
+}
+
 async function sliderValue(field: Locator): Promise<string | null> {
   return field.getAttribute("aria-valuenow");
 }
@@ -485,6 +509,7 @@ async function applyEdit(page: Page, context: FlowContext, edit: SettingsEdit, f
       break;
     case "textbox":
     case "spinbutton":
+    case "advanced":
       await field.fill(edit.value);
       break;
     case "dialog":
@@ -503,7 +528,7 @@ export function settingsFlow(edit: SettingsEdit): Flow {
       const name = context.t(edit.label);
       const page = await context.page(true);
       await context.open(page, `/panel/settings/${edit.page}${"item" in edit ? `/${edit.item}` : ""}`);
-      const field = edit.role === "dialog" ? await editInDialog(page, context, edit) : page.getByRole(edit.role, { name, exact: true }).first();
+      const field = await openField(page, context, edit);
       await field.waitFor();
       const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : edit.role === "slider" ? await sliderValue(field) : null;
       await applyEdit(page, context, edit, field);
@@ -523,8 +548,10 @@ export function settingsFlow(edit: SettingsEdit): Flow {
           await field.waitFor();
           expect((await field.inputValue()) === edit.value, `${name} reads "${await field.inputValue()}" after a reload`);
           break;
+        case "advanced":
         case "dialog": {
-          const reopened = await editInDialog(page, context, edit);
+          const reopened = await openField(page, context, edit);
+          await reopened.waitFor();
           expect((await reopened.inputValue()) === edit.value, `${name} reads "${await reopened.inputValue()}" after a reload`);
           break;
         }
