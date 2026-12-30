@@ -213,7 +213,10 @@ final class SpigotReplays implements ReplayService, Listener {
         if (seed == null) return;
         scheduler.runForPlayerLater(uuid, () -> {
             Player joined = Bukkit.getPlayer(uuid);
-            if (joined != null) seedState(seed, joined);
+            if (joined != null) {
+                seedState(seed, joined);
+                refreshChunks(joined);
+            }
         }, JOIN_SEED_DELAY_TICKS);
     }
 
@@ -276,7 +279,7 @@ final class SpigotReplays implements ReplayService, Listener {
         seedState(seed, player);
         seedProfile(seed, player);
         nearby.seed(seed, player, settings.getRadiusBlocks());
-        if (cause == RecordingCause.STAFF) refreshChunks(player);
+        refreshChunks(player);
         return ReplayRecordingOutcome.OK;
     }
 
