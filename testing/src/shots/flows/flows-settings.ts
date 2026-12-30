@@ -118,7 +118,7 @@ export const KEYBOARD_FOCUS: Flow = {
     await context.open(page, "/panel/settings/roles");
     const createRole = page.getByRole("button", { name: context.t("settings.roles.createRole"), exact: true });
     await returnsFocusAfterEscape(page, createRole, page.getByRole("dialog"), "the new role dialog");
-    const deleteRole = page.getByRole("button", { name: context.t("settings.roles.deleteRole"), exact: true }).and(page.locator(":enabled")).first();
+    const deleteRole = page.getByRole("button", { name: context.t("settings.roles.deleteRole"), exact: true, disabled: false }).first();
     await returnsFocusAfterEscape(page, deleteRole, page.getByRole("alertdialog"), "the delete confirmation");
     await context.open(page, "/panel");
     const recent = page.locator("div", { has: page.getByText(context.t("dashboard.recentPunishments.title"), { exact: true }) }).filter({ has: page.locator("li > button") }).last();

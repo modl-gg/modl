@@ -202,6 +202,7 @@ function ScreeningConnectionForm({ state, shared }: ScreeningConnectionFormProps
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || !ready}
+            hint={locked || ready || needsAiProvider ? undefined : t('settings.needs.fields')}
             passed={aiConnectionTestPassed(form.outcome, !changed && state.connection.verifiedAt !== null)}
             onClick={() => {
               void form.runTest(async () => testConnection.mutateAsync(input));

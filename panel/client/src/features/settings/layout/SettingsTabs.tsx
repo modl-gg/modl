@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { SettingsSaveGroup, useInvalidSaveGroups } from '../save/SettingsSaveScope';
 
@@ -8,6 +8,13 @@ export interface SettingsTab {
   invalid?: boolean;
   disabled?: boolean;
   content: ReactNode;
+}
+
+const OpenTabContext = createContext<(id: string) => void>(() => undefined);
+
+export function SettingsTabLink({ tab, children }: { tab: string; children: string }) {
+  const openTab = use(OpenTabContext);
+  return <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => { openTab(tab); }}>{children}</button>;
 }
 
 export function SettingsTabs({ tabs }: { tabs: readonly SettingsTab[] }) {
@@ -25,7 +32,9 @@ export function SettingsTabs({ tabs }: { tabs: readonly SettingsTab[] }) {
       </TabsList>
       {tabs.map(({ id, disabled = false, content }) => (
         <TabsContent key={id} value={id} forceMount className="mt-7 data-[state=inactive]:hidden">
-          <SettingsSaveGroup name={id}>{!disabled && content}</SettingsSaveGroup>
+          <OpenTabContext value={setChosen}>
+            <SettingsSaveGroup name={id}>{!disabled && content}</SettingsSaveGroup>
+          </OpenTabContext>
         </TabsContent>
       ))}
     </Tabs>

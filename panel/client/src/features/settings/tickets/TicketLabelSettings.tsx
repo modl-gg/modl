@@ -209,7 +209,7 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
         <SettingsPageActionButton
           icon={Plus}
           label={t('settings.tickets.addLabel')}
-          disabled={labels.length >= TICKET_LABEL_LIMITS.labels}
+          lockedReason={labels.length >= TICKET_LABEL_LIMITS.labels ? t('settings.needs.limit', { max: TICKET_LABEL_LIMITS.labels }) : undefined}
           onClick={() => { setEditor({ label: null }); }}
         />
       </SettingsPageAction>

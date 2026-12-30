@@ -169,9 +169,11 @@ function ProviderKeyRow({ provider, hasKey, typedKey, onKeyChange }: ProviderKey
     if (confirmed) removeKey.mutate(provider, { onError: showFailure });
   };
 
+  const keyMissing = !hasKey && trimmedKey.length === 0;
+
   return (
     <PageForm className="space-y-2">
-      <Field label={t('settings.playerAddresses.keyLabel')}>
+      <Field label={t('settings.playerAddresses.keyLabel')} hint={keyMissing ? t('settings.needs.fields') : undefined}>
         {(control) => (
           <div className="flex max-w-xl flex-wrap gap-2">
             <Input
@@ -187,7 +189,7 @@ function ProviderKeyRow({ provider, hasKey, typedKey, onKeyChange }: ProviderKey
                 onKeyChange(event.target.value);
               }}
             />
-            <LookupTestButton lookupTest={lookupTest} disabled={!hasKey && trimmedKey.length === 0} />
+            <LookupTestButton lookupTest={lookupTest} disabled={keyMissing} />
             {hasKey && (
               <Button type="button" variant="ghost" disabled={removeKey.isPending} onClick={() => { void confirmRemoveKey(); }}>
                 {t('settings.playerAddresses.removeKey')}

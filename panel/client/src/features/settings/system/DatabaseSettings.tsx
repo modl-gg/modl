@@ -230,6 +230,8 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
     });
   };
 
+  const portInvalid = draft.port.trim() !== '' && portOf(draft.port) === null;
+
   return (
     <ActionForm
       className="space-y-5"
@@ -268,7 +270,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
               )}
             </Field>
           ))}
-          <Field label={t('settings.database.field.port')}>
+          <Field label={t('settings.database.field.port')} error={portInvalid && t('settings.mail.portInvalid', { min: PORT_RANGE.min, max: PORT_RANGE.max })}>
             {(control) => (
               <Input
                 {...control}
@@ -279,7 +281,6 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
                 step={1}
                 value={draft.port}
                 disabled={locked}
-                aria-invalid={portOf(draft.port) === null}
                 className={FIELD_WIDTH.number}
                 onChange={(event) => { update({ port: event.target.value }); }}
               />
@@ -336,6 +337,8 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
         >
           {t('settings.database.move')}
         </Button>
+        {!locked && connection === null && !portInvalid && <p className="text-label text-muted-foreground">{t('settings.needs.fields')}</p>}
+        {!locked && connection !== null && check.outcome === null && !test.isPending && <p className="text-label text-muted-foreground">{t('settings.needs.connectionTest')}</p>}
       </div>
       {confirmation.dialog}
     </ActionForm>

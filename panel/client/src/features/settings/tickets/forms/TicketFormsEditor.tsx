@@ -65,6 +65,7 @@ export default function TicketFormsEditor({ ticketForms, onTicketFormsChange }: 
           <SwitchRow
             id="ticket-form-require-email-auth"
             label={t('settings.tickets.requireEmailAuthToAccess')}
+            hint={canModify && form.requireEmail !== true ? t('settings.needs.turnOn', { name: t('settings.tickets.requireEmailForCreation') }) : undefined}
             checked={form.requireEmailAuth ?? false}
             disabled={!canModify || form.requireEmail !== true}
             onChange={(checked) => {

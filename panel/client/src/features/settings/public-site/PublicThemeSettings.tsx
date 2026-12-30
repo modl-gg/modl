@@ -269,7 +269,7 @@ const PublicThemeSettings = () => {
         <SettingsPageActionButton
           icon={RotateCcw}
           label={t('settings.theme.resetDefaults')}
-          disabled={sameValue(theme, DEFAULT_PUBLIC_THEME)}
+          lockedReason={sameValue(theme, DEFAULT_PUBLIC_THEME) ? t('settings.needs.defaultTheme') : undefined}
           onClick={() => { void confirmReset(); }}
         />
       </SettingsPageAction>

@@ -9,6 +9,7 @@ import { wholeNumberInRange } from '@/lib/whole-number';
 import { PatchReplayRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
 import { SettingsSection } from '../layout/SettingsSections';
+import { useOwnerOnlyHint } from '../layout/use-owner-only-hint';
 import { useSettingsDraft } from '../save/use-settings-draft';
 
 const REPLAY_DAYS = inclusiveRangeOf(PatchReplayRetentionSettingsRequestSchema.field.days);
@@ -49,10 +50,11 @@ export function ReplayRetentionSection({ title, retention }: { title: string; re
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
   const { draft } = retention;
+  const ownerOnly = useOwnerOnlyHint();
   const disabled = !isSuperAdmin;
 
   return (
-    <SettingsSection title={title}>
+    <SettingsSection title={title} hint={ownerOnly}>
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <Label htmlFor="replay-retention-enabled">{t('settings.dataRetention.replaysEnabled')}</Label>

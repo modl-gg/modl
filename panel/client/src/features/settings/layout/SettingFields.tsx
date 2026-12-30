@@ -32,6 +32,7 @@ export function SwitchRow({ id, label, hint, checked, disabled = false, onChange
 interface NumberFieldProps {
   readonly label: string;
   readonly unit?: string | undefined;
+  readonly hint?: ReactNode;
   readonly range: WholeNumberRange;
   readonly value: string;
   readonly disabled?: boolean;
@@ -39,12 +40,12 @@ interface NumberFieldProps {
   readonly onChange: (value: string) => void;
 }
 
-export function NumberField({ label, unit, range, value, disabled = false, layout = 'stacked', onChange }: NumberFieldProps) {
+export function NumberField({ label, unit, hint, range, value, disabled = false, layout = 'stacked', onChange }: NumberFieldProps) {
   const { t } = useTranslation();
   const invalid = wholeNumberInRange(value, range) === null;
   const row = layout === 'row';
   return (
-    <Field layout={layout} label={label} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
+    <Field layout={layout} label={label} hint={hint} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
       {(control) => (
         <div className={row ? 'relative w-40' : 'flex items-center gap-2'}>
           <Input

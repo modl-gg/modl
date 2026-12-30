@@ -75,7 +75,8 @@ function RoleForm({ role, permissions }: RoleFormProps) {
           icon={TrashSolid}
           label={t('settings.roles.deleteRole')}
           destructive
-          disabled={deletion.isDeleting || !canDeleteRole(role)}
+          disabled={deletion.isDeleting}
+          lockedReason={canDeleteRole(role) ? undefined : t('settings.needs.roleMembers')}
           onClick={() => { deletion.requestDeletion(role); }}
         />
       </SettingsPageAction>

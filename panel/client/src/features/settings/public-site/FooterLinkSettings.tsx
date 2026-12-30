@@ -207,7 +207,7 @@ export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSet
         <IconAction
           icon={Plus}
           label={t('settings.homepage.addLink')}
-          disabled={links.length >= HOMEPAGE_TEXT_LIMITS.footerLinks}
+          lockedReason={links.length >= HOMEPAGE_TEXT_LIMITS.footerLinks ? t('settings.needs.limit', { max: HOMEPAGE_TEXT_LIMITS.footerLinks }) : undefined}
           onClick={() => { setEditor({ mode: 'create' }); }}
         />
       )}

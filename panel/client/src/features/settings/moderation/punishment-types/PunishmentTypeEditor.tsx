@@ -123,7 +123,7 @@ function GeneralTab({ type, onChange }: TypeTabProps) {
             <SwitchRow
               id={`${id}-alt-blocking`}
               label={t('settings.page.canBeAltBlocking')}
-              hint={t('settings.page.canBeAltBlockingHint')}
+              hint={permanentUntilChange ? t('settings.needs.lastingType') : t('settings.page.canBeAltBlockingHint')}
               checked={effective.canBeAltBlocking}
               disabled={permanentUntilChange}
               onChange={(canBeAltBlocking) => { change({ canBeAltBlocking }); }}
@@ -131,7 +131,7 @@ function GeneralTab({ type, onChange }: TypeTabProps) {
             <SwitchRow
               id={`${id}-stat-wiping`}
               label={t('settings.page.canBeStatWiping')}
-              hint={t('settings.page.canBeStatWipingHint')}
+              hint={permanentUntilChange ? t('settings.needs.lastingType') : t('settings.page.canBeStatWipingHint')}
               checked={effective.canBeStatWiping}
               disabled={permanentUntilChange}
               onChange={(canBeStatWiping) => { change({ canBeStatWiping }); }}

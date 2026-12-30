@@ -11,7 +11,7 @@ import { toast } from '@/components/ui/use-toast';
 import { usePermissions } from '@/app/session/use-permissions';
 import { storageErrorText } from './storage-errors';
 import { isS3Complete } from '@/features/settings/system/storage/s3-connection';
-import { oldCopyPlaces, storageMove, unfinishedTransfer } from '@/features/settings/system/storage/storage-move';
+import { oldCopyPlaces, storageMove, unfinishedTransfer, type StorageMoveBlocker } from '@/features/settings/system/storage/storage-move';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { formatFileSize } from '@/lib/file-utils';
 import { StorageUsageBar } from './StorageUsageBar';
@@ -35,6 +35,7 @@ import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { changedLimitValues, limitDraftsOf, type LimitDrafts } from '../operator-limit-drafts';
 import { useSettingsDraft } from '../../save/use-settings-draft';
+import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 
 const LIMIT_GROUPS: readonly (readonly OperatorLimitId[])[] = [
   ['maxUploadMb', 'maxStorageGb'],
@@ -176,9 +177,11 @@ function S3Form({ settings, canModify, canSwitch }: S3FormProps) {
     return S3_FAILURE_CODES.has(outcome.result.code) ? t(`settings.storage.s3Result.${outcome.result.code}`) : outcome.result.message;
   };
   const failure = failureOf(check.outcome);
+  const ownerOnly = useOwnerOnlyHint();
 
   return (
     <PageForm className="space-y-5">
+      {!settings.managed && ownerOnly !== undefined && <p className="text-label text-muted-foreground">{ownerOnly}</p>}
       <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
         {S3_FIELDS.map((field) => (
           <Field key={field} label={t(`settings.storage.s3.${field}`)}>
@@ -206,6 +209,7 @@ function S3Form({ settings, canModify, canSwitch }: S3FormProps) {
             label={t('settings.storage.testS3')}
             pending={test.isPending}
             disabled={!complete}
+            hint={complete || settings.active !== 's3' ? undefined : t('settings.needs.fields')}
             passed={checkPassed(check.outcome, (result) => result.ok)}
             onClick={() => { void check.run(async () => test.mutateAsync(connection)); }}
           />
@@ -295,10 +299,19 @@ function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; can
   );
 }
 
+const MOVE_BLOCKER_KEYS: Readonly<Record<StorageMoveBlocker, { readonly owner: string | null; readonly others: string | null }>> = {
+  s3: { owner: 'settings.needs.s3', others: 'settings.needs.s3ByOwner' },
+  savedS3: { owner: 'settings.needs.savedS3', others: 'settings.needs.s3ByOwner' },
+  oldCopies: { owner: 'settings.needs.oldCopies', others: 'settings.needs.oldCopiesByOwner' },
+  removingOldCopies: { owner: null, others: null },
+};
+
 function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData; s3Unsaved: boolean }) {
   const { t } = useTranslation();
   const switchBackend = useSwitchStorageBackend();
-  const { target, movingBack, allowed } = storageMove(settings, s3Unsaved);
+  const { isSuperAdmin } = usePermissions();
+  const { target, movingBack, blocker } = storageMove(settings, s3Unsaved);
+  const blockerKey = blocker === null ? null : MOVE_BLOCKER_KEYS[blocker][isSuperAdmin ? 'owner' : 'others'];
   const labelKey = movingBack ? 'settings.storage.moveBack' : `settings.storage.moveTo.${target}`;
   const confirmation = useConfirmation();
 
@@ -318,9 +331,10 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
 
   return (
     <>
-      <Button type="button" variant="secondary" disabled={!allowed || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
+      <Button type="button" variant="secondary" disabled={blocker !== null || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
         {t(labelKey)}
       </Button>
+      {blockerKey !== null && <p className="text-label text-muted-foreground">{t(blockerKey)}</p>}
       {confirmation.dialog}
     </>
   );

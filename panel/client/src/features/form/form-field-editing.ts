@@ -47,9 +47,12 @@ export function optionsAcceptable(type: FormFieldType, options: readonly string[
   return options.length > 0 && options.every((option) => fitsFieldType(type, option));
 }
 
-export function canAddOption(type: FormFieldType, options: readonly string[], candidate: string): boolean {
+export type NewOptionProblem = 'newOption' | 'noComma';
+
+export function newOptionProblem(type: FormFieldType, options: readonly string[], candidate: string): NewOptionProblem | null {
   const option = candidate.trim();
-  return option !== '' && !normalizedOptions(options).includes(option) && fitsFieldType(type, option);
+  if (option === '' || normalizedOptions(options).includes(option)) return 'newOption';
+  return fitsFieldType(type, option) ? null : 'noComma';
 }
 
 export function navigationChoiceValues(type: FormFieldType, options: readonly string[]): string[] {

@@ -106,6 +106,7 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || !complete}
+            hint={locked || complete ? undefined : t('settings.needs.fields')}
             passed={aiConnectionTestPassed(form.outcome, !draft.dirty && (draft.saved?.verifiedAt ?? null) !== null)}
             onClick={() => {
               void form.runTest(async () => testConnection.mutateAsync(request));

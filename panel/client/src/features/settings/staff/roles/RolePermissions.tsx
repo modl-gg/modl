@@ -34,16 +34,17 @@ function PermissionGroup({ entry: { category, permissions }, matches, searching,
   const toggleAll = categoryGrant(permissions, held, grants, canGrant) === 'all' ? t('settings.roles.turnAllOff') : t('settings.roles.turnAllOn');
   const canToggleAll = !sameValue(toggledCategory(permissions, held, grants, canGrant).toSorted(), held.toSorted());
 
-  const permissionRow = (permission: StaffPermission, impliedByParent: boolean) => {
+  const permissionRow = (permission: StaffPermission, impliedBy: StaffPermission | null) => {
     const text = permissionText(permission, t);
+    const description = permission.id.startsWith(PUNISHMENT_APPLY_PREFIX) ? undefined : text.description;
     return (
       <div className="grid min-h-11 items-center">
         <SwitchRow
           id={`${id}-${permission.id}`}
           label={text.name}
-          hint={permission.id.startsWith(PUNISHMENT_APPLY_PREFIX) ? undefined : text.description}
-          checked={impliedByParent || held.includes(permission.id)}
-          disabled={impliedByParent || !canGrant(permission.id)}
+          hint={impliedBy === null ? description : t('settings.needs.includedIn', { name: permissionText(impliedBy, t).name })}
+          checked={impliedBy !== null || held.includes(permission.id)}
+          disabled={impliedBy !== null || !canGrant(permission.id)}
           onChange={() => { onChange((current) => toggledPermission(permission.id, current)); }}
         />
       </div>
@@ -69,8 +70,8 @@ function PermissionGroup({ entry: { category, permissions }, matches, searching,
       <ListRows>
         {branches.map(({ parent, children }) => (
           <div key={parent.id} className="divide-y">
-            {permissionRow(parent, false)}
-            {children.map((child) => <div key={child.id} className="pl-6">{permissionRow(child, held.includes(parent.id))}</div>)}
+            {permissionRow(parent, null)}
+            {children.map((child) => <div key={child.id} className="pl-6">{permissionRow(child, held.includes(parent.id) ? parent : null)}</div>)}
           </div>
         ))}
       </ListRows>
@@ -86,6 +87,7 @@ export function RolePermissions(props: RolePermissionsProps) {
     const { name, description } = permissionText(permission, t);
     return name.toLowerCase().includes(query) || description.toLowerCase().includes(query);
   };
+  const limited = props.catalog.categories.some(({ permissions }) => permissions.some(({ id }) => !props.canGrant(id)));
   const found = props.catalog.categories.filter(({ permissions }) => permissions.some(matches));
 
   return (
@@ -97,6 +99,7 @@ export function RolePermissions(props: RolePermissionsProps) {
         placeholder={t('settings.roles.searchPermissions')}
         onChange={(event) => { setSearch(event.target.value); }}
       />
+      {limited && <p className="text-label text-muted-foreground">{t('settings.needs.ownPermission')}</p>}
       {found.length === 0 && <p className="text-sm text-muted-foreground">{t('common.noResults')}</p>}
       {found.map((entry) => <PermissionGroup key={entry.category} entry={entry} matches={matches} searching={query !== ''} {...props} />)}
     </div>

@@ -190,6 +190,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || request === null || !canSave(draft)}
+            hint={locked || canSave(draft) ? undefined : t('settings.needs.fields')}
             passed={aiConnectionTestPassed(form.outcome, !dirty && (saved?.verifiedAt ?? null) !== null)}
             onClick={() => {
               void runTest();

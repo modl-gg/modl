@@ -52,6 +52,7 @@ export function SettingsPageFrame({ title, help, back, canModify, children }: Se
         </div>
         <div ref={setActionSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
       </div>
+      {!canModify && <p className="mb-6 text-label text-muted-foreground">{t('settings.needs.viewOnly')}</p>}
       <PageFrameContext value={frame}>{children}</PageFrameContext>
     </>
   );

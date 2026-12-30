@@ -66,7 +66,7 @@ function RoleRow({ role, index, count, editable, isSettling, canMove, onMove, on
             icon={TrashSolid}
             label={t('settings.roles.deleteRole')}
             destructive
-            disabled={!canDeleteRole(role)}
+            lockedReason={canDeleteRole(role) ? undefined : t('settings.needs.roleMembers')}
             onClick={() => { onDelete(role); }}
           />
         </>
@@ -96,7 +96,7 @@ export default function RolesSettings() {
   return (
     <>
       <SettingsPageAction>
-        <SettingsPageActionButton icon={Plus} label={t('settings.roles.createRole')} disabled={roleOrder.isDirty} onClick={() => { setIsCreating(true); }} />
+        <SettingsPageActionButton icon={Plus} label={t('settings.roles.createRole')} lockedReason={roleOrder.isDirty ? t('settings.needs.savedOrder') : undefined} onClick={() => { setIsCreating(true); }} />
       </SettingsPageAction>
       <SettingsDndProvider>
         <ListGroup title={t('settings.pages.roles')} count={roleOrder.items.length} column={t('settings.pages.members')}>

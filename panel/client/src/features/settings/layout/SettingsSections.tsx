@@ -19,12 +19,13 @@ export function SettingsSections({ children }: { children: ReactNode }) {
 
 interface SettingsSectionProps {
   title?: string;
+  hint?: string | undefined;
   action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export function SettingsSection({ title, action, className, children }: SettingsSectionProps) {
+export function SettingsSection({ title, hint, action, className, children }: SettingsSectionProps) {
   const titleId = useId();
   return (
     <section className={cn('space-y-5', className)} aria-labelledby={title === undefined ? undefined : titleId}>
@@ -34,6 +35,7 @@ export function SettingsSection({ title, action, className, children }: Settings
           {action}
         </div>
       )}
+      {hint !== undefined && <p className="text-label text-muted-foreground">{hint}</p>}
       {children}
     </section>
   );

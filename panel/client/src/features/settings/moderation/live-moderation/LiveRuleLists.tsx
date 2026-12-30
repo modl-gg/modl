@@ -76,7 +76,7 @@ function RuleList<Rule extends LiveRule>({
       count={rules.length}
       column={column}
       actions={!disabled && (
-        <IconAction variant="secondary" icon={Plus} label={labels.add} disabled={rules.length >= max}
+        <IconAction variant="secondary" icon={Plus} label={labels.add} lockedReason={rules.length >= max ? t('settings.needs.limit', { max }) : undefined}
           onClick={() => { setEdited(withId(emptyRule, nextRuleId(idPrefix, rules.map((rule) => rule.id)))); }} />
       )}
     >

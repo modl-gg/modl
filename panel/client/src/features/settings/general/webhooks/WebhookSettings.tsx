@@ -111,6 +111,12 @@ function WebhookEventRow({ event, enabled, template, disabled, onEnabledChange, 
   );
 }
 
+function webhookTestNeeds({ unsaved, enabled, hasUrl }: { unsaved: boolean; enabled: boolean; hasUrl: boolean }) {
+  if (!hasUrl) return 'webhookUrl';
+  if (!enabled) return 'webhookOn';
+  return unsaved ? 'webhookSaved' : null;
+}
+
 export default function WebhookSettings() {
   const { canLoadSettingsData } = usePermissions();
   const { t } = useTranslation();
@@ -134,6 +140,8 @@ export default function WebhookSettings() {
   const hasWebhookUrl = settings.replacementWebhookUrl === null
     ? storedUrlConfigured
     : settings.replacementWebhookUrl !== '';
+
+  const testNeeds = webhookTestNeeds({ unsaved: draft.isDirty, enabled: settings.enabled, hasUrl: hasWebhookUrl });
 
   const [showWebhookUrl, setShowWebhookUrl] = useState(false);
   const check = useCheckOutcome<WebhookTest>(String(webhookSettings?.version));
@@ -187,16 +195,19 @@ export default function WebhookSettings() {
       <PageForm>
         <SettingsSection>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Label htmlFor="webhook-enabled" className="text-sm font-semibold">
-              {t('settings.webhook.enableWebhook')}
-            </Label>
+            <div className="space-y-0.5">
+              <Label htmlFor="webhook-enabled" className="text-sm font-semibold">
+                {t('settings.webhook.enableWebhook')}
+              </Label>
+              {canModify && testNeeds !== null && <p className="text-label text-muted-foreground">{t(`settings.needs.${testNeeds}`)}</p>}
+            </div>
             <div className="flex items-center gap-3">
               {canModify && (
                 <CheckButton
                   label={t('settings.webhook.test')}
                   size="sm"
                   pending={testWebhook.isPending}
-                  disabled={draft.isDirty || !settings.enabled || !hasWebhookUrl}
+                  disabled={testNeeds !== null}
                   passed={testPassed}
                   onClick={handleTestWebhook}
                 />

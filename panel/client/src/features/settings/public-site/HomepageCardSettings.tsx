@@ -279,7 +279,7 @@ export function HomepageCardList({ cards, canModify, onChange }: HomepageCardLis
         <IconAction
           icon={Plus}
           label={t('settings.homepage.addNewCard')}
-          disabled={cards.length >= HOMEPAGE_CARD_LIMITS.cards}
+          lockedReason={cards.length >= HOMEPAGE_CARD_LIMITS.cards ? t('settings.needs.limit', { max: HOMEPAGE_CARD_LIMITS.cards }) : undefined}
           onClick={() => { setEditor({ mode: 'create' }); }}
         />
       )}

@@ -420,6 +420,8 @@ export default function EmbedTemplateEditor({ template, templateType, problems, 
     updateTemplate({ fields: template.fields.filter((field) => field.key !== fieldKey) });
   };
 
+  const full = template.fields.length >= WEBHOOK_LIMITS.embedFields;
+
   return (
     <Tabs defaultValue={initialTab(problems)}>
       <TabsList>
@@ -506,14 +508,12 @@ export default function EmbedTemplateEditor({ template, templateType, problems, 
             />
           );
         })}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={addField}
-          disabled={disabled || template.fields.length >= WEBHOOK_LIMITS.embedFields}
-        >
-          {t('settings.webhook.addField')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" size="sm" onClick={addField} disabled={disabled || full}>
+            {t('settings.webhook.addField')}
+          </Button>
+          {full && <p className="text-label text-muted-foreground">{t('settings.needs.limit', { max: WEBHOOK_LIMITS.embedFields })}</p>}
+        </div>
       </TabsContent>
 
       <TabsContent value="preview" className="pt-2">

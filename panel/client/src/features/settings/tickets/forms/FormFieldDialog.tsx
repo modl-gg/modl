@@ -13,7 +13,7 @@ import { newSettingsEntryId } from '@/features/settings/tickets/settings-ids';
 import {
   CHECKED_VALUE,
   NO_NAVIGATION,
-  canAddOption,
+  newOptionProblem,
   checkedNavigationTarget,
   hasChoices,
   isFieldDraftComplete,
@@ -161,10 +161,10 @@ export default function FormFieldDialog<Type extends FormFieldType>({
     sectionId,
     optionNavigation,
   };
-  const optionAddable = canAddOption(type, optionValues, newOption);
+  const optionProblem = newOptionProblem(type, optionValues, newOption);
 
   const addOption = () => {
-    if (!optionAddable) return;
+    if (optionProblem !== null) return;
     setOptions((current) => [...current, toEditableOption(newOption.trim(), '')]);
     setNewOption('');
   };
@@ -293,7 +293,7 @@ export default function FormFieldDialog<Type extends FormFieldType>({
                       }
                     }}
                   />
-                  <IconAction icon={Plus} label={t('settings.tickets.addOption')} variant="secondary" className="h-10 w-10" onClick={addOption} disabled={!optionAddable} />
+                  <IconAction icon={Plus} label={t('settings.tickets.addOption')} variant="secondary" className="h-10 w-10" onClick={addOption} lockedReason={optionProblem === null ? undefined : t(`settings.needs.${optionProblem}`)} />
                 </div>
               </div>
             </div>

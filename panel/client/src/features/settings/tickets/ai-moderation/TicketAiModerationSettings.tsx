@@ -30,7 +30,8 @@ import { usePunishmentTypes } from '@/features/punishment/punishments';
 import { SettingsLoadGate, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { SetupLink } from '../../layout/SetupLink';
 import { SettingsEditorDialog } from '../../layout/SettingsEditorDialog';
-import { SettingsTabs } from '../../layout/SettingsTabs';
+import { SettingsTabLink, SettingsTabs } from '../../layout/SettingsTabs';
+import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 import { useAiModerationDraft } from './use-ai-moderation-state';
 
 export interface AIPunishmentConfig {
@@ -87,6 +88,7 @@ const TicketAiModerationSettings = () => {
           <SwitchRow
             id="ai-review-enabled"
             label={t('settings.tickets.enableAIModeration')}
+            hint={aiStatus !== undefined && !canToggleAiReview(aiModerationSettings.enableAIReview, aiStatus.ready) ? <ProviderNeeded /> : undefined}
             checked={aiModerationSettings.enableAIReview}
             disabled={!canModify || !canToggleAiReview(aiModerationSettings.enableAIReview, aiStatus?.ready === true)}
             onChange={(enableAIReview) => { setAiModerationSettings((prev) => ({ ...prev, enableAIReview })); }}
@@ -106,7 +108,7 @@ const TicketAiModerationSettings = () => {
             title={t('settings.tickets.aiPunishmentTypes')}
             count={configs.length}
             actions={canModify && (
-              <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addPunishmentType')} disabled={addableTypes.length === 0} onClick={() => { setIsAddDialogOpen(true); }} />
+              <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addPunishmentType')} lockedReason={addableTypes.length === 0 ? t('settings.needs.moreTypes') : undefined} onClick={() => { setIsAddDialogOpen(true); }} />
             )}
           >
             <ListRows>
@@ -190,6 +192,13 @@ const TicketAiModerationSettings = () => {
   );
 };
 
+function ProviderNeeded() {
+  const { t } = useTranslation();
+  const { isSuperAdmin } = usePermissions();
+  const reason = t('settings.needs.aiProvider');
+  return isSuperAdmin ? <SettingsTabLink tab="provider">{reason}</SettingsTabLink> : reason;
+}
+
 const TRANSCRIPTION_MODE_KEYS: Readonly<Record<ReportTranscriptionModeId, string>> = {
   off: 'settings.tickets.voice.mode.off',
   onOpen: 'settings.tickets.voice.mode.onOpen',
@@ -208,6 +217,7 @@ interface VoiceReportsSectionProps {
 const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlowEditable, policyEditable, onChange }: VoiceReportsSectionProps) => {
   const { t } = useTranslation();
   const { voice } = value;
+  const ownerOnly = useOwnerOnlyHint();
   const transcribing = voice.reportTranscription !== 'off';
   const changeVoice = (change: Partial<AiModerationConfig['voice']>) => {
     onChange((previous) => ({ ...previous, voice: { ...previous.voice, ...change } }));
@@ -215,7 +225,7 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
   return (
     <SettingsSection title={t('settings.tickets.voice.title')}>
       <Field label={t('settings.tickets.voice.mode.label')}
-        hint={!readiness.transcriptionReady && <SetupLink page="transcription">{t('settings.needs.transcription')}</SetupLink>}>
+        hint={ownerOnly ?? (!readiness.transcriptionReady && <SetupLink page="transcription">{t('settings.needs.transcription')}</SetupLink>)}>
         {(control) => (
           <Select
             value={voice.reportTranscription}
@@ -259,7 +269,7 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
         <SwitchRow
           id="ai-voice-analysis"
           label={t('settings.tickets.voice.analyze')}
-          hint={readiness.transcriptionReady && !readiness.voiceAnalysisReady ? t('settings.needs.aiProvider') : undefined}
+          hint={ownerOnly ?? (readiness.transcriptionReady && !readiness.voiceAnalysisReady ? <ProviderNeeded /> : undefined)}
           checked={voice.analyzeVoiceReports}
           disabled={!dataFlowEditable || (!readiness.voiceAnalysisReady && !voice.analyzeVoiceReports)}
           onChange={(checked) => {

@@ -80,7 +80,10 @@ function CheckSwitches({ status }: { status: UpdateStatus }) {
         />
       </div>
       <div className="flex items-start justify-between gap-4">
-        <Label htmlFor="update-automatic-patches">{t('settings.updates.automaticPatches')}</Label>
+        <div className="space-y-1">
+          <Label htmlFor="update-automatic-patches">{t('settings.updates.automaticPatches')}</Label>
+          {!status.automaticPatchesSupported && <p className="text-xs text-muted-foreground">{t('settings.needs.selfUpdate')}</p>}
+        </div>
         <Switch
           id="update-automatic-patches"
           checked={draft.value.automaticPatches}

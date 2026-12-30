@@ -4,10 +4,12 @@ export const MAX_OLD_COPIES = 4;
 
 export type StorageMoveState = Pick<StorageSettings, 'active' | 'transfer' | 'oldCopies' | 'removingOldCopies' | 's3Configured'>;
 
+export type StorageMoveBlocker = 's3' | 'savedS3' | 'oldCopies' | 'removingOldCopies';
+
 export interface StorageMove {
   target: StorageBackendId;
   movingBack: boolean;
-  allowed: boolean;
+  blocker: StorageMoveBlocker | null;
 }
 
 export function unfinishedTransfer(transfer: StorageTransfer | null): StorageTransfer | null {
@@ -18,9 +20,14 @@ export function storageMove(settings: StorageMoveState, s3Unsaved: boolean): Sto
   const unfinished = unfinishedTransfer(settings.transfer);
   const movingBack = unfinished !== null;
   const target: StorageBackendId = unfinished === null ? otherBackend(settings.active) : unfinished.source;
-  const s3Ready = target !== 's3' || (settings.s3Configured && !s3Unsaved);
-  const roomForOldCopy = movingBack || settings.oldCopies.length < MAX_OLD_COPIES;
-  return { target, movingBack, allowed: s3Ready && roomForOldCopy && !settings.removingOldCopies };
+  return { target, movingBack, blocker: moveBlocker(settings, target, movingBack, s3Unsaved) };
+}
+
+function moveBlocker(settings: StorageMoveState, target: StorageBackendId, movingBack: boolean, s3Unsaved: boolean): StorageMoveBlocker | null {
+  if (settings.removingOldCopies) return 'removingOldCopies';
+  if (target === 's3' && s3Unsaved) return 'savedS3';
+  if (target === 's3' && !settings.s3Configured) return 's3';
+  return !movingBack && settings.oldCopies.length >= MAX_OLD_COPIES ? 'oldCopies' : null;
 }
 
 export type OldCopyPlaces = StorageBackendId | 'both';

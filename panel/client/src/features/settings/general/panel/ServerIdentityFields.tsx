@@ -143,7 +143,8 @@ function ServerIconField({ kind, url, uploading, onUpload, onRemove }: ServerIco
             variant="secondary"
             destructive
             label={t('settings.general.removeIcon', { icon: label })}
-            disabled={!url || uploading}
+            disabled={uploading}
+            lockedReason={url ? undefined : t('settings.needs.noIcon')}
             onClick={() => { void confirmRemove(); }}
           />
         </div>

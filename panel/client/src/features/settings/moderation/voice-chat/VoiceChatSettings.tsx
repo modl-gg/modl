@@ -21,6 +21,7 @@ import { NumberField, SwitchRow } from '../../layout/SettingFields';
 import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 import { draftOf, isPrivacyContactTooLong, rangesOf, valueOf, type VoiceChatDraft } from './voice-chat-draft';
+import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 
 interface NumberFieldDefinition {
   readonly setting: VoiceNumberSetting;
@@ -64,6 +65,7 @@ const VoiceChatSettings = () => {
   const snapshot = settings.data;
   const acknowledged = snapshot !== undefined && evidenceAcknowledged(snapshot);
   const flowEditable = canModify && isSuperAdmin;
+  const ownerOnly = useOwnerOnlyHint();
   const draft = useSettingsDraft({
     snapshot,
     fallback: FALLBACK_DRAFT,
@@ -87,11 +89,12 @@ const VoiceChatSettings = () => {
   };
   const contactTooLong = isPrivacyContactTooLong(value.privacyContact);
   const ranges = rangesOf(value.numbers);
-  const numberField = ({ setting, labelKey, unitKey }: NumberFieldDefinition, editable: boolean) => (
+  const numberField = ({ setting, labelKey, unitKey }: NumberFieldDefinition, editable: boolean, hint?: string) => (
     <NumberField
       key={setting}
       label={t(labelKey)}
       unit={t(unitKey)}
+      hint={hint}
       range={ranges[setting]}
       value={value.numbers[setting]}
       disabled={!editable}
@@ -115,6 +118,7 @@ const VoiceChatSettings = () => {
         <SwitchRow
           id="voice-evidence-enabled"
           label={t('voice.evidence.enabled')}
+          hint={ownerOnly}
           checked={value.evidenceEnabled}
           disabled={!flowEditable}
           onChange={(evidenceEnabled) => { draft.update((current) => ({ ...current, evidenceEnabled })); }}
@@ -140,11 +144,12 @@ const VoiceChatSettings = () => {
             <SwitchRow
               id="voice-evidence-everyone"
               label={t('voice.evidence.bufferEveryone')}
+              hint={ownerOnly}
               checked={value.bufferEveryone}
               disabled={!flowEditable}
               onChange={(bufferEveryone) => { draft.update((current) => ({ ...current, bufferEveryone })); }}
             />
-            {numberField(EVIDENCE_WINDOW, flowEditable)}
+            {numberField(EVIDENCE_WINDOW, flowEditable, ownerOnly)}
             {POLICY_NUMBERS.map((definition) => numberField(definition, canModify))}
             <RadioGroup
               value={value.contextSpeakers}
@@ -162,13 +167,14 @@ const VoiceChatSettings = () => {
                 </div>
               ))}
             </RadioGroup>
+            {ownerOnly !== undefined && <p className="text-xs text-muted-foreground">{ownerOnly}</p>}
             {value.contextSpeakers === 'targetAndConversation' && numberField(CONTEXT_LIMIT, flowEditable)}
           </>
         )}
       </SettingsSection>
 
       <SettingsSection title={t('voice.privacy.title')}>
-        <Field label={t('voice.privacy.contact')} error={contactTooLong ? t('voice.privacy.contactTooLong', { max: PRIVACY_CONTACT_MAX_LENGTH }) : null}>
+        <Field label={t('voice.privacy.contact')} hint={ownerOnly} error={contactTooLong ? t('voice.privacy.contactTooLong', { max: PRIVACY_CONTACT_MAX_LENGTH }) : null}>
           {(control) => (
             <Textarea
               {...control}
