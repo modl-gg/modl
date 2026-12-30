@@ -18,31 +18,19 @@ import org.bukkit.entity.Slime;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
 
 final class SpigotTrackingRanges {
     private static final String WORLD_SETTINGS = "world-settings";
     private static final String DEFAULT_WORLD = "default";
     private static final String TRACKING_RANGE = "entity-tracking-range";
 
-    private static final ClassValue<List<Method>> PLAYER_VIEW_DISTANCES = new ClassValue<List<Method>>() {
-        @Override
-        protected List<Method> computeValue(Class<?> type) {
-            List<Method> methods = new ArrayList<>(PublicMethods.withoutParameters(type, "getClientViewDistance"));
-            methods.addAll(PublicMethods.withoutParameters(type, "getViewDistance"));
-            return methods;
-        }
-    };
-    private static final ClassValue<List<Method>> WORLD_VIEW_DISTANCES = new ClassValue<List<Method>>() {
-        @Override
-        protected List<Method> computeValue(Class<?> type) {
-            return PublicMethods.withoutParameters(type, "getViewDistance");
-        }
-    };
+    private static final ClassValue<List<Method>> CLIENT_VIEW_DISTANCES = probes("getClientViewDistance");
+    private static final ClassValue<List<Method>> VIEW_DISTANCES = probes("getViewDistance");
 
     private final @Nullable ConfigurationSection worlds;
     private final int viewDistanceChunks;
@@ -51,6 +39,15 @@ final class SpigotTrackingRanges {
     SpigotTrackingRanges(@Nullable ConfigurationSection worlds, int viewDistanceChunks) {
         this.worlds = worlds;
         this.viewDistanceChunks = Math.max(1, viewDistanceChunks);
+    }
+
+    private static ClassValue<List<Method>> probes(String name) {
+        return new ClassValue<List<Method>>() {
+            @Override
+            protected List<Method> computeValue(Class<?> type) {
+                return PublicMethods.withoutParameters(type, name);
+            }
+        };
     }
 
     static SpigotTrackingRanges ofServer() {
@@ -72,17 +69,22 @@ final class SpigotTrackingRanges {
     }
 
     int viewDistanceBlocks(Player viewer) {
-        int chunks = viewDistanceChunks;
-        chunks = smallest(chunks, viewer, PLAYER_VIEW_DISTANCES.get(viewer.getClass()));
+        int chunks = distance(viewDistanceChunks, viewer, CLIENT_VIEW_DISTANCES, Math::min);
+        chunks = distance(chunks, viewer, VIEW_DISTANCES, Math::min);
         World world = viewer.getWorld();
-        if (world != null) chunks = smallest(chunks, world, WORLD_VIEW_DISTANCES.get(world.getClass()));
+        if (world != null) chunks = distance(chunks, world, VIEW_DISTANCES, Math::min);
         return chunks * 16;
     }
 
-    private static int smallest(int chunks, Object owner, List<Method> probes) {
-        int smallest = chunks;
-        for (Method probe : probes) smallest = Math.min(smallest, read(probe, owner, smallest));
-        return smallest;
+    int sentChunks(Player viewer) {
+        int chunks = distance(viewDistanceChunks, viewer, VIEW_DISTANCES, Math::max);
+        return distance(chunks, viewer.getWorld(), VIEW_DISTANCES, Math::max) + 1;
+    }
+
+    private static int distance(int chunks, Object owner, ClassValue<List<Method>> probes, IntBinaryOperator choice) {
+        int chosen = chunks;
+        for (Method probe : probes.get(owner.getClass())) chosen = choice.applyAsInt(chosen, read(probe, owner, chosen));
+        return chosen;
     }
 
     private static int read(Method probe, Object owner, int fallback) {

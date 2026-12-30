@@ -275,6 +275,25 @@ class ReplayComposerTest {
     }
 
     @Test
+    void aLegacyRefreshReplacesTheTerrainBeforeIt() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> {
+            storeLegacyRefresh(recording, 5, LEGACY_STONE, time);
+            storeLegacyRefresh(recording, 6, LEGACY_DIRT, time + 1_000);
+        }, 70_000);
+
+        assertEquals("minecraft:air", replay.stateAt(5, 10, 5).getName());
+        assertEquals("minecraft:dirt", replay.stateAt(6, 10, 5).getName());
+    }
+
+    @Test
+    void aLegacyRefreshInsideTheWindowOpensWithItsTerrain() throws IOException {
+        Parsed replay = composeLegacy((recording, time) -> storeLegacyRefresh(recording, 5, LEGACY_STONE, time + 1_000), 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        assertEquals(Collections.emptyList(), statesPlacedAt(replay, 5, 10, 5));
+    }
+
+    @Test
     void aBlockBrokenBeforeItsChunkIsSentAgainStaysInTheOpeningTerrain() throws IOException {
         Parsed replay = composeLegacy((recording, time) -> {
             storeLegacyChunk(recording, 0, LEGACY_STONE, time);
@@ -600,6 +619,11 @@ class ReplayComposerTest {
 
     private static void storeLegacyChunk(Recording recording, int chunkX, int state, long time) {
         recording.storeChunk(chunkX, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(chunkX, true, 5, 10, 5, state), new DeflaterPool(1)),
+                -1, 0, time);
+    }
+
+    private static void storeLegacyRefresh(Recording recording, int x, int state, long time) {
+        recording.storeChunk(0, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(false, x, 10, 5, state), new DeflaterPool(1)),
                 -1, 0, time);
     }
 
