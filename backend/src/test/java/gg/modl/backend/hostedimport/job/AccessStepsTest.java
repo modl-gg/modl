@@ -149,7 +149,7 @@ class AccessStepsTest {
 
     private static ImportPlan plan(ArchiveIndex index) {
         ImportContext context = ImportTestContexts.context(index);
-        RoleMapper roles = new RoleMapper(context, List.of(), Set.of());
+        RoleMapper roles = new RoleMapper(context, List.of(), Set.of(), Set.of());
         return new ImportPlan(context, new SettingsImportPlan(Optional.empty(), context.types(), Map.of(), null, Set.of(), Set.of()), roles,
             StaffPlan.of(index, context.ids(), OWNER_EMAIL, roles));
     }

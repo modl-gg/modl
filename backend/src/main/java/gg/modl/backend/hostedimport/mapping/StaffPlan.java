@@ -5,6 +5,7 @@ import static gg.modl.backend.database.jooq.Tables.STAFF;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.service.RoleAuthorization;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public final class StaffPlan {
     public static final String BLOCKED_INVALID_EMAIL = "invalidEmail";
@@ -34,6 +36,21 @@ public final class StaffPlan {
         this.candidates = List.copyOf(candidates);
         this.archivedOwner = archivedOwner;
         this.localOwnerEmail = localOwnerEmail;
+    }
+
+    public static Set<String> heldRoles(ArchiveIndex index, @Nullable String localOwnerEmail, @Nullable ImportChoices choices) {
+        String owner = EmailAddressUtil.normalize(localOwnerEmail);
+        return index.staff().stream()
+            .filter(source -> source.id() != null)
+            .filter(source -> choices == null ? !hasEmail(source, owner) : choices.staffIds().contains(source.id()))
+            .map(source -> source.string("role"))
+            .filter(Objects::nonNull)
+            .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static boolean hasEmail(ArchiveDocument source, @Nullable String email) {
+        String own = source.string("email");
+        return own != null && email != null && own.trim().equalsIgnoreCase(email);
     }
 
     public static StaffPlan of(ArchiveIndex index, ImportedIds ids, @Nullable String localOwnerEmail, RoleMapper roles) {

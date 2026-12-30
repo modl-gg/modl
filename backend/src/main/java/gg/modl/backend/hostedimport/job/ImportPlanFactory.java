@@ -59,7 +59,8 @@ public class ImportPlanFactory {
             new TicketIds(ids, ticketAliases), new ImportedIssuers(Map.of(), Map.of()), settings.types(), urls, issues, fit,
             exportTime, acceptedAt, ipHistory.cutoff(acceptedAt), keepsIpHistory, notificationExpiry.lifetime());
         RoleMapper roles = new RoleMapper(base, permissionService.getBasePermissions(),
-            targets.roleNamesLowerExcept(RoleService.REPLACEABLE_DEFAULT_ROLE_IDS));
+            targets.roleNamesLowerExcept(RoleService.REPLACEABLE_DEFAULT_ROLE_IDS),
+            StaffPlan.heldRoles(index, server.getAdminEmail(), choices));
         StaffPlan staff = StaffPlan.of(index, ids, server.getAdminEmail(), roles);
         Map<String, String> restored = choices == null || ownerStaffId == null
             ? Map.of()

@@ -37,8 +37,10 @@ public final class RoleMapper {
     private final Map<String, String> roleIdsBySource = new HashMap<>();
     private final Map<String, String> roleIdsByNameLower = new HashMap<>();
     private final List<StaffRole> roles = new ArrayList<>();
+    private final int leftOut;
 
-    public RoleMapper(ImportContext context, List<Permission> basePermissions, Set<String> liveRoleNamesLower) {
+    public RoleMapper(ImportContext context, List<Permission> basePermissions, Set<String> liveRoleNamesLower,
+                      Set<String> heldRoles) {
         this.context = context;
         this.fit = context.fit();
         List<String> ids = new ArrayList<>();
@@ -54,9 +56,19 @@ public final class RoleMapper {
         this.ordinalsBySlug = slugs(context.types().types());
         Set<String> takenNames = new HashSet<>(liveRoleNamesLower);
         takenNames.add(RoleAuthorization.SUPER_ADMIN_ROLE_NAME.toLowerCase(Locale.ROOT));
+        int unheld = 0;
         for (ArchiveDocument source : context.index().roles()) {
-            importedId(source).map(sourceId -> role(source, sourceId, takenNames)).ifPresent(roles::add);
+            String sourceId = importedId(source).orElse(null);
+            if (sourceId == null) {
+                continue;
+            }
+            if (isUnheldSuperAdmin(source, sourceId, heldRoles)) {
+                unheld++;
+            } else {
+                roles.add(role(source, sourceId, takenNames));
+            }
         }
+        this.leftOut = unheld;
     }
 
     public static boolean isImported(ArchiveDocument source) {
@@ -65,6 +77,16 @@ public final class RoleMapper {
 
     private static Optional<String> importedId(ArchiveDocument source) {
         return Optional.ofNullable(source.id()).filter(id -> !RoleAuthorization.SUPER_ADMIN_ROLE_ID.equals(id));
+    }
+
+    private static boolean isUnheldSuperAdmin(ArchiveDocument source, String sourceId, Set<String> heldRoles) {
+        String name = Objects.requireNonNullElse(source.text("name"), sourceId).trim();
+        return RoleAuthorization.SUPER_ADMIN_ROLE_NAME.equalsIgnoreCase(name)
+            && heldRoles.stream().noneMatch(held -> held.equals(sourceId) || held.trim().equalsIgnoreCase(name));
+    }
+
+    public int leftOut() {
+        return leftOut;
     }
 
     public List<StaffRole> roles() {

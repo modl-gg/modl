@@ -69,7 +69,7 @@ class ConfigurationStepTest {
         when(files.shortfall(anyLong())).thenReturn(0L);
         Server server = TestServers.server("Server", "owner@example.com");
         ImportContext context = ImportTestContexts.context(index);
-        RoleMapper roles = new RoleMapper(context, List.of(), Set.of());
+        RoleMapper roles = new RoleMapper(context, List.of(), Set.of(), Set.of());
         ImportPlan plan = new ImportPlan(context, new SettingsImportPlan(Optional.empty(), context.types(), Map.of(), null,
             Set.of("general", "ticketForms"), Set.of("quickResponses")), roles, StaffPlan.of(index, context.ids(), "owner@example.com", roles));
         ImportJob job = ImportJob.started("aaaaaaaa-0a53-4b8e-9d1c-0c8f0f0d2a11", ImportSource.UPLOAD, null, 1, null, ImportTestContexts.NOW)
@@ -99,7 +99,7 @@ class ConfigurationStepTest {
         RecordUnits units = mock(RecordUnits.class);
         ImportArchiveFiles files = mock(ImportArchiveFiles.class);
         ImportContext context = ImportTestContexts.context(index);
-        RoleMapper roles = new RoleMapper(context, List.of(), Set.of());
+        RoleMapper roles = new RoleMapper(context, List.of(), Set.of(), Set.of());
         ImportPlan plan = new ImportPlan(context, new SettingsImportPlan(Optional.empty(), context.types(), Map.of(), null, Set.of(), Set.of()), roles,
             StaffPlan.of(index, context.ids(), "owner@example.com", roles));
         ImportJob job = ImportJob.started("aaaaaaaa-0a53-4b8e-9d1c-0c8f0f0d2a11", ImportSource.UPLOAD, null, 1, null, ImportTestContexts.NOW)
