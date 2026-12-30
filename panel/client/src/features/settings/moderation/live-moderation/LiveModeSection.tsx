@@ -16,6 +16,7 @@ import {
 } from '@/features/settings/moderation/live-moderation/live-moderation';
 import { SwitchRow } from '../../layout/SettingFields';
 import { SettingsSection } from '../../layout/SettingsSections';
+import { SetupLink } from '../../layout/SetupLink';
 import { LiveSelect } from './LiveFields';
 
 const CHAT_MODE_LABELS: Record<LiveChatModeId, string> = {
@@ -85,6 +86,7 @@ export function LiveModeSection({
     <SettingsSection title={t('settings.live.mode.title')}>
       <LiveSelect
         label={t('settings.live.mode.chat')}
+        hint={!chatLoggingAvailable && t('settings.needs.chatLogging')}
         value={dataFlow.chatMode}
         choices={LIVE_CHAT_MODES.map((mode) => ({
           value: mode,
@@ -96,6 +98,7 @@ export function LiveModeSection({
       />
       <LiveSelect
         label={t('settings.live.mode.voice')}
+        hint={!transcriptionReady && <SetupLink page="transcription">{t('settings.needs.transcription')}</SetupLink>}
         value={dataFlow.voiceMode}
         choices={LIVE_VOICE_MODES.map((mode) => ({
           value: mode,
@@ -112,17 +115,19 @@ export function LiveModeSection({
 
 interface LiveVoiceSectionProps {
   voice: LiveVoiceValue;
+  transcriptionReady: boolean;
   everyoneAllowed: boolean;
   disabled: boolean;
   onChange: (voice: LiveVoiceValue) => void;
 }
 
-export function LiveVoiceSection({ voice, everyoneAllowed, disabled, onChange }: LiveVoiceSectionProps) {
+export function LiveVoiceSection({ voice, transcriptionReady, everyoneAllowed, disabled, onChange }: LiveVoiceSectionProps) {
   const { t } = useTranslation();
   return (
     <SettingsSection title={t('settings.live.voice.title')}>
       <LiveSelect
         label={t('settings.live.voice.scope')}
+        hint={transcriptionReady && !everyoneAllowed && t('settings.live.errors.transcriptionNotLocal')}
         value={voice.scope}
         choices={LIVE_VOICE_SCOPES.map((scope) => ({
           value: scope,

@@ -1754,6 +1754,13 @@
         "ai": "KI",
         "actions": "Aktionen"
       }
+    },
+    "needs": {
+      "transcription": "Richte zuerst die Transkription ein.",
+      "aiProvider": "Verbinde zuerst einen KI-Anbieter.",
+      "liveModel": "Wähle zuerst ein Live-Modell.",
+      "chatLogging": "Kein verbundener Server protokolliert den Chat.",
+      "voiceActions": "Dein Transkriptionsanbieter unterstützt das nicht."
     }
   },
   "dashboard": {

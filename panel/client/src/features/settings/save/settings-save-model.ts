@@ -1,3 +1,5 @@
+import type { SettingsPageId } from '@/features/settings/settings-access';
+
 export function sameValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (Array.isArray(left)) {
@@ -49,6 +51,7 @@ export interface SaveSourceStatus {
   isDirty: boolean;
   isValid: boolean;
   group?: string | undefined;
+  waitsFor?: SettingsPageId | undefined;
 }
 
 export interface SaveSummary {

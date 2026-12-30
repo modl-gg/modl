@@ -1754,6 +1754,13 @@
         "ai": "AI",
         "actions": "Acties"
       }
+    },
+    "needs": {
+      "transcription": "Stel eerst transcriptie in.",
+      "aiProvider": "Verbind eerst een AI-provider.",
+      "liveModel": "Kies eerst een live model.",
+      "chatLogging": "Geen enkele verbonden server logt de chat.",
+      "voiceActions": "Je transcriptieprovider ondersteunt dit niet."
     }
   },
   "dashboard": {

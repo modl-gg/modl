@@ -1,7 +1,8 @@
-import { createContext, use, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigationBlocker } from '@/lib/navigation/guarded-location';
 import { useSettingsPageCanModify } from '../layout/SettingsPageFrame';
 import { saveDirtySources, summarizeSources, type SaveSourceStatus, type SaveSummary } from '@/features/settings/save/settings-save-model';
+import type { SettingsPageId } from '@/features/settings/settings-access';
 import { PageSubmitContext } from '@/components/ui/ActionForm';
 import { SaveBar, useSaveBarAlert, type SaveBarExit } from './SaveBar';
 
@@ -24,10 +25,12 @@ interface SaveRegistry {
   isHeld: () => boolean;
   saveAll: () => Promise<boolean>;
   resetAll: () => void;
+  resetWaitingFor: (page: SettingsPageId) => void;
+  isDirtyBesides: (page: SettingsPageId) => boolean;
 }
 
 function sameStatus(left: SaveSourceStatus | undefined, right: SaveSourceStatus): boolean {
-  return left?.isDirty === right.isDirty && left.isValid === right.isValid && left.group === right.group;
+  return left?.isDirty === right.isDirty && left.isValid === right.isValid && left.group === right.group && left.waitsFor === right.waitsFor;
 }
 
 function createSaveRegistry(): SaveRegistry {
@@ -80,10 +83,17 @@ function createSaveRegistry(): SaveRegistry {
     resetAll: () => {
       for (const sourceActions of actions.values()) sourceActions.reset();
     },
+    resetWaitingFor: (page) => {
+      for (const [id, status] of statuses) {
+        if (status.waitsFor === page) actions.get(id)?.reset();
+      }
+    },
+    isDirtyBesides: (page) => [...statuses.values()].some((status) => status.isDirty && status.waitsFor !== page),
   };
 }
 
 const SaveScopeContext = createContext<SaveRegistry | null>(null);
+const LeaveForContext = createContext<(page: SettingsPageId) => void>(() => undefined);
 const SaveGroupContext = createContext<string | undefined>(undefined);
 const NO_GROUPS: ReadonlySet<string> = new Set();
 const subscribeToNothing = () => () => undefined;
@@ -117,10 +127,15 @@ export function useSettingsSaveSource(source: SaveSource): void {
     });
   }, [registry, id]);
 
-  const { isDirty, isValid } = source;
+  const { isDirty, isValid, waitsFor } = source;
   useLayoutEffect(() => {
-    registry?.report(id, { isDirty, isValid, group });
-  }, [registry, id, isDirty, isValid, group]);
+    registry?.report(id, { isDirty, isValid, group, waitsFor });
+  }, [registry, id, isDirty, isValid, group, waitsFor]);
+}
+
+export function useDropChangesWaitingFor(page: SettingsPageId): () => void {
+  const leaveFor = use(LeaveForContext);
+  return () => { leaveFor(page); };
 }
 
 export function useHoldSaveBarWhile(held: boolean): void {
@@ -148,7 +163,11 @@ export function SettingsSaveScope({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const alert = useSaveBarAlert();
 
-  useNavigationBlocker(isDirty, alert.raise);
+  const releaseNavigation = useNavigationBlocker(isDirty, alert.raise);
+  const leaveFor = useCallback((page: SettingsPageId) => {
+    if (!registry.isDirtyBesides(page)) releaseNavigation();
+    registry.resetWaitingFor(page);
+  }, [registry, releaseNavigation]);
 
   const [exit, setExit] = useState<SaveBarExit | null>(null);
   const [shownChanges, setShownChanges] = useState(showChanges);
@@ -186,7 +205,9 @@ export function SettingsSaveScope({ children }: { children: ReactNode }) {
 
   return (
     <SaveScopeContext value={registry}>
-      <PageSubmitContext value={pageSubmit}>{children}</PageSubmitContext>
+      <LeaveForContext value={leaveFor}>
+        <PageSubmitContext value={pageSubmit}>{children}</PageSubmitContext>
+      </LeaveForContext>
       <SaveBar
         visible={showChanges || saving}
         canSave={canSave}

@@ -1754,6 +1754,13 @@
         "ai": "AI",
         "actions": "操作"
       }
+    },
+    "needs": {
+      "transcription": "请先设置转录。",
+      "aiProvider": "请先连接 AI 提供商。",
+      "liveModel": "请先选择实时模型。",
+      "chatLogging": "没有已连接的服务器记录聊天。",
+      "voiceActions": "你的转录提供商不支持此功能。"
     }
   },
   "dashboard": {

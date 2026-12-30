@@ -14,6 +14,8 @@ import type { WholeNumberRange } from '@/lib/whole-number';
 import { SwitchRow } from '../../layout/SettingFields';
 import { AdvancedSettings } from '../../layout/AdvancedSettings';
 import { SettingsSection } from '../../layout/SettingsSections';
+import { SetupLink } from '../../layout/SetupLink';
+import { useAiStatus } from '../ai-connection/ai';
 import { ScreeningConnectionSettings, ScreeningLimits } from './screening/ScreeningConnectionSettings';
 import { LiveNumber } from './LiveFields';
 import { OutcomeTable } from './LiveTables';
@@ -88,6 +90,15 @@ export function LiveScreenSection({ screen, connectionEditable, disabled, onChan
   );
 }
 
+function EscalationNeeds() {
+  const { t } = useTranslation();
+  const status = useAiStatus(true);
+  if (status.data === undefined) return null;
+  return status.data.readiness === 'ready'
+    ? t('settings.needs.liveModel')
+    : <SetupLink page="ai-moderation">{t('settings.needs.aiProvider')}</SetupLink>;
+}
+
 interface LiveEscalationSectionProps {
   escalation: LiveEscalationValue;
   modelReady: boolean;
@@ -120,6 +131,7 @@ export function LiveEscalationSection({ escalation, modelReady, modelEditable, d
   return (
     <SettingsSection title={t('settings.live.escalation.title')}>
       <SwitchRow id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled}
+        hint={modelReady ? undefined : <EscalationNeeds />}
         disabled={disabled || (!modelReady && !escalation.enabled)}
         onChange={(enabled) => { onChange({ ...escalation, enabled }); }} />
       {modelEditable

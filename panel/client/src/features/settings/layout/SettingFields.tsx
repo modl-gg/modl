@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field, type FieldLayout } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
@@ -10,7 +11,7 @@ import { FIELD_WIDTH } from './SettingsSections';
 interface SwitchRowProps {
   readonly id: string;
   readonly label: string;
-  readonly hint?: string | undefined;
+  readonly hint?: ReactNode;
   readonly checked: boolean;
   readonly disabled?: boolean;
   readonly onChange: (checked: boolean) => void;

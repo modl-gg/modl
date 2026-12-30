@@ -1755,6 +1755,13 @@
         "ai": "IA",
         "actions": "Actions"
       }
+    },
+    "needs": {
+      "transcription": "Configurez d'abord la transcription.",
+      "aiProvider": "Connectez d'abord un fournisseur d'IA.",
+      "liveModel": "Choisissez d'abord un modèle en direct.",
+      "chatLogging": "Aucun serveur connecté n'enregistre le chat.",
+      "voiceActions": "Votre fournisseur de transcription ne prend pas cela en charge."
     }
   },
   "dashboard": {

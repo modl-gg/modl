@@ -53,9 +53,9 @@ export function LiveChoices<T extends string>({ value, choices, disabled = false
   );
 }
 
-export function LiveSelect<T extends string>({ label, ...choices }: LiveChoicesProps<T> & { label: string }) {
+export function LiveSelect<T extends string>({ label, hint, ...choices }: LiveChoicesProps<T> & { label: string; hint?: ReactNode }) {
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(control) => (
         <LiveChoices {...choices}>
           <SelectTrigger {...control} className={FIELD_WIDTH.short}>

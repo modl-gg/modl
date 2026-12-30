@@ -114,7 +114,8 @@ const LiveModerationSettings = () => {
                   transcriptionReady={settings.data.voice.transcriptionReady} acknowledgementNeeded={acknowledgementNeeded(value)}
                   acknowledged={value.acknowledgeLiveTranscription} onChange={changeDataFlow} onAcknowledge={acknowledgeVoice} />
                 {voiceActive && (
-                  <LiveVoiceSection voice={value.dataFlow.voice} everyoneAllowed={settings.data.voice.everyoneAllowed} disabled={dataFlowDisabled}
+                  <LiveVoiceSection voice={value.dataFlow.voice} transcriptionReady={settings.data.voice.transcriptionReady}
+                    everyoneAllowed={settings.data.voice.everyoneAllowed} disabled={dataFlowDisabled}
                     onChange={(next) => { changeDataFlow({ ...value.dataFlow, voice: next }); }} />
                 )}
                 <LiveHealthLines chatMode={value.dataFlow.chatMode} voiceMode={value.dataFlow.voiceMode} />

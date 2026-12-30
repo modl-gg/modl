@@ -38,7 +38,7 @@ Chat logging must be on (`logging.chat` in `config.yml`); the chat modes other t
 
 | Setting | What it does |
 |---|---|
-| Chat, Voice | the [mode](#modes) of each |
+| Chat, Voice | the [mode](#modes) of each. Chat needs a connected server that logs chat, voice needs a [transcription provider](Transcription) |
 | Players | with voice on: transcribe only watched players, or everyone |
 | Watch list, live text flags, repeated reports, recently muted, new accounts | who counts as a watched player ([Live voice](#live-voice)) |
 | Health | how much was checked, dropped, and ticketed, and the estimated use and cost per day |

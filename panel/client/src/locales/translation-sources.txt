@@ -1761,6 +1761,11 @@ settings.minecraftAccount.unlinkDesc 697836d0dc0fa492
 settings.minecraftAccount.unlinkFailed 8cd82a6d31d2c83d
 settings.minecraftAccount.unlinkTitle 9f2fd1dc9b569459
 settings.minecraftAccount.waiting cf7ba3b9802495cb
+settings.needs.aiProvider ebfa94dccdc66baa
+settings.needs.chatLogging 40ed4d6ad04ce40b
+settings.needs.liveModel 2bda36c2cc5843af
+settings.needs.transcription c289f26e1dbf300a
+settings.needs.voiceActions 59c20552dea75979
 settings.operatorLimits.managedBy cdb6465702edd8e2
 settings.page.addSection 7c3690997f72c2ea
 settings.page.apiKey 16f0ee47f993d627

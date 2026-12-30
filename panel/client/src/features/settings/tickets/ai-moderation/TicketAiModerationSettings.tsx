@@ -28,6 +28,7 @@ import { aiPunishmentConfigKey, canToggleAiReview, selectableAiPunishmentTypes }
 import { useAiStatus } from '@/features/settings/moderation/ai-connection/ai';
 import { usePunishmentTypes } from '@/features/punishment/punishments';
 import { SettingsLoadGate, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { SetupLink } from '../../layout/SetupLink';
 import { SettingsEditorDialog } from '../../layout/SettingsEditorDialog';
 import { SettingsTabs } from '../../layout/SettingsTabs';
 import { useAiModerationDraft } from './use-ai-moderation-state';
@@ -213,7 +214,8 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
   };
   return (
     <SettingsSection title={t('settings.tickets.voice.title')}>
-      <Field label={t('settings.tickets.voice.mode.label')}>
+      <Field label={t('settings.tickets.voice.mode.label')}
+        hint={!readiness.transcriptionReady && <SetupLink page="transcription">{t('settings.needs.transcription')}</SetupLink>}>
         {(control) => (
           <Select
             value={voice.reportTranscription}
@@ -257,6 +259,7 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
         <SwitchRow
           id="ai-voice-analysis"
           label={t('settings.tickets.voice.analyze')}
+          hint={readiness.transcriptionReady && !readiness.voiceAnalysisReady ? t('settings.needs.aiProvider') : undefined}
           checked={voice.analyzeVoiceReports}
           disabled={!dataFlowEditable || (!readiness.voiceAnalysisReady && !voice.analyzeVoiceReports)}
           onChange={(checked) => {
@@ -268,6 +271,7 @@ const VoiceReportsSection = ({ value, readiness, acknowledgementNeeded, dataFlow
         <SwitchRow
           id="ai-voice-actions"
           label={t('settings.tickets.voice.automatedActions')}
+          hint={readiness.transcriptionReady && !readiness.voiceActionsSupported ? t('settings.needs.voiceActions') : undefined}
           checked={voice.allowAutomatedActionsFromVoice}
           disabled={!policyEditable || (!readiness.voiceActionsSupported && !voice.allowAutomatedActionsFromVoice)}
           onChange={(allowAutomatedActionsFromVoice) => { changeVoice({ allowAutomatedActionsFromVoice }); }}
