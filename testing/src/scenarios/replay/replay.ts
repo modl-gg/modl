@@ -46,7 +46,7 @@ const WALK_PAST_RADIUS_BLOCKS = 40;
 const PLACED = { x: 20, z: 2 };
 const SCENE_ENTITY_TYPES = ["minecraft:zombie", "minecraft:creeper", "minecraft:pig", "minecraft:sheep", "minecraft:item", "minecraft:player"];
 const ON_DEMAND_MEMBER = "survival";
-const ON_DEMAND_TOPOLOGIES: readonly string[] = ["standalone", "network"];
+const ON_DEMAND_TOPOLOGIES: readonly string[] = ["standalone", "network", "remote"];
 const RECORDING_REPLY_TIMEOUT_MS = 20_000;
 const HUB_ROUTE_ATTEMPTS = 10;
 const ROUTE_NOT_READY = "is not connected to modl.";
@@ -56,7 +56,7 @@ const NOT_AVAILABLE = new RegExp(NOT_AVAILABLE_TEXT);
 
 export const replay = defineScenario({
   name: "replay",
-  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out, without its chat, until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop, and two players beside each other whose recordings start within 30 seconds, or together when the panel turns on recording for every player, both have their world, also where one of them goes afterwards",
+  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out, without its chat, until it is revoked and no storage URL serves it; on standalone, network, and remote the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop, and two players beside each other whose recordings start within 30 seconds, or together when the panel turns on recording for every player, both have their world, also where one of them goes afterwards",
   topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   unsupportedBy: notOnMods("the mods have no replay recorder; mod-replays-unavailable checks that they report replays as unavailable"),
