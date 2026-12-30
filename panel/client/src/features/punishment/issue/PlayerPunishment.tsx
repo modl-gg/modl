@@ -78,7 +78,6 @@ interface PlayerPunishmentProps {
   onChange: Dispatch<SetStateAction<PlayerPunishmentData>>;
   onApply: (data: PlayerPunishmentData) => Promise<void>;
   punishmentTypesByCategory: PunishmentTypesByCategory;
-  isLoading?: boolean;
   availableTickets?: readonly AttachableTicket[];
   ticketsLoad?: ProfileLoad | undefined;
 }
@@ -128,7 +127,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   onChange,
   onApply,
   punishmentTypesByCategory,
-  isLoading = false,
   availableTickets = [],
   ticketsLoad
 }) => {
@@ -571,9 +569,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   if (!currentPunishmentType) {
     return (
       <div className="space-y-4">
-        {isLoading
-          ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
-          : punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
+        {punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
       </div>
     );
   }

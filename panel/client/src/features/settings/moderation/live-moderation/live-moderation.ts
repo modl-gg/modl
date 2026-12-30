@@ -493,7 +493,7 @@ export function useSaveLiveModeration() {
     UpdateLiveModerationSettingsRequestSchema,
     liveSaveRequest(base, value),
     LiveModerationSettingsEnvelopeSchema,
-  )));
+  )), [LIVE_WATCH_QUERY_KEY]);
 }
 
 export type LiveSaveFailureId =
@@ -615,13 +615,21 @@ function watchEntryOf(entry: LiveWatchEntry): LiveWatchEntryValue {
   };
 }
 
+export interface LiveWatchList {
+  readonly entries: readonly LiveWatchEntryValue[];
+  readonly voiceActive: boolean;
+}
+
 const LIVE_WATCH_QUERY_KEY = [LIVE_WATCH_PATH] as const;
 
 export function useLiveWatchList({ enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: LIVE_WATCH_QUERY_KEY,
     enabled,
-    queryFn: async () => (await protoFetch(LiveWatchListResponseSchema, LIVE_WATCH_PATH)).entries.map(watchEntryOf),
+    queryFn: async (): Promise<LiveWatchList> => {
+      const { entries, voiceActive } = await protoFetch(LiveWatchListResponseSchema, LIVE_WATCH_PATH);
+      return { entries: entries.map(watchEntryOf), voiceActive };
+    },
     refetchOnWindowFocus: false,
   });
 }

@@ -7,8 +7,10 @@ export function usePunishmentTypeDeletion() {
   const { t } = useTranslation();
   const deleteType = useDeletePunishmentType();
   const deletion = useConfirmedDeletion<PunishmentTypeConfig>({
-    title: t('settings.punishment.deletePunishmentType'),
-    describe: ({ name }) => t('settings.punishment.deletePunishmentTypeConfirm', { name }),
+    request: ({ name }) => ({
+      title: t('settings.punishment.deletePunishmentType'),
+      description: t('settings.punishment.deletePunishmentTypeConfirm', { name }),
+    }),
     describeFailure: (error) => refusalText(error, t, t('settings.page.deletePunishmentTypeFailed')),
     remove: async ({ ordinal }) => deleteType.mutateAsync(ordinal),
   });

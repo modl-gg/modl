@@ -7,15 +7,12 @@ import type { PunishmentFocus } from '@/features/player/player-links';
 import type { PlayerProfile } from './player-profile';
 import type { PlayerProfileState } from './use-player-profile';
 import { PunishmentHistoryTab } from '@/features/punishment/history/PunishmentHistoryTab';
-import { LinkedAccountsTab } from './LinkedAccountsTab';
+import { PlayerAccountsTab } from './PlayerAccountsTab';
 import { PlayerNotesTab } from './PlayerNotesTab';
 import { PlayerTicketsTab } from './PlayerTicketsTab';
-import { PreviousNamesTab } from './PreviousNamesTab';
-import { AddressesTab } from './AddressesTab';
 import { PlayerPunishTab } from './PlayerPunishTab';
-import { PlayerVoiceDataTab } from './PlayerVoiceDataTab';
-import { PlayerVoiceLogTab } from './PlayerVoiceLogTab';
-import { DEFAULT_PROFILE_TAB, profileTabOf, visibleProfileTabs, type ProfileTab, type ProfileTabDefinition } from './profile-tabs';
+import { PlayerVoiceTab } from './PlayerVoiceTab';
+import { profileTabOf, visibleProfileTabs, type ProfileTab, type ProfileTabDefinition } from './profile-tabs';
 
 export type ProfileTabSelector = 'list' | 'select';
 
@@ -68,11 +65,11 @@ function ProfileTabContent({ value, keepMounted = false, children }: { readonly 
 }
 
 export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, onOpenPlayer }: PlayerProfileTabsProps) {
-  const [selectedTab, setSelectedTab] = useState<ProfileTab>(DEFAULT_PROFILE_TAB);
+  const [selectedTab, setSelectedTab] = useState<ProfileTab | null>(null);
   const [shownFocus, setShownFocus] = useState<PunishmentFocus | null>(null);
   if (focus !== shownFocus) {
     setShownFocus(focus);
-    if (focus !== null) setSelectedTab(DEFAULT_PROFILE_TAB);
+    if (focus !== null) setSelectedTab('history');
   }
   const { playerId, access } = state;
   const tabs = visibleProfileTabs(access);
@@ -82,6 +79,18 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
   return (
     <Tabs value={activeTab} className="w-full" onValueChange={selectTab}>
       <TabSelector selector={tabSelector} tabs={tabs} value={activeTab} onChange={selectTab} />
+      {access.punish && (
+        <ProfileTabContent value="punishment" keepMounted>
+          <PlayerPunishTab
+            playerId={playerId}
+            profile={profile}
+            tickets={state.tickets}
+            ticketsLoad={state.ticketsLoad}
+            punishmentTypes={state.punishmentTypes}
+            permittedTypesByCategory={state.permittedTypesByCategory}
+          />
+        </ProfileTabContent>
+      )}
       <ProfileTabContent value="history" keepMounted>
         <PunishmentHistoryTab
           playerId={playerId}
@@ -90,17 +99,6 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
           ticketsLoad={state.ticketsLoad}
           now={state.now}
           focus={focus}
-          onOpenPlayer={onOpenPlayer}
-        />
-      </ProfileTabContent>
-      <ProfileTabContent value="linked">
-        <LinkedAccountsTab
-          linkedAccounts={profile.linkedAccounts}
-          load={state.linkedAccountsLoad}
-          isLoading={state.isLoadingLinkedAccounts}
-          isSearching={state.isSearchingLinkedAccounts}
-          searchFailed={state.linkedAccountSearchFailed}
-          onRetrySearch={state.refreshLinkedAccounts}
           onOpenPlayer={onOpenPlayer}
         />
       </ProfileTabContent>
@@ -115,35 +113,12 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       <ProfileTabContent value="replays">
         <PlayerReplaysList playerId={playerId} />
       </ProfileTabContent>
-      <ProfileTabContent value="names">
-        <PreviousNamesTab names={profile.previousNames} />
+      <ProfileTabContent value="voice">
+        <PlayerVoiceTab playerId={playerId} playerName={profile.username} access={access} />
       </ProfileTabContent>
-      <ProfileTabContent value="addresses">
-        <AddressesTab addresses={profile.addresses} />
+      <ProfileTabContent value="accounts">
+        <PlayerAccountsTab state={state} profile={profile} onOpenPlayer={onOpenPlayer} />
       </ProfileTabContent>
-      {access.voiceLogs && (
-        <ProfileTabContent value="voicelogs">
-          <PlayerVoiceLogTab playerId={playerId} />
-        </ProfileTabContent>
-      )}
-      {access.voiceData && (
-        <ProfileTabContent value="voice">
-          <PlayerVoiceDataTab playerId={playerId} playerName={profile.username} />
-        </ProfileTabContent>
-      )}
-      {access.punish && (
-        <ProfileTabContent value="punishment" keepMounted>
-          <PlayerPunishTab
-            playerId={playerId}
-            profile={profile}
-            tickets={state.tickets}
-            ticketsLoad={state.ticketsLoad}
-            punishmentTypes={state.punishmentTypes}
-            permittedTypesByCategory={state.permittedTypesByCategory}
-            isLoadingPunishmentTypes={state.isLoadingPunishmentTypes}
-          />
-        </ProfileTabContent>
-      )}
     </Tabs>
   );
 }

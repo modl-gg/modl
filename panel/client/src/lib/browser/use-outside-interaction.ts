@@ -10,14 +10,23 @@ export function useOutsideInteraction(onOutside: () => void): InsideHandlers {
   const notifyOutside = useEffectEvent(onOutside);
 
   useEffect(() => {
-    const check = (event: Event) => {
-      if (!insideEventsRef.current.has(event)) notifyOutside();
+    let pressedInside = false;
+    const isInside = (event: Event) => insideEventsRef.current.has(event);
+    const checkPress = (event: Event) => {
+      pressedInside = isInside(event);
+      if (!pressedInside) notifyOutside();
     };
-    document.addEventListener('pointerdown', check);
-    document.addEventListener('focusin', check);
+    const checkFocus = (event: Event) => {
+      if (!pressedInside && !isInside(event)) notifyOutside();
+    };
+    const forgetPress = () => { pressedInside = false; };
+    document.addEventListener('pointerdown', checkPress);
+    document.addEventListener('focusin', checkFocus);
+    document.addEventListener('keydown', forgetPress, true);
     return () => {
-      document.removeEventListener('pointerdown', check);
-      document.removeEventListener('focusin', check);
+      document.removeEventListener('pointerdown', checkPress);
+      document.removeEventListener('focusin', checkFocus);
+      document.removeEventListener('keydown', forgetPress, true);
     };
   }, []);
 

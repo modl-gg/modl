@@ -431,13 +431,12 @@
       "loadFailed": "无法加载工作人员列表。",
       "email": "电子邮件",
       "role": "角色",
+      "username": "用户名",
+      "editMember": "编辑成员",
+      "invitations": "邀请",
       "resendInvitation": "重新发送邀请",
       "cancelInvitation": "取消邀请",
-      "changeMinecraftPlayer": "更改 Minecraft 玩家",
-      "assignMinecraftPlayer": "分配 Minecraft 玩家",
-      "changeRole": "更改角色",
       "removeStaffMember": "移除工作人员",
-      "noStaffFound": "未找到工作人员。",
       "removeStaffFailed": "无法移除工作人员。",
       "resendInvitationFailed": "无法重新发送邀请。",
       "invitationResent": "邀请已重新发送。",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "无法发送邀请。",
       "invitationSent": "邀请已发送。",
       "changeRoleFailed": "无法更改角色。",
-      "changeRoleFor": "更改 {{email}} 的角色",
-      "selectNewRole": "为该工作人员选择一个新角色。",
-      "assignmentFailed": "分配失败",
       "failedToAssignPlayer": "无法分配玩家",
-      "clearFailed": "清除失败",
-      "failedToClearAssignment": "无法清除分配",
-      "assignMinecraftPlayerDesc": "为 {{email}} ({{role}}) 分配 Minecraft 玩家",
-      "currentlyAssigned": "当前已分配：",
       "clearAssignment": "清除",
-      "searchAndSelectPlayer": "搜索并选择 Minecraft 玩家",
       "searchByUsernameOrUuid": "通过用户名或 UUID 搜索...",
       "allPlayersAssigned": "所有匹配的玩家均已分配给工作人员。",
       "noPlayersFound": "未找到匹配“{{query}}”的玩家",
-      "unknownPlayer": "未知",
-      "assignPlayer": "分配玩家",
       "copyInviteLink": "复制邀请链接",
       "copyInviteLinkFailed": "无法复制邀请链接。",
       "inviteLinksDesc": "此服务器无法发送电子邮件。请只将每个邀请链接发送给对应的受邀者：打开链接即会登录面板。同一邀请之前生成的链接将失效。",
@@ -490,8 +479,7 @@
         "copyFailed": "无法复制链接。请选中并手动复制。",
         "resetFactor": "重置双重身份验证",
         "resetFactorDesc": "删除其身份验证器、恢复代码和通行密钥并使其退出登录。如果密码可能已泄露，也请一并重置。"
-      },
-      "pendingInvitation": "邀请待接受"
+      }
     },
     "tickets": {
       "descriptionOptional": "描述（可选）",
@@ -513,11 +501,11 @@
       "enableForAI": "对 AI 启用",
       "deleteFormFieldTitle": "删除表单字段",
       "deleteSectionTitle": "删除版块",
-      "deleteQuickResponseTitle": "删除快速回复",
+      "deleteQuickResponseTitle": "删除快捷回复",
       "removeAIPunishmentTitle": "移除 AI 处罚类型",
       "editAIPunishmentConfig": "编辑 AI 处罚配置",
-      "editQuickResponse": "编辑快速回复",
-      "addQuickResponse": "添加快速回复",
+      "editQuickResponse": "编辑快捷回复",
+      "addQuickResponse": "添加快捷回复",
       "editCategory": "编辑分类",
       "addFormField": "添加表单字段",
       "editFormField": "编辑表单字段",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "AI 建议无法使用以下某个处罚类型：手动类型、与身份绑定的类型，或某个严重程度和违规级别缺少时长。更改未保存。",
       "noAIPunishmentTypes": "未配置 AI 处罚类型。",
       "addPunishmentType": "添加处罚类型",
-      "actionName": "操作名称",
+      "actionName": "名称",
       "actionNamePlaceholder": "例如 关闭 - 已解决",
-      "responseMessage": "回复消息",
-      "responseMessagePlaceholder": "输入回复消息...",
+      "responseMessage": "消息",
+      "responseMessagePlaceholder": "输入消息...",
       "closeTicketOnResponse": "应用时关闭工单",
       "showPunishmentInterface": "显示处罚界面",
       "appealDecision": "申诉决定",
@@ -582,7 +570,7 @@
       "badgeReduce": "减轻",
       "deleteFormFieldConfirm": "你确定要删除表单字段“{{label}}”吗？",
       "deleteSectionConfirm": "你确定要删除版块“{{title}}”吗？",
-      "deleteQuickResponseConfirm": "你确定要删除快速回复“{{name}}”吗？",
+      "deleteQuickResponseConfirm": "你确定要删除快捷回复“{{name}}”吗？",
       "removeAIPunishmentConfirm": "你确定要将“{{name}}”从 AI 处罚类型中移除吗？",
       "fieldDescriptionPlaceholder": "字段描述...",
       "fieldDialogDesc": "为此工单表单配置一个字段。",
@@ -592,7 +580,7 @@
       "reviewTitle": "聊天举报审核",
       "editLabel": "编辑标签",
       "deleteCategoryTitle": "删除分类",
-      "deleteCategoryConfirm": "你确定要删除分类“{{name}}”及其快速回复吗？",
+      "deleteCategoryConfirm": "你确定要删除分类“{{name}}”及其快捷回复吗？",
       "punishmentTypeOption": "{{name}}（{{category}}）",
       "voice": {
         "title": "语音举报",
@@ -606,7 +594,9 @@
         "acknowledge": "我的玩家已被告知，被举报的语音聊天会被转录",
         "analyze": "分析语音转录",
         "automatedActions": "允许根据语音自动处罚"
-      }
+      },
+      "action": "操作",
+      "badgeReject": "驳回"
     },
     "webhook": {
       "loadFailed": "无法加载 Webhook 设置。",
@@ -2746,16 +2736,13 @@
     "lastServer": "上次所在服务器",
     "tabs": {
       "history": "历史记录",
-      "linked": "关联账号",
       "notes": "备注",
       "tickets": "工单",
       "replays": "回放",
-      "names": "历史曾用名",
       "punish": "处罚",
-      "addresses": "地址",
       "label": "部分",
       "voice": "语音",
-      "voiceLogs": "语音日志"
+      "accounts": "账号"
     },
     "unstarted": "未开始",
     "noEvidence": "未添加证据",
@@ -2854,7 +2841,8 @@
       "vpnNo": "否",
       "vpnUnknown": "未知",
       "hosting": "托管",
-      "seen": "首次 {{first}}，最近 {{last}}，登录 {{logins}} 次"
+      "seen": "首次 {{first}}，最近 {{last}}，登录 {{logins}} 次",
+      "title": "地址"
     },
     "location": "位置",
     "offenderLevel": "{{category}}：{{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "无法加载该玩家。",
     "linkedSearchFailed": "无法搜索关联账户。",
     "watch": {
-      "action": "关注",
+      "action": "监听语音聊天",
       "hours": "小时",
       "hoursRange": "请输入 {{min}} 到 {{max}} 之间的整数。",
       "confirm": "关注",
@@ -2876,8 +2864,13 @@
       "none": "没有语音日志记录。",
       "loadFailed": "无法加载语音日志。",
       "openMicrophone_one": "麦克风持续开启 {{count}} 分钟",
-      "openMicrophone_other": "麦克风持续开启 {{count}} 分钟"
-    }
+      "openMicrophone_other": "麦克风持续开启 {{count}} 分钟",
+      "title": "语音日志"
+    },
+    "linkedAccounts": "关联账号",
+    "previousNames": "曾用名",
+    "noRecentHistory": "没有近期记录",
+    "showAllHistory": "显示全部"
   },
   "punishment": {
     "applied": "已应用处罚",
@@ -3554,7 +3547,8 @@
       "unexempt": "结束豁免",
       "purged": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。",
       "purgedPartly": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。失败：{{failed}}。",
-      "dialogTitle": "{{action}}：{{player}}"
+      "dialogTitle": "{{action}}：{{player}}",
+      "title": "语音数据"
     },
     "transcript": {
       "title": "转录文本",

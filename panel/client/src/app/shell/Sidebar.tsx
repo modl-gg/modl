@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { BrandLogo } from "@/app/BrandLogo";
+import { PlayerHead } from "@/features/player/PlayerHead";
 import { PlayerSearchFailure } from "@/features/player/PlayerSearchFailure";
 import { usePlayerWindow } from "@/features/player/window/PlayerWindowContext";
 import { usePunishmentLookup } from "@/features/player/use-player-lookup";
@@ -63,8 +64,9 @@ function PlayerResult({ player, isOnline, onSelect }: {
   const { t } = useTranslation();
   return (
     <Button variant="ghost" className="mb-1 h-auto w-full justify-start px-3 py-2 text-xs" onClick={() => { onSelect(player); }}>
-      <div className="flex flex-col items-start">
-        <span className="font-medium">{player.username || t("search.unknown")}</span>
+      <PlayerHead uuid={player.uuid} />
+      <div className="flex min-w-0 flex-col items-start">
+        <span className="max-w-full truncate font-medium">{player.username || t("search.unknown")}</span>
         {isOnline !== undefined && (
           <span className="text-[10px] text-muted-foreground">{isOnline ? t("search.online") : t("search.offline")}</span>
         )}

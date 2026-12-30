@@ -431,13 +431,12 @@
       "loadFailed": "No se pudo cargar la lista de staff.",
       "email": "Correo electrónico",
       "role": "Rol",
+      "username": "Nombre de usuario",
+      "editMember": "Editar miembro",
+      "invitations": "Invitaciones",
       "resendInvitation": "Reenviar invitación",
       "cancelInvitation": "Cancelar invitación",
-      "changeMinecraftPlayer": "Cambiar jugador de Minecraft",
-      "assignMinecraftPlayer": "Asignar jugador de Minecraft",
-      "changeRole": "Cambiar rol",
       "removeStaffMember": "Eliminar miembro del staff",
-      "noStaffFound": "No se encontraron miembros del staff.",
       "removeStaffFailed": "No se pudo eliminar el miembro del staff.",
       "resendInvitationFailed": "No se pudo reenviar la invitación.",
       "invitationResent": "Invitación reenviada.",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "No se pudo enviar la invitación.",
       "invitationSent": "Invitación enviada.",
       "changeRoleFailed": "No se pudo cambiar el rol.",
-      "changeRoleFor": "Cambiar rol para {{email}}",
-      "selectNewRole": "Selecciona un nuevo rol para este miembro del staff.",
-      "assignmentFailed": "Asignación fallida",
       "failedToAssignPlayer": "No se pudo asignar el jugador",
-      "clearFailed": "Eliminación fallida",
-      "failedToClearAssignment": "No se pudo eliminar la asignación",
-      "assignMinecraftPlayerDesc": "Asignar un jugador de Minecraft a {{email}} ({{role}})",
-      "currentlyAssigned": "Actualmente asignado:",
       "clearAssignment": "Eliminar",
-      "searchAndSelectPlayer": "Buscar y seleccionar jugador de Minecraft",
       "searchByUsernameOrUuid": "Buscar por nombre de usuario o UUID...",
       "allPlayersAssigned": "Todos los jugadores coincidentes ya están asignados a miembros del staff.",
       "noPlayersFound": "No se encontraron jugadores que coincidan con \"{{query}}\"",
-      "unknownPlayer": "Desconocido",
-      "assignPlayer": "Asignar jugador",
       "copyInviteLink": "Copiar enlace de invitación",
       "copyInviteLinkFailed": "No se pudo copiar el enlace de invitación.",
       "inviteLinksDesc": "Este servidor no puede enviar correos. Envía cada enlace de invitación solo a la persona a la que va dirigido: al abrirlo, inicia sesión en el panel. Los enlaces anteriores de la misma invitación dejan de funcionar.",
@@ -490,8 +479,7 @@
         "copyFailed": "No se pudo copiar el enlace. Selecciónalo y cópialo manualmente.",
         "resetFactor": "Restablecer la autenticación de dos factores",
         "resetFactorDesc": "Elimina su autenticador, códigos de recuperación y passkeys, y cierra su sesión. Si alguien pudiera conocer su contraseña, restablécela también."
-      },
-      "pendingInvitation": "Invitación pendiente"
+      }
     },
     "tickets": {
       "descriptionOptional": "Descripción (opcional)",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "Las sugerencias de la IA no pueden usar uno de estos tipos de sanción: manual, ligado a la identidad o sin duración para algún nivel de gravedad e infracción. El cambio no se guardó.",
       "noAIPunishmentTypes": "No hay tipos de sanción de IA configurados.",
       "addPunishmentType": "Añadir tipo de sanción",
-      "actionName": "Nombre de la acción",
+      "actionName": "Nombre",
       "actionNamePlaceholder": "ej. Cerrar - Resuelto",
-      "responseMessage": "Mensaje de respuesta",
-      "responseMessagePlaceholder": "Introduce el mensaje de respuesta...",
+      "responseMessage": "Mensaje",
+      "responseMessagePlaceholder": "Introduce el mensaje...",
       "closeTicketOnResponse": "Cerrar ticket al aplicar",
       "showPunishmentInterface": "Mostrar interfaz de sanción",
       "appealDecision": "Decisión de apelación",
@@ -606,7 +594,9 @@
         "acknowledge": "Mis jugadores saben que el chat de voz reportado se transcribe",
         "analyze": "Analizar transcripciones de voz",
         "automatedActions": "Permitir acciones automáticas a partir de la voz"
-      }
+      },
+      "action": "Acción",
+      "badgeReject": "Rechaza"
     },
     "webhook": {
       "loadFailed": "No se pudo cargar la configuración del webhook.",
@@ -2754,16 +2744,13 @@
     "lastServer": "Último servidor",
     "tabs": {
       "history": "Historial",
-      "linked": "Vinculadas",
       "notes": "Notas",
       "tickets": "Tickets",
       "replays": "Repeticiones",
-      "names": "Nombres",
       "punish": "Sancionar",
-      "addresses": "Direcciones",
       "label": "Sección",
       "voice": "Voz",
-      "voiceLogs": "Registro de voz"
+      "accounts": "Cuentas"
     },
     "unstarted": "No iniciado",
     "noEvidence": "No se añadieron pruebas",
@@ -2862,7 +2849,8 @@
       "vpnNo": "No",
       "vpnUnknown": "Desconocido",
       "hosting": "Hosting",
-      "seen": "Visto por primera vez {{first}}, última vez {{last}}, {{logins}} inicios de sesión"
+      "seen": "Visto por primera vez {{first}}, última vez {{last}}, {{logins}} inicios de sesión",
+      "title": "Direcciones"
     },
     "location": "Ubicación",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2870,7 +2858,7 @@
     "loadFailed": "No se pudo cargar el jugador.",
     "linkedSearchFailed": "No se pudieron buscar cuentas vinculadas.",
     "watch": {
-      "action": "Vigilar",
+      "action": "Vigilar el chat de voz",
       "hours": "Horas",
       "hoursRange": "Introduce un número entero de {{min}} a {{max}}.",
       "confirm": "Vigilar",
@@ -2884,8 +2872,13 @@
       "none": "No hay entradas en el registro de voz.",
       "loadFailed": "No se pudo cargar el registro de voz.",
       "openMicrophone_one": "Micrófono abierto durante {{count}} minuto",
-      "openMicrophone_other": "Micrófono abierto durante {{count}} minutos"
-    }
+      "openMicrophone_other": "Micrófono abierto durante {{count}} minutos",
+      "title": "Registro de voz"
+    },
+    "linkedAccounts": "Cuentas vinculadas",
+    "previousNames": "Nombres anteriores",
+    "noRecentHistory": "Sin historial reciente",
+    "showAllHistory": "Mostrar todo"
   },
   "punishment": {
     "applied": "Sanción aplicada",
@@ -3562,7 +3555,8 @@
       "unexempt": "Terminar la exclusión",
       "purged": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}.",
       "purgedPartly": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}. Fallidos: {{failed}}.",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "Datos de voz"
     },
     "transcript": {
       "title": "Transcripción",

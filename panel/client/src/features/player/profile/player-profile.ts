@@ -3,7 +3,7 @@ import type { EvidenceEntry } from '@/features/punishment/evidence/EvidenceList'
 import type { PunishmentTypeConfig } from '@/features/punishment/issue/punishment-preview';
 import { MANUAL_PUNISHMENTS } from '@/features/punishment/manual-punishments';
 import type { LinkedAccountResponse } from '@proto/modl/v1/player_panel_pb.ts';
-import { getEffectivePunishmentState, type EffectivePunishmentState } from '@/features/punishment/punishment-status';
+import { derivePunishmentStatusFromState, getEffectivePunishmentState, type EffectivePunishmentState } from '@/features/punishment/punishment-status';
 
 export type PlayerPunishmentRecord = PlayerDetail['punishments'][number];
 export type PunishmentModificationRecord = PlayerPunishmentRecord['modifications'][number];
@@ -49,6 +49,7 @@ export interface PlayerProfile {
 
 const KICK_ORDINAL = MANUAL_PUNISHMENTS.Kick.ordinal;
 const LINKED_BAN_ORDINAL = MANUAL_PUNISHMENTS['Linked Ban'].ordinal;
+const RECENT_HISTORY_MS = 30 * 24 * 60 * 60 * 1000;
 const LIFECYCLE_STATUSES: ReadonlySet<string> = new Set(['active', 'inactive', 'unstarted', 'pardoned']);
 const PLACEHOLDER_VALUES: ReadonlySet<string> = new Set(['', '0', 'null', 'undefined', 'false']);
 
@@ -59,8 +60,20 @@ function offenderLevel(value: string): OffenderLevel {
   return 'low';
 }
 
+function isEnforced(entry: PunishmentHistoryEntry): boolean {
+  return entry.effectiveState.effectiveActive && entry.punishment.typeOrdinal !== KICK_ORDINAL;
+}
+
+function isPending({ punishment, effectiveState }: PunishmentHistoryEntry): boolean {
+  return punishment.typeOrdinal !== KICK_ORDINAL && derivePunishmentStatusFromState(punishment, effectiveState) === 'unstarted';
+}
+
+export function recentHistoryOf(history: readonly PunishmentHistoryEntry[], now: number): readonly PunishmentHistoryEntry[] {
+  return history.filter((entry) => isEnforced(entry) || isPending(entry) || now - issuedTime(entry.punishment) <= RECENT_HISTORY_MS);
+}
+
 function restrictionOf(history: readonly PunishmentHistoryEntry[]): PlayerRestriction | null {
-  const enforced = history.filter((entry) => entry.effectiveState.effectiveActive && entry.punishment.typeOrdinal !== KICK_ORDINAL);
+  const enforced = history.filter(isEnforced);
   if (enforced.some((entry) => entry.punishment.effectiveCategory === 'BAN')) return 'banned';
   if (enforced.some((entry) => entry.punishment.effectiveCategory === 'MUTE')) return 'muted';
   return null;

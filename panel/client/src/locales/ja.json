@@ -431,13 +431,12 @@
       "loadFailed": "スタッフリストを読み込めませんでした。",
       "email": "メールアドレス",
       "role": "ロール",
+      "username": "ユーザー名",
+      "editMember": "メンバーを編集",
+      "invitations": "招待",
       "resendInvitation": "招待を再送信",
       "cancelInvitation": "招待をキャンセル",
-      "changeMinecraftPlayer": "Minecraft プレイヤーを変更",
-      "assignMinecraftPlayer": "Minecraft プレイヤーを割り当て",
-      "changeRole": "ロールを変更",
       "removeStaffMember": "スタッフメンバーを削除",
-      "noStaffFound": "スタッフメンバーが見つかりません。",
       "removeStaffFailed": "スタッフメンバーを削除できませんでした。",
       "resendInvitationFailed": "招待を再送信できませんでした。",
       "invitationResent": "招待を再送信しました。",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "招待を送信できませんでした。",
       "invitationSent": "招待を送信しました。",
       "changeRoleFailed": "ロールを変更できませんでした。",
-      "changeRoleFor": "{{email}} のロールを変更",
-      "selectNewRole": "このスタッフメンバーの新しいロールを選択してください。",
-      "assignmentFailed": "割り当て失敗",
       "failedToAssignPlayer": "プレイヤーを割り当てられませんでした",
-      "clearFailed": "解除失敗",
-      "failedToClearAssignment": "割り当てを解除できませんでした",
-      "assignMinecraftPlayerDesc": "{{email}} に Minecraft プレイヤーを割り当て ({{role}})",
-      "currentlyAssigned": "現在の割り当て:",
       "clearAssignment": "解除",
-      "searchAndSelectPlayer": "Minecraft プレイヤーを検索して選択",
       "searchByUsernameOrUuid": "ユーザー名または UUID で検索...",
       "allPlayersAssigned": "一致するすべてのプレイヤーはすでにスタッフメンバーに割り当てられています。",
       "noPlayersFound": "「{{query}}」に一致するプレイヤーは見つかりませんでした",
-      "unknownPlayer": "不明",
-      "assignPlayer": "プレイヤーを割り当て",
       "copyInviteLink": "招待リンクをコピー",
       "copyInviteLinkFailed": "招待リンクをコピーできませんでした。",
       "inviteLinksDesc": "このサーバーはメールを送信できません。各招待リンクは対象の本人にだけ送ってください。リンクを開くとパネルにサインインします。同じ招待の以前のリンクは無効になります。",
@@ -490,8 +479,7 @@
         "copyFailed": "リンクをコピーできませんでした。選択して手動でコピーしてください。",
         "resetFactor": "二要素認証をリセット",
         "resetFactorDesc": "認証アプリ、リカバリーコード、パスキーを削除し、サインアウトさせます。パスワードが漏れている可能性がある場合は、それもリセットしてください。"
-      },
-      "pendingInvitation": "招待中"
+      }
     },
     "tickets": {
       "descriptionOptional": "説明 (任意)",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "AI の提案ではこれらの処罰タイプのいずれかを使用できません: 手動、本人確認に依存、または一部の重大度と違反レベルの期間が未設定です。変更は保存されませんでした。",
       "noAIPunishmentTypes": "AI 処罰タイプが設定されていません。",
       "addPunishmentType": "処罰タイプを追加",
-      "actionName": "アクション名",
+      "actionName": "名前",
       "actionNamePlaceholder": "例: 終了 - 解決済み",
-      "responseMessage": "返信メッセージ",
-      "responseMessagePlaceholder": "返信メッセージを入力してください...",
+      "responseMessage": "メッセージ",
+      "responseMessagePlaceholder": "メッセージを入力してください...",
       "closeTicketOnResponse": "適用時にチケットを閉じる",
       "showPunishmentInterface": "処罰インターフェースを表示",
       "appealDecision": "異議申し立て決定",
@@ -606,7 +594,9 @@
         "acknowledge": "通報されたボイスチャットが文字起こしされることをプレイヤーに伝えています",
         "analyze": "ボイスの文字起こしを分析",
         "automatedActions": "ボイスからの自動処分を許可"
-      }
+      },
+      "action": "アクション",
+      "badgeReject": "却下"
     },
     "webhook": {
       "loadFailed": "Webhook の設定を読み込めませんでした。",
@@ -2746,16 +2736,13 @@
     "lastServer": "最終接続サーバー",
     "tabs": {
       "history": "履歴",
-      "linked": "連携済み",
       "notes": "メモ",
       "tickets": "チケット",
       "replays": "リプレイ",
-      "names": "名前履歴",
       "punish": "処罰する",
-      "addresses": "アドレス",
       "label": "セクション",
       "voice": "ボイス",
-      "voiceLogs": "ボイスログ"
+      "accounts": "アカウント"
     },
     "unstarted": "未開始",
     "noEvidence": "証拠は追加されていません",
@@ -2854,7 +2841,8 @@
       "vpnNo": "いいえ",
       "vpnUnknown": "不明",
       "hosting": "ホスティング",
-      "seen": "初回 {{first}}、最終 {{last}}、ログイン {{logins}} 回"
+      "seen": "初回 {{first}}、最終 {{last}}、ログイン {{logins}} 回",
+      "title": "アドレス"
     },
     "location": "場所",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "プレイヤーを読み込めませんでした。",
     "linkedSearchFailed": "リンクされたアカウントを検索できませんでした。",
     "watch": {
-      "action": "監視",
+      "action": "ボイスチャットを監視",
       "hours": "時間",
       "hoursRange": "{{min}}から{{max}}までの整数を入力してください。",
       "confirm": "監視",
@@ -2876,8 +2864,13 @@
       "none": "ボイスログの記録はありません。",
       "loadFailed": "ボイスログを読み込めませんでした。",
       "openMicrophone_one": "マイクが{{count}}分間開いたまま",
-      "openMicrophone_other": "マイクが{{count}}分間開いたまま"
-    }
+      "openMicrophone_other": "マイクが{{count}}分間開いたまま",
+      "title": "ボイスログ"
+    },
+    "linkedAccounts": "リンク済みアカウント",
+    "previousNames": "以前の名前",
+    "noRecentHistory": "最近の履歴はありません",
+    "showAllHistory": "すべて表示"
   },
   "punishment": {
     "applied": "処罰が適用されました",
@@ -3554,7 +3547,8 @@
       "unexempt": "除外を終了",
       "purged": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。",
       "purgedPartly": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。失敗: {{failed}}。",
-      "dialogTitle": "{{action}}：{{player}}"
+      "dialogTitle": "{{action}}：{{player}}",
+      "title": "音声データ"
     },
     "transcript": {
       "title": "文字起こし",

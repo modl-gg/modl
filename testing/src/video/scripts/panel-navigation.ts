@@ -24,6 +24,13 @@ export async function openRenderedPage(page: Page, url: string, ready: Locator):
   await page.waitForTimeout(SETTLE_MS);
 }
 
+export async function openPlayerHistory(page: Page, origin: string, playerUuid: string, entry: Locator): Promise<void> {
+  const history = page.getByRole("tab", { name: "History", exact: true });
+  await openRenderedPage(page, `${origin}/panel/player/${playerUuid}`, history);
+  await history.click();
+  await entry.waitFor({ timeout: NAVIGATION_TIMEOUT_MS });
+}
+
 export async function revealBottomOf(target: Locator): Promise<void> {
   const page = target.page();
   const box = await target.boundingBox();

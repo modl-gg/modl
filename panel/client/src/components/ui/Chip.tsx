@@ -1,20 +1,24 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const CHIP_CLASS = 'inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground';
+const CHIP_CLASS = 'inline-flex max-w-full items-center font-mono text-xs font-medium text-muted-foreground';
 const FOCUS_RING_CLASS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-function Bracket({ mark }: { mark: '[' | ']' }) {
-  return <span className="shrink-0 font-mono text-muted-foreground/60" aria-hidden="true">{mark}</span>;
+function Bracketed({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span aria-hidden="true">{'['}</span>
+      <span className="inline-flex min-w-0 items-center gap-1">{children}</span>
+      <span aria-hidden="true">{']'}</span>
+    </>
+  );
 }
 
 function Chip({ className, children, ...props }: ComponentProps<'span'>) {
   return (
     <span className={cn(CHIP_CLASS, className)} {...props}>
-      <Bracket mark="[" />
-      {children}
-      <Bracket mark="]" />
+      <Bracketed>{children}</Bracketed>
     </span>
   );
 }
@@ -30,9 +34,7 @@ function ChipButton({ className, children, ...props }: Omit<ComponentProps<'butt
       className={cn(CHIP_CLASS, FOCUS_RING_CLASS, 'transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50', className)}
       {...props}
     >
-      <Bracket mark="[" />
-      {children}
-      <Bracket mark="]" />
+      <Bracketed>{children}</Bracketed>
     </button>
   );
 }
@@ -60,7 +62,7 @@ function ChipRemoveButton({ label, pending = false, disabled, className, ...prop
       disabled={disabled === true || pending}
       className={cn(
         FOCUS_RING_CLASS,
-        'inline-flex h-4 w-4 shrink-0 items-center justify-center transition-colors hover:text-destructive-text disabled:pointer-events-none disabled:opacity-50',
+        '-mx-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center transition-colors hover:text-destructive-text disabled:pointer-events-none disabled:opacity-50',
         className,
       )}
       {...props}

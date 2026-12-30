@@ -74,7 +74,7 @@ An automated punishment is enforced at once but adds no offender points until a 
 
 Confirm stays available after the punishment expires, so its points can still count. Pardoning or rolling back an automated punishment ends it without points. Applying a suggestion by hand counts as staff confirmation.
 
-Automated punishments issued before 3.0.0 also count no points until they are confirmed: confirm them from the player's history.
+Automated punishments issued before 3.0.0 also count no points until they are confirmed: confirm them from the player's history, where Show all lists punishments older than 30 days.
 
 ## Voice reports
 

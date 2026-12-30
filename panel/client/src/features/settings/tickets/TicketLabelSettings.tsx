@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/Dialog';
-import { GroupRow, GroupRows } from '@/components/ui/GroupList';
-import { ColorDot } from '@/components/ui/Chip';
 import { IconAction } from '@/components/ui/IconAction';
-import { DEFAULT_LABEL_COLOR } from '@/features/ticket/LabelChip';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
+import { DEFAULT_LABEL_COLOR, LabelChip } from '@/features/ticket/LabelChip';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import type { TicketLabel } from '@/features/ticket/ticket-settings';
@@ -126,7 +126,7 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
         </DialogHeader>
         <form
           id={`${fieldId}-form`}
-          className="space-y-4"
+          className="space-y-6"
           onSubmit={(event) => {
             event.preventDefault();
             if (valid) onSubmit(draft);
@@ -165,7 +165,7 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
             />
           </div>
         </form>
-        <DialogFooter>
+        <DialogFooter className="mt-4">
           <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form={`${fieldId}-form`} disabled={!valid}>{t('common.save')}</Button>
         </DialogFooter>
@@ -216,22 +216,27 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
       {labels.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.tickets.noLabels')}</p>
       ) : (
-        <GroupRows>
-          {labels.map((label) => (
-            <GroupRow
-              key={label.id}
-              leading={<ColorDot color={label.color} className="h-3 w-3" />}
-              title={label.name}
-              description={label.description}
-              actions={canModify && (
-                <>
-                  <IconAction icon={Pencil} label={t('settings.tickets.editLabel')} onClick={() => { setEditor({ label }); }} />
-                  <IconAction icon={Trash2} label={t('settings.tickets.deleteLabelTitle')} destructive onClick={() => { void deleteLabel(label); }} />
-                </>
-              )}
-            />
-          ))}
-        </GroupRows>
+        <ListGroup title={t('settings.pages.labels')} count={labels.length}>
+          <ListRows>
+            {labels.map((label) => {
+              const edit = () => { setEditor({ label }); };
+              return (
+                <ListRow
+                  key={label.id}
+                  title={<LabelChip name={label.name} color={label.color} />}
+                  description={label.description}
+                  onOpen={canModify ? edit : undefined}
+                  actions={canModify && (
+                    <>
+                      <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editLabel')} onClick={edit} />
+                      <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.deleteLabelTitle')} destructive onClick={() => { void deleteLabel(label); }} />
+                    </>
+                  )}
+                />
+              );
+            })}
+          </ListRows>
+        </ListGroup>
       )}
 
       {editor !== null && (

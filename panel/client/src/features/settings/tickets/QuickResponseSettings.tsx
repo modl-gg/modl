@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { GroupCard, GroupRow, GroupRows } from '@/components/ui/GroupList';
 import { IconAction } from '@/components/ui/IconAction';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { useFlipList } from '@/lib/browser/use-flip';
 import { useSortable } from '@/lib/sorting/use-sortable';
@@ -55,31 +56,33 @@ function QuickResponseActionRow({ action, index, count, categoryId, categoryName
   });
 
   return (
-    <GroupRow
+    <ListRow
       ref={sortable.ref}
       handle={sortable.handle}
       dragging={sortable.isDragging}
       title={action.name}
-      meta={(
+      description={action.message}
+      onOpen={canModify ? onEdit : undefined}
+      column={(
         <>
           {action.closeTicket === true && <Badge variant="outline">{t('settings.tickets.badgeClose')}</Badge>}
           {action.showPunishment === true && <Badge variant="outline">{t('settings.tickets.badgePunish')}</Badge>}
           {action.appealAction === 'pardon' && <Badge variant="outline">{t('settings.tickets.badgePardon')}</Badge>}
           {action.appealAction === 'reduce' && <Badge variant="outline">{t('settings.tickets.badgeReduce')}</Badge>}
+          {action.appealAction === 'reject' && <Badge variant="outline">{t('settings.tickets.badgeReject')}</Badge>}
         </>
       )}
-      description={action.message}
       actions={canModify && (
         <>
-          <IconAction icon={Pencil} label={t('settings.tickets.editQuickResponse')} onClick={onEdit} />
-          <IconAction icon={Trash2} label={t('settings.tickets.deleteQuickResponseTitle')} destructive onClick={onDelete} />
+          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editQuickResponse')} onClick={onEdit} />
+          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.deleteQuickResponseTitle')} destructive onClick={onDelete} />
         </>
       )}
     />
   );
 }
 
-interface QuickResponseCategoryCardProps {
+interface QuickResponseCategoryGroupProps {
   category: QuickResponseCategory;
   index: number;
   count: number;
@@ -93,7 +96,7 @@ interface QuickResponseCategoryCardProps {
   onDeleteAction: (action: QuickResponseAction) => void;
 }
 
-function QuickResponseCategoryCard({
+function QuickResponseCategoryGroup({
   category,
   index,
   count,
@@ -105,11 +108,11 @@ function QuickResponseCategoryCard({
   onAddAction,
   onEditAction,
   onDeleteAction,
-}: QuickResponseCategoryCardProps) {
+}: QuickResponseCategoryGroupProps) {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
   const actionList = useFlipList<HTMLDivElement>(category.actions.map((action) => action.id));
-  const sortable = useSortable<HTMLDivElement>({
+  const sortable = useSortable<HTMLElement>({
     type: CATEGORY_DRAG_TYPE,
     id: category.id,
     label: category.name,
@@ -121,39 +124,39 @@ function QuickResponseCategoryCard({
   });
 
   return (
-    <GroupCard
+    <ListGroup
       ref={sortable.ref}
       handle={sortable.handle}
       dragging={sortable.isDragging}
       title={category.name}
+      count={category.actions.length}
+      column={index === 0 ? t('settings.tickets.action') : ''}
       description={category.ticketTypes.map((type) => ticketTypeLabel(type, t)).join(', ')}
       actions={canModify && (
-        <>
-          <IconAction icon={Plus} label={t('settings.tickets.addQuickResponse')} onClick={onAddAction} />
-          <IconAction icon={Pencil} label={t('settings.tickets.editCategory')} onClick={onEditCategory} />
-          <IconAction icon={Trash2} label={t('settings.tickets.deleteCategoryTitle')} destructive onClick={onDeleteCategory} />
-        </>
+        <div className="flex shrink-0 gap-2">
+          <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addQuickResponse')} onClick={onAddAction} />
+          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.tickets.editCategory')} onClick={onEditCategory} />
+          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.tickets.deleteCategoryTitle')} destructive onClick={onDeleteCategory} />
+        </div>
       )}
     >
-      {category.actions.length > 0 && (
-        <GroupRows ref={actionList.ref}>
-          {category.actions.map((action, actionIndex) => (
-            <QuickResponseActionRow
-              key={action.id}
-              action={action}
-              index={actionIndex}
-              count={category.actions.length}
-              categoryId={category.id}
-              categoryName={category.name}
-              isSettling={actionList.isSettling}
-              onMove={onMoveAction}
-              onEdit={() => { onEditAction(action); }}
-              onDelete={() => { onDeleteAction(action); }}
-            />
-          ))}
-        </GroupRows>
-      )}
-    </GroupCard>
+      <ListRows ref={actionList.ref}>
+        {category.actions.map((action, actionIndex) => (
+          <QuickResponseActionRow
+            key={action.id}
+            action={action}
+            index={actionIndex}
+            count={category.actions.length}
+            categoryId={category.id}
+            categoryName={category.name}
+            isSettling={actionList.isSettling}
+            onMove={onMoveAction}
+            onEdit={() => { onEditAction(action); }}
+            onDelete={() => { onDeleteAction(action); }}
+          />
+        ))}
+      </ListRows>
+    </ListGroup>
   );
 }
 
@@ -215,9 +218,9 @@ export default function QuickResponseSettings({ quickResponses, onQuickResponses
       {quickResponses.categories.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.tickets.noCategoriesYet')}</p>
       ) : (
-        <div ref={categoryList.ref} className="space-y-3">
+        <div ref={categoryList.ref} className="space-y-9">
           {quickResponses.categories.map((category, index) => (
-            <QuickResponseCategoryCard
+            <QuickResponseCategoryGroup
               key={category.id}
               category={category}
               index={index}

@@ -7,7 +7,7 @@ import { usePlayerVoiceLogs, type PlayerVoiceLogEntry } from '@/features/voice/v
 import { usePermissions } from '@/app/session/use-permissions';
 import { canListenToVoice } from '@/app/session/permissions';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-import { ProfileEmpty } from './ProfileEmpty';
+import { ProfileSection } from './ProfileSection';
 
 function VoiceLogRow({ entry, canListen }: { readonly entry: PlayerVoiceLogEntry; readonly canListen: boolean }) {
   const { t } = useTranslation();
@@ -27,17 +27,18 @@ function VoiceLogRow({ entry, canListen }: { readonly entry: PlayerVoiceLogEntry
   );
 }
 
-export function PlayerVoiceLogTab({ playerId }: { readonly playerId: string }) {
+export function PlayerVoiceLog({ playerId }: { readonly playerId: string }) {
   const { t } = useTranslation();
   const { userPermissions } = usePermissions();
   const logs = usePlayerVoiceLogs(playerId);
-  if (logs.isPending) return <LoadingSpinner className="mx-auto my-8 h-5 w-5 text-muted-foreground" />;
-  if (logs.isLoadingError) return <LoadFailure message={t('player.voiceLogs.loadFailed')} onRetry={() => { void logs.refetch(); }} />;
-  if (logs.data.length === 0) return <ProfileEmpty>{t('player.voiceLogs.none')}</ProfileEmpty>;
   const canListen = canListenToVoice(userPermissions);
   return (
-    <ul className="divide-y">
-      {logs.data.map((entry) => <VoiceLogRow key={entry.id} entry={entry} canListen={canListen} />)}
-    </ul>
+    <ProfileSection title={t('player.voiceLogs.title')} empty={logs.data?.length === 0 ? t('player.voiceLogs.none') : null}>
+      {logs.isPending && <LoadingSpinner className="mx-auto my-2 h-5 w-5 text-muted-foreground" />}
+      {logs.isLoadingError && <LoadFailure message={t('player.voiceLogs.loadFailed')} onRetry={() => { void logs.refetch(); }} />}
+      <ul className="divide-y">
+        {logs.data?.map((entry) => <VoiceLogRow key={entry.id} entry={entry} canListen={canListen} />)}
+      </ul>
+    </ProfileSection>
   );
 }

@@ -431,13 +431,12 @@
       "loadFailed": "स्टाफ सूची लोड नहीं की जा सकी।",
       "email": "ईमेल",
       "role": "भूमिका",
+      "username": "उपयोगकर्ता नाम",
+      "editMember": "सदस्य संपादित करें",
+      "invitations": "आमंत्रण",
       "resendInvitation": "आमंत्रण पुनः भेजें",
       "cancelInvitation": "आमंत्रण रद्द करें",
-      "changeMinecraftPlayer": "Minecraft खिलाड़ी बदलें",
-      "assignMinecraftPlayer": "Minecraft खिलाड़ी असाइन करें",
-      "changeRole": "भूमिका बदलें",
       "removeStaffMember": "स्टाफ सदस्य हटाएं",
-      "noStaffFound": "कोई स्टाफ सदस्य नहीं मिला।",
       "removeStaffFailed": "स्टाफ सदस्य को नहीं हटाया जा सका।",
       "resendInvitationFailed": "आमंत्रण पुनः नहीं भेजा जा सका।",
       "invitationResent": "आमंत्रण पुनः भेज दिया गया।",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "आमंत्रण नहीं भेजा जा सका।",
       "invitationSent": "आमंत्रण भेजा गया।",
       "changeRoleFailed": "भूमिका नहीं बदली जा सकी।",
-      "changeRoleFor": "{{email}} के लिए भूमिका बदलें",
-      "selectNewRole": "इस स्टाफ सदस्य के लिए एक नई भूमिका चुनें।",
-      "assignmentFailed": "असाइनमेंट विफल",
       "failedToAssignPlayer": "खिलाड़ी असाइन नहीं किया जा सका",
-      "clearFailed": "हटाना विफल",
-      "failedToClearAssignment": "असाइनमेंट नहीं हटाया जा सका",
-      "assignMinecraftPlayerDesc": "{{email}} ({{role}}) को एक Minecraft खिलाड़ी असाइन करें",
-      "currentlyAssigned": "वर्तमान में असाइन किया गया:",
       "clearAssignment": "हटाएं",
-      "searchAndSelectPlayer": "Minecraft खिलाड़ी खोजें और चुनें",
       "searchByUsernameOrUuid": "उपयोगकर्ता नाम या UUID द्वारा खोजें...",
       "allPlayersAssigned": "सभी मिलान वाले खिलाड़ी पहले से ही स्टाफ सदस्यों को असाइन किए गए हैं।",
       "noPlayersFound": "\"{{query}}\" से मेल खाता कोई खिलाड़ी नहीं मिला",
-      "unknownPlayer": "अज्ञात",
-      "assignPlayer": "खिलाड़ी असाइन करें",
       "copyInviteLink": "आमंत्रण लिंक कॉपी करें",
       "copyInviteLinkFailed": "आमंत्रण लिंक कॉपी नहीं किया जा सका।",
       "inviteLinksDesc": "यह सर्वर ईमेल नहीं भेज सकता। हर आमंत्रण लिंक केवल उसी व्यक्ति को भेजें जिसके लिए वह है: उसे खोलते ही वह पैनल में साइन इन हो जाता है। उसी आमंत्रण के पिछले लिंक काम करना बंद कर देते हैं।",
@@ -490,8 +479,7 @@
         "copyFailed": "लिंक कॉपी नहीं हो सका। इसे चुनें और खुद कॉपी करें।",
         "resetFactor": "दो-चरणीय प्रमाणीकरण रीसेट करें",
         "resetFactorDesc": "उनका ऑथेंटिकेटर, रिकवरी कोड और पासकी हटाकर उन्हें साइन आउट करता है। अगर उनका पासवर्ड किसी को पता हो सकता है, तो उसे भी रीसेट करें।"
-      },
-      "pendingInvitation": "आमंत्रण लंबित"
+      }
     },
     "tickets": {
       "descriptionOptional": "विवरण (वैकल्पिक)",
@@ -513,11 +501,11 @@
       "enableForAI": "AI के लिए सक्षम करें",
       "deleteFormFieldTitle": "फ़ॉर्म फ़ील्ड हटाएं",
       "deleteSectionTitle": "अनुभाग हटाएं",
-      "deleteQuickResponseTitle": "त्वरित प्रतिक्रिया हटाएं",
+      "deleteQuickResponseTitle": "त्वरित उत्तर हटाएं",
       "removeAIPunishmentTitle": "AI सज़ा प्रकार हटाएं",
       "editAIPunishmentConfig": "AI सज़ा कॉन्फ़िगरेशन संपादित करें",
-      "editQuickResponse": "त्वरित प्रतिक्रिया संपादित करें",
-      "addQuickResponse": "त्वरित प्रतिक्रिया जोड़ें",
+      "editQuickResponse": "त्वरित उत्तर संपादित करें",
+      "addQuickResponse": "त्वरित उत्तर जोड़ें",
       "editCategory": "श्रेणी संपादित करें",
       "addFormField": "फ़ॉर्म फ़ील्ड जोड़ें",
       "editFormField": "फ़ॉर्म फ़ील्ड संपादित करें",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "AI सुझाव इनमें से किसी सज़ा प्रकार का उपयोग नहीं कर सकते: मैनुअल, पहचान-प्रतिबंधित, या किसी गंभीरता और अपराध स्तर के लिए अवधि के बिना। परिवर्तन सहेजा नहीं गया।",
       "noAIPunishmentTypes": "कोई AI सज़ा प्रकार कॉन्फ़िगर नहीं किया गया।",
       "addPunishmentType": "सज़ा का प्रकार जोड़ें",
-      "actionName": "कार्रवाई का नाम",
+      "actionName": "नाम",
       "actionNamePlaceholder": "जैसे बंद करें - हल हो गया",
-      "responseMessage": "प्रतिक्रिया संदेश",
-      "responseMessagePlaceholder": "प्रतिक्रिया संदेश दर्ज करें...",
+      "responseMessage": "संदेश",
+      "responseMessagePlaceholder": "संदेश दर्ज करें...",
       "closeTicketOnResponse": "लागू होने पर टिकट बंद करें",
       "showPunishmentInterface": "सज़ा इंटरफ़ेस दिखाएं",
       "appealDecision": "अपील निर्णय",
@@ -582,7 +570,7 @@
       "badgeReduce": "कम करता है",
       "deleteFormFieldConfirm": "क्या आप वाकई फ़ॉर्म फ़ील्ड \"{{label}}\" को हटाना चाहते हैं?",
       "deleteSectionConfirm": "क्या आप वाकई अनुभाग \"{{title}}\" को हटाना चाहते हैं?",
-      "deleteQuickResponseConfirm": "क्या आप वाकई त्वरित प्रतिक्रिया \"{{name}}\" को हटाना चाहते हैं?",
+      "deleteQuickResponseConfirm": "क्या आप वाकई त्वरित उत्तर \"{{name}}\" को हटाना चाहते हैं?",
       "removeAIPunishmentConfirm": "क्या आप वाकई AI सज़ा प्रकारों से \"{{name}}\" को हटाना चाहते हैं?",
       "fieldDescriptionPlaceholder": "फ़ील्ड का विवरण...",
       "fieldDialogDesc": "इस टिकट फ़ॉर्म के लिए एक फ़ील्ड कॉन्फ़िगर करें।",
@@ -592,7 +580,7 @@
       "reviewTitle": "चैट रिपोर्ट समीक्षा",
       "editLabel": "लेबल संपादित करें",
       "deleteCategoryTitle": "श्रेणी हटाएं",
-      "deleteCategoryConfirm": "क्या आप वाकई श्रेणी \"{{name}}\" और उसकी त्वरित प्रतिक्रियाओं को हटाना चाहते हैं?",
+      "deleteCategoryConfirm": "क्या आप वाकई श्रेणी \"{{name}}\" और उसके त्वरित उत्तरों को हटाना चाहते हैं?",
       "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "वॉइस रिपोर्ट",
@@ -606,7 +594,9 @@
         "acknowledge": "मेरे खिलाड़ियों को बताया गया है कि रिपोर्ट की गई वॉइस चैट ट्रांसक्राइब होती है",
         "analyze": "वॉइस ट्रांसक्रिप्ट का विश्लेषण करें",
         "automatedActions": "वॉइस से स्वचालित कार्रवाई की अनुमति दें"
-      }
+      },
+      "action": "कार्रवाई",
+      "badgeReject": "अस्वीकार करता है"
     },
     "webhook": {
       "loadFailed": "वेबहुक सेटिंग्स लोड नहीं हो सकीं।",
@@ -2449,7 +2439,7 @@
           "title": "इम्पोर्ट की समीक्षा करें",
           "source": "modl.gg सर्वर {{name}} से",
           "exportedAt": "{{date}} को एक्सपोर्ट किया गया",
-          "replaces": "सज़ा के प्रकार, रोल, टिकट फ़ॉर्म, त्वरित जवाब, लेबल और नॉलेजबेस इम्पोर्ट किए गए डेटा से बदल जाते हैं।",
+          "replaces": "सज़ा के प्रकार, रोल, टिकट फ़ॉर्म, त्वरित उत्तर, लेबल और नॉलेजबेस इम्पोर्ट किए गए डेटा से बदल जाते हैं।",
           "disk": "खाली डिस्क स्पेस: {{size}}",
           "diskShort": "चुने गए विकल्प के लिए पर्याप्त खाली डिस्क स्पेस नहीं है।",
           "confirm": "यह आर्काइव मेरा अपना modl.gg एक्सपोर्ट है।",
@@ -2746,16 +2736,13 @@
     "lastServer": "अंतिम सर्वर",
     "tabs": {
       "history": "इतिहास",
-      "linked": "लिंक किए गए",
       "notes": "नोट्स",
       "tickets": "टिकट",
       "replays": "रीप्ले",
-      "names": "नाम",
       "punish": "सज़ा दें",
-      "addresses": "पते",
       "label": "अनुभाग",
       "voice": "वॉइस",
-      "voiceLogs": "वॉइस लॉग"
+      "accounts": "खाते"
     },
     "unstarted": "शुरू नहीं हुआ",
     "noEvidence": "कोई सबूत नहीं जोड़ा गया",
@@ -2854,7 +2841,8 @@
       "vpnNo": "नहीं",
       "vpnUnknown": "अज्ञात",
       "hosting": "होस्टिंग",
-      "seen": "पहली बार {{first}}, आख़िरी बार {{last}}, {{logins}} लॉगिन"
+      "seen": "पहली बार {{first}}, आख़िरी बार {{last}}, {{logins}} लॉगिन",
+      "title": "पते"
     },
     "location": "स्थान",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "खिलाड़ी को लोड नहीं किया जा सका।",
     "linkedSearchFailed": "लिंक किए गए खाते खोजे नहीं जा सके।",
     "watch": {
-      "action": "निगरानी करें",
+      "action": "वॉइस चैट पर नज़र रखें",
       "hours": "घंटे",
       "hoursRange": "{{min}} से {{max}} तक एक पूर्ण संख्या दर्ज करें।",
       "confirm": "निगरानी करें",
@@ -2876,8 +2864,13 @@
       "none": "वॉइस लॉग में कोई प्रविष्टि नहीं।",
       "loadFailed": "वॉइस लॉग लोड नहीं हो सका।",
       "openMicrophone_one": "{{count}} मिनट तक माइक खुला रहा",
-      "openMicrophone_other": "{{count}} मिनट तक माइक खुला रहा"
-    }
+      "openMicrophone_other": "{{count}} मिनट तक माइक खुला रहा",
+      "title": "वॉइस लॉग"
+    },
+    "linkedAccounts": "लिंक किए गए खाते",
+    "previousNames": "पिछले नाम",
+    "noRecentHistory": "हाल का कोई इतिहास नहीं",
+    "showAllHistory": "सभी दिखाएँ"
   },
   "punishment": {
     "applied": "सज़ा लागू की गई",
@@ -3554,7 +3547,8 @@
       "unexempt": "छूट समाप्त करें",
       "purged": "हटाए गए: {{deleted}}। फिर से लिखे गए: {{rewritten}}। रखे गए: {{preserved}}।",
       "purgedPartly": "हटाए गए: {{deleted}}। फिर से लिखे गए: {{rewritten}}। रखे गए: {{preserved}}। विफल: {{failed}}।",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "वॉइस डेटा"
     },
     "transcript": {
       "title": "ट्रांसक्रिप्ट",

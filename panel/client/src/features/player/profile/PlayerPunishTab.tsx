@@ -16,10 +16,9 @@ interface PlayerPunishTabProps {
   readonly ticketsLoad: ProfileLoad;
   readonly punishmentTypes: readonly PunishmentTypeConfig[];
   readonly permittedTypesByCategory: PunishmentTypesByCategory;
-  readonly isLoadingPunishmentTypes: boolean;
 }
 
-export function PlayerPunishTab({ playerId, profile, tickets, ticketsLoad, punishmentTypes, permittedTypesByCategory, isLoadingPunishmentTypes }: PlayerPunishTabProps) {
+export function PlayerPunishTab({ playerId, profile, tickets, ticketsLoad, punishmentTypes, permittedTypesByCategory }: PlayerPunishTabProps) {
   const [form, setForm] = useState<PlayerPunishmentData>({});
   const { canAttachTicketsToNewPunishment } = usePermissions();
   const preparePunishment = usePunishmentSubmission({
@@ -38,7 +37,6 @@ export function PlayerPunishTab({ playerId, profile, tickets, ticketsLoad, punis
       onChange={setForm}
       onApply={apply}
       punishmentTypesByCategory={permittedTypesByCategory}
-      isLoading={isLoadingPunishmentTypes}
       availableTickets={canAttachTicketsToNewPunishment ? attachableTickets(tickets, playerId) : []}
       ticketsLoad={canAttachTicketsToNewPunishment ? ticketsLoad : undefined}
     />

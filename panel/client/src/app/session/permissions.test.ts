@@ -46,14 +46,14 @@ await test('the assigned ticket updates card needs only the ticket view permissi
 });
 
 await test('the player tickets feed needs the ticket view permission', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.PUNISHMENT_MODIFY], true, false).tickets, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL], true, false).tickets, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.TICKET_VIEW_ALL], false, false).tickets, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.PUNISHMENT_MODIFY], true, false, false).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL], true, false, false).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.TICKET_VIEW_ALL], false, false, false).tickets, true);
 });
 
 await test('the punish tab needs a punishment type the staff member can apply', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, false).punish, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], true, false).punish, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, false, false).punish, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], true, false, false).punish, true);
 });
 
 await test('ticket notes need their own permissions, not the ticket view and reply permissions', () => {
@@ -86,14 +86,14 @@ await test('dismissing an automated punishment also needs the pardon permission'
 });
 
 await test('the voice data tab is only for the super admin', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_MODIFY], true, false).voiceData, false);
-  assert.equal(playerProfileAccess([], false, true).voiceData, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_MODIFY], true, false, false).voiceData, false);
+  assert.equal(playerProfileAccess([], false, true, false).voiceData, true);
 });
 
 await test('the voice log tab needs its own permission and access to players', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS, PERMISSIONS.PUNISHMENT_VIEW], false, false).voiceLogs, true);
-  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS], false, false).voiceLogs, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, true).voiceLogs, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS, PERMISSIONS.PUNISHMENT_VIEW], false, false, false).voiceLogs, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS], false, false, false).voiceLogs, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, true, false).voiceLogs, false);
 });
 
 await test('listening to voice clips needs the listen permission and access to players', () => {
@@ -107,4 +107,10 @@ await test('replying needs the reply permission and reopening also the close per
   assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.TICKET_REPLY_ALL]), { canReply: true, canReopen: false });
   assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_CLOSE_ALL]), { canReply: false, canReopen: false });
   assert.deepEqual(ticketConversationAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL]), { canReply: true, canReopen: true });
+});
+
+await test('watching voice chat needs its permission and live voice moderation to be on', () => {
+  assert.equal(playerProfileAccess([PERMISSIONS.VOICE_WATCH], false, false, true).voiceWatch, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.VOICE_WATCH], false, false, false).voiceWatch, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, true, true).voiceWatch, false);
 });

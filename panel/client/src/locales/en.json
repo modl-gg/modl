@@ -431,13 +431,12 @@
       "loadFailed": "Could not load the staff list.",
       "email": "Email",
       "role": "Role",
+      "username": "Username",
+      "editMember": "Edit member",
+      "invitations": "Invitations",
       "resendInvitation": "Resend invitation",
       "cancelInvitation": "Cancel invitation",
-      "changeMinecraftPlayer": "Change Minecraft player",
-      "assignMinecraftPlayer": "Assign Minecraft player",
-      "changeRole": "Change role",
       "removeStaffMember": "Remove staff member",
-      "noStaffFound": "No staff members found.",
       "removeStaffFailed": "Could not remove the staff member.",
       "resendInvitationFailed": "Could not resend the invitation.",
       "invitationResent": "Invitation resent.",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "Could not send the invitation.",
       "invitationSent": "Invitation sent.",
       "changeRoleFailed": "Could not change the role.",
-      "changeRoleFor": "Change role for {{email}}",
-      "selectNewRole": "Select a new role for this staff member.",
-      "assignmentFailed": "Assignment failed",
       "failedToAssignPlayer": "Could not assign the player",
-      "clearFailed": "Clear failed",
-      "failedToClearAssignment": "Could not clear the assignment",
-      "assignMinecraftPlayerDesc": "Assign a Minecraft player to {{email}} ({{role}})",
-      "currentlyAssigned": "Currently Assigned:",
       "clearAssignment": "Clear",
-      "searchAndSelectPlayer": "Search and select Minecraft player",
       "searchByUsernameOrUuid": "Search by username or UUID...",
       "allPlayersAssigned": "All matching players are already assigned to staff members.",
       "noPlayersFound": "No players found matching \"{{query}}\"",
-      "unknownPlayer": "Unknown",
-      "assignPlayer": "Assign player",
       "copyInviteLink": "Copy invitation link",
       "copyInviteLinkFailed": "Could not copy the invitation link.",
       "inviteLinksDesc": "This server cannot send email. Send each invitation link only to the person it is for: opening it signs them in to the panel. Earlier links for the same invitation stop working.",
@@ -490,8 +479,7 @@
         "copyFailed": "Could not copy the link. Select it and copy it manually.",
         "resetFactor": "Reset two-factor authentication",
         "resetFactorDesc": "Removes their authenticator, recovery codes, and passkeys and signs them out. If their password may be known, reset it too."
-      },
-      "pendingInvitation": "Invitation pending"
+      }
     },
     "tickets": {
       "descriptionOptional": "Description (optional)",
@@ -513,11 +501,11 @@
       "enableForAI": "Enable for AI",
       "deleteFormFieldTitle": "Delete form field",
       "deleteSectionTitle": "Delete section",
-      "deleteQuickResponseTitle": "Delete quick response",
+      "deleteQuickResponseTitle": "Delete quick reply",
       "removeAIPunishmentTitle": "Remove AI punishment type",
       "editAIPunishmentConfig": "Edit AI punishment configuration",
-      "editQuickResponse": "Edit quick response",
-      "addQuickResponse": "Add quick response",
+      "editQuickResponse": "Edit quick reply",
+      "addQuickResponse": "Add quick reply",
       "editCategory": "Edit category",
       "addFormField": "Add form field",
       "editFormField": "Edit form field",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "AI suggestions cannot use one of these punishment types: manual, identity-restricted, or missing a length for some severity and offense level. The change was not saved.",
       "noAIPunishmentTypes": "No AI punishment types configured.",
       "addPunishmentType": "Add punishment type",
-      "actionName": "Action name",
+      "actionName": "Name",
       "actionNamePlaceholder": "e.g. Close - Resolved",
-      "responseMessage": "Response message",
-      "responseMessagePlaceholder": "Enter the response message...",
+      "responseMessage": "Message",
+      "responseMessagePlaceholder": "Enter the message...",
       "closeTicketOnResponse": "Close ticket when applied",
       "showPunishmentInterface": "Show punishment interface",
       "appealDecision": "Appeal decision",
@@ -582,7 +570,7 @@
       "badgeReduce": "Reduces",
       "deleteFormFieldConfirm": "Are you sure you want to delete the form field \"{{label}}\"?",
       "deleteSectionConfirm": "Are you sure you want to delete the section \"{{title}}\"?",
-      "deleteQuickResponseConfirm": "Are you sure you want to delete the quick response \"{{name}}\"?",
+      "deleteQuickResponseConfirm": "Are you sure you want to delete the quick reply \"{{name}}\"?",
       "removeAIPunishmentConfirm": "Are you sure you want to remove \"{{name}}\" from AI punishment types?",
       "fieldDescriptionPlaceholder": "Field description...",
       "fieldDialogDesc": "Configure a field for this ticket form.",
@@ -592,7 +580,7 @@
       "reviewTitle": "Chat report review",
       "editLabel": "Edit label",
       "deleteCategoryTitle": "Delete category",
-      "deleteCategoryConfirm": "Are you sure you want to delete the category \"{{name}}\" and its quick responses?",
+      "deleteCategoryConfirm": "Are you sure you want to delete the category \"{{name}}\" and its quick replies?",
       "punishmentTypeOption": "{{name}} ({{category}})",
       "voice": {
         "title": "Voice reports",
@@ -606,7 +594,9 @@
         "acknowledge": "My players are told that reported voice chat is transcribed",
         "analyze": "Analyze voice transcripts",
         "automatedActions": "Allow automated actions from voice"
-      }
+      },
+      "action": "Action",
+      "badgeReject": "Rejects"
     },
     "webhook": {
       "loadFailed": "Could not load the webhook settings.",
@@ -2449,7 +2439,7 @@
           "title": "Review the import",
           "source": "From modl.gg server {{name}}",
           "exportedAt": "Exported {{date}}",
-          "replaces": "Punishment types, roles, ticket forms, quick responses, labels, and knowledgebase are replaced by the imported ones.",
+          "replaces": "Punishment types, roles, ticket forms, quick replies, labels, and knowledgebase are replaced by the imported ones.",
           "disk": "Free disk space: {{size}}",
           "diskShort": "There is not enough free disk space for the option you chose.",
           "confirm": "This archive is my own modl.gg export.",
@@ -2746,16 +2736,13 @@
     "lastServer": "Last server",
     "tabs": {
       "history": "History",
-      "linked": "Linked",
       "notes": "Notes",
       "tickets": "Tickets",
       "replays": "Replays",
-      "names": "Names",
       "punish": "Punish",
-      "addresses": "Addresses",
       "label": "Section",
       "voice": "Voice",
-      "voiceLogs": "Voice log"
+      "accounts": "Accounts"
     },
     "unstarted": "Not started",
     "noEvidence": "No evidence added",
@@ -2854,7 +2841,8 @@
       "vpnNo": "No",
       "vpnUnknown": "Unknown",
       "hosting": "Hosting",
-      "seen": "First seen {{first}} · last seen {{last}} · logins: {{logins}}"
+      "seen": "First seen {{first}} · last seen {{last}} · logins: {{logins}}",
+      "title": "Addresses"
     },
     "location": "Location",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "Could not load the player.",
     "linkedSearchFailed": "Could not search for linked accounts.",
     "watch": {
-      "action": "Watch",
+      "action": "Watch voice chat",
       "hours": "Hours",
       "hoursRange": "Enter a whole number from {{min}} to {{max}}.",
       "confirm": "Watch",
@@ -2876,8 +2864,13 @@
       "none": "No voice log entries.",
       "loadFailed": "The voice log could not be loaded.",
       "openMicrophone_one": "Open microphone for {{count}} minute",
-      "openMicrophone_other": "Open microphone for {{count}} minutes"
-    }
+      "openMicrophone_other": "Open microphone for {{count}} minutes",
+      "title": "Voice log"
+    },
+    "linkedAccounts": "Linked accounts",
+    "previousNames": "Previous names",
+    "noRecentHistory": "No recent history",
+    "showAllHistory": "Show all"
   },
   "punishment": {
     "applied": "Punishment applied",
@@ -3554,7 +3547,8 @@
       "unexempt": "End exemption",
       "purged": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}.",
       "purgedPartly": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}. Failed: {{failed}}.",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "Voice data"
     },
     "transcript": {
       "title": "Transcript",

@@ -82,15 +82,14 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
             ? 'animate-out fade-out slide-out-to-bottom-4 fill-mode-forwards duration-200 ease-in'
             : 'animate-in fade-in slide-in-from-bottom-2',
           alert.active && 'bg-[color-mix(in_oklab,var(--color-destructive-text)_10%,var(--color-popover))]',
-          saved && 'bg-[color-mix(in_oklab,var(--color-success)_10%,var(--color-popover))]',
         )}
         onAnimationEnd={(event) => {
           if (leaving && event.target === event.currentTarget) onExited();
         }}
       >
         {saved ? (
-          <p role="status" className="flex h-8 items-center gap-2 text-sm font-medium text-success">
-            <Check className="h-4 w-4 animate-in zoom-in-50 duration-200" aria-hidden="true" />
+          <p role="status" className="flex h-8 items-center gap-2 text-sm font-medium">
+            <Check className="h-4 w-4 text-success animate-in zoom-in-50 duration-200" aria-hidden="true" />
             {t('settings.saveBar.saved')}
           </p>
         ) : (

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { keyByContent } from '@/lib/stable-keys';
-import { ProfileEmpty } from './ProfileEmpty';
+import { ProfileSection } from './ProfileSection';
 import type { VpnStatusId } from '@/features/player/players';
 import { formatDateWithTime } from '@/lib/time/date-utils';
 import type { PlayerAddressRecord } from './player-profile';
@@ -46,17 +46,15 @@ function AddressRow({ address }: { readonly address: PlayerAddressRecord }) {
   );
 }
 
-export function AddressesTab({ addresses }: { readonly addresses: readonly PlayerAddressRecord[] }) {
+export function PlayerAddresses({ addresses }: { readonly addresses: readonly PlayerAddressRecord[] }) {
   const { t } = useTranslation();
   return (
-    addresses.length === 0 ? (
-      <ProfileEmpty>{t('player.addresses.none')}</ProfileEmpty>
-    ) : (
+    <ProfileSection title={t('player.addresses.title')} empty={addresses.length === 0 ? t('player.addresses.none') : null}>
       <ul className="divide-y">
         {keyByContent(addresses, (address) => `${address.firstLogin}:${address.lastLogin}:${address.asn ?? ''}`).map(({ key, item }) => (
           <AddressRow key={key} address={item} />
         ))}
       </ul>
-    )
+    </ProfileSection>
   );
 }

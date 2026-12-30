@@ -103,7 +103,7 @@ export function LiveWatchSection() {
       </SettingsSection>
     );
   }
-  const entries = watches.data ?? [];
+  const entries = watches.data?.entries ?? [];
   if (entries.length === 0) return null;
   const stopWatching = (minecraftUuid: string) => {
     stop.mutate(minecraftUuid, {

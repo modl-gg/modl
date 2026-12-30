@@ -1,22 +1,17 @@
 import type { PlayerProfileAccess } from '@/app/session/permissions.ts';
 
 export const PROFILE_TABS = [
+  { value: 'punishment', labelKey: 'player.tabs.punish' },
   { value: 'history', labelKey: 'player.tabs.history' },
-  { value: 'linked', labelKey: 'player.tabs.linked' },
   { value: 'notes', labelKey: 'player.tabs.notes' },
   { value: 'tickets', labelKey: 'player.tabs.tickets' },
   { value: 'replays', labelKey: 'player.tabs.replays' },
-  { value: 'names', labelKey: 'player.tabs.names' },
-  { value: 'addresses', labelKey: 'player.tabs.addresses' },
-  { value: 'voicelogs', labelKey: 'player.tabs.voiceLogs' },
   { value: 'voice', labelKey: 'player.tabs.voice' },
-  { value: 'punishment', labelKey: 'player.tabs.punish' },
+  { value: 'accounts', labelKey: 'player.tabs.accounts' },
 ] as const;
 
 export type ProfileTabDefinition = (typeof PROFILE_TABS)[number];
 export type ProfileTab = ProfileTabDefinition['value'];
-
-export const DEFAULT_PROFILE_TAB: ProfileTab = 'history';
 
 function isAccessible(tab: ProfileTab, access: PlayerProfileAccess): boolean {
   switch (tab) {
@@ -25,15 +20,11 @@ function isAccessible(tab: ProfileTab, access: PlayerProfileAccess): boolean {
     case 'punishment':
       return access.punish;
     case 'voice':
-      return access.voiceData;
-    case 'voicelogs':
-      return access.voiceLogs;
+      return access.voiceData || access.voiceLogs || access.voiceWatch;
     case 'history':
-    case 'linked':
     case 'notes':
     case 'replays':
-    case 'names':
-    case 'addresses':
+    case 'accounts':
       return true;
   }
 }
@@ -42,6 +33,6 @@ export function visibleProfileTabs(access: PlayerProfileAccess): readonly Profil
   return PROFILE_TABS.filter((tab) => isAccessible(tab.value, access));
 }
 
-export function profileTabOf(value: string, tabs: readonly ProfileTabDefinition[]): ProfileTab {
-  return tabs.find((tab) => tab.value === value)?.value ?? DEFAULT_PROFILE_TAB;
+export function profileTabOf(value: string | null, tabs: readonly ProfileTabDefinition[]): ProfileTab {
+  return (tabs.find((tab) => tab.value === value) ?? tabs[0])?.value ?? 'history';
 }

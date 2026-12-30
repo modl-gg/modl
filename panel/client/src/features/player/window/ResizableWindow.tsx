@@ -205,7 +205,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
   const header = (
     <div
       className={cn(
-        'flex h-7 touch-none select-none items-center justify-between bg-card px-3',
+        'flex h-7 shrink-0 touch-none select-none items-center justify-between bg-card px-3',
         minimized ? 'rounded-card border border-border/50 shadow-card hover:bg-card/90' : 'cursor-move border-b border-border',
       )}
       onPointerDown={startDrag}
@@ -245,8 +245,10 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
         onFocusCapture={onActivate}
         onKeyDown={closeOnEscape}
       >
-        {!minimized && header}
-        <div className="h-[calc(100%-28px)] w-full overflow-y-auto p-4">{children}</div>
+        <div className="flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-card)-1px)]">
+          {!minimized && header}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        </div>
         {RESIZE_DIRECTIONS.map((direction) => (
           <div
             key={direction.className}
@@ -255,7 +257,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
             onPointerDown={(event) => { startResize(event, direction); }}
           />
         ))}
-        <div className="pointer-events-none absolute bottom-0.5 right-0.5 z-30 flex h-3 w-3 flex-col items-end justify-end">
+        <div className="pointer-events-none absolute bottom-1.5 right-1.5 z-30 flex h-3 w-3 flex-col items-end justify-end">
           <div className="mb-px h-[2px] w-[2px] bg-border" />
           <div className="mb-px h-[2px] w-[5px] bg-border" />
           <div className="h-[2px] w-[8px] bg-border" />

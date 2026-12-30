@@ -130,11 +130,11 @@ When voice evidence is on and Speakers in staff captures includes the players th
 
 A microphone that transmits without a pause for a minute is counted as an open microphone, at most once every 5 minutes per player. It never opens a ticket.
 
-The player window's Voice log tab (`staff.voicelogs` and the player view rule) lists the flagged speech with the segment before and after it, and the open microphones. Entries are kept 7 days by default ([Database and Storage](Database-and-Storage#retention)).
+The Voice log in the player window's Voice tab (`staff.voicelogs` and the player view rule) lists the flagged speech with the segment before and after it, and the open microphones. Entries are kept 7 days by default ([Database and Storage](Database-and-Storage#retention)).
 
 ## Watch list
 
-Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchplayer <player> <hours> <reason>`, or Watch in the player window. Each staff member adds at most 20 players a day (from 00:00 UTC), and the list holds at most 512 players. The page lists the watched players, and Stop ends a watch early.
+Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchplayer <player> <hours> <reason>`, or Watch voice chat in the player window's Voice tab, which is shown while live voice is on. Each staff member adds at most 20 players a day (from 00:00 UTC), and the list holds at most 512 players. The page lists the watched players, and Stop ends a watch early.
 
 ## Privacy
 

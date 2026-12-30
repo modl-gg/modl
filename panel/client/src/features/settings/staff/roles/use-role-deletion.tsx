@@ -8,8 +8,7 @@ export function useRoleDeletion() {
   const { t } = useTranslation();
   const deleteRole = useDeleteRole();
   const deletion = useConfirmedDeletion<StaffRole>({
-    title: t('settings.roles.deleteRoleTitle'),
-    describe: ({ name }) => t('settings.roles.deleteRoleConfirm', { name }),
+    request: ({ name }) => ({ title: t('settings.roles.deleteRoleTitle'), description: t('settings.roles.deleteRoleConfirm', { name }) }),
     describeFailure: (error) => (isRoleInUseError(error)
       ? t('settings.roles.deleteRoleInUse')
       : describeError(error, t('settings.roles.deleteRoleFailed'))),

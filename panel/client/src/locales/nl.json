@@ -431,13 +431,12 @@
       "loadFailed": "Kan de staflijst niet laden.",
       "email": "E-mail",
       "role": "Rol",
+      "username": "Gebruikersnaam",
+      "editMember": "Lid bewerken",
+      "invitations": "Uitnodigingen",
       "resendInvitation": "Uitnodiging opnieuw versturen",
       "cancelInvitation": "Uitnodiging annuleren",
-      "changeMinecraftPlayer": "Minecraft-speler wijzigen",
-      "assignMinecraftPlayer": "Minecraft-speler toewijzen",
-      "changeRole": "Rol wijzigen",
       "removeStaffMember": "Staflid verwijderen",
-      "noStaffFound": "Geen stafleden gevonden.",
       "removeStaffFailed": "Kan het staflid niet verwijderen.",
       "resendInvitationFailed": "Kan de uitnodiging niet opnieuw versturen.",
       "invitationResent": "Uitnodiging opnieuw verstuurd.",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "Kan de uitnodiging niet versturen.",
       "invitationSent": "Uitnodiging verstuurd.",
       "changeRoleFailed": "Kan de rol niet wijzigen.",
-      "changeRoleFor": "Rol wijzigen voor {{email}}",
-      "selectNewRole": "Selecteer een nieuwe rol voor dit staflid.",
-      "assignmentFailed": "Toewijzing mislukt",
       "failedToAssignPlayer": "Kan de speler niet toewijzen",
-      "clearFailed": "Wissen mislukt",
-      "failedToClearAssignment": "Kan de toewijzing niet wissen",
-      "assignMinecraftPlayerDesc": "Wijs een Minecraft-speler toe aan {{email}} ({{role}})",
-      "currentlyAssigned": "Momenteel toegewezen:",
       "clearAssignment": "Wissen",
-      "searchAndSelectPlayer": "Minecraft-speler zoeken en selecteren",
       "searchByUsernameOrUuid": "Zoeken op gebruikersnaam of UUID...",
       "allPlayersAssigned": "Alle overeenkomende spelers zijn al toegewezen aan stafleden.",
       "noPlayersFound": "Geen spelers gevonden die overeenkomen met \"{{query}}\"",
-      "unknownPlayer": "Onbekend",
-      "assignPlayer": "Speler toewijzen",
       "copyInviteLink": "Uitnodigingslink kopiëren",
       "copyInviteLinkFailed": "Kan de uitnodigingslink niet kopiëren.",
       "inviteLinksDesc": "Deze server kan geen e-mail versturen. Stuur elke uitnodigingslink alleen naar de persoon voor wie hij bedoeld is: wie hem opent, wordt aangemeld bij het panel. Eerdere links voor dezelfde uitnodiging werken niet meer.",
@@ -490,8 +479,7 @@
         "copyFailed": "De link kon niet worden gekopieerd. Selecteer en kopieer hem handmatig.",
         "resetFactor": "Tweestapsverificatie resetten",
         "resetFactorDesc": "Verwijdert de authenticator, herstelcodes en passkeys van deze persoon en logt die uit. Reset ook het wachtwoord als dat bekend kan zijn."
-      },
-      "pendingInvitation": "Uitnodiging openstaand"
+      }
     },
     "tickets": {
       "descriptionOptional": "Beschrijving (optioneel)",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "AI-suggesties kunnen een van deze straftypen niet gebruiken: handmatig, identiteitsgebonden of zonder duur voor een ernst- en overtredingsniveau. De wijziging is niet opgeslagen.",
       "noAIPunishmentTypes": "Geen AI-straftypen geconfigureerd.",
       "addPunishmentType": "Straftype toevoegen",
-      "actionName": "Actienaam",
+      "actionName": "Naam",
       "actionNamePlaceholder": "bijv. Sluiten - Opgelost",
-      "responseMessage": "Antwoordbericht",
-      "responseMessagePlaceholder": "Voer het antwoordbericht in...",
+      "responseMessage": "Bericht",
+      "responseMessagePlaceholder": "Voer het bericht in...",
       "closeTicketOnResponse": "Ticket sluiten bij toepassing",
       "showPunishmentInterface": "Strafinterface tonen",
       "appealDecision": "Beroepsbeslissing",
@@ -606,7 +594,9 @@
         "acknowledge": "Mijn spelers wordt verteld dat gemelde spraakchat wordt getranscribeerd",
         "analyze": "Spraaktranscripten analyseren",
         "automatedActions": "Automatische acties op basis van spraak toestaan"
-      }
+      },
+      "action": "Actie",
+      "badgeReject": "Wijst af"
     },
     "webhook": {
       "loadFailed": "De webhookinstellingen konden niet worden geladen.",
@@ -2746,16 +2736,13 @@
     "lastServer": "Laatste server",
     "tabs": {
       "history": "Geschiedenis",
-      "linked": "Gekoppeld",
       "notes": "Notities",
       "tickets": "Tickets",
       "replays": "Replays",
-      "names": "Namen",
       "punish": "Bestraffen",
-      "addresses": "Adressen",
       "label": "Onderdeel",
       "voice": "Spraak",
-      "voiceLogs": "Spraaklogboek"
+      "accounts": "Accounts"
     },
     "unstarted": "Niet gestart",
     "noEvidence": "Geen bewijs toegevoegd",
@@ -2854,7 +2841,8 @@
       "vpnNo": "Nee",
       "vpnUnknown": "Onbekend",
       "hosting": "Hosting",
-      "seen": "Eerst gezien {{first}} · laatst gezien {{last}} · logins: {{logins}}"
+      "seen": "Eerst gezien {{first}} · laatst gezien {{last}} · logins: {{logins}}",
+      "title": "Adressen"
     },
     "location": "Locatie",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "De speler kon niet worden geladen.",
     "linkedSearchFailed": "Kon niet zoeken naar gekoppelde accounts.",
     "watch": {
-      "action": "Volgen",
+      "action": "Voicechat volgen",
       "hours": "Uren",
       "hoursRange": "Voer een geheel getal van {{min}} tot {{max}} in.",
       "confirm": "Volgen",
@@ -2876,8 +2864,13 @@
       "none": "Geen vermeldingen in het spraaklogboek.",
       "loadFailed": "Het spraaklogboek kon niet worden geladen.",
       "openMicrophone_one": "Microfoon {{count}} minuut open",
-      "openMicrophone_other": "Microfoon {{count}} minuten open"
-    }
+      "openMicrophone_other": "Microfoon {{count}} minuten open",
+      "title": "Spraaklogboek"
+    },
+    "linkedAccounts": "Gekoppelde accounts",
+    "previousNames": "Eerdere namen",
+    "noRecentHistory": "Geen recente geschiedenis",
+    "showAllHistory": "Alles tonen"
   },
   "punishment": {
     "applied": "Straf toegepast",
@@ -3554,7 +3547,8 @@
       "unexempt": "Uitzondering beëindigen",
       "purged": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}.",
       "purgedPartly": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}. Mislukt: {{failed}}.",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "Spraakgegevens"
     },
     "transcript": {
       "title": "Transcript",

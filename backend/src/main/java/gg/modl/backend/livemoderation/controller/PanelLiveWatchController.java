@@ -12,6 +12,7 @@ import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.voice.settings.LiveVoiceActivity;
 import gg.modl.proto.modl.v1.LiveWatchEntry;
 import gg.modl.proto.modl.v1.LiveWatchListResponse;
 import gg.modl.proto.modl.v1.WatchPlayerRequest;
@@ -33,10 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PanelLiveWatchController {
     private final WatchService watchService;
     private final IssuerNameResolver issuerNames;
+    private final LiveVoiceActivity liveVoice;
 
     @GetMapping
     public LiveWatchListResponse list() {
-        LiveWatchListResponse.Builder response = LiveWatchListResponse.newBuilder();
+        LiveWatchListResponse.Builder response = LiveWatchListResponse.newBuilder().setVoiceActive(liveVoice.active());
         watchService.list().forEach(entry -> response.addEntries(toProto(entry)));
         return response.build();
     }

@@ -73,8 +73,11 @@ export const INVITE: Flow = {
   },
 };
 
-function memberRow(page: Page, email: string): Locator {
-  return page.locator("div.rounded-md.border", { hasText: email });
+function memberRow(page: Page, { email, role }: { email: string; role: string }): Locator {
+  return page.locator("div")
+    .filter({ has: page.getByText(email, { exact: true }) })
+    .filter({ has: page.getByText(role, { exact: true }) })
+    .last();
 }
 
 export const MANAGE_LOWER_MEMBERS: Flow = {
@@ -93,22 +96,21 @@ export const MANAGE_LOWER_MEMBERS: Flow = {
     const page = await inviteAndAccept(context, owner, lead.email, lead.role);
     await inviteAndAccept(context, page, lowerEmail, firstRole);
     await context.open(page, "/panel/settings/members");
-    const changeRole = { name: context.t("settings.staff.changeRole"), exact: true };
-    const lowerRow = memberRow(page, lowerEmail);
-    await lowerRow.getByRole("button", changeRole).click();
-    const dialog = page.getByRole("alertdialog", { name: context.t("settings.staff.changeRoleFor", { email: lowerEmail }) });
+    const editMember = { name: context.t("settings.staff.editMember"), exact: true };
+    await memberRow(page, { email: lowerEmail, role: firstRole }).getByRole("button", editMember).click();
+    const dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox", { name: context.t("settings.staff.role"), exact: true }).click();
     await visible(page.getByRole("option", { name: secondRole, exact: true }));
     expect((await page.getByRole("option", { name: higher.role, exact: true }).count()) === 0, "a team lead is offered a role above their own");
     await page.getByRole("option", { name: secondRole, exact: true }).click();
-    await dialog.getByRole("button", { name: context.t("common.confirm"), exact: true }).click();
+    await dialog.getByRole("button", { name: context.t("common.save"), exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
-    await visible(lowerRow.getByText(secondRole, { exact: true }));
+    await visible(memberRow(page, { email: lowerEmail, role: secondRole }));
     const { role } = await staffMemberWithEmail(context, lowerEmail);
     expect(role === secondRole, `the lower member holds the role ${String(role)}`);
-    const higherRow = memberRow(page, higher.email);
+    const higherRow = memberRow(page, higher);
     await visible(higherRow);
-    for (const action of [changeRole, { name: context.t("settings.staff.removeStaffMember"), exact: true }]) {
+    for (const action of [editMember, { name: context.t("settings.staff.removeStaffMember"), exact: true }]) {
       expect((await higherRow.getByRole("button", action).count()) === 0, `a team lead is offered "${action.name}" on a higher member`);
     }
   },

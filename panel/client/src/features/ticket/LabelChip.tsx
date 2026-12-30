@@ -15,8 +15,7 @@ interface LabelChipProps {
 export function LabelChip({ name, color, onRemove }: LabelChipProps) {
   const { t } = useTranslation();
   return (
-    <Chip>
-      <ColorDot color={color || DEFAULT_LABEL_COLOR} />
+    <Chip style={{ color: `color-mix(in oklab, ${color || DEFAULT_LABEL_COLOR} 75%, var(--color-foreground))` }}>
       <span className="truncate">{name}</span>
       {onRemove !== undefined && (
         <ChipRemoveButton

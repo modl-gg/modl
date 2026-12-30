@@ -33,4 +33,10 @@ public interface LiveWatchListResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.LiveWatchEntryOrBuilder getEntriesOrBuilder(
       int index);
+
+  /**
+   * <code>bool voice_active = 2 [json_name = "voiceActive"];</code>
+   * @return The voiceActive.
+   */
+  boolean getVoiceActive();
 }

@@ -59,7 +59,7 @@ async function recordInvite(context: VideoContext, browser: PanelBrowser, origin
   await pointer.moveTo(await centreOf(links.getByRole("button", { name: "Copy invitation link" })));
   await take.untilSilent();
   await pointer.click(links.getByRole("button", { name: "Close", exact: true }).first());
-  await page.getByText("Invitation pending").first().waitFor({ timeout: STEP_TIMEOUT_MS });
+  await page.getByRole("heading", { name: /^Invitations/ }).waitFor({ timeout: STEP_TIMEOUT_MS });
   await pointer.hold(900);
   await pointer.settleLabel();
   const segment = await take.stop();

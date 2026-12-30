@@ -20,7 +20,7 @@ const RoleEditor = lazy(async () => import('./staff/roles/RoleEditor'));
 const RolesSettings = lazy(async () => import('./staff/roles/RolesSettings'));
 const SecuritySettings = lazy(async () => import('./account/SecuritySettings'));
 const SignInSettingsCard = lazy(async () => import('./staff/sign-in/SignInSettingsCard').then((module) => ({ default: module.SignInSettingsCard })));
-const StaffManagementPanel = lazy(async () => import('./staff/members/StaffManagementPanel'));
+const MembersSettings = lazy(async () => import('./staff/members/MembersSettings'));
 const StatusSettings = lazy(async () => import('./system/StatusSettings'));
 const StorageSettings = lazy(async () => import('./system/storage/StorageSettings'));
 const TicketAiModerationSettings = lazy(async () => import('./tickets/ai-moderation/TicketAiModerationSettings'));
@@ -40,7 +40,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   'minecraft-servers': MinecraftServersSettings,
   email: MailSettingsCard,
   webhooks: WebhookSettings,
-  members: StaffManagementPanel,
+  members: MembersSettings,
   roles: RolesSettings,
   'sign-in': SignInSettingsCard,
   'punishment-types': PunishmentTypesSettings,

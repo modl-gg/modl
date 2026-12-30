@@ -10,7 +10,10 @@ export interface SortableItem {
   group: string;
 }
 
+export type SortActivity = 'idle' | 'dragged' | 'waiting';
+
 export interface SortHandle {
+  activity: SortActivity;
   ref: RefCallback<HTMLButtonElement>;
   itemLabel: string;
   groupLabel: string | null;
@@ -70,7 +73,7 @@ export function useSortable<T extends HTMLElement>({
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
   });
 
-  const [, drop] = useDrop<SortableItem>({
+  const [{ isSorting }, drop] = useDrop<SortableItem, unknown, { isSorting: boolean }>({
     accept: type,
     hover: (item, monitor) => {
       const element = elementRef.current;
@@ -84,6 +87,7 @@ export function useSortable<T extends HTMLElement>({
     drop: (item) => {
       if (item.group !== group) onDropFromOtherGroup?.(item);
     },
+    collect: (monitor) => ({ isSorting: monitor.getItemType() !== null }),
   });
 
   useLayoutEffect(() => {
@@ -117,7 +121,8 @@ export function useSortable<T extends HTMLElement>({
     onMove(index, target);
   };
 
-  const handle = disabled ? undefined : { ref: connectHandle, itemLabel: label, groupLabel: groupLabel ?? null, onKeyDown };
+  const activity = isDragging ? 'dragged' : isSorting ? 'waiting' : 'idle';
+  const handle: SortHandle | undefined = disabled ? undefined : { activity, ref: connectHandle, itemLabel: label, groupLabel: groupLabel ?? null, onKeyDown };
 
   return { ref, handle, isDragging };
 }

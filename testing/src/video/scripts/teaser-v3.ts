@@ -20,7 +20,7 @@ import type { PanelBrowser } from "../studio/studio";
 import type { Footage, TeaserEdit } from "../teaser/edit";
 import { FootageRoll, type FootageDirector } from "../teaser/footage";
 import { MINECRAFT_SCORE } from "../teaser/score";
-import { confirmIdentityIfAsked, dismissNoticeIfShown, openRenderedPage, openRenderedSettings } from "./panel-navigation";
+import { confirmIdentityIfAsked, dismissNoticeIfShown, openPlayerHistory, openRenderedPage, openRenderedSettings } from "./panel-navigation";
 import { BOOT_LINE, claimAndComplete, harnessOwner, LOOPBACK_PANEL_URL, panelHostBoot, recordEveryPlayer, pluginJars, PLATFORM_START, publishLoopbackPanel, setupCode } from "./stage";
 import { captureReplayOf, openReplay, playReplay, replayControl, replayWorld, viewWithoutHud } from "./replay-world";
 import { teaserEdit, type BanMoment, type MontageShot, type TeaserMaterial } from "./teaser-v3-edit";
@@ -255,7 +255,11 @@ const MONTAGE: readonly MontageSpec[] = [
     caption: "Player profiles",
     beats: 2,
     pushIn: true,
-    capture: async ({ shooter }) => still(shooter, "profile", `/panel/player/${offlineUuid(TARGET)}`, shooter.page.getByRole("heading", { level: 1, name: TARGET }), shooter.page.getByText(BAN_REASON).first().locator("../..")),
+    capture: async ({ shooter }) => {
+      const ban = shooter.page.getByText(BAN_REASON).first();
+      await openPlayerHistory(shooter.page, shooter.origin, offlineUuid(TARGET), ban);
+      return shooter.roll.still(shooter.page, "profile", ban.locator("../.."));
+    },
   },
   {
     caption: "Alt accounts",
@@ -267,7 +271,7 @@ const MONTAGE: readonly MontageSpec[] = [
       await page.getByPlaceholder("Search by username...").fill(SEEDED_ALT_OWNER);
       await page.getByText(SEEDED_ALT_OWNER, { exact: true }).first().click();
       await page.getByRole("heading", { level: 1, name: SEEDED_ALT_OWNER }).waitFor({ timeout: STEP_TIMEOUT_MS });
-      await page.getByRole("tab", { name: "Linked", exact: true }).click();
+      await page.getByRole("tab", { name: "Accounts", exact: true }).click();
       await page.getByRole("tabpanel").first().waitFor({ timeout: STEP_TIMEOUT_MS });
       await page.waitForTimeout(PANEL_SETTLE_MS * 2);
       return shooter.roll.still(page, "linked", page.getByRole("tabpanel").first());

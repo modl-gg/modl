@@ -431,13 +431,12 @@
       "loadFailed": "Die Teamliste konnte nicht geladen werden.",
       "email": "E-Mail",
       "role": "Rolle",
+      "username": "Benutzername",
+      "editMember": "Mitglied bearbeiten",
+      "invitations": "Einladungen",
       "resendInvitation": "Einladung erneut senden",
       "cancelInvitation": "Einladung stornieren",
-      "changeMinecraftPlayer": "Minecraft-Spieler ändern",
-      "assignMinecraftPlayer": "Minecraft-Spieler zuweisen",
-      "changeRole": "Rolle ändern",
       "removeStaffMember": "Teammitglied entfernen",
-      "noStaffFound": "Keine Teammitglieder gefunden.",
       "removeStaffFailed": "Teammitglied konnte nicht entfernt werden.",
       "resendInvitationFailed": "Einladung konnte nicht erneut gesendet werden.",
       "invitationResent": "Einladung erneut gesendet.",
@@ -451,21 +450,11 @@
       "sendInvitationFailed": "Einladung konnte nicht gesendet werden.",
       "invitationSent": "Einladung gesendet.",
       "changeRoleFailed": "Rolle konnte nicht geändert werden.",
-      "changeRoleFor": "Rolle ändern für {{email}}",
-      "selectNewRole": "Wähle eine neue Rolle für dieses Teammitglied.",
-      "assignmentFailed": "Zuweisung fehlgeschlagen",
       "failedToAssignPlayer": "Spieler konnte nicht zugewiesen werden",
-      "clearFailed": "Aufhebung fehlgeschlagen",
-      "failedToClearAssignment": "Zuweisung konnte nicht aufgehoben werden",
-      "assignMinecraftPlayerDesc": "Weise {{email}} ({{role}}) einen Minecraft-Spieler zu",
-      "currentlyAssigned": "Aktuell zugewiesen:",
       "clearAssignment": "Aufheben",
-      "searchAndSelectPlayer": "Minecraft-Spieler suchen und auswählen",
       "searchByUsernameOrUuid": "Nach Benutzername oder UUID suchen...",
       "allPlayersAssigned": "Alle übereinstimmenden Spieler sind bereits Teammitgliedern zugewiesen.",
       "noPlayersFound": "Keine Spieler gefunden, die \"{{query}}\" entsprechen",
-      "unknownPlayer": "Unbekannt",
-      "assignPlayer": "Spieler zuweisen",
       "copyInviteLink": "Einladungslink kopieren",
       "copyInviteLinkFailed": "Der Einladungslink konnte nicht kopiert werden.",
       "inviteLinksDesc": "Dieser Server kann keine E-Mails senden. Sende jeden Einladungslink nur an die Person, für die er bestimmt ist: Wer ihn öffnet, wird im Panel angemeldet. Frühere Links für dieselbe Einladung funktionieren nicht mehr.",
@@ -490,8 +479,7 @@
         "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn und kopiere ihn manuell.",
         "resetFactor": "Zwei-Faktor-Authentifizierung zurücksetzen",
         "resetFactorDesc": "Entfernt Authenticator, Wiederherstellungscodes und Passkeys dieser Person und meldet sie ab. Falls das Passwort bekannt sein könnte, setze es ebenfalls zurück."
-      },
-      "pendingInvitation": "Einladung ausstehend"
+      }
     },
     "tickets": {
       "descriptionOptional": "Beschreibung (optional)",
@@ -555,10 +543,10 @@
       "aiPunishmentTypeIneligible": "KI-Vorschläge können einen dieser Straftypen nicht verwenden: manuell, identitätsgebunden oder ohne Dauer für eine Schwere- und Vergehensstufe. Die Änderung wurde nicht gespeichert.",
       "noAIPunishmentTypes": "Keine KI-Straftypen konfiguriert.",
       "addPunishmentType": "Straftyp hinzufügen",
-      "actionName": "Aktionsname",
+      "actionName": "Name",
       "actionNamePlaceholder": "z. B. Schließen - Gelöst",
-      "responseMessage": "Antwortnachricht",
-      "responseMessagePlaceholder": "Gib die Antwortnachricht ein...",
+      "responseMessage": "Nachricht",
+      "responseMessagePlaceholder": "Gib die Nachricht ein...",
       "closeTicketOnResponse": "Ticket bei Anwendung schließen",
       "showPunishmentInterface": "Straf-Oberfläche anzeigen",
       "appealDecision": "Einspruchsentscheidung",
@@ -606,7 +594,9 @@
         "acknowledge": "Meinen Spielern wird mitgeteilt, dass gemeldeter Sprachchat transkribiert wird",
         "analyze": "Sprachtranskripte analysieren",
         "automatedActions": "Automatische Maßnahmen aus Sprache erlauben"
-      }
+      },
+      "action": "Aktion",
+      "badgeReject": "Lehnt ab"
     },
     "webhook": {
       "loadFailed": "Die Webhook-Einstellungen konnten nicht geladen werden.",
@@ -2746,16 +2736,13 @@
     "lastServer": "Letzter Server",
     "tabs": {
       "history": "Verlauf",
-      "linked": "Verknüpft",
       "notes": "Notizen",
       "tickets": "Tickets",
       "replays": "Replays",
-      "names": "Namen",
       "punish": "Bestrafen",
-      "addresses": "Adressen",
       "label": "Bereich",
       "voice": "Sprache",
-      "voiceLogs": "Sprachprotokoll"
+      "accounts": "Konten"
     },
     "unstarted": "Nicht gestartet",
     "noEvidence": "Keine Beweise hinzugefügt",
@@ -2854,7 +2841,8 @@
       "vpnNo": "Nein",
       "vpnUnknown": "Unbekannt",
       "hosting": "Hosting",
-      "seen": "Zuerst gesehen {{first}} · zuletzt gesehen {{last}} · Anmeldungen: {{logins}}"
+      "seen": "Zuerst gesehen {{first}} · zuletzt gesehen {{last}} · Anmeldungen: {{logins}}",
+      "title": "Adressen"
     },
     "location": "Standort",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2862,7 +2850,7 @@
     "loadFailed": "Der Spieler konnte nicht geladen werden.",
     "linkedSearchFailed": "Die Suche nach verknüpften Konten ist fehlgeschlagen.",
     "watch": {
-      "action": "Beobachten",
+      "action": "Sprachchat beobachten",
       "hours": "Stunden",
       "hoursRange": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
       "confirm": "Beobachten",
@@ -2876,8 +2864,13 @@
       "none": "Keine Einträge im Sprachprotokoll.",
       "loadFailed": "Das Sprachprotokoll konnte nicht geladen werden.",
       "openMicrophone_one": "Offenes Mikrofon für {{count}} Minute",
-      "openMicrophone_other": "Offenes Mikrofon für {{count}} Minuten"
-    }
+      "openMicrophone_other": "Offenes Mikrofon für {{count}} Minuten",
+      "title": "Sprachprotokoll"
+    },
+    "linkedAccounts": "Verknüpfte Konten",
+    "previousNames": "Frühere Namen",
+    "noRecentHistory": "Kein aktueller Verlauf",
+    "showAllHistory": "Alle anzeigen"
   },
   "punishment": {
     "applied": "Strafe angewendet",
@@ -3554,7 +3547,8 @@
       "unexempt": "Ausnahme beenden",
       "purged": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}.",
       "purgedPartly": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}. Fehlgeschlagen: {{failed}}.",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "Sprachdaten"
     },
     "transcript": {
       "title": "Transkript",

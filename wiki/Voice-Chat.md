@@ -126,7 +126,7 @@ A share link plays only the reported player's track and transcript, logged out, 
 
 ## Player voice data
 
-In the player window, the Voice tab is owner only and every action takes a reason:
+Voice data in the player window's Voice tab is owner only, and every action takes a reason:
 
 | Action | Result |
 |---|---|

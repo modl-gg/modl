@@ -408,6 +408,7 @@ message LiveWatchEntry {
 
 message LiveWatchListResponse {
   repeated LiveWatchEntry entries = 1;
+  bool voice_active = 2 [json_name = "voiceActive"];
 }
 
 message PlayerVoiceLog {

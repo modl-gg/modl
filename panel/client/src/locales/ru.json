@@ -435,13 +435,12 @@
       "loadFailed": "Не удалось загрузить список персонала.",
       "email": "Email",
       "role": "Роль",
+      "username": "Имя пользователя",
+      "editMember": "Редактировать участника",
+      "invitations": "Приглашения",
       "resendInvitation": "Отправить приглашение повторно",
       "cancelInvitation": "Отменить приглашение",
-      "changeMinecraftPlayer": "Изменить игрока Minecraft",
-      "assignMinecraftPlayer": "Назначить игрока Minecraft",
-      "changeRole": "Изменить роль",
       "removeStaffMember": "Удалить сотрудника",
-      "noStaffFound": "Сотрудники не найдены.",
       "removeStaffFailed": "Не удалось удалить сотрудника.",
       "resendInvitationFailed": "Не удалось повторно отправить приглашение.",
       "invitationResent": "Приглашение отправлено повторно.",
@@ -455,21 +454,11 @@
       "sendInvitationFailed": "Не удалось отправить приглашение.",
       "invitationSent": "Приглашение отправлено.",
       "changeRoleFailed": "Не удалось изменить роль.",
-      "changeRoleFor": "Изменить роль для {{email}}",
-      "selectNewRole": "Выберите новую роль для этого сотрудника.",
-      "assignmentFailed": "Назначение не удалось",
       "failedToAssignPlayer": "Не удалось назначить игрока",
-      "clearFailed": "Сброс не удался",
-      "failedToClearAssignment": "Не удалось сбросить назначение",
-      "assignMinecraftPlayerDesc": "Назначить игрока Minecraft для {{email}} ({{role}})",
-      "currentlyAssigned": "Сейчас назначен:",
       "clearAssignment": "Очистить",
-      "searchAndSelectPlayer": "Найти и выбрать игрока Minecraft",
       "searchByUsernameOrUuid": "Поиск по имени или UUID...",
       "allPlayersAssigned": "Все подходящие игроки уже назначены сотрудникам.",
       "noPlayersFound": "Игроки, соответствующие запросу \"{{query}}\", не найдены",
-      "unknownPlayer": "Неизвестно",
-      "assignPlayer": "Назначить игрока",
       "copyInviteLink": "Копировать ссылку-приглашение",
       "copyInviteLinkFailed": "Не удалось скопировать ссылку-приглашение.",
       "inviteLinksDesc": "Этот сервер не может отправлять электронную почту. Отправляйте каждую ссылку-приглашение только тому, кому она предназначена: открыв ее, человек входит в панель. Прежние ссылки для того же приглашения перестают работать.",
@@ -494,8 +483,7 @@
         "copyFailed": "Не удалось скопировать ссылку. Выделите и скопируйте ее вручную.",
         "resetFactor": "Сбросить двухфакторную аутентификацию",
         "resetFactorDesc": "Удаляет аутентификатор, коды восстановления и ключи доступа сотрудника и завершает его сеансы. Если пароль мог стать известен, сбросьте и его."
-      },
-      "pendingInvitation": "Приглашение ожидает"
+      }
     },
     "tickets": {
       "descriptionOptional": "Описание (необязательно)",
@@ -559,10 +547,10 @@
       "aiPunishmentTypeIneligible": "ИИ не может предлагать один из этих типов наказаний: ручной, привязанный к личности или без длительности для какого-либо уровня тяжести и нарушения. Изменение не сохранено.",
       "noAIPunishmentTypes": "Типы наказаний ИИ не настроены.",
       "addPunishmentType": "Добавить тип наказания",
-      "actionName": "Название действия",
+      "actionName": "Название",
       "actionNamePlaceholder": "например, Закрыть - Решено",
-      "responseMessage": "Сообщение ответа",
-      "responseMessagePlaceholder": "Введите сообщение ответа...",
+      "responseMessage": "Сообщение",
+      "responseMessagePlaceholder": "Введите сообщение...",
       "closeTicketOnResponse": "Закрывать тикет при применении",
       "showPunishmentInterface": "Показывать интерфейс наказания",
       "appealDecision": "Решение по апелляции",
@@ -610,7 +598,9 @@
         "acknowledge": "Мои игроки знают, что голосовой чат из жалоб расшифровывается",
         "analyze": "Анализировать расшифровки голоса",
         "automatedActions": "Разрешить автоматические действия по голосу"
-      }
+      },
+      "action": "Действие",
+      "badgeReject": "Отклоняет"
     },
     "webhook": {
       "loadFailed": "Не удалось загрузить настройки вебхука.",
@@ -2892,16 +2882,13 @@
     "lastServer": "Последний сервер",
     "tabs": {
       "history": "История",
-      "linked": "Связанные",
       "notes": "Заметки",
       "tickets": "Тикеты",
       "replays": "Реплеи",
-      "names": "Имена",
       "punish": "Наказать",
-      "addresses": "Адреса",
       "label": "Раздел",
       "voice": "Голос",
-      "voiceLogs": "Журнал голоса"
+      "accounts": "Аккаунты"
     },
     "unstarted": "Не начато",
     "noEvidence": "Доказательства не добавлены",
@@ -3004,7 +2991,8 @@
       "vpnNo": "Нет",
       "vpnUnknown": "Неизвестно",
       "hosting": "Хостинг",
-      "seen": "Впервые {{first}}, последний раз {{last}}, входов: {{logins}}"
+      "seen": "Впервые {{first}}, последний раз {{last}}, входов: {{logins}}",
+      "title": "Адреса"
     },
     "location": "Местоположение",
     "offenderLevel": "{{category}}: {{level}}",
@@ -3012,7 +3000,7 @@
     "loadFailed": "Не удалось загрузить игрока.",
     "linkedSearchFailed": "Не удалось найти связанные аккаунты.",
     "watch": {
-      "action": "Наблюдать",
+      "action": "Следить за голосовым чатом",
       "hours": "Часы",
       "hoursRange": "Введите целое число от {{min}} до {{max}}.",
       "confirm": "Наблюдать",
@@ -3028,8 +3016,13 @@
       "openMicrophone_one": "Микрофон был открыт {{count}} минуту",
       "openMicrophone_few": "Микрофон был открыт {{count}} минуты",
       "openMicrophone_many": "Микрофон был открыт {{count}} минут",
-      "openMicrophone_other": "Микрофон был открыт {{count}} минуты"
-    }
+      "openMicrophone_other": "Микрофон был открыт {{count}} минуты",
+      "title": "Журнал голоса"
+    },
+    "linkedAccounts": "Связанные аккаунты",
+    "previousNames": "Прежние имена",
+    "noRecentHistory": "Недавней истории нет",
+    "showAllHistory": "Показать все"
   },
   "punishment": {
     "applied": "Наказание применено",
@@ -3736,7 +3729,8 @@
       "unexempt": "Отменить исключение",
       "purged": "Удалено: {{deleted}}. Перезаписано: {{rewritten}}. Сохранено: {{preserved}}.",
       "purgedPartly": "Удалено: {{deleted}}. Перезаписано: {{rewritten}}. Сохранено: {{preserved}}. Не удалось: {{failed}}.",
-      "dialogTitle": "{{action}}: {{player}}"
+      "dialogTitle": "{{action}}: {{player}}",
+      "title": "Голосовые данные"
     },
     "transcript": {
       "title": "Расшифровка",

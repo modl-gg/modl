@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `admin.settings.view.punishments` | View punishment types and thresholds | yes | yes | | |
 | `admin.settings.view.content` | View knowledgebase, homepage cards, public site theme, media | yes | yes | | |
 | `admin.settings.view.storage` | View Settings > System > Storage | yes | yes | | |
-| `admin.settings.modify` | Change settings: webhooks, ticket forms, labels, quick responses, AI moderation (all `modify.*` below) | yes | | | |
+| `admin.settings.modify` | Change settings: webhooks, ticket forms, labels, quick replies, AI moderation (all `modify.*` below) | yes | | | |
 | `admin.settings.modify.punishments` | Change punishment types and thresholds | yes | | | |
 | `admin.settings.modify.content` | Change knowledgebase, homepage cards, public site theme, media | yes | | | |
 | `admin.settings.modify.storage` | Change upload limits and backups, move uploads, retry a move | yes | | | |
@@ -73,8 +73,8 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `staff.intercept` | `/interceptnetworkchat` | yes | yes | | |
 | `staff.chatlogs` | `/chatlogs` | yes | yes | yes | |
 | `staff.commandlogs` | `/commandlogs` | yes | yes | yes | |
-| `staff.voicelogs` | The player window's Voice log tab ([Live Moderation](Live-Moderation#live-voice)); also needs the player view rule | yes | | | |
-| `voice.watch` | `/watchplayer` and the player window's Watch; the watch list of [Live Moderation](Live-Moderation#watch-list) | yes | | | |
+| `staff.voicelogs` | The Voice log in the player window's Voice tab ([Live Moderation](Live-Moderation#live-voice)); also needs the player view rule | yes | | | |
+| `voice.watch` | `/watchplayer` and Watch voice chat in the player window's Voice tab; the watch list of [Live Moderation](Live-Moderation#watch-list) | yes | | | |
 | `voice.capture` | `/voiceclip status`, `/voiceclip capture`, and `/voiceclip attach` ([Voice Chat](Voice-Chat#staff-captures)); also needs the player view rule | yes | | | |
 
 Owner only, whatever the role:

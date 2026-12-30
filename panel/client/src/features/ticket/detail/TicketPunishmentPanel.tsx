@@ -95,7 +95,6 @@ export function TicketPunishmentPanel({
         onChange={setForm}
         onApply={apply}
         punishmentTypesByCategory={catalog.permittedTypesByCategory}
-        isLoading={false}
       />
     </div>
   );

@@ -90,6 +90,17 @@ private static final long serialVersionUID = 0L;
     return entries_.get(index);
   }
 
+  public static final int VOICE_ACTIVE_FIELD_NUMBER = 2;
+  private boolean voiceActive_ = false;
+  /**
+   * <code>bool voice_active = 2 [json_name = "voiceActive"];</code>
+   * @return The voiceActive.
+   */
+  @java.lang.Override
+  public boolean getVoiceActive() {
+    return voiceActive_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -107,6 +118,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < entries_.size(); i++) {
       output.writeMessage(1, entries_.get(i));
     }
+    if (voiceActive_ != false) {
+      output.writeBool(2, voiceActive_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -120,6 +134,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (voiceActive_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(2, voiceActive_);
+    }
     return size;
   }
   @java.lang.Override
@@ -146,6 +164,8 @@ private static final long serialVersionUID = 0L;
 
     if (!getEntriesList()
         .equals(other.getEntriesList())) return false;
+    if (getVoiceActive()
+        != other.getVoiceActive()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -161,6 +181,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + ENTRIES_FIELD_NUMBER;
       hash = (53 * hash) + getEntriesList().hashCode();
     }
+    hash = (37 * hash) + VOICE_ACTIVE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceActive());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -299,6 +322,7 @@ private static final long serialVersionUID = 0L;
         entriesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
+      voiceActive_ = false;
       return this;
     }
 
@@ -345,6 +369,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.LiveWatchListResponse result) {
       int from_bitField0_ = bitField0_;
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.voiceActive_ = voiceActive_;
+      }
     }
 
     @java.lang.Override
@@ -385,6 +412,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getVoiceActive() != false) {
+        setVoiceActive(other.getVoiceActive());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -422,6 +452,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
+            case 16: {
+              voiceActive_ = input.readBool();
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 16
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -671,6 +706,38 @@ private static final long serialVersionUID = 0L;
         entries_ = null;
       }
       return entriesBuilder_;
+    }
+
+    private boolean voiceActive_ ;
+    /**
+     * <code>bool voice_active = 2 [json_name = "voiceActive"];</code>
+     * @return The voiceActive.
+     */
+    @java.lang.Override
+    public boolean getVoiceActive() {
+      return voiceActive_;
+    }
+    /**
+     * <code>bool voice_active = 2 [json_name = "voiceActive"];</code>
+     * @param value The voiceActive to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceActive(boolean value) {
+
+      voiceActive_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_active = 2 [json_name = "voiceActive"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceActive() {
+      bitField0_ = (bitField0_ & ~0x00000002);
+      voiceActive_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.LiveWatchListResponse)

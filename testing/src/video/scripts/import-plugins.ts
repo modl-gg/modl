@@ -8,7 +8,7 @@ import type { StepLabel } from "../labels";
 import { consoleLine, consoleScene, type ConsoleLine } from "../scenes/console";
 import { indexes, recordReveal, type RevealBeat } from "../scenes/play";
 import type { Segment } from "../studio/segment";
-import { centreOf, openRenderedPage } from "./panel-navigation";
+import { centreOf, openPlayerHistory } from "./panel-navigation";
 import { claimOffCamera, publishPanel } from "./stage";
 
 const SOURCE = "litebans";
@@ -124,7 +124,7 @@ async function record(context: VideoContext): Promise<Segment[]> {
     ]);
 
     const take = await browser.take("player");
-    await openRenderedPage(take.page, `${origin}/panel/player/${offlineUuid(FEATURED)}`, take.page.getByText(FEATURED_REASON).first());
+    await openPlayerHistory(take.page, origin, offlineUuid(FEATURED), take.page.getByText(FEATURED_REASON).first());
     const pointer = take.pointer(PANEL_ENTRY);
     await take.start();
     await pointer.appear();

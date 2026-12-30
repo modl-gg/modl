@@ -106,7 +106,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
         </DialogHeader>
 
         <div className="space-y-6">
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="action-name">{t('settings.tickets.actionName')}</Label>
               <Input
@@ -183,7 +183,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
             <Button onClick={submit} disabled={!complete}>
               {t('common.save')}
@@ -227,7 +227,7 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
         </DialogHeader>
 
         <div className="space-y-6">
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="category-name">{t('settings.tickets.categoryName')}</Label>
               <Input
@@ -262,7 +262,7 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
             <Button onClick={submit} disabled={!complete}>
               {t('common.save')}

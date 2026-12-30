@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { ProfileEmpty } from './ProfileEmpty';
+import { ProfileSection } from './ProfileSection';
 import { Button } from '@/components/ui/Button';
 import { refusalText } from '@/api/refusal-messages';
 import type { ProfileLoad } from './use-player-profile';
 import type { LinkedAccountResponse } from '@proto/modl/v1/player_panel_pb.ts';
 
-interface LinkedAccountsTabProps {
+interface LinkedAccountsProps {
   readonly linkedAccounts: readonly LinkedAccountResponse[];
   readonly load: ProfileLoad;
   readonly isLoading: boolean;
@@ -18,7 +18,7 @@ interface LinkedAccountsTabProps {
   readonly onOpenPlayer: (uuid: string, username: string) => void;
 }
 
-function LinkedAccountRow({ account, onOpenPlayer }: { readonly account: LinkedAccountResponse; readonly onOpenPlayer: LinkedAccountsTabProps['onOpenPlayer'] }) {
+function LinkedAccountRow({ account, onOpenPlayer }: { readonly account: LinkedAccountResponse; readonly onOpenPlayer: LinkedAccountsProps['onOpenPlayer'] }) {
   const { t } = useTranslation();
   return (
     <li className="text-sm flex items-center gap-2 flex-wrap py-1">
@@ -45,29 +45,35 @@ function LinkedAccountRow({ account, onOpenPlayer }: { readonly account: LinkedA
   );
 }
 
-export function LinkedAccountsTab({ linkedAccounts, load, isLoading, isSearching, searchFailed, onRetrySearch, onOpenPlayer }: LinkedAccountsTabProps) {
+export function LinkedAccounts({ linkedAccounts, load, isLoading, isSearching, searchFailed, onRetrySearch, onOpenPlayer }: LinkedAccountsProps) {
   const { t } = useTranslation();
 
+  const searching = isLoading || isSearching;
+  const title = t('player.linkedAccounts');
+
   if (load.error !== null) {
-    return <LoadFailure message={refusalText(load.error, t, t('common.unknownError'))} retrying={load.retrying} onRetry={load.retry} />;
+    return (
+      <ProfileSection title={title}>
+        <LoadFailure message={refusalText(load.error, t, t('common.unknownError'))} retrying={load.retrying} onRetry={load.retry} />
+      </ProfileSection>
+    );
   }
 
   return (
-    <>
+    <ProfileSection title={title} empty={linkedAccounts.length > 0 || searching || searchFailed ? null : t('player.noLinkedAccounts')}>
       {searchFailed && !isSearching && <LoadFailure className="py-3" message={t('player.linkedSearchFailed')} onRetry={onRetrySearch} />}
-      {linkedAccounts.length > 0 ? (
+      {linkedAccounts.length > 0 && (
         <ul>
           {linkedAccounts.map((account) => (
             <LinkedAccountRow key={account.minecraftUuid || account.username} account={account} onOpenPlayer={onOpenPlayer} />
           ))}
         </ul>
-      ) : isLoading || isSearching ? (
-        <div className="flex justify-center py-8">
+      )}
+      {linkedAccounts.length === 0 && searching && (
+        <div className="flex justify-center py-2">
           <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
         </div>
-      ) : (
-        <ProfileEmpty>{t('player.noLinkedAccounts')}</ProfileEmpty>
       )}
-    </>
+    </ProfileSection>
   );
 }
