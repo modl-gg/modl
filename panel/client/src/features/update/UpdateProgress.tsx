@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { announcementRole, type AnnouncementVariant } from '@/components/ui/announcement-role';
 import { Notice } from '@/components/ui/Notice';
 import { Progress } from '@/components/ui/Progress';
 import type { UpdateStatus } from '@/features/update/updates';
@@ -23,32 +24,54 @@ function useMillisecondsWaited(waiting: boolean): number {
   return waiting ? waited : 0;
 }
 
-export function UpdateProgress({ status, unreachable }: { status: UpdateStatus; unreachable: boolean }) {
+interface UpdateProgressProps {
+  status: UpdateStatus;
+  unreachable: boolean;
+}
+
+interface ProgressMessage {
+  variant: AnnouncementVariant;
+  text: string;
+}
+
+function useProgressMessage({ status, unreachable }: UpdateProgressProps): ProgressMessage | null {
   const { t } = useTranslation();
-  const downloadId = useId();
-  const { stage, downloadPercent, problem, targetVersion } = status.install;
+  const { stage, problem, targetVersion } = status.install;
   const restarting = stage === 'restarting' || (unreachable && (targetVersion !== null || status.rollout?.phase === 'restarting'));
   const waited = useMillisecondsWaited(restarting);
   if (restarting) {
-    return (
-      <Notice variant={waited > TAKING_LONG_MS ? 'warning' : 'info'} announce>
-        {waited > TAKING_LONG_MS ? t('updates.progress.takingLong') : t('updates.progress.restarting')}
-      </Notice>
-    );
+    return waited > TAKING_LONG_MS
+      ? { variant: 'warning', text: t('updates.progress.takingLong') }
+      : { variant: 'info', text: t('updates.progress.restarting') };
   }
-  switch (stage) {
-    case 'downloading':
-      return (
-        <div className="space-y-1">
-          <p id={downloadId} className="text-sm">{t('updates.progress.downloading', { percent: downloadPercent })}</p>
-          <Progress aria-labelledby={downloadId} value={downloadPercent} />
-        </div>
-      );
-    case 'preparing':
-      return <Notice variant="info" announce>{t('updates.progress.preparing')}</Notice>;
-    case 'failed':
-      return <Notice variant="error" announce>{t(`updates.failure.${problem ?? 'internal'}`)}</Notice>;
-    case 'idle':
-      return null;
-  }
+  if (stage === 'preparing') return { variant: 'info', text: t('updates.progress.preparing') };
+  if (stage === 'failed') return { variant: 'error', text: t(`updates.failure.${problem ?? 'internal'}`) };
+  return null;
+}
+
+function DownloadProgress({ status }: { status: UpdateStatus }) {
+  const { t } = useTranslation();
+  const downloadId = useId();
+  const { stage, downloadPercent } = status.install;
+  if (stage !== 'downloading') return null;
+  return (
+    <div className="space-y-1">
+      <p id={downloadId} className="text-sm">{t('updates.progress.downloading', { percent: downloadPercent })}</p>
+      <Progress aria-labelledby={downloadId} value={downloadPercent} />
+    </div>
+  );
+}
+
+export function UpdateProgress(props: UpdateProgressProps) {
+  const message = useProgressMessage(props);
+  if (message === null) return <DownloadProgress status={props.status} />;
+  return <Notice variant={message.variant} announce>{message.text}</Notice>;
+}
+
+export function UpdateProgressText(props: UpdateProgressProps) {
+  const message = useProgressMessage(props);
+  if (message === null) return <DownloadProgress status={props.status} />;
+  return (
+    <p role={announcementRole(message.variant, true)} className={message.variant === 'error' ? 'text-destructive-text' : undefined}>{message.text}</p>
+  );
 }

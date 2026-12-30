@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { useIsSettingsPage } from '@/features/settings/use-is-settings-page';
 import { Button } from '@/components/ui/Button';
-import { StatusBanner } from '@/components/ui/StatusBanner';
+import { Notice } from '@/components/ui/Notice';
 import { usePermissions } from '@/app/session/use-permissions';
 import { toast } from '@/components/ui/use-toast';
 import { isInstalling, useDismissUpdate, useUpdateStatus } from '@/features/update/updates';
 import { canUpdateNow } from '@/features/update/update-instructions';
 import { settingsPagePath } from '@/features/settings/settings-access';
 import { UpdateNowDialog } from './UpdateNowDialog';
-import { UpdateProgress } from './UpdateProgress';
+import { UpdateProgressText } from './UpdateProgress';
 import { updateErrorKey } from './update-errors';
 import { useInstalledVersionReload } from './use-installed-version-reload';
 
@@ -39,20 +39,20 @@ function SuperAdminUpdateBanner() {
   return (
     <>
       {current.incompatibleServers > 0 && (
-        <StatusBanner variant="warning" title={t('updates.banner.incompatible', { servers: current.incompatibleServers })}>
+        <Notice variant="warning" title={t('updates.banner.incompatible', { servers: current.incompatibleServers })}>
           <Link href={UPDATES_SETTINGS_PATH} className="underline">{t('updates.banner.showServers')}</Link>
-        </StatusBanner>
+        </Notice>
       )}
       {rollout !== null && (
-        <StatusBanner variant="info" title={t(`updates.rollout.${rollout.phase}`, { version: rollout.version })}>
+        <Notice variant="info" title={t(`updates.rollout.${rollout.phase}`, { version: rollout.version })}>
           <div className="space-y-2">
             <Link href={UPDATES_SETTINGS_PATH} className="underline">{t('updates.banner.showServers')}</Link>
-            <UpdateProgress status={current} unreachable={status.isError} />
+            <UpdateProgressText status={current} unreachable={status.isError} />
           </div>
-        </StatusBanner>
+        </Notice>
       )}
       {showRelease && (
-        <StatusBanner
+        <Notice
           variant={release.critical ? 'error' : 'info'}
           title={t(release.critical ? 'updates.banner.critical' : 'updates.banner.available', { version: release.version })}
           action={
@@ -91,9 +91,9 @@ function SuperAdminUpdateBanner() {
         >
           <div className="space-y-2">
             <p>{t('updates.banner.current', { version: current.currentVersion })}</p>
-            <UpdateProgress status={current} unreachable={status.isError} />
+            <UpdateProgressText status={current} unreachable={status.isError} />
           </div>
-        </StatusBanner>
+        </Notice>
       )}
       {release !== null && (
         <UpdateNowDialog key={release.version} status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />

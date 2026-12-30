@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { StatusBanner } from '@/components/ui/StatusBanner';
+import { Notice } from '@/components/ui/Notice';
 import type { ExistingAppealSummary } from '@/features/appeal/appeals';
 import { deriveAppealStatus, type NormalizedAppealStatus } from '@/features/ticket/ticket-enums';
 import { formatDate } from '@/lib/time/date-utils';
@@ -47,14 +47,14 @@ export function ExistingAppealCard({ appeal }: { appeal: ExistingAppealSummary }
         </div>
 
         {status === 'pending_player_response' && (
-          <StatusBanner variant="warning" title={t('appeals.replyNeeded')}>
+          <Notice variant="warning" title={t('appeals.replyNeeded')}>
             {t('appeals.replyNeededDesc')}
-          </StatusBanner>
+          </Notice>
         )}
         {status === 'approved' && (
-          <StatusBanner variant="success" title={t('appeals.appealApproved')}>
+          <Notice variant="success" title={t('appeals.appealApproved')}>
             {t('appeals.appealApprovedDesc')}
-          </StatusBanner>
+          </Notice>
         )}
 
         <Button asChild variant="secondary" className="w-full">

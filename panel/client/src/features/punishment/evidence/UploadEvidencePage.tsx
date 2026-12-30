@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from "wouter";
 import { Loader2, X, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import {
   uploadEvidenceFile,
   useEvidenceUploadToken,
@@ -281,9 +282,7 @@ export default function UploadEvidencePage() {
         )}
 
         {error !== null && (
-          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive-text text-sm whitespace-pre-line">
-            {error}
-          </div>
+          <Notice variant="error" announce className="mt-4 whitespace-pre-line">{error}</Notice>
         )}
 
         {uploadedCount > 0 && (

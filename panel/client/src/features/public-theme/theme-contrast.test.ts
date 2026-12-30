@@ -16,9 +16,11 @@ type Tokens = ReadonlyMap<string, string>;
 
 const SURFACES = ['background', 'card', 'popover', 'muted', 'secondary', 'sidebar-background'] as const;
 const TEXT_TOKENS = ['foreground', 'muted-foreground', 'primary', 'destructive-text', 'success', 'warning', 'info'] as const;
-const FIELD_SURFACES = ['background', 'card', 'popover'] as const;
-const FIELD_FILLS = ['field', 'field-hover'] as const;
-const FIELD_TEXT = ['foreground', 'muted-foreground'] as const;
+const FIELD_SURFACES = ['background', 'card', 'popover', 'sidebar-background'] as const;
+const FIELD_TEXT = {
+  'field': ['foreground', 'muted-foreground', 'destructive-text', 'success', 'warning', 'info'],
+  'field-hover': ['foreground', 'muted-foreground'],
+} as const;
 const TRANSLUCENT = /^(.+?) \/ ([\d.]+)$/;
 const FILLS = ['primary', 'secondary', 'destructive', 'success', 'warning', 'card', 'popover', 'sidebar-primary'] as const;
 
@@ -83,8 +85,8 @@ for (const scheme of ['light', 'dark'] as const) {
     assert.deepEqual(failures(scheme, pairs), []);
   });
 
-  await test(`${scheme} text is readable in fields and buttons on every surface they sit on`, () => {
-    const unreadable = FIELD_FILLS.flatMap((fill) => FIELD_SURFACES.flatMap((surface) => FIELD_TEXT.flatMap((text) => {
+  await test(`${scheme} text is readable in fields, buttons, and notices on every surface they sit on`, () => {
+    const unreadable = Object.entries(FIELD_TEXT).flatMap(([fill, texts]) => FIELD_SURFACES.flatMap((surface) => texts.flatMap((text) => {
       const ratio = contrastRatio(luminance(scheme, text), fieldLuminance(scheme, fill, surface));
       return ratio < TEXT_MINIMUM ? [`--${text} on --${fill} over --${surface} is ${ratio.toFixed(2)}:1`] : [];
     })));

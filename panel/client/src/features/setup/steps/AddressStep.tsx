@@ -78,13 +78,16 @@ function ReachabilityProblem({ reachability }: { reachability: Reachability }) {
 
   if (problem === null) return null;
   return (
-    <Notice variant={problem.variant} announce>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>{t(problem.messageKey)}</span>
+    <Notice
+      variant={problem.variant}
+      announce
+      action={(
         <Button type="button" variant="secondary" size="sm" onClick={reachability.checkAgain}>
           {t('pages.setup.address.checkAgain')}
         </Button>
-      </div>
+      )}
+    >
+      {t(problem.messageKey)}
     </Notice>
   );
 }

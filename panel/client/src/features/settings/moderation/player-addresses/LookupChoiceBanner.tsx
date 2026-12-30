@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
-import { StatusBanner } from '@/components/ui/StatusBanner';
+import { Notice } from '@/components/ui/Notice';
 import { usePermissions } from '@/app/session/use-permissions';
 import { toast } from '@/components/ui/use-toast';
 import { useDismissLookupChoice, usePlayerAddressSettings } from '@/features/settings/moderation/player-addresses/player-addresses';
@@ -16,11 +16,10 @@ export function LookupChoiceBanner() {
   if (!isSuperAdmin || onPlayerAddressesPage || settings.data?.lookupChoicePending !== true) return null;
 
   return (
-    <StatusBanner
+    <Notice
         variant="info"
         title={t('settings.playerAddresses.choiceBannerTitle')}
-        dismissible={!dismiss.isPending}
-        onDismiss={() => {
+        onDismiss={dismiss.isPending ? undefined : () => {
           dismiss.mutate(undefined, {
             onError: () => {
               toast({ title: t('toast.error'), description: t('settings.playerAddresses.saveFailed'), variant: 'destructive' });
@@ -30,6 +29,6 @@ export function LookupChoiceBanner() {
       >
         <p>{t('settings.playerAddresses.choiceBannerText')}</p>
         <Link href={settingsPagePath('player-addresses')} className="underline">{t('settings.playerAddresses.choiceBannerAction')}</Link>
-    </StatusBanner>
+    </Notice>
   );
 }

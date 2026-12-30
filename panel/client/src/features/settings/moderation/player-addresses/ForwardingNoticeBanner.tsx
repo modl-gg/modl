@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { useIsSettingsPage } from '@/features/settings/use-is-settings-page';
-import { StatusBanner } from '@/components/ui/StatusBanner';
+import { Notice } from '@/components/ui/Notice';
 import { usePermissions } from '@/app/session/use-permissions';
 import { toast } from '@/components/ui/use-toast';
 import { settingsPagePath } from '@/features/settings/settings-access';
@@ -32,11 +32,10 @@ export function ForwardingNoticeBanner({ notice, settingsLink = false }: Forward
   if (!notice.showing) return null;
 
   return (
-    <StatusBanner
+    <Notice
       variant="warning"
       title={t('settings.playerAddresses.forwardingTitle')}
-      dismissible={!dismiss.isPending}
-      onDismiss={() => {
+      onDismiss={dismiss.isPending ? undefined : () => {
         dismiss.mutate(undefined, {
           onError: () => {
             toast({ title: t('toast.error'), description: t('settings.playerAddresses.saveFailed'), variant: 'destructive' });
@@ -49,7 +48,7 @@ export function ForwardingNoticeBanner({ notice, settingsLink = false }: Forward
       {settingsLink && (
         <Link href={PLAYER_ADDRESS_SETTINGS_PAGE} className="underline">{t('settings.playerAddresses.openSettings')}</Link>
       )}
-    </StatusBanner>
+    </Notice>
   );
 }
 

@@ -190,10 +190,7 @@ const PlayerTicket = () => {
   if (!ticketData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
-        <div className="bg-destructive/10 text-destructive-text rounded-lg p-6 max-w-md">
-          <h2 className="text-xl font-semibold mb-2">{t('playerTicket.notFound')}</h2>
-          <p className="mb-4">{t('playerTicket.notFoundDesc')}</p>
-        </div>
+        <Notice variant="error" title={t('playerTicket.notFound')} className="max-w-md">{t('playerTicket.notFoundDesc')}</Notice>
       </div>
     );
   }

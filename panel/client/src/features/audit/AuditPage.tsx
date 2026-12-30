@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { StatusBanner } from '@/components/ui/StatusBanner';
+import { Notice } from '@/components/ui/Notice';
 import { ReportTabs } from '@/features/audit/ReportTabs';
 import { ReportQueryGate, type ReportQuery } from '@/features/audit/ReportQueryGate';
 import PageContainer from '@/components/ui/PageContainer';
@@ -166,7 +166,7 @@ export default function AuditPage() {
       match="any"
       fallback={(
         <PageContainer title={t('audit.title')}>
-          <StatusBanner variant="error">{t('audit.noPermission')}</StatusBanner>
+          <Notice variant="error">{t('audit.noPermission')}</Notice>
         </PageContainer>
       )}
     >

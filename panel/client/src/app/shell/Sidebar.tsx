@@ -128,7 +128,7 @@ function PunishmentLookupResults({ punishmentId, onOpen }: { punishmentId: strin
 
   if (punishmentId === "") {
     return (
-      <div className="rounded border border-muted/20 bg-muted/10 px-3 py-3 text-center text-xs text-muted-foreground">
+      <div className="rounded-md bg-field px-3 py-3 text-center text-xs text-muted-foreground">
         {t("search.enterPunishmentId")}
       </div>
     );
@@ -141,7 +141,7 @@ function PunishmentLookupResults({ punishmentId, onOpen }: { punishmentId: strin
     return (
       <div className="mb-3">
         <SectionLabel>{t("search.punishmentLookup")}</SectionLabel>
-        <div className="rounded border border-destructive/20 bg-destructive/10 px-3 py-3 text-center text-xs text-destructive-text">
+        <div className="rounded-md bg-field px-3 py-3 text-center text-xs text-destructive-text">
           {t("search.punishmentNotFound", { id: lookedUpId })}
         </div>
       </div>

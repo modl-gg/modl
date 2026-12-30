@@ -69,7 +69,7 @@ export function ImportIssues({ issues }: { issues: readonly ImportIssue[] }) {
         return (
           <li
             key={issue.code}
-            className={cn('rounded-md border px-3 py-1.5 text-sm', issue.severity === 'action' && 'border-warning/20 bg-warning/10 text-warning')}
+            className={cn('rounded-md bg-field px-3 py-1.5 text-sm', issue.severity === 'action' && 'text-warning')}
           >
             <span className="block">{t(ISSUE_LABELS[issue.code].messageKey, { count: issue.count })}</span>
             {details !== null && <span className="block break-words text-xs text-muted-foreground">{details}</span>}
