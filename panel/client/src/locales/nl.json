@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "'{{name}}' verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "pointsAtLeast": "{{value}}+ punten",
       "silentByDefaultHint": "Ze worden niet in de chat aangekondigd.",
-      "action": "Actie"
+      "action": "Actie",
+      "escalation": "Escalatie",
+      "types": "Typen"
     },
     "roles": {
       "createRole": "Rol aanmaken",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "Verwijderde gegevens kunnen niet worden hersteld.",
       "days": "dagen",
-      "invalidDays": "Voer een geheel getal van {{min}} tot {{max}} in.",
       "chatLogs": "Chat- en commandologs",
       "auditLog": "Auditlog",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "Rollen",
       "signIn": "Inloggen",
       "punishmentTypes": "Straftypen",
-      "escalation": "Escalatie",
       "playerAddresses": "Spelersadressen",
       "forms": "Formulieren",
       "labels": "Labels",

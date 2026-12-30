@@ -49,7 +49,6 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   roles: 'settings.pages.roles',
   'sign-in': 'settings.pages.signIn',
   'punishment-types': 'settings.pages.punishmentTypes',
-  escalation: 'settings.pages.escalation',
   'player-addresses': 'settings.pages.playerAddresses',
   replays: 'settings.pages.replays',
   transcription: 'settings.pages.transcription',

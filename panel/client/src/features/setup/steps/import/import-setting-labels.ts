@@ -1,7 +1,7 @@
 const SETTING_KEYS: Readonly<Record<string, string>> = {
   general: 'settings.pages.panel',
   punishmentTypes: 'settings.pages.punishmentTypes',
-  statusThresholds: 'settings.pages.escalation',
+  statusThresholds: 'settings.punishment.escalation',
   ticketForms: 'settings.pages.forms',
   quickResponses: 'settings.pages.quickReplies',
   ticketLabels: 'settings.pages.labels',

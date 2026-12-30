@@ -1,5 +1,7 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { isRenderable } from '@/components/ui/renderable';
+import { SettingsPageAction } from './SettingsPageFrame';
 import { SettingsSaveGroup, useInvalidSaveGroups } from '../save/SettingsSaveScope';
 
 export interface SettingsTab {
@@ -7,6 +9,7 @@ export interface SettingsTab {
   label: string;
   invalid?: boolean;
   disabled?: boolean;
+  action?: ReactNode;
   content: ReactNode;
 }
 
@@ -25,6 +28,7 @@ export function SettingsTabs({ tabs }: { tabs: readonly SettingsTab[] }) {
   if (chosen !== undefined && chosen !== shown?.id) setChosen(undefined);
   return (
     <Tabs value={shown?.id ?? ''} onValueChange={setChosen}>
+      {isRenderable(shown?.action) && <SettingsPageAction>{shown?.action}</SettingsPageAction>}
       <TabsList>
         {tabs.map(({ id, label, invalid = false, disabled }) => (
           <TabsTrigger key={id} value={id} disabled={disabled} invalid={invalid || invalidGroups.has(id)}>{label}</TabsTrigger>

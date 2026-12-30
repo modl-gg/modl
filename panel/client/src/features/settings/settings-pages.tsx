@@ -13,7 +13,6 @@ const PanelSettings = lazy(async () => import('./general/panel/PanelSettings'));
 const PlayerAddressSettings = lazy(async () => import('./moderation/player-addresses/PlayerAddressSettings'));
 const PublicThemeSettings = lazy(async () => import('./public-site/PublicThemeSettings'));
 const ProfileSettings = lazy(async () => import('./account/ProfileSettings'));
-const EscalationSettings = lazy(async () => import('./moderation/punishment-types/EscalationSettings'));
 const PunishmentTypeEditor = lazy(async () => import('./moderation/punishment-types/PunishmentTypeEditor'));
 const PunishmentTypesSettings = lazy(async () => import('./moderation/punishment-types/PunishmentTypesSettings'));
 const RoleEditor = lazy(async () => import('./staff/roles/RoleEditor'));
@@ -44,7 +43,6 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   roles: RolesSettings,
   'sign-in': SignInSettingsCard,
   'punishment-types': PunishmentTypesSettings,
-  escalation: EscalationSettings,
   'player-addresses': PlayerAddressSettings,
   replays: ReplaySettings,
   transcription: TranscriptionSettings,

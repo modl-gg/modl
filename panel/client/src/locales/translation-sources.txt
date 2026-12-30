@@ -1377,7 +1377,6 @@ settings.dataRetention.auditLog e4d36f9a4e22d3a2
 settings.dataRetention.chatLogs 97cb82ddcc9e8513
 settings.dataRetention.days ab51004e9d71a485
 settings.dataRetention.description 835753b38c86d9b9
-settings.dataRetention.invalidDays 4cfa11fa0eea2791
 settings.dataRetention.limits.ipHistoryDays.label abe32ba2fbad924d
 settings.dataRetention.limits.notificationDays.label 5c7f5c0ca3fc3dc7
 settings.dataRetention.loadFailed ab77de09798995c8
@@ -1833,7 +1832,6 @@ settings.pages.customCss 9d3b9a0e78eaa728
 settings.pages.dataRetention 71f7f6993a05b93f
 settings.pages.database fa7fe67124e94375
 settings.pages.email 969ccbd3cf6300ec
-settings.pages.escalation 35615b824542ec09
 settings.pages.forms 858451263b1b9b41
 settings.pages.homepage 9e3391e9bf072ad3
 settings.pages.knowledgebase 233472fbb9f75422
@@ -1934,6 +1932,7 @@ settings.punishment.category 292c06f0045a45d0
 settings.punishment.coreAdminPunishments 5230054dc9251e03
 settings.punishment.deletePunishmentType 686d77f3572a7002
 settings.punishment.deletePunishmentTypeConfirm 3f7b78084aa884b4
+settings.punishment.escalation 35615b824542ec09
 settings.punishment.habitualOffender 034fa0169b63e8af
 settings.punishment.mediumOffender cb636fea3705c1da
 settings.punishment.pointExpiry 19cdfedfec138d2b
@@ -1942,6 +1941,7 @@ settings.punishment.punishmentName dcd1d5223f73b3a9
 settings.punishment.punishmentNamePlaceholder dc506c9e30f0f829
 settings.punishment.silentByDefault ca2774509778bdeb
 settings.punishment.silentByDefaultHint 070f3573fb416a68
+settings.punishment.types a5fc918683bf9602
 settings.punishmentTypeDialog.durationKindLabel 38d72c202bf0d3a0
 settings.punishmentTypeDialog.durationUnitLabel ec25097f30f758a3
 settings.punishmentTypeDialog.firstOffense a270a4f0c594358e

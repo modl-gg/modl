@@ -34,7 +34,6 @@ export const SETTINGS_PAGE_IDS = [
   'roles',
   'sign-in',
   'punishment-types',
-  'escalation',
   'player-addresses',
   'replays',
   'transcription',
@@ -101,7 +100,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
     id: 'moderation',
     pages: [
       { id: 'punishment-types', canAccess: punishmentConfigViewers, canModify: punishmentConfigEditors },
-      { id: 'escalation', canAccess: punishmentConfigViewers, canModify: punishmentConfigEditors },
       { id: 'player-addresses', canAccess: superAdminOnly, canModify: superAdminOnly },
       { id: 'replays', canAccess: settingsViewers, canModify: settingsEditors },
       { id: 'transcription', canAccess: superAdminOnly, canModify: superAdminOnly },
@@ -202,7 +200,7 @@ export function resolveSettingsPage(route: SettingsRoute, access: SettingsAccess
 export const SETTINGS_DATA_CONSUMERS = {
   general: ['panel', 'webhooks'],
   punishmentTypes: ['punishment-types', 'quick-replies', 'ai-moderation'],
-  statusThresholds: ['escalation'],
+  statusThresholds: ['punishment-types'],
   quickResponses: ['quick-replies'],
   ticketLabels: ['labels'],
   ticketForms: ['forms'],

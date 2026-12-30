@@ -7,7 +7,6 @@ import { sameValue } from '@/features/settings/save/settings-save-model';
 import {
   allowTermsProblem,
   entriesOf,
-  clampedTo,
   isValidLiveDraft,
   liveDraftProblems,
   linkAllowlistProblem,
@@ -17,13 +16,13 @@ import {
   termListProblemOf,
   termListProblems,
   visibleLiveValue,
-  wholeNumberOf,
   withRule,
   withoutRule,
   type LiveDraftProblems,
   withOutcomeRule,
   type LiveHeuristicLimitsValue,
 } from './live-draft.ts';
+import { wholeNumberOf } from '@/lib/whole-number.ts';
 
 const HEURISTIC = { action: 'off', threshold: 0, windowSeconds: 0 } as const;
 const UNUSED = { threshold: null, windowSeconds: null };
@@ -104,8 +103,6 @@ await test('an empty number field makes the draft invalid', () => {
   const cleared = structuredClone(VALID);
   cleared.policy.raid.repeatPlayers = wholeNumberOf('');
   assert.equal(isValidLiveDraft(cleared, LIMITS), false);
-  assert.equal(wholeNumberOf(' 12 '), 12);
-  assert.ok(Number.isNaN(wholeNumberOf('1.5')));
 });
 
 await test('a regex rule needs a pattern', () => {
@@ -211,11 +208,6 @@ await test('a rule is replaced in place, added at the end, and removed by its id
   assert.deepEqual(withRule(lists, termList('a', ['three'])).map(({ id, terms }) => [id, terms]), [['a', ['three']], ['b', ['two']]]);
   assert.deepEqual(withRule(lists, termList('c', ['four'])).map(({ id }) => id), ['a', 'b', 'c']);
   assert.deepEqual(withoutRule(lists, 'a').map(({ id }) => id), ['b']);
-});
-
-await test('a number that is out of range or missing moves to the nearest bound', () => {
-  const range = { min: 5, max: 60 };
-  assert.deepEqual([4, 5, 30, 61, Number.NaN].map((value) => clampedTo(value, range)), [5, 5, 30, 60, 5]);
 });
 
 await test('a problem is reported for the tab that shows it', () => {

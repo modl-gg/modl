@@ -428,7 +428,8 @@ export const SERVER_ROLLOUT: Flow = {
 type SettingsEdit =
   | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "advanced"; tab: string; label: string; value: string }
-  | { page: string; role: "switch" | "slider"; label: string }
+  | { page: string; role: "cell"; tab: string; label: string; value: string }
+  | { page: string; role: "switch"; label: string }
   | { page: string; role: "dialog"; open: string; label: string; value: string };
 
 export const SETTINGS_EDITS: readonly SettingsEdit[] = [
@@ -436,7 +437,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
   { page: "roles", item: "moderator", role: "textbox", label: "settings.tickets.descriptionOptional", value: "Flow role description" },
   { page: "punishment-types", item: "6", role: "textbox", label: "settings.page.staffDescription", value: "Flow staff description" },
-  { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
+  { page: "punishment-types", role: "cell", tab: "settings.groups.general", label: "settings.punishment.pointExpiry", value: "7" },
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
   { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
@@ -486,16 +487,14 @@ async function openField(page: Page, context: FlowContext, edit: SettingsEdit): 
       return editInDialog(page, context, edit);
     case "advanced":
       return editInAdvanced(page, context, edit);
+    case "cell":
+      await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
+      return page.getByRole("row").filter({ hasText: context.t(edit.label) }).getByRole("button").first();
     case "switch":
-    case "slider":
     case "textbox":
     case "spinbutton":
       return page.getByRole(edit.role, { name: context.t(edit.label), exact: true }).first();
   }
-}
-
-async function sliderValue(field: Locator): Promise<string | null> {
-  return field.getAttribute("aria-valuenow");
 }
 
 async function applyEdit(page: Page, context: FlowContext, edit: SettingsEdit, field: Locator): Promise<void> {
@@ -503,10 +502,19 @@ async function applyEdit(page: Page, context: FlowContext, edit: SettingsEdit, f
     case "switch":
       await field.click();
       break;
-    case "slider":
-      await field.focus();
-      await page.keyboard.press((await sliderValue(field)) === (await field.getAttribute("aria-valuemax")) ? "ArrowLeft" : "ArrowRight");
+    case "cell": {
+      const number = page.getByRole("table").getByRole("spinbutton");
+      const before = await field.innerText();
+      await field.click();
+      await number.fill(edit.value);
+      await number.press("Escape");
+      await visible(field);
+      expect((await field.innerText()) === before, `Escape changed ${context.t(edit.label)} from "${before}" to "${await field.innerText()}"`);
+      await field.click();
+      await number.fill(edit.value);
+      await number.press("Enter");
       break;
+    }
     case "textbox":
     case "spinbutton":
     case "advanced":
@@ -530,18 +538,17 @@ export function settingsFlow(edit: SettingsEdit): Flow {
       await context.open(page, `/panel/settings/${edit.page}${"item" in edit ? `/${edit.item}` : ""}`);
       const field = await openField(page, context, edit);
       await field.waitFor();
-      const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : edit.role === "slider" ? await sliderValue(field) : null;
+      const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : null;
       await applyEdit(page, context, edit, field);
-      const changed = edit.role === "slider" ? await sliderValue(field) : null;
       await page.reload();
       switch (edit.role) {
         case "switch":
           await field.waitFor();
           expect((await field.getAttribute("aria-checked")) !== before, `${name} did not stay changed`);
           break;
-        case "slider":
-          await field.waitFor();
-          expect(changed !== before && (await sliderValue(field)) === changed, `${name} reads ${String(await sliderValue(field))} after a reload, not ${String(changed)}`);
+        case "cell":
+          await openField(page, context, edit);
+          await visible(field.filter({ hasText: edit.value }));
           break;
         case "textbox":
         case "spinbutton":

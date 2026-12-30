@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, type SyntheticEvent } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, type SyntheticEvent } from 'react';
 
 export interface InsideHandlers {
   onPointerDownCapture: (event: SyntheticEvent) => void;
@@ -9,7 +9,7 @@ export function useOutsideInteraction(onOutside: () => void): InsideHandlers {
   const insideEventsRef = useRef(new WeakSet<Event>());
   const notifyOutside = useEffectEvent(onOutside);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let pressedInside = false;
     const isInside = (event: Event) => insideEventsRef.current.has(event);
     const checkPress = (event: Event) => {

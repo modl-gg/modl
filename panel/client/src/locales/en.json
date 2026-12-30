@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "Delete '{{name}}'? This cannot be undone.",
       "pointsAtLeast": "{{value}}+ points",
       "silentByDefaultHint": "They are not announced in chat.",
-      "action": "Action"
+      "action": "Action",
+      "escalation": "Escalation",
+      "types": "Types"
     },
     "roles": {
       "createRole": "Create role",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "Deleted records cannot be recovered.",
       "days": "days",
-      "invalidDays": "Enter a whole number from {{min}} to {{max}}.",
       "chatLogs": "Chat and command logs",
       "auditLog": "Audit log",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "Roles",
       "signIn": "Sign-in",
       "punishmentTypes": "Punishment types",
-      "escalation": "Escalation",
       "playerAddresses": "Player addresses",
       "forms": "Forms",
       "labels": "Labels",

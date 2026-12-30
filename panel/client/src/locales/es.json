@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "¿Eliminar '{{name}}'? Esta acción no se puede deshacer.",
       "pointsAtLeast": "{{value}}+ puntos",
       "silentByDefaultHint": "No se anuncian en el chat.",
-      "action": "Acción"
+      "action": "Acción",
+      "escalation": "Escalado",
+      "types": "Tipos"
     },
     "roles": {
       "createRole": "Crear rol",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "Los registros eliminados no se pueden recuperar.",
       "days": "días",
-      "invalidDays": "Introduce un número entero de {{min}} a {{max}}.",
       "chatLogs": "Registros de chat y comandos",
       "auditLog": "Registro de auditoría",
       "limits": {
@@ -1411,7 +1412,6 @@
       "roles": "Roles",
       "signIn": "Inicio de sesión",
       "punishmentTypes": "Tipos de sanción",
-      "escalation": "Escalado",
       "playerAddresses": "Direcciones de jugadores",
       "forms": "Formularios",
       "labels": "Etiquetas",

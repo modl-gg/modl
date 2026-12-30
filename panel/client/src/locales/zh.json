@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "你确定要删除“{{name}}”吗？此操作无法撤销。",
       "pointsAtLeast": "{{value}}+ 积分",
       "silentByDefaultHint": "不会在聊天中公告。",
-      "action": "操作"
+      "action": "操作",
+      "escalation": "升级规则",
+      "types": "类型"
     },
     "roles": {
       "createRole": "创建角色",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "已删除的记录无法恢复。",
       "days": "天",
-      "invalidDays": "请输入 {{min}} 到 {{max}} 之间的整数。",
       "chatLogs": "聊天和命令日志",
       "auditLog": "审计日志",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "角色",
       "signIn": "登录",
       "punishmentTypes": "处罚类型",
-      "escalation": "升级规则",
       "playerAddresses": "玩家地址",
       "forms": "表单",
       "labels": "标签",

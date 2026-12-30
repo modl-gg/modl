@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "Supprimer '{{name}}' ? Cette action est irréversible.",
       "pointsAtLeast": "{{value}}+ points",
       "silentByDefaultHint": "Elles ne sont pas annoncées dans le chat.",
-      "action": "Action"
+      "action": "Action",
+      "escalation": "Escalade",
+      "types": "Types"
     },
     "roles": {
       "createRole": "Créer un rôle",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "Les enregistrements supprimés ne peuvent pas être récupérés.",
       "days": "jours",
-      "invalidDays": "Saisissez un nombre entier de {{min}} à {{max}}.",
       "chatLogs": "Journaux de chat et de commandes",
       "auditLog": "Journal d'audit",
       "limits": {
@@ -1411,7 +1412,6 @@
       "roles": "Rôles",
       "signIn": "Connexion",
       "punishmentTypes": "Types de sanction",
-      "escalation": "Escalade",
       "playerAddresses": "Adresses des joueurs",
       "forms": "Formulaires",
       "labels": "Étiquettes",

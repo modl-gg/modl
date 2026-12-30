@@ -3,9 +3,9 @@ import { useUpdateScreeningSettings, type ScreeningLimitsValue, type ScreeningSe
 import { isConflictError } from '@/api/http-error';
 import { SCREENING_LIMIT_BOUNDS } from '@/features/settings/moderation/live-moderation/screening/screening-connection';
 import { LiveNumber } from '../LiveFields';
-import { inRange } from '../live-draft';
 import { useSettingsDraft } from '../../../save/use-settings-draft';
 import { screeningErrorMessageKey } from './screening-messages';
+import { inRange } from '@/lib/whole-number';
 
 const LIMIT_FIELDS: readonly { readonly key: keyof ScreeningLimitsValue; readonly label: string }[] = [
   { key: 'linesPerDay', label: 'settings.screening.limits.linesPerDay' },

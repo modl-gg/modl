@@ -24,7 +24,7 @@ import {
 } from '@/features/settings/moderation/live-moderation/live-moderation';
 import type { ScreeningKindId } from '@/features/settings/moderation/live-moderation/screening/screening-settings';
 import { inclusiveRangeOf, maxItemLengthOf, maxItemsOf, maxLengthOf } from '@/api/proto-bounds';
-import type { WholeNumberRange } from '@/lib/whole-number';
+import { inRange, type WholeNumberRange } from '@/lib/whole-number';
 
 export const LIVE_RANGES = {
   screenWindowSeconds: inclusiveRangeOf(LiveScreenSettingsSchema.field.windowSeconds),
@@ -57,22 +57,7 @@ export const MAX_LINK_HOSTS = maxItemsOf(LiveHeuristicsSchema.field.linkAllowlis
 export const MAX_LINK_HOST_LENGTH = maxItemLengthOf(LiveHeuristicsSchema.field.linkAllowlist);
 export const MAX_TEST_LINE_LENGTH = maxLengthOf(LiveRuleTestRequestSchema.field.text);
 
-const DIGITS_ONLY = /^\d+$/;
 const RULE_ID = /^[A-Za-z0-9_-]{1,36}$/;
-
-export function wholeNumberOf(text: string): number {
-  const trimmed = text.trim();
-  return DIGITS_ONLY.test(trimmed) ? Number(trimmed) : Number.NaN;
-}
-
-export function inRange(value: number, range: WholeNumberRange): boolean {
-  return Number.isSafeInteger(value) && value >= range.min && value <= range.max;
-}
-
-export function clampedTo(value: number, range: WholeNumberRange): number {
-  if (inRange(value, range)) return value;
-  return Number.isFinite(value) && value > range.max ? range.max : range.min;
-}
 
 export function percentOf(score: number): number {
   return Math.round(score * 100);

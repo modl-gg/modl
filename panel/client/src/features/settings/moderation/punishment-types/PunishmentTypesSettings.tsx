@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { Plus } from 'lucide-react';
@@ -9,14 +8,15 @@ import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/features/punishment/punishment-category-labels';
 import { isConfigurableInSettings, isCustomPunishmentOrdinal, isManualPunishmentOrdinal } from '@/features/punishment/manual-punishments';
 import { settingsItemPath } from '@/features/settings/settings-access';
-import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
-import { SwitchRow } from '../../layout/SettingFields';
+import { SettingsPageActionButton, useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { SettingsLoadPlaceholder } from '../../layout/SettingsSections';
+import { SettingsTabs } from '../../layout/SettingsTabs';
 import { isSettingsLoadReady } from '../../layout/settings-load';
 import NewPunishmentTypeDialog from './NewPunishmentTypeDialog';
+import { PunishmentGeneralTab } from './PunishmentGeneralTab';
 import { punishmentTypeActions, type PunishmentTypeAction } from './punishment-type-action';
 import type { PunishmentTypeConfig } from './punishment-types';
-import { usePunishmentDefaultsDraft, usePunishmentTypesState } from './use-punishment-settings-state';
+import { usePunishmentTypesState } from './use-punishment-settings-state';
 import { usePunishmentTypeDeletion } from './use-punishment-type-deletion';
 
 const ACTION_BADGES = {
@@ -64,16 +64,11 @@ function PunishmentTypeRow({ type, onDelete }: PunishmentTypeRowProps) {
 
 const byOrdinal = (a: PunishmentTypeConfig, b: PunishmentTypeConfig) => a.ordinal - b.ordinal;
 
-export default function PunishmentTypesSettings() {
+function PunishmentTypeList({ state }: { state: ReturnType<typeof usePunishmentTypesState> }) {
   const { t } = useTranslation();
-  const state = usePunishmentTypesState();
-  const { draft: defaults, load: defaultsLoad } = usePunishmentDefaultsDraft();
   const deletion = usePunishmentTypeDeletion();
-  const canModify = useSettingsPageCanModify();
-  const silentSwitchId = useId();
-  const loads = [state.load, defaultsLoad];
 
-  if (!isSettingsLoadReady(loads)) return <SettingsLoadPlaceholder loads={loads} />;
+  if (!isSettingsLoadReady([state.load])) return <SettingsLoadPlaceholder loads={[state.load]} />;
 
   const custom = state.punishmentTypes.filter((type) => isCustomPunishmentOrdinal(type.ordinal));
   const groups = [
@@ -84,17 +79,6 @@ export default function PunishmentTypesSettings() {
 
   return (
     <div className="space-y-9">
-      <SettingsPageAction>
-        <SettingsPageActionButton icon={Plus} label={t('settings.punishment.addNewType')} onClick={state.openCreator} />
-      </SettingsPageAction>
-      <SwitchRow
-        id={silentSwitchId}
-        label={t('settings.punishment.silentByDefault')}
-        hint={t('settings.punishment.silentByDefaultHint')}
-        checked={defaults.value.silent}
-        disabled={!canModify}
-        onChange={(silent) => { defaults.update({ silent }); }}
-      />
       {groups.map((group, index) => (
         <ListGroup
           key={group.id}
@@ -116,5 +100,26 @@ export default function PunishmentTypesSettings() {
         <NewPunishmentTypeDialog isSaving={state.isAdding} onSubmit={state.addPunishmentType} onClose={state.closeCreator} />
       )}
     </div>
+  );
+}
+
+export default function PunishmentTypesSettings() {
+  const { t } = useTranslation();
+  const state = usePunishmentTypesState();
+
+  return (
+    <SettingsTabs
+      tabs={[
+        {
+          id: 'types',
+          label: t('settings.punishment.types'),
+          action: isSettingsLoadReady([state.load]) && (
+            <SettingsPageActionButton icon={Plus} label={t('settings.punishment.addNewType')} onClick={state.openCreator} />
+          ),
+          content: <PunishmentTypeList state={state} />,
+        },
+        { id: 'general', label: t('settings.groups.general'), content: <PunishmentGeneralTab /> },
+      ]}
+    />
   );
 }

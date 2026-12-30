@@ -25,7 +25,7 @@ export function useStatusThresholdsDraft() {
     fallback: DEFAULT_STATUS_THRESHOLDS,
     save: patchThresholds.mutateAsync,
   });
-  return { draft, saved: thresholdsQuery.data?.value ?? DEFAULT_STATUS_THRESHOLDS, load: thresholdsQuery };
+  return { draft, load: thresholdsQuery };
 }
 
 export function usePunishmentDefaultsDraft() {

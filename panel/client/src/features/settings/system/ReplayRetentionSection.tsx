@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Label } from '@/components/ui/Label';
 import { Notice } from '@/components/ui/Notice';
-import { Switch } from '@/components/ui/Switch';
 import { usePermissions } from '@/app/session/use-permissions';
 import { useReplayRetentionSettings, useUpdateReplayRetentionSettings } from '@/features/settings/system/retention-settings';
 import { inclusiveRangeOf } from '@/api/proto-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { PatchReplayRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
+import { SwitchRow } from '../layout/SettingFields';
 import { SettingsSection } from '../layout/SettingsSections';
 import { useOwnerOnlyHint } from '../layout/use-owner-only-hint';
 import { useSettingsDraft } from '../save/use-settings-draft';
@@ -55,21 +54,16 @@ export function ReplayRetentionSection({ title, retention }: { title: string; re
 
   return (
     <SettingsSection title={title} hint={ownerOnly}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="replay-retention-enabled">{t('settings.dataRetention.replaysEnabled')}</Label>
-          <p className="text-xs text-muted-foreground">{t('settings.dataRetention.replaysExemption')}</p>
-        </div>
-        <Switch
-          id="replay-retention-enabled"
-          checked={draft.value.enabled}
-          onCheckedChange={(enabled) => { draft.update((current) => ({ ...current, enabled })); }}
-          disabled={disabled}
-        />
-      </div>
+      <SwitchRow
+        id="replay-retention-enabled"
+        label={t('settings.dataRetention.replaysEnabled')}
+        hint={t('settings.dataRetention.replaysExemption')}
+        checked={draft.value.enabled}
+        disabled={disabled}
+        onChange={(enabled) => { draft.update((current) => ({ ...current, enabled })); }}
+      />
       {draft.value.enabled ? (
         <DaysField
-          id="replay-retention-days"
           label={t('settings.dataRetention.replaysKeep')}
           value={draft.value.days}
           range={REPLAY_DAYS}

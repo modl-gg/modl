@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "क्या आप वाकई '{{name}}' को हटाना चाहते हैं? इस क्रिया को पूर्ववत नहीं किया जा सकता।",
       "pointsAtLeast": "{{value}}+ अंक",
       "silentByDefaultHint": "चैट में इनकी घोषणा नहीं होती।",
-      "action": "कार्रवाई"
+      "action": "कार्रवाई",
+      "escalation": "एस्केलेशन",
+      "types": "प्रकार"
     },
     "roles": {
       "createRole": "भूमिका बनाएं",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "हटाए गए रिकॉर्ड वापस नहीं लाए जा सकते।",
       "days": "दिन",
-      "invalidDays": "{{min}} से {{max}} तक की पूर्ण संख्या दर्ज करें।",
       "chatLogs": "चैट और कमांड लॉग",
       "auditLog": "ऑडिट लॉग",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "भूमिकाएँ",
       "signIn": "साइन-इन",
       "punishmentTypes": "सज़ा के प्रकार",
-      "escalation": "एस्केलेशन",
       "playerAddresses": "खिलाड़ी पते",
       "forms": "फ़ॉर्म",
       "labels": "लेबल",

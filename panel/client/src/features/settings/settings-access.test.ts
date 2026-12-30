@@ -33,7 +33,7 @@ await test('the owner sees every group and page in the agreed order', () => {
     { id: 'account', pages: ['profile', 'security'] },
     { id: 'general', pages: ['panel', 'minecraft-servers', 'email', 'webhooks'] },
     { id: 'staff', pages: ['members', 'roles', 'sign-in'] },
-    { id: 'moderation', pages: ['punishment-types', 'escalation', 'player-addresses', 'replays', 'transcription', 'voice-chat', 'live-moderation'] },
+    { id: 'moderation', pages: ['punishment-types', 'player-addresses', 'replays', 'transcription', 'voice-chat', 'live-moderation'] },
     { id: 'tickets', pages: ['forms', 'labels', 'quick-replies', 'ai-moderation'] },
     { id: 'public-site', pages: ['homepage', 'knowledgebase', 'theme', 'custom-css'] },
     { id: 'system', pages: ['storage', 'database', 'data-retention', 'updates', 'status'] },
@@ -52,7 +52,6 @@ await test('owner-only pages are hidden from settings admins', () => {
     'security',
     'webhooks',
     'punishment-types',
-    'escalation',
     'replays',
     'voice-chat',
     'live-moderation',
@@ -75,7 +74,7 @@ await test('groups without an accessible page are hidden', () => {
 });
 
 await test('punishment and content viewers see only their pages', () => {
-  assert.deepEqual(visiblePages(grants(false, 'admin.settings.view.punishments')), ['profile', 'security', 'punishment-types', 'escalation']);
+  assert.deepEqual(visiblePages(grants(false, 'admin.settings.view.punishments')), ['profile', 'security', 'punishment-types']);
   assert.deepEqual(visiblePages(grants(false, 'admin.settings.view.content')), ['profile', 'security', 'homepage', 'knowledgebase', 'theme']);
 });
 

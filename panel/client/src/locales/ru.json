@@ -306,7 +306,9 @@
       "deletePunishmentTypeConfirm": "Вы уверены, что хотите удалить '{{name}}'? Это действие нельзя отменить.",
       "pointsAtLeast": "{{value}}+ очков",
       "silentByDefaultHint": "Они не объявляются в чате.",
-      "action": "Действие"
+      "action": "Действие",
+      "escalation": "Эскалация",
+      "types": "Типы"
     },
     "roles": {
       "createRole": "Создать роль",
@@ -667,7 +669,6 @@
     "dataRetention": {
       "description": "Удалённые записи нельзя восстановить.",
       "days": "дн.",
-      "invalidDays": "Введите целое число от {{min}} до {{max}}.",
       "chatLogs": "Логи чата и команд",
       "auditLog": "Журнал аудита",
       "limits": {
@@ -1420,7 +1421,6 @@
       "roles": "Роли",
       "signIn": "Вход",
       "punishmentTypes": "Типы наказаний",
-      "escalation": "Эскалация",
       "playerAddresses": "Адреса игроков",
       "forms": "Формы",
       "labels": "Метки",

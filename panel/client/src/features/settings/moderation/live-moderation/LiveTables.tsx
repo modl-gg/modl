@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EditableCell, NumberCellInput, SelectCellTrigger } from '@/components/ui/EditableCell';
+import { SelectCellTrigger } from '@/components/ui/EditableCell';
 import {
   LIVE_HEURISTIC_IDS,
   type LiveBoundsValue,
@@ -13,10 +13,11 @@ import {
   type LiveRuleActionId,
   type LiveRulesValue,
 } from '@/features/settings/moderation/live-moderation/live-moderation';
-import type { WholeNumberRange } from '@/lib/whole-number';
+import { clampedTo } from '@/lib/whole-number';
+import { NumberCell } from '../../layout/NumberCell';
 import { SettingsTable } from '../../layout/SettingsTable';
 import { LiveChoices } from './LiveFields';
-import { clampedTo, inRange, LIVE_RANGES, wholeNumberOf, withOutcomeRule, type LiveHeuristicLimitsValue } from './live-draft';
+import { LIVE_RANGES, withOutcomeRule, type LiveHeuristicLimitsValue } from './live-draft';
 import { useActionChoices, type LiveOutcomeTarget, type LiveRulesChange } from './live-rule-choices';
 import { HEURISTIC_LABELS } from './live-rule-problem';
 
@@ -38,36 +39,14 @@ const OUTCOME_LABELS: Record<LiveOutcomeModeId, string> = {
 };
 const OUTCOME_MODES: readonly LiveOutcomeModeId[] = ['flag', 'act'];
 
-interface NumberCellProps {
-  labelledBy: string;
+interface UnitCellProps extends Omit<ComponentProps<typeof NumberCell>, 'text'> {
   unit: CellUnit | null;
-  range: WholeNumberRange;
-  value: number;
-  disabled: boolean;
-  onChange: (value: number) => void;
 }
 
-function NumberCell({ labelledBy, unit, range, value, disabled, onChange }: NumberCellProps) {
+function UnitCell({ unit, ...cell }: UnitCellProps) {
   const { i18n } = useTranslation();
-  const [typed, setTyped] = useState<string | null>(null);
   const format = new Intl.NumberFormat(i18n.language, unit === null ? {} : { style: 'unit', unit, unitDisplay: unit === 'percent' ? 'short' : 'long' });
-  const close = (cancelled: boolean) => {
-    const entered = typed === null || cancelled ? Number.NaN : wholeNumberOf(typed);
-    if (!Number.isNaN(entered)) onChange(clampedTo(entered, range));
-    setTyped(null);
-  };
-  return (
-    <EditableCell labelledBy={labelledBy} text={format.format(value)} disabled={disabled} onClose={close}>
-      <NumberCellInput
-        labelledBy={labelledBy}
-        range={range}
-        value={typed ?? String(value)}
-        invalid={typed !== null && !inRange(wholeNumberOf(typed), range)}
-        className="w-20"
-        onChange={setTyped}
-      />
-    </EditableCell>
-  );
+  return <NumberCell {...cell} text={format.format(cell.value)} />;
 }
 
 function clampedWithin(value: number, bounds: LiveBoundsValue | null): number {
@@ -123,13 +102,13 @@ export function SpamCheckTable({ rules, limits, disabled, onChange }: SpamCheckT
             </td>
             <td>
               {active && bounds.threshold !== null && (
-                <NumberCell labelledBy={`${rowId} ${tableId}-limit`} unit={THRESHOLD_UNITS[id]} range={bounds.threshold} value={heuristic.threshold}
+                <UnitCell labelledBy={`${rowId} ${tableId}-limit`} unit={THRESHOLD_UNITS[id]} range={bounds.threshold} value={heuristic.threshold}
                   disabled={disabled} onChange={(threshold) => { change(id, { ...heuristic, threshold }); }} />
               )}
             </td>
             <td>
               {active && bounds.windowSeconds !== null && (
-                <NumberCell labelledBy={`${rowId} ${tableId}-window`} unit="second" range={bounds.windowSeconds} value={heuristic.windowSeconds}
+                <UnitCell labelledBy={`${rowId} ${tableId}-window`} unit="second" range={bounds.windowSeconds} value={heuristic.windowSeconds}
                   disabled={disabled} onChange={(windowSeconds) => { change(id, { ...heuristic, windowSeconds }); }} />
               )}
             </td>
@@ -198,7 +177,7 @@ export function OutcomeTable({ outcomes, targets, stats, defaults, disabled, onC
             </td>
             <td>
               {rule?.mode === 'act' && (
-                <NumberCell labelledBy={`${rowId} ${tableId}-length`} unit="minute" range={LIVE_RANGES.muteMinutes} value={rule.maxMinutes ?? defaults.muteMinutes}
+                <UnitCell labelledBy={`${rowId} ${tableId}-length`} unit="minute" range={LIVE_RANGES.muteMinutes} value={rule.maxMinutes ?? defaults.muteMinutes}
                   disabled={disabled} onChange={(minutes) => { onChange(withOutcomeRule(outcomes, target.id, 'act', minutes)); }} />
               )}
             </td>

@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "'{{name}}' löschen? Dies kann nicht rückgängig gemacht werden.",
       "pointsAtLeast": "{{value}}+ Punkte",
       "silentByDefaultHint": "Sie werden nicht im Chat angekündigt.",
-      "action": "Aktion"
+      "action": "Aktion",
+      "escalation": "Eskalation",
+      "types": "Typen"
     },
     "roles": {
       "createRole": "Rolle erstellen",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "Gelöschte Einträge können nicht wiederhergestellt werden.",
       "days": "Tage",
-      "invalidDays": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
       "chatLogs": "Chat- und Befehlsprotokolle",
       "auditLog": "Audit-Protokoll",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "Rollen",
       "signIn": "Anmeldung",
       "punishmentTypes": "Straftypen",
-      "escalation": "Eskalation",
       "playerAddresses": "Spieleradressen",
       "forms": "Formulare",
       "labels": "Labels",

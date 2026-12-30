@@ -5,11 +5,23 @@ export interface WholeNumberRange {
   readonly max: number;
 }
 
-export function wholeNumberInRange(text: string, range: WholeNumberRange): number | null {
+export function wholeNumberOf(text: string): number {
   const trimmed = text.trim();
-  if (!DIGITS_ONLY.test(trimmed)) return null;
-  const value = Number(trimmed);
-  return Number.isSafeInteger(value) && value >= range.min && value <= range.max ? value : null;
+  return DIGITS_ONLY.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+export function inRange(value: number, range: WholeNumberRange): boolean {
+  return Number.isSafeInteger(value) && value >= range.min && value <= range.max;
+}
+
+export function clampedTo(value: number, range: WholeNumberRange): number {
+  if (inRange(value, range)) return value;
+  return Number.isFinite(value) && value > range.max ? range.max : range.min;
+}
+
+export function wholeNumberInRange(text: string, range: WholeNumberRange): number | null {
+  const value = wholeNumberOf(text);
+  return inRange(value, range) ? value : null;
 }
 
 export function positiveWholeNumberOf(text: string): number | null {

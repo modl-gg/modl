@@ -302,7 +302,9 @@
       "deletePunishmentTypeConfirm": "本当に '{{name}}' を削除しますか？この操作は取り消せません。",
       "pointsAtLeast": "{{value}}+ ポイント",
       "silentByDefaultHint": "チャットで告知されません。",
-      "action": "動作"
+      "action": "動作",
+      "escalation": "エスカレーション",
+      "types": "種類"
     },
     "roles": {
       "createRole": "ロールを作成",
@@ -663,7 +665,6 @@
     "dataRetention": {
       "description": "削除された記録は復元できません。",
       "days": "日",
-      "invalidDays": "{{min}} から {{max}} までの整数を入力してください。",
       "chatLogs": "チャットとコマンドのログ",
       "auditLog": "監査ログ",
       "limits": {
@@ -1410,7 +1411,6 @@
       "roles": "ロール",
       "signIn": "サインイン",
       "punishmentTypes": "処罰の種類",
-      "escalation": "エスカレーション",
       "playerAddresses": "プレイヤーのアドレス",
       "forms": "フォーム",
       "labels": "ラベル",

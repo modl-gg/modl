@@ -115,7 +115,6 @@ const DataRetentionSettings = () => {
         {LOG_FIELDS.map((field) => (
           <DaysField
             key={field}
-            id={`retention-${field}`}
             label={t(LOG_LABEL_KEYS[field])}
             value={logs.value[field]}
             range={LOG_RANGES[field]}
@@ -126,7 +125,6 @@ const DataRetentionSettings = () => {
         {limits.limits.map((limit) => (
           <DaysField
             key={limit.id}
-            id={`retention-limit-${limit.id}`}
             label={t(`settings.dataRetention.limits.${limit.id}.label`)}
             hint={limit.managed ? t('settings.operatorLimits.managedBy', { variable: limit.environmentVariable }) : undefined}
             value={limit.managed ? String(limit.value) : limitDrafts.value[limit.id] ?? String(limit.value)}

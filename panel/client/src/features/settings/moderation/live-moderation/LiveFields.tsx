@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { Field } from '@/components/ui/Field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
-import type { WholeNumberRange } from '@/lib/whole-number';
+import { wholeNumberOf, type WholeNumberRange } from '@/lib/whole-number';
 import { NumberField } from '../../layout/SettingFields';
 import { FIELD_WIDTH } from '../../layout/SettingsSections';
-import { linesOf, wholeNumberOf } from './live-draft';
+import { linesOf } from './live-draft';
 
 interface LiveNumberProps {
   label: string;

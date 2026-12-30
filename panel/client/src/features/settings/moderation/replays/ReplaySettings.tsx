@@ -15,9 +15,11 @@ import { formatList } from '@/lib/list-format';
 import { ANTICHEAT_NAME_MAX_LENGTH, REPLAY_SETTING_RANGES, type ReplayNumberSetting } from '@/features/settings/moderation/replays/replay-setting-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { ReplayRetentionSection, useReplayRetentionDraft } from '../../system/ReplayRetentionSection';
+import { AdvancedSettings } from '../../layout/AdvancedSettings';
 import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { NumberField, SwitchRow } from '../../layout/SettingFields';
 import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { SettingsTable } from '../../layout/SettingsTable';
 import { isSettingsLoadReady } from '../../layout/settings-load';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
@@ -32,17 +34,13 @@ interface ReplaySettingsDraft {
   numbers: NumberDrafts;
 }
 
-interface NumberFieldDefinition {
-  readonly setting: ReplayNumberSetting;
-  readonly labelKey: string;
-  readonly unitKey: string;
-}
+const NUMBER_SETTINGS: readonly ReplayNumberSetting[] = ['windowSeconds', 'radiusBlocks', 'memoryBudgetMb'];
 
-const NUMBER_FIELDS: readonly NumberFieldDefinition[] = [
-  { setting: 'windowSeconds', labelKey: 'settings.replays.window', unitKey: 'settings.replays.seconds' },
-  { setting: 'radiusBlocks', labelKey: 'settings.replays.radius', unitKey: 'settings.replays.blocks' },
-  { setting: 'memoryBudgetMb', labelKey: 'settings.replays.memoryBudget', unitKey: 'settings.replays.megabytes' },
-];
+const NUMBER_LABELS: Record<ReplayNumberSetting, { readonly label: string; readonly unit: string }> = {
+  windowSeconds: { label: 'settings.replays.window', unit: 'settings.replays.seconds' },
+  radiusBlocks: { label: 'settings.replays.radius', unit: 'settings.replays.blocks' },
+  memoryBudgetMb: { label: 'settings.replays.memoryBudget', unit: 'settings.replays.megabytes' },
+};
 
 const FALLBACK_DRAFT: ReplaySettingsDraft = {
   enabled: false,
@@ -78,7 +76,7 @@ function validAnticheatName(name: string): boolean {
 }
 
 function isValidDraft(draft: ReplaySettingsDraft): boolean {
-  const numbersValid = !draft.enabled || NUMBER_FIELDS.every(({ setting }) => numberOf(draft, setting) !== null);
+  const numbersValid = !draft.enabled || NUMBER_SETTINGS.every((setting) => numberOf(draft, setting) !== null);
   return numbersValid && (!draft.anticheatIntegration || validAnticheatName(draft.anticheatName));
 }
 
@@ -104,15 +102,14 @@ function settingsOf(draft: ReplaySettingsDraft, base: ReplaySettingsValue): Repl
   };
 }
 
-function StateMark({ active, label }: { active: boolean; label: string }) {
+function StateMark({ active }: { active: boolean }) {
   const { t } = useTranslation();
   const Icon = active ? Check : Minus;
   return (
-    <span className="flex items-center gap-1.5 text-xs">
-      <Icon className={active ? 'h-3.5 w-3.5 text-success' : 'h-3.5 w-3.5 text-muted-foreground/60'} aria-hidden="true" />
-      <span className={active ? 'text-foreground' : 'text-muted-foreground'}>{label}</span>
+    <>
+      <Icon className={active ? 'size-4 shrink-0 text-success' : 'size-4 shrink-0 text-muted-foreground/60'} aria-hidden="true" />
       <span className="sr-only">{t(active ? 'settings.replays.stateOn' : 'settings.replays.stateOff')}</span>
-    </span>
+    </>
   );
 }
 
@@ -120,7 +117,7 @@ function LoweredBudget({ budgetMb }: { budgetMb: number }) {
   const { t, i18n } = useTranslation();
   const value = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'megabyte' }).format(budgetMb);
   return (
-    <span className="text-xs tabular-nums text-warning">
+    <span className="tabular-nums text-warning">
       <span className="sr-only">{`${t('settings.replays.memoryBudget')} `}</span>
       {value}
     </span>
@@ -132,15 +129,25 @@ function ServerStatusRow({ server, configuredBudgetMb }: { server: ReplayServerS
   const budgetMb = server.memoryBudgetMb;
   const lowered = server.replaysSupported && budgetMb !== null && budgetMb < configuredBudgetMb;
   return (
-    <li className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-3">
-      <span className="min-w-0 flex-1 basis-32 break-all text-sm font-medium">{server.name || t('settings.servers.unnamed')}</span>
-      {server.replaysSupported && <StateMark active={server.replaysActive} label={t('settings.replays.serverReplays')} />}
-      {lowered && <LoweredBudget budgetMb={budgetMb} />}
-      <StateMark active={server.anticheatIntegrationActive} label={t('settings.replays.serverAnticheat')} />
-      {server.detectedAnticheats.length > 0 && (
-        <span className="w-full text-xs text-muted-foreground sm:w-auto">{formatList(server.detectedAnticheats, i18n.language)}</span>
-      )}
-    </li>
+    <tr>
+      <th scope="row" className="py-2 pr-3 text-left font-medium wrap-anywhere">{server.name || t('settings.servers.unnamed')}</th>
+      <td className="py-2 pr-3">
+        {server.replaysSupported && (
+          <div className="flex flex-wrap items-center gap-x-2">
+            <StateMark active={server.replaysActive} />
+            {lowered && <LoweredBudget budgetMb={budgetMb} />}
+          </div>
+        )}
+      </td>
+      <td className="py-2">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <StateMark active={server.anticheatIntegrationActive} />
+          {server.detectedAnticheats.length > 0 && (
+            <span className="min-w-0 text-muted-foreground wrap-anywhere">{formatList(server.detectedAnticheats, i18n.language)}</span>
+          )}
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -163,10 +170,18 @@ function ServerStatuses({ configuredBudgetMb }: { configuredBudgetMb: number }) 
   const { statuses } = useReplayServerStatuses();
   if (statuses.length === 0) return null;
   return (
-    <SettingsSection title={t('settings.replays.servers')}>
-      <ul className="divide-y rounded-md border">
+    <SettingsSection>
+      <SettingsTable
+        head={(
+          <>
+            <th scope="col">{t('settings.replays.servers')}</th>
+            <th scope="col">{t('settings.replays.serverReplays')}</th>
+            <th scope="col">{t('settings.replays.serverAnticheat')}</th>
+          </>
+        )}
+      >
         {statuses.map((server) => <ServerStatusRow key={server.key} server={server} configuredBudgetMb={configuredBudgetMb} />)}
-      </ul>
+      </SettingsTable>
     </SettingsSection>
   );
 }
@@ -201,6 +216,17 @@ const ReplaySettings = () => {
     draft.update((current) => ({ ...current, numbers: { ...current.numbers, [setting]: text } }));
   };
   const nameInvalid = !validAnticheatName(value.anticheatName);
+  const numberField = (setting: ReplayNumberSetting) => (
+    <NumberField
+      layout="row"
+      label={t(NUMBER_LABELS[setting].label)}
+      unit={t(NUMBER_LABELS[setting].unit)}
+      range={REPLAY_SETTING_RANGES[setting]}
+      value={value.numbers[setting]}
+      disabled={disabled}
+      onChange={(text) => { changeNumber(setting, text); }}
+    />
+  );
 
   return (
     <SettingsSections>
@@ -213,25 +239,21 @@ const ReplaySettings = () => {
           onChange={(enabled) => { change({ enabled }); }}
         />
         {value.enabled && (
-          <SwitchRow
-            id="replays-record-every-player"
-            label={t('settings.replays.recordEveryPlayer')}
-            checked={value.recordEveryPlayer}
-            disabled={disabled}
-            onChange={(recordEveryPlayer) => { change({ recordEveryPlayer }); }}
-          />
+          <>
+            <SwitchRow
+              id="replays-record-every-player"
+              label={t('settings.replays.recordEveryPlayer')}
+              checked={value.recordEveryPlayer}
+              disabled={disabled}
+              onChange={(recordEveryPlayer) => { change({ recordEveryPlayer }); }}
+            />
+            {numberField('windowSeconds')}
+            <AdvancedSettings>
+              {numberField('radiusBlocks')}
+              {numberField('memoryBudgetMb')}
+            </AdvancedSettings>
+          </>
         )}
-        {value.enabled && NUMBER_FIELDS.map(({ setting, labelKey, unitKey }) => (
-          <NumberField
-            key={setting}
-            label={t(labelKey)}
-            unit={t(unitKey)}
-            range={REPLAY_SETTING_RANGES[setting]}
-            value={value.numbers[setting]}
-            disabled={disabled}
-            onChange={(text) => { changeNumber(setting, text); }}
-          />
-        ))}
       </SettingsSection>
 
       <SettingsSection title={t('settings.replays.anticheat')}>
