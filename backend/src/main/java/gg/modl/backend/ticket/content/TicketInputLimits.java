@@ -3,7 +3,10 @@ package gg.modl.backend.ticket.content;
 import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
+import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.repository.ThreadSize;
+import gg.modl.proto.modl.v1.AddReplyRequest;
 import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -16,7 +19,8 @@ public final class TicketInputLimits {
     public static final int MAX_LABEL_BYTES = 128 * 1024;
     public static final int MAX_FORM_ENTRIES = 120;
     public static final int MAX_ATTACHMENTS = 20;
-    public static final int MAX_PLAYER_REPLY_CHARACTERS = 10_000;
+    public static final int MAX_MESSAGE_CHARACTERS =
+        ProtoFieldRules.maxLength(AddReplyRequest.getDescriptor(), "content");
     public static final int MAX_THREAD_REPLIES_FOR_PLAYERS = 200;
     public static final int MAX_PLAYER_THREAD_CHARACTERS = 1_000_000;
     public static final String THREAD_FULL = "TICKET_THREAD_FULL";
@@ -34,9 +38,32 @@ public final class TicketInputLimits {
         requireBytes(field, value, MAX_LINE_BYTES);
     }
 
-    public static void requirePlayerReply(@Nullable String content) {
-        if (TextLimits.exceeds(content, MAX_PLAYER_REPLY_CHARACTERS)) {
-            throw new ValidationException("A reply must be at most " + MAX_PLAYER_REPLY_CHARACTERS + " characters", INVALID_ARGUMENT);
+    public static void requireMessage(String field, @Nullable String content) {
+        if (TextLimits.exceeds(content, MAX_MESSAGE_CHARACTERS)) {
+            throw new ValidationException(field + " must be at most " + MAX_MESSAGE_CHARACTERS + " characters", INVALID_ARGUMENT);
+        }
+    }
+
+    public static void requireContent(TicketReply reply) {
+        String content = reply.getContent();
+        if ((content == null || content.isBlank()) && AttachmentUrls.all(reply.getAttachments()).isEmpty()) {
+            throw new ValidationException("A reply needs a message or a file", INVALID_ARGUMENT);
+        }
+    }
+
+    public static String shortened(String message) {
+        return TextLimits.exceeds(message, MAX_MESSAGE_CHARACTERS)
+            ? message.substring(0, message.offsetByCodePoints(0, MAX_MESSAGE_CHARACTERS))
+            : message;
+    }
+
+    public static void requireAnswers(@Nullable Map<String, ?> form) {
+        if (form != null) {
+            form.forEach((field, answer) -> {
+                if (answer instanceof String text) {
+                    requireMessage(field, text);
+                }
+            });
         }
     }
 

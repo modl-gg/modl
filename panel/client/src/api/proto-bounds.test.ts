@@ -9,7 +9,7 @@ import { SaveTranscriptionConnectionRequestSchema } from '@proto/modl/v1/transcr
 import { inclusiveRangeOf, maxItemLengthOf, maxItemsOf, maxLengthOf, maxNumberOf } from './proto-bounds.ts';
 
 await test('each reader returns the rule the message declares', () => {
-  assert.equal(maxLengthOf(AddReplyRequestSchema.field.content), 10_000);
+  assert.equal(maxLengthOf(AddReplyRequestSchema.field.content), 4_000);
   assert.equal(maxItemsOf(TicketAssigneesSchema.field.names), 20);
   assert.equal(maxItemLengthOf(FormFieldSchema.field.options), 256);
   assert.equal(maxNumberOf(AiTokenPricesSchema.field.inputPerMillionTokens), 1_000_000);

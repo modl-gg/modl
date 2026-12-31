@@ -148,6 +148,7 @@ class PanelAuthorizationMatrixTest {
         Row.permission("POST", "/v1/panel/players/uuid1/find-linked", "punishment.modify"),
         Row.permission("GET", "/v1/panel/tickets", "ticket.view.all"),
         Row.permission("GET", "/v1/panel/tickets/media", "ticket.view.all"),
+        Row.permission("GET", "/v1/panel/tickets/assignable-staff", "ticket.reply.all"),
         Row.permission("GET", "/v1/panel/tickets/t1", "ticket.view.all"),
         Row.permission("GET", "/v1/panel/tickets/player/uuid1", "ticket.view.all"),
         Row.permission("GET", "/v1/panel/tickets/t1/automod-episodes", "ticket.view.all"),

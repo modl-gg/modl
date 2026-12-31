@@ -4,11 +4,12 @@ import * as SliderPrimitive from "@radix-ui/react-slider"
 import { cn } from "@/lib/utils"
 
 interface SliderProps extends React.ComponentProps<typeof SliderPrimitive.Root> {
+  label?: string
   labelledBy?: string
   valueText?: string
 }
 
-function Slider({ className, labelledBy, valueText, ...props }: SliderProps) {
+function Slider({ className, label, labelledBy, valueText, ...props }: SliderProps) {
   return (
     <SliderPrimitive.Root
       className={cn(
@@ -21,6 +22,7 @@ function Slider({ className, labelledBy, valueText, ...props }: SliderProps) {
         <SliderPrimitive.Range className="absolute h-full bg-primary" />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
+        aria-label={label}
         aria-labelledby={labelledBy}
         aria-valuetext={valueText}
         className="block h-5 w-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"

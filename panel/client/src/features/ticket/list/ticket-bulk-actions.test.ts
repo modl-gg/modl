@@ -1,17 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { assignableStaffNames, bulkTicketActions, MAX_TICKET_ASSIGNEES } from './ticket-bulk-actions.ts';
+import { bulkTicketActions, MAX_TICKET_ASSIGNEES } from './ticket-bulk-actions.ts';
 
 await test('the bulk assignee limit matches the ticket assignee limit of the server', () => {
   assert.equal(MAX_TICKET_ASSIGNEES, 20);
-});
-
-await test('an open invitation is not offered as an assignee', () => {
-  assert.deepEqual(assignableStaffNames([
-    { kind: 'active', username: 'Amy' },
-    { kind: 'invitation', username: '' },
-  ]), ['Amy']);
 });
 
 function holding(...granted: string[]) {

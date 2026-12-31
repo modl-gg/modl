@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/Label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
 import { Textarea } from '@/components/ui/Textarea';
+import { QUICK_REPLY_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import type { QuickResponseAction, QuickResponseCategory } from '@/features/ticket/quick-responses';
 import { newSettingsEntryId } from '@/features/settings/tickets/settings-ids';
 import type { QuickResponseActionDraft, QuickResponseCategoryDraft } from '@/features/settings/tickets/quick-response-config';
@@ -124,6 +125,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
               <Label htmlFor="action-message">{t('settings.tickets.responseMessage')}</Label>
               <Textarea
                 id="action-message"
+                maxLength={QUICK_REPLY_MAX_LENGTH}
                 value={draft.message}
                 onChange={(event) => {
                   const message = event.target.value;

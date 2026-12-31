@@ -26,26 +26,29 @@ function ExistingApiKey({ managedByConfig }: { managedByConfig: boolean }) {
 
   const shownKey = isKeyVisible ? secret : null;
 
-  const loadSecret = async (): Promise<string | null> => {
-    try {
-      return await fetchSecret();
-    } catch {
-      toast({ title: t('toast.error'), description: t('settings.page.revealApiKeyFailed'), variant: 'destructive' });
-      return null;
-    }
+  const reportRevealFailure = () => {
+    toast({ title: t('toast.error'), description: t('settings.page.revealApiKeyFailed'), variant: 'destructive' });
   };
 
   const toggleVisibility = async () => {
-    setIsKeyVisible(!isKeyVisible && (await loadSecret()) !== null);
-  };
-
-  const prefetchSecret = () => {
-    void fetchSecret().catch(() => undefined);
+    if (isKeyVisible) {
+      setIsKeyVisible(false);
+      return;
+    }
+    try {
+      await fetchSecret();
+      setIsKeyVisible(true);
+    } catch {
+      reportRevealFailure();
+    }
   };
 
   const copyKey = async (origin: Element) => {
-    const key = await loadSecret();
-    if (key) await copy(key, origin);
+    try {
+      await copy(fetchSecret(), origin);
+    } catch {
+      reportRevealFailure();
+    }
   };
 
   const regenerate = async () => {
@@ -85,8 +88,6 @@ function ExistingApiKey({ managedByConfig }: { managedByConfig: boolean }) {
           size="icon"
           className="h-9 w-9"
           onCopy={(origin) => { void copyKey(origin); }}
-          onPointerEnter={prefetchSecret}
-          onFocus={prefetchSecret}
         />
         {!managedByConfig && (
           <IconAction

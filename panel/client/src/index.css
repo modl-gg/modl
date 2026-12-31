@@ -50,7 +50,6 @@
   --sidebar-foreground: 222.2 84% 4.9%;
   --sidebar-primary: 207 90% 37%;
   --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-border: 214.3 31.8% 91.4%;
 }
 
 .dark {
@@ -91,7 +90,6 @@
   --sidebar-foreground: 0 0% 98%;
   --sidebar-primary: 207 90% 56%;
   --sidebar-primary-foreground: 222.2 84% 4.9%;
-  --sidebar-border: 240 5% 18%;
 }
 
 @theme inline {
@@ -138,7 +136,6 @@
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
 }
 
 @theme {

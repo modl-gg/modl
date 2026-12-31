@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Chip, ChipButton } from '@/components/ui/Chip';
 import { PunishmentStatusBadge } from '@/features/punishment/PunishmentStatusBadge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { useAttachmentViewer } from '@/features/attachment/use-attachment-viewer';
 import { ReportSection } from '@/features/audit/ReportSection';
 import { ReportQueryGate } from '@/features/audit/ReportQueryGate';
 import { ReportHeaderCell, ReportTable } from '@/features/audit/ReportTable';
@@ -24,7 +25,7 @@ import {
 } from '@/features/audit/audit';
 import { useNow } from '@/lib/time/use-now';
 import { usePermissions } from '@/app/session/use-permissions';
-import { cn, openExternalUrl } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { formatDateOnly } from '@/lib/time/date-utils';
 import { BulkPunishmentActionsModal } from './BulkPunishmentActionsModal';
 import { MINUTE_MS, PHASE_STATUS_KINDS, auditDuration, auditTimeLeft, pickOption, punishmentTypeBadgeVariant } from './audit-format';
@@ -74,15 +75,18 @@ function SortHeader({ field, label, sort, onSort }: {
 
 function EvidenceChips({ evidence }: { evidence: readonly AuditPunishmentEvidence[] }) {
   const { t } = useTranslation();
+  const { targets, open, dialog } = useAttachmentViewer(evidence.map(({ url, fileName }) => ({ url, name: fileName || url })));
   return (
     <div className="flex flex-wrap gap-1">
-      {evidence.map((item) => {
+      {evidence.map((item, index) => {
         const label = item.fileName || item.type || `#${String(item.position)}`;
         const title = item.text || item.fileName || t('audit.colEvidence');
-        return item.url === ''
+        const target = targets[index];
+        return target === undefined || target.action === 'none'
           ? <Chip key={item.key} title={title}>{label}</Chip>
-          : <ChipButton key={item.key} title={title} onClick={() => { openExternalUrl(item.url); }}>{label}</ChipButton>;
+          : <ChipButton key={item.key} title={title} onClick={() => { open(target); }}>{label}</ChipButton>;
       })}
+      {dialog}
     </div>
   );
 }

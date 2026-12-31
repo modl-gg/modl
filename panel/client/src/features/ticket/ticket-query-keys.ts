@@ -27,6 +27,9 @@ export function automodEpisodesQueryKey(ticketId: string) {
   return [...panelTicketQueryKey(ticketId), 'automod-episodes'] as const;
 }
 
+export const ASSIGNABLE_STAFF_PATH = `${PANEL_TICKETS_PATH}/assignable-staff`;
+export const ASSIGNABLE_STAFF_QUERY_KEY = [ASSIGNABLE_STAFF_PATH] as const;
+
 export function ticketsMediaQueryKey(ticketIds: readonly string[]) {
   return [PANEL_TICKETS_PATH, 'media', ticketIds] as const;
 }

@@ -11,6 +11,7 @@ import { MANUAL_PUNISHMENTS } from '@/features/punishment/manual-punishments';
 import { apiErrorCode, describeError } from '@/api/http-error';
 import { allowedModifications, type ModificationType } from '@/features/punishment/punishment-actions';
 import { punishmentReason } from '@/features/punishment/punishment-reason';
+import { cn } from '@/lib/utils';
 import { motionScrollBehavior } from '@/lib/browser/reduced-motion';
 import { formatDateWithTime } from '@/lib/time/date-utils';
 import { derivePunishmentStatusFromState } from '@/features/punishment/punishment-status';
@@ -128,40 +129,53 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, ticketsLoad, n
   const reason = punishmentReason(punishment);
   const durationLabel = isRecorded && !isKick && duration !== null && duration !== undefined ? formatPunishmentDuration(duration, t) : null;
 
+  const toggleUnlessSelectingText = () => {
+    const isSelectingText = window.getSelection()?.isCollapsed === false;
+    if (canExpand && !isSelectingText) setIsExpanded(!isExpanded);
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`rounded-lg border bg-card p-3 transition-shadow ${isFocused ? 'ring-2 ring-primary' : ''}`}
+      className={cn(isFocused && 'rounded-md ring-2 ring-primary')}
     >
-      <div className="relative flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <PunishmentHistoryBadges entry={entry} durationLabel={durationLabel} status={isRecorded && !isKick ? status : null} />
+      <div
+        className={cn('rounded-md px-2 py-3', canExpand && 'cursor-pointer hover:bg-muted/50')}
+        onClick={toggleUnlessSelectingText}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <PunishmentHistoryBadges entry={entry} durationLabel={durationLabel} status={isRecorded && !isKick ? status : null} />
+          </div>
+          {canExpand && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-my-1 h-7 w-7 shrink-0"
+              aria-expanded={isExpanded}
+              aria-controls={detailsId}
+              aria-label={isExpanded ? t('common.showLess') : t('common.showMore')}
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsExpanded(!isExpanded);
+              }}
+            >
+              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </Button>
+          )}
         </div>
-        {canExpand && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 after:absolute after:inset-0 after:content-['']"
-            aria-expanded={isExpanded}
-            aria-controls={detailsId}
-            aria-label={isExpanded ? t('common.showLess') : t('common.showMore')}
-            onClick={() => { setIsExpanded(!isExpanded); }}
-          >
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </Button>
-        )}
+        {reason !== null && <p className="mt-1 text-sm">{reason}</p>}
+        {timeline !== null && <PunishmentTimelineLine timeline={timeline} />}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {[
+            t('player.byIssuer', { issuer: punishment.issuerName }),
+            formatDateWithTime(punishment.issued),
+            isRecorded && punishment.id !== '0' ? t('player.punishmentIdLabel', { id: punishment.id }) : '',
+          ].filter((part) => part !== '').join(' · ')}
+        </p>
       </div>
-      {reason !== null && <p className="mt-1 text-sm">{reason}</p>}
-      {timeline !== null && <PunishmentTimelineLine timeline={timeline} />}
-      <p className="mt-1 text-xs text-muted-foreground">
-        {[
-          t('player.byIssuer', { issuer: punishment.issuerName }),
-          formatDateWithTime(punishment.issued),
-          isRecorded && punishment.id !== '0' ? t('player.punishmentIdLabel', { id: punishment.id }) : '',
-        ].filter((part) => part !== '').join(' · ')}
-      </p>
       {canExpand && isExpanded && (
-        <div id={detailsId} className="mt-3 space-y-3 border-t pt-3">
+        <div id={detailsId} className="space-y-3 px-2 pb-4 pt-1">
           <PunishmentHistoryDetails entry={entry} onOpenPlayer={onOpenPlayer} />
           {hasAllowedAction && (
             <div className="flex flex-wrap gap-2">

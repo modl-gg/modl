@@ -16,6 +16,7 @@ import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.OwnershipMarker;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadTarget;
@@ -102,6 +103,17 @@ class S3ObjectStorageTest {
         assertThat(target.headers()).containsEntry("if-none-match", "*").containsEntry("content-type", "image/png");
         assertThat(target.headers().keySet()).noneMatch(name -> name.equalsIgnoreCase("host") || name.equalsIgnoreCase("content-length"));
         assertThat(target.url()).contains("X-Amz-SignedHeaders=").contains("if-none-match");
+    }
+
+    @Test
+    void downloadsAreShortLivedSignedAttachmentsOfAnUnknownType() {
+        ServedObject served = storage.serveDownload("modl_instance/evidence/a.png", "a.png");
+
+        assertThat(served).isInstanceOfSatisfying(ServedObject.Redirect.class, redirect -> assertThat(redirect.url())
+            .startsWith("http://storage.example.test/modl/modl_instance/evidence/a.png?")
+            .contains("response-content-disposition=attachment")
+            .contains("response-content-type=application%2Foctet-stream")
+            .contains("X-Amz-Expires=300"));
     }
 
     @Test

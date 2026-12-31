@@ -131,6 +131,37 @@ class ObjectStorageControllerTest {
     }
 
     @Test
+    void aDownloadIsAnAttachmentWithTheOriginalFileName() throws Exception {
+        String key = "modl_instance/evidence/PUN-1/0b7f7a44-52c3-4a9e-9d0c-2f1f0f2f9f11-shot.png";
+        storage.write(key, new ByteArrayInputStream("png".getBytes(StandardCharsets.UTF_8)), 3, "image/png");
+
+        mockMvc.perform(get(StoredObjectRoute.of(key)).param("download", "true"))
+            .andExpect(status().isOk())
+            .andExpect(result -> assertThat(result.getResponse().getHeader("Content-Disposition"))
+                .startsWith("attachment").contains("shot.png").doesNotContain("0b7f7a44"));
+    }
+
+    @Test
+    void aDownloadFromABucketIsRedirectedWithTheOriginalFileName() throws Exception {
+        String key = "modl_instance/evidence/PUN-1/0b7f7a44-52c3-4a9e-9d0c-2f1f0f2f9f11-shot.png";
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.serveDownload(key, "shot.png")).thenReturn(new ServedObject.Redirect("https://bucket.example.com/signed"));
+
+        mockMvc(SwitchableStorageFixtures.stable(StorageType.S3, bucket))
+            .perform(get(StoredObjectRoute.of(key)).param("download", "true"))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://bucket.example.com/signed"));
+    }
+
+    @Test
+    void aReplayIsNeverDownloaded() throws Exception {
+        String replay = "modl_instance/replays/r1.modlreplay";
+        storage.write(replay, new ByteArrayInputStream(new byte[] {1}), 1, "application/octet-stream");
+
+        mockMvc.perform(get(StoredObjectRoute.of(replay)).param("download", "true")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void uploadsWithoutAValidSignatureAreForbidden() throws Exception {
         UploadTarget target = storage.presignUpload(IMAGE_KEY, "image/png", 4);
 

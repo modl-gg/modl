@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Section } from '@/components/ui/Section';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { modificationRecordLabel } from '@/features/punishment/punishment-modification-labels';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,7 @@ import { derivePunishmentStatus } from '@/features/punishment/punishment-status'
 import { PunishmentEvidenceForm } from '@/features/punishment/history/PunishmentEvidenceForm';
 import { PunishmentNoteForm } from '@/features/punishment/history/PunishmentNoteForm';
 import { ticketRoutePath } from '../ticket-view';
+import { DetailRow, DetailRows } from './DetailRows';
 
 type AppealPunishment = ReturnType<typeof mapPunishment>;
 type AppealPunishmentNote = AppealPunishment['notes'][number];
@@ -58,23 +60,10 @@ function issuedByLine(issuer: string | undefined, date: string | null, t: TFunct
   });
 }
 
-function CardFrame({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border bg-card p-4 shadow-card">{children}</div>;
-}
-
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <span className="text-muted-foreground font-medium">{label}:</span>
-      <span className="ml-2">{children}</span>
-    </div>
-  );
-}
-
 function PunishmentNoteItem({ note }: { note: AppealPunishmentNote }) {
   const { t } = useTranslation();
   return (
-    <div className="text-sm border-l-2 pl-3">
+    <div className="text-sm">
       <div className="flex items-start">
         <div className="flex-1 min-w-0">
           <span className="break-all">{note.text}</span>
@@ -88,7 +77,7 @@ function PunishmentNoteItem({ note }: { note: AppealPunishmentNote }) {
 function PunishmentModificationItem({ modification }: { modification: AppealPunishmentModification }) {
   const { t } = useTranslation();
   return (
-    <div className="text-sm border-l-2 pl-3">
+    <div className="text-sm">
       <div className="flex items-start">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -116,7 +105,7 @@ function PunishmentBadges({ punishment }: { punishment: AppealPunishment }) {
   const offenseStatus = badgeValueOf(punishment.status);
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 empty:hidden">
       <PunishmentOptionBadges options={punishment} />
       {severity !== undefined && <SeverityBadge severity={severity} />}
       {offenseStatus !== undefined && <OffenseStatusBadge status={offenseStatus} />}
@@ -143,13 +132,12 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
   };
 
   return (
-    <CardFrame>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h3 className="text-base font-semibold">{t('ticket.appeal.title')}</h3>
-        <span className="font-mono text-xs text-muted-foreground">{punishment.id}</span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+    <Section
+      title={t('ticket.appeal.title')}
+      className="space-y-4"
+      action={<span className="font-mono text-xs text-muted-foreground">{punishment.id}</span>}
+    >
+      <DetailRows>
         <DetailRow label={t('evidence.player')}>
           <ClickablePlayer playerText={punishment.playerUsername ?? ''} uuid={punishment.playerUuid} className="text-sm">
             {punishment.playerUsername}
@@ -165,18 +153,18 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
         )}
         <DetailRow label={t('ticket.appeal.expiry')}>{expiryText(punishment, t)}</DetailRow>
         <DetailRow label={t('ticket.appeal.issuedBy')}>{punishment.issuerName}</DetailRow>
-      </div>
+      </DetailRows>
 
       <PunishmentBadges punishment={punishment} />
 
       {reason !== null && (
-        <div className="mt-3">
-          <div className="text-muted-foreground font-medium text-sm mb-1">{t('ticket.appeal.reason')}:</div>
+        <div>
+          <div className="mb-1 text-sm font-medium">{t('ticket.appeal.reason')}</div>
           <div className="text-sm">{reason}</div>
         </div>
       )}
 
-      <div className="mt-3">
+      <div>
         <EvidenceList evidence={punishment.evidence.map(evidenceEntryOf)} />
         {openForm === 'evidence' ? (
           <PunishmentEvidenceForm playerId={playerUuid} punishmentId={punishmentId} onClose={closeForm} />
@@ -184,7 +172,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
           <Button
             variant="secondary"
             size="sm"
-            className="h-6 px-2 text-xs mt-2"
+            className="mt-2"
             disabled={playerUuid === ''}
             onClick={() => {
               setOpenForm('evidence');
@@ -195,14 +183,13 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
         )}
       </div>
 
-      <div className="mt-3">
+      <div>
         <div className="flex items-center justify-between mb-1">
-          <div className="text-muted-foreground font-medium text-sm">{t('player.staffNotes')}:</div>
+          <div className="text-sm font-medium">{t('player.staffNotes')}</div>
           {canAddNote && (
             <Button
               variant="secondary"
               size="sm"
-              className="h-6 px-2 text-xs"
               disabled={playerUuid === '' || openForm === 'note'}
               onClick={() => {
                 setOpenForm('note');
@@ -227,8 +214,8 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
       </div>
 
       {punishment.modifications.length > 0 && (
-        <div className="mt-3">
-          <div className="text-muted-foreground font-medium text-sm mb-1">{t('ticket.appeal.modifications')}:</div>
+        <div>
+          <div className="mb-1 text-sm font-medium">{t('ticket.appeal.modifications')}</div>
           <div className="space-y-2">
             {keyByContent(punishment.modifications, (mod) => `${mod.id}|${mod.type}|${mod.date ?? ''}`).map(({ key, item }) => (
               <PunishmentModificationItem key={key} modification={item} />
@@ -238,15 +225,14 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
       )}
 
       {punishment.attachedTicketIds.length > 0 && (
-        <div className="mt-3">
-          <div className="text-muted-foreground font-medium text-sm mb-1">{t('ticket.appeal.attachedReports')}:</div>
+        <div>
+          <div className="mb-1 text-sm font-medium">{t('ticket.appeal.attachedReports')}</div>
           <div className="flex flex-wrap gap-2">
             {keyByContent(punishment.attachedTicketIds, (ticketId) => ticketId).map(({ key, item: ticketId }) => (
               <Button
                 key={key}
                 variant="secondary"
                 size="sm"
-                className="h-6 px-2 text-xs"
                 onClick={() => {
                   openTicketInNewTab(ticketId);
                 }}
@@ -257,7 +243,7 @@ function PunishmentDetails({ punishment, punishmentId }: { punishment: AppealPun
           </div>
         </div>
       )}
-    </CardFrame>
+    </Section>
   );
 }
 
@@ -267,19 +253,17 @@ export function AppealPunishmentCard({ punishmentId }: { punishmentId: string })
 
   if (isLoading) {
     return (
-      <CardFrame>
-        <h3 className="text-base font-semibold mb-2">{t('ticket.appeal.title')}</h3>
+      <Section title={t('ticket.appeal.title')} className="space-y-2">
         <LoadingSpinner className="h-5 w-5 text-primary" label={t('ticket.appeal.loading')} />
-      </CardFrame>
+      </Section>
     );
   }
 
   if (isLoadingError) {
     return (
-      <CardFrame>
-        <h3 className="text-base font-semibold mb-2">{t('ticket.appeal.title')}</h3>
+      <Section title={t('ticket.appeal.title')} className="space-y-2">
         <LoadFailure message={t('ticket.appeal.loadFailed')} retrying={isFetching} onRetry={() => { void refetch(); }} />
-      </CardFrame>
+      </Section>
     );
   }
 

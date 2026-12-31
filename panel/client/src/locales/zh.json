@@ -1890,9 +1890,6 @@
     "replyFailed": "无法发送回复。",
     "uploadFailedDesc": "附件上传失败，因此回复未发送。",
     "uploadingFile": "正在上传 {{name}}（{{size}} MB）...",
-    "actions": {
-      "comment": "评论"
-    },
     "ai": {
       "analyzedOn": "分析于 {{date}}",
       "apply": "应用",
@@ -1936,12 +1933,9 @@
       "reductionNotShorter": "减轻处罚必须让处罚更早结束。"
     },
     "assignment": {
-      "assigned": "已分配",
-      "assignMe": "分配给我",
       "label": "负责人",
-      "unassigned": "已取消分配",
-      "unassignMe": "取消分配给我",
-      "failed": "无法更新分配。"
+      "failed": "无法更新分配。",
+      "search": "搜索工作人员"
     },
     "avatarAlt": "{{name}} 的头像",
     "badge": {
@@ -1972,12 +1966,10 @@
     "notFoundDesc": "未找到 ID 为“{{id}}”的工单。",
     "pendingFile": "（待上传）",
     "punishment": {
-      "attachmentsNeedReply": "请添加回复内容以发送附件。",
       "attachmentsNotUploaded": "附件上传失败，因此未执行任何处罚。",
-      "description": "在此回复中同时执行处罚",
-      "noPlayerUuid": "未找到此工单的玩家 UUID，只有用户名可用：{{player}}",
       "reportedPlayer": "被举报的玩家",
-      "title": "处罚 {{player}}"
+      "title": "处罚 {{player}}",
+      "andClose": "{{punishment}}并关闭工单"
     },
     "reduce": {
       "invalidDuration": "请输入大于零的时长。"
@@ -2019,7 +2011,6 @@
       "application": "申请"
     },
     "playerLabel": "玩家",
-    "replyAction": "回复类型",
     "replyLabel": "回复",
     "voice": {
       "title": "语音证据",
@@ -2043,6 +2034,27 @@
       "selfHarm": "自残",
       "threats": "威胁",
       "voiceSegment": "语音片段"
+    },
+    "quickReply": "快捷回复",
+    "noQuickReply": "不使用快捷回复",
+    "sendAndClose": "发送并关闭",
+    "close": "关闭工单",
+    "message": {
+      "menu": "消息选项",
+      "quote": "引用回复",
+      "copyText": "复制文本",
+      "copyLink": "复制链接",
+      "copyFailed": "无法复制消息。"
+    },
+    "noMessages": "暂无消息",
+    "newMessages": "新消息",
+    "record": {
+      "label": "处罚",
+      "none": "无",
+      "active_one": "{{count}} 个生效中",
+      "active_other": "{{count}} 个生效中",
+      "past_one": "{{count}} 个过往",
+      "past_other": "{{count}} 个过往"
     }
   },
   "audit": {
@@ -2205,6 +2217,7 @@
     "evidenceLimit": "此上传链接已达到上限。请索取新链接。",
     "alreadySubmitted": "此工单已提交过。",
     "assigneeNotStaff": "所选人员中有人已不再是工作人员。请重新选择。",
+    "replyAlreadySent": "之前的版本已发送。再次发送前请先查看对话。",
     "databaseMoving": "modl 正在迁移到其他数据库。在其重启之前，更改会暂停。",
     "inviteOwner": "此地址属于所有者。",
     "inviteAlreadyStaff": "此地址已属于一名工作人员。",
@@ -2870,7 +2883,6 @@
       "vpn": "VPN：{{status}}",
       "vpnYes": "是",
       "vpnNo": "否",
-      "vpnUnknown": "未知",
       "hosting": "托管",
       "seen": "首次 {{first}}，最近 {{last}}，登录 {{logins}} 次",
       "title": "地址"
@@ -2933,7 +2945,6 @@
     "evidence": "证据",
     "staffNotes": "工作人员备注",
     "applying": "正在应用...",
-    "selectOptions": "选择处罚选项",
     "missingInfo": "信息缺失",
     "selectCategory": "请选择处罚类别。",
     "selectSeverityLevel": "请选择严重程度级别。",
@@ -2951,12 +2962,8 @@
     "linkedBanSearchPlaceholder": "输入处罚 ID 或玩家名称...",
     "selectedLinkedBan": "已选择：{{id}}",
     "evidencePlaceholder": "证据 URL 或描述...",
-    "applyWithPreview": "应用：{{preview}}",
     "offlineTimerNotice": "玩家当前离线，因此计时将在其下次登录时开始。",
     "preview": {
-      "banUntilNameChange": "{{base}} - 封禁直至更改用户名",
-      "banUntilSkinChange": "{{base}} - 封禁直至更改皮肤",
-      "banUntilNameOrSkinChange": "{{base}} - 封禁直至更改用户名或皮肤",
       "seconds_one": "{{count}} 秒",
       "seconds_other": "{{count}} 秒",
       "minutes_one": "{{count}} 分钟",
@@ -2968,20 +2975,7 @@
       "weeks_one": "{{count}} 周",
       "weeks_other": "{{count}} 周",
       "months_one": "{{count}} 个月",
-      "months_other": "{{count}} 个月",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "踢出",
-      "actionMute": "禁言",
-      "actionBan": "封禁",
-      "actionBlacklist": "黑名单",
-      "qualified": "{{name}}（{{qualifier}}）",
-      "permanent": "{{base}} - 永久{{action}}",
-      "timed": "{{base}} - {{duration}}{{action}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - 永久踢出",
-      "permanentMute": "{{base}} - 永久禁言",
-      "permanentBan": "{{base}} - 永久封禁",
-      "permanentBlacklist": "{{base}} - 永久黑名单"
+      "months_other": "{{count}} 个月"
     },
     "modificationRecord": {
       "manualPardon": "已撤销",
@@ -3001,6 +2995,21 @@
       "gameplay": "游戏行为",
       "social": "社交行为",
       "administrative": "行政操作"
+    },
+    "type": "类型",
+    "moreOptions": "更多选项",
+    "action": {
+      "kick": "踢出",
+      "mute": "禁言",
+      "muteFor": "禁言 {{duration}}",
+      "mutePermanently": "永久禁言",
+      "ban": "封禁",
+      "banFor": "封禁 {{duration}}",
+      "banPermanently": "永久封禁",
+      "blacklist": "加入黑名单",
+      "banUntilNameChange": "封禁直至更改用户名",
+      "banUntilSkinChange": "封禁直至更改皮肤",
+      "banUntilNameOrSkinChange": "封禁直至更改用户名或皮肤"
     }
   },
   "evidence": {
@@ -3038,12 +3047,11 @@
     "uploadFiles": "上传文件",
     "attachmentRemoved": "附件已移除",
     "attachmentRemovedDesc": "{{name}} 已从本次会话中移除。",
-    "attachments": "附件",
     "removeAttachment": "移除附件",
     "maxFilesReached": "已达到文件数量上限",
     "maxFilesReachedDesc_one": "最多只能上传 {{count}} 个文件，部分文件未添加。",
     "maxFilesReachedDesc_other": "最多只能上传 {{count}} 个文件，部分文件未添加。",
-    "unsupportedType": "不支持文件类型 {{type}}。允许的类型：{{allowed}}",
+    "unsupportedType": "不支持的文件类型",
     "fileTooLarge": "文件大小超过 {{limit}} 的限制",
     "namedError": "{{name}}：{{error}}",
     "removeNamed": "移除 {{name}}",
@@ -3097,8 +3105,7 @@
     "linkRequiredDesc": "此工单为私密工单。请使用你创建工单时获得的链接打开。如果链接丢失，工作人员可以重新发送给你。",
     "submitting": "正在提交...",
     "noSubject": "无主题",
-    "defaultCategory": "支持",
-    "downloadFile": "下载 {{name}}"
+    "defaultCategory": "支持"
   },
   "appeals": {
     "validation": {
@@ -3266,13 +3273,12 @@
   },
   "markdown": {
     "unknownTime": "未知时间",
-    "media": "媒体",
-    "viewFullSize": "查看原图",
-    "openInNewTab": "在新标签页中打开",
     "enterContent": "输入内容...",
     "editorLabel": "Markdown 内容编辑器",
     "helpExample": "**粗体文本**和*斜体文本*\n\n`行内代码`和代码块：\n```\nconsole.log(\"Hello World\");\n```\n\n> 这是一段引用\n> 可以跨越多行\n\n- 无序列表\n- 受支持\n- 可包含多个项目\n\n1. 有序列表\n2. 同样受支持\n3. 并会自动编号\n\n[链接](https://example.com)同样可用。\n\n---\n\n水平线用于分隔内容。",
-    "formattingHelp": "格式化帮助"
+    "formattingHelp": "格式化帮助",
+    "openLink": "打开此链接？",
+    "openInNewTab": "在新标签页中打开"
   },
   "publicReply": {
     "threadFull": "此对话已满，工作人员会继续与你沟通。",
@@ -3346,6 +3352,7 @@
   },
   "replayViewer": {
     "title": "回放",
+    "download": "下载回放",
     "players": "玩家",
     "follow": "跟随 {{name}}",
     "inventoryOf": "{{name}} 的物品栏",
@@ -3643,5 +3650,24 @@
       "liveScreening": "实时语音聊天的文本会发送到 {{provider}}，以查找违规内容。",
       "liveEscalation": "被标记时刻的文本会发送到 {{provider}} 进行分析。"
     }
+  },
+  "attachment": {
+    "download": "下载",
+    "downloadTitle": "下载 {{name}}？",
+    "downloadWarning": "此文件可能不安全。",
+    "previousFile": "上一个文件",
+    "nextFile": "下一个文件",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "fit": "适应窗口",
+    "actualSize": "实际大小",
+    "pageNumber": "第 {{number}} 页",
+    "mute": "静音",
+    "unmute": "取消静音",
+    "volume": "音量",
+    "unreadable": "无法打开此文件。",
+    "tooLarge": "此文件太大，无法预览。",
+    "pageUnreadable": "无法显示此页面。",
+    "truncated": "仅显示前 {{size}}。"
   }
 }

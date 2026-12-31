@@ -4,7 +4,7 @@ import { CHAT_ABUSE_ORDINAL } from "../../lib/ai/ai-moderation-settings";
 import { Endpoints } from "../../lib/contract/contract";
 import { EXAMPLE_PLAYER } from "../../seed/dataset";
 import { expectOk } from "./flow-api";
-import { attachFile, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, requestDuring, seedPlayer, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
+import { attachFile, choosePunishmentType, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, requestDuring, seedPlayer, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
 
 const UPLOAD_PLAYER = seedPlayer("LapisLad");
 const RENAMED_TYPE_PLAYER = seedPlayer("JungleJim");
@@ -21,7 +21,7 @@ async function openPunishTab(context: FlowContext, page: Page, player: { uuid: s
 }
 
 function applyButton(window: Locator): Locator {
-  return window.getByRole("button", { name: /^Apply/ });
+  return window.getByRole("button", { name: /^(Mute|Ban) for / });
 }
 
 function severity(context: FlowContext, window: Locator, labelKey: string): Locator {
@@ -43,8 +43,9 @@ export const PUNISH: Flow = {
     const text = "Flow: muted from the player window";
     const page = await context.page(true);
     const window = await openPunishTab(context, page, EXAMPLE_PLAYER);
-    await window.getByRole("button", { name: "Manual Mute", exact: true }).click();
+    await choosePunishmentType(context, window, "Manual Mute");
     await window.getByRole("spinbutton", { name: context.t("punishment.duration") }).fill("2");
+    await window.getByRole("button", { name: context.t("punishment.moreOptions") }).click();
     const reason = window.getByRole("textbox", { name: context.t("punishment.reason") });
     await reason.fill(text);
     await reason.press("Escape");
@@ -68,8 +69,9 @@ export const PUNISH_WITHOUT_REASON: Flow = {
   async run(context) {
     const note = "Flow: banned without a reason";
     const window = await openPunishTab(context, await context.page(true), EXAMPLE_PLAYER);
-    await window.getByRole("button", { name: "Manual Ban", exact: true }).click();
+    await choosePunishmentType(context, window, "Manual Ban");
     await window.getByRole("spinbutton", { name: context.t("punishment.duration") }).fill("1");
+    await window.getByRole("button", { name: context.t("punishment.moreOptions") }).click();
     await window.getByRole("textbox", { name: context.t("punishment.staffNotes") }).fill(note);
     await applyButton(window).click();
     await eventually(async () => (await context.playerText(EXAMPLE_PLAYER.uuid)).includes(note), "the new ban is not on the player");
@@ -87,8 +89,9 @@ export const PUNISH_DURING_UPLOAD: Flow = {
     const evidence = "flow-evidence.png";
     const page = await context.page(true);
     const window = await openPunishTab(context, page, UPLOAD_PLAYER);
-    await window.getByRole("button", { name: "Chat Abuse", exact: true }).click();
+    await choosePunishmentType(context, window, "Chat Abuse");
     await severity(context, window, "punishment.severityRegular").click();
+    await window.getByRole("button", { name: context.t("punishment.moreOptions") }).click();
     await window.getByRole("button", { name: context.t("player.addEvidence"), exact: true }).click();
     const release = await delayRequests(page, MEDIA_CONFIRM);
     await requestDuring(page, MEDIA_CONFIRM, async () => attachFile(
@@ -120,13 +123,14 @@ export const PUNISH_WITH_A_RENAMED_TYPE: Flow = {
     const note = "Flow: the type was renamed";
     const type = Endpoints.punishmentType(CHAT_ABUSE_ORDINAL);
     const window = await openPunishTab(context, await context.page(true), RENAMED_TYPE_PLAYER);
-    await window.getByRole("button", { name: "Chat Abuse", exact: true }).click();
+    await choosePunishmentType(context, window, "Chat Abuse");
     await severity(context, window, "punishment.severityLenient").click();
+    await window.getByRole("button", { name: context.t("punishment.moreOptions") }).click();
     const notes = window.getByRole("textbox", { name: context.t("punishment.staffNotes") });
     await notes.fill(note);
     try {
       await expectOk(context, "PATCH", type, { name: renamed });
-      await visible(window.getByText(renamed, { exact: true }));
+      await visible(window.getByRole("combobox", { name: context.t("punishment.type"), exact: true }).getByText(renamed, { exact: true }));
       expect((await notes.inputValue()) === note, `the staff notes read "${await notes.inputValue()}" after the rename`);
       await applyButton(window).click();
       await eventually(async () => (await context.playerText(RENAMED_TYPE_PLAYER.uuid)).includes(note), "the punishment of the renamed type is not on the player");

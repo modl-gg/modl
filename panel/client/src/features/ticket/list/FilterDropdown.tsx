@@ -113,7 +113,7 @@ export function FilterDropdown({
       </Button>
 
       {isOpen && (
-        <div role="group" aria-label={label} className="absolute top-full left-0 mt-1 w-56 bg-popover rounded-md shadow-lg z-50">
+        <div role="group" aria-label={label} className="absolute top-full left-0 mt-1 w-56 bg-popover rounded-md z-50">
           {searchable && (
             <div className="p-1 border-b border-border">
               <Input

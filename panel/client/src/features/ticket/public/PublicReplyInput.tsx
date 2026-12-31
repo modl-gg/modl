@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Textarea } from '@/components/ui/Textarea';
-import { MAX_PUBLIC_REPLY_CHARACTERS } from '@/features/ticket/public/public-reply';
+import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 
 interface PublicReplyInputProps {
   id: string;
@@ -15,12 +15,12 @@ export function PublicReplyInput({ id, value, onChange }: PublicReplyInputProps)
       <Textarea
         id={id}
         value={value}
-        maxLength={MAX_PUBLIC_REPLY_CHARACTERS}
+        maxLength={MESSAGE_MAX_LENGTH}
         onChange={(event) => { onChange(event.target.value); }}
         className="min-h-[100px]"
       />
       <p className="text-right text-xs text-muted-foreground">
-        {t('publicReply.characterCount', { used: value.length, max: MAX_PUBLIC_REPLY_CHARACTERS })}
+        {t('publicReply.characterCount', { used: value.length, max: MESSAGE_MAX_LENGTH })}
       </p>
     </div>
   );

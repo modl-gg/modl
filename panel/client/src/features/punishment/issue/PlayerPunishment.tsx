@@ -3,15 +3,14 @@ import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { ArrowLeft } from 'lucide-react';
 import { EvidenceField } from '@/features/punishment/evidence/EvidenceField';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { Textarea } from '@/components/ui/Textarea';
-import { StepSlide } from '@/components/ui/Slide';
+import { FoldedSection } from '@/components/ui/FoldedSection';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import type { ProfileLoad } from '@/features/player/profile/use-player-profile';
 import { toast } from '@/components/ui/use-toast';
 import { useUploadingFields } from '@/features/media/use-uploading-fields';
@@ -45,7 +44,7 @@ import {
   DURATION_UNIT_OPTIONS,
   OFFENSE_LEVEL_OPTIONS,
   SEVERITY_OPTIONS,
-  describePunishment,
+  describePunishmentAction,
   findDurationUnit,
   isPermanentUntilIdentityChange,
   offenseLevelToApply,
@@ -55,7 +54,6 @@ import {
 import {
   allPunishmentTypes as flattenPunishmentTypes,
   punishmentCategorySections,
-  type PunishmentCategorySection,
   type PunishmentTypesByCategory,
 } from '@/features/punishment/issue/punishment-categories';
 
@@ -81,6 +79,8 @@ interface PlayerPunishmentProps {
   punishmentTypesByCategory: PunishmentTypesByCategory;
   availableTickets?: readonly AttachableTicket[];
   ticketsLoad?: ProfileLoad | undefined;
+  applyLabel?: (punishment: string) => string;
+  children?: React.ReactNode;
 }
 
 type ManualDuration = NonNullable<PlayerPunishmentData['duration']>;
@@ -121,7 +121,18 @@ const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
   attachReports: [],
 };
 
-const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
+function changesMoreOptions(data: PlayerPunishmentData): boolean {
+  return data.altBlocking === true
+    || data.statWiping === true
+    || data.voiceMute !== undefined
+    || data.silentPunishment !== undefined
+    || Boolean(data.reason)
+    || Boolean(data.staffNotes)
+    || (data.evidence ?? []).length > 0
+    || (data.attachReports ?? []).length > 0;
+}
+
+const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   playerId,
   isOnline,
   data,
@@ -129,7 +140,9 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
   onApply,
   punishmentTypesByCategory,
   availableTickets = [],
-  ticketsLoad
+  ticketsLoad,
+  applyLabel = (punishment) => punishment,
+  children,
 }) => {
   const { t } = useTranslation();
   const formId = useId();
@@ -222,7 +235,9 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
     void applyPunishment();
   };
 
-  const handleCategorySelect = (type: PunishmentTypeConfig) => {
+  const selectType = (value: string) => {
+    const type = allPunishmentTypes.find(({ ordinal }) => String(ordinal) === value);
+    if (type === undefined) return;
     clearLinkedBanSearch();
     updateData({ ...NO_TYPE_SPECIFIC_OPTIONS, selectedTypeOrdinal: type.ordinal });
   };
@@ -239,23 +254,26 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
     return match?.name ?? String(ordinal);
   };
 
-  const renderCategoryGrid = (section: PunishmentCategorySection) => (
-    <div key={section.labelKey} className="space-y-1.5">
-      <p className="text-xs font-medium text-muted-foreground">{t(section.labelKey)}</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-        {section.types.map(type => (
-          <Button
-            key={type.name}
-            variant="secondary"
-            size="sm"
-            className="text-xs"
-            disabled={type.ordinal === undefined || (requiresOnlinePlayer(type.name) && !isOnline)}
-            onClick={() => handleCategorySelect(type)}
-          >
-            {type.name}
-          </Button>
-        ))}
-      </div>
+  const renderTypeSelection = () => (
+    <div className="space-y-2">
+      <Label htmlFor={`${formId}-type`}>{t('punishment.type')}</Label>
+      <Select value={currentPunishmentType === undefined ? '' : String(currentPunishmentType.ordinal)} onValueChange={selectType}>
+        <SelectTrigger id={`${formId}-type`}>
+          <SelectValue placeholder={t('settings.tickets.choosePunishmentType')} />
+        </SelectTrigger>
+        <SelectContent>
+          {punishmentCategorySections(punishmentTypesByCategory).map((section) => (
+            <SelectGroup key={section.labelKey}>
+              <SelectLabel>{t(section.labelKey)}</SelectLabel>
+              {section.types.map((type) => (
+                <SelectItem key={type.name} value={String(type.ordinal)} disabled={requiresOnlinePlayer(type.name) && !isOnline}>
+                  {type.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 
@@ -397,7 +415,7 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
             }}
           />
           {linkedBanLookup.state === 'settled' && linkedBanLookup.results.length > 0 && (
-            <div className="absolute top-full left-0 right-0 z-10 bg-background border border-border rounded-md shadow-lg max-h-32 overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 z-10 bg-popover text-popover-foreground rounded-md max-h-32 overflow-y-auto">
               {linkedBanLookup.results.map((punishment) => (
                 <button
                   type="button"
@@ -445,16 +463,13 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
   };
 
   const renderOptions = (punishmentType: PunishmentTypeConfig, layout: PunishmentOptionsLayout) => (
-    <>
-      {layout.kind === 'linkedBanSearch' && renderLinkedBanSearch()}
-      <fieldset className="space-y-2">
-        <legend className="mb-2 text-sm font-medium">{t('punishment.options')}</legend>
-        <div className="space-y-2">
-          {layout.kind === 'configured' && configuredTypeOptions(punishmentType)}
-          {renderSilentOption(punishmentType)}
-        </div>
-      </fieldset>
-    </>
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium">{t('punishment.options')}</legend>
+      <div className="space-y-2">
+        {layout.kind === 'configured' && configuredTypeOptions(punishmentType)}
+        {renderSilentOption(punishmentType)}
+      </div>
+    </fieldset>
   );
 
   const renderTicketSelection = () => {
@@ -567,62 +582,51 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
     </>
   );
 
-  if (!currentPunishmentType) {
-    return (
-      <StepSlide step={0} className="space-y-4">
-        {punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
-      </StepSlide>
-    );
-  }
+  const renderRequiredFields = (punishmentType: PunishmentTypeConfig) => (
+    <>
+      {renderSeveritySelection(punishmentType)}
+      {renderOffenseSelection(punishmentType)}
+      {renderDurationControls(punishmentType)}
+      {punishmentOptionsLayout(punishmentType.name).kind === 'linkedBanSearch' && renderLinkedBanSearch()}
+    </>
+  );
 
-  const punishmentDescription = describePunishment(currentPunishmentType, appliedSelection, getSelectedSeverityPreview(), t);
-
-  return (
-    <StepSlide step={1} className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => updateData({ selectedTypeOrdinal: undefined })}
-          aria-label={t('common.back')}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <span className="font-medium">{currentPunishmentType.name}</span>
-      </div>
-
+  const renderMoreOptions = (punishmentType: PunishmentTypeConfig) => (
+    <FoldedSection
+      label={t('punishment.moreOptions')}
+      keepOpen={changesMoreOptions(data) || isUploading || (ticketsLoad !== undefined && ticketsLoad.error !== null)}
+    >
       <div className="space-y-4">
-        {renderSeveritySelection(currentPunishmentType)}
-        {renderOffenseSelection(currentPunishmentType)}
-        {renderDurationControls(currentPunishmentType)}
-        {renderOptions(currentPunishmentType, punishmentOptionsLayout(currentPunishmentType.name))}
-        {renderTextFields(currentPunishmentType)}
+        {renderOptions(punishmentType, punishmentOptionsLayout(punishmentType.name))}
+        {renderTextFields(punishmentType)}
         {renderTicketSelection()}
       </div>
+    </FoldedSection>
+  );
+
+  const punishmentAction = describePunishmentAction(currentPunishmentType, data, getSelectedSeverityPreview(), t);
+
+  return (
+    <div className="space-y-4">
+      {renderTypeSelection()}
+      {currentPunishmentType && renderRequiredFields(currentPunishmentType)}
+      {children}
+      {currentPunishmentType && renderMoreOptions(currentPunishmentType)}
 
       <Button
         onClick={handleApplyPunishment}
-        disabled={isApplying || isUploading || punishmentFormIssue(data, currentPunishmentType) !== null}
-        className="w-full"
+        disabled={isApplying || isUploading || currentPunishmentType === undefined || punishmentFormIssue(data, currentPunishmentType) !== null}
+        className="h-auto min-h-10 w-full whitespace-normal"
       >
-        {isApplying
-          ? t('punishment.applying')
-          : t('punishment.applyWithPreview', { preview: punishmentDescription || t('punishment.selectOptions') })}
+        {isApplying ? t('punishment.applying') : applyLabel(punishmentAction)}
       </Button>
-      {!isOnline && (
+      {!isOnline && currentPunishmentType !== undefined && (
         <p className="text-xs text-muted-foreground text-center">
           {t('punishment.offlineTimerNotice')}
         </p>
       )}
-    </StepSlide>
+    </div>
   );
 };
-
-const PlayerPunishment = (props: PlayerPunishmentProps) => (
-  <div className="-mx-3 overflow-x-clip px-3">
-    <PunishmentSteps {...props} />
-  </div>
-);
 
 export default PlayerPunishment;

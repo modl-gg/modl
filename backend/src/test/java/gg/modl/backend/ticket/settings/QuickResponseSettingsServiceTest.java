@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.CommittedAudits;
+import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.settings.QuickResponseSettings.Category;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -43,6 +44,17 @@ class QuickResponseSettingsServiceTest {
 
         assertThat(audits.entries()).containsExactly(
             new CommittedAudits.Entry(ACTOR, "Changed the quick responses: categories"));
+    }
+
+    @Test
+    void aStoredReplyOverTheLimitIsShortened() {
+        QuickResponseSettings.Action action = QuickResponseSettings.Action.builder().id("a").name("Long").message("x".repeat(9_000)).build();
+        Category category = Category.builder().id("greetings").name("Greetings").actions(new ArrayList<>(List.of(action))).build();
+        service.patchQuickResponseSettings(kit.server(), ACTOR, 0, new UpdateQuickResponsesRequest(new ArrayList<>(List.of(category))));
+
+        String message = service.getQuickResponseSettingsState(kit.server()).data().getCategories().getFirst().getActions().getFirst().getMessage();
+
+        assertThat(message).hasSize(TicketInputLimits.MAX_MESSAGE_CHARACTERS);
     }
 
     private static UpdateQuickResponsesRequest categories(String name) {

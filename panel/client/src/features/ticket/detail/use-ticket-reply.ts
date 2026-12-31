@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiErrorCode } from '@/api/http-error';
+import { apiErrorCode, ApiHttpError } from '@/api/http-error';
 import { toastFailure } from '@/api/failure-toast';
 import { refusalText } from '@/api/refusal-messages';
 import {
@@ -13,12 +13,14 @@ import { uploadMedia } from '@/features/media/use-media-upload';
 import { useRememberedUploads } from '@/features/ticket/messages/use-remembered-uploads';
 import { toast } from '@/components/ui/use-toast';
 import { useModifyPunishment } from '@/features/punishment/punishments';
-import { useUpdateTicket, type PanelTicket } from '@/features/ticket/tickets';
+import { randomId } from '@/lib/random-id';
+import { useOutgoingReplies, useUpdateTicket, type PanelTicket } from '@/features/ticket/tickets';
 import type { TicketAttachmentInput } from '@/features/ticket/messages/ticket-attachments';
 import type { TicketReplyInput } from '@/features/ticket/ticket-wire';
 import { appealModificationOf, type AppealModification } from './appeal-decision';
-import { appealDecisionOf, closesTicket, quickActionOf, replyActionLabel, type ReplyChoice, type ResolvedChoice } from '../messages/quick-actions';
-import type { ReduceDuration } from './ReduceDurationFields';
+import { appealDecisionOf, closesTicket, quickActionOf, replyActionLabel, type ResolvedChoice } from '../messages/quick-actions';
+import { afterFailure, afterSuccess, hasReply, INITIAL_REPLY_STATE, type ReplyDraft } from './reply-state';
+import { useReplyState } from './use-reply-state';
 
 const LARGE_UPLOAD_BYTES = 5 * 1024 * 1024;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -29,31 +31,14 @@ function asSentence(text: string): string {
 
 class AttachmentUploadError extends Error {}
 
-export interface ReplyDraft {
-  readonly text: string;
-  readonly template: string;
-  readonly choice: ReplyChoice;
-  readonly reduceDuration: ReduceDuration;
-  readonly files: readonly File[];
-}
-
-export const INITIAL_REPLY_DRAFT: ReplyDraft = {
-  text: '',
-  template: '',
-  choice: { kind: 'comment' },
-  reduceDuration: { value: 0, unit: 'days' },
-  files: [],
-};
-
 export type PunishmentWithReply = (reply: TicketReplyInput | undefined) => Promise<void>;
 
 export interface TicketReply {
   draft: ReplyDraft;
   updateDraft: (update: (draft: ReplyDraft) => ReplyDraft) => void;
-  submit: (choice: ResolvedChoice) => void;
+  submit: (choice: ResolvedChoice, textWhenEmpty?: string) => void;
   sendWithPunishment: (choice: ResolvedChoice, apply: PunishmentWithReply) => Promise<void>;
   isSubmitting: boolean;
-  sentCount: number;
 }
 
 export function useTicketReply(ticket: PanelTicket): TicketReply {
@@ -62,9 +47,25 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
   const rememberedUploads = useRememberedUploads<Awaited<ReturnType<typeof uploadMedia>>>();
   const updateTicket = useUpdateTicket();
   const modifyPunishment = useModifyPunishment();
-  const [draft, setDraft] = useState<ReplyDraft>(INITIAL_REPLY_DRAFT);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sentCount, setSentCount] = useState(0);
+  const [{ draft, unansweredId }, changeState] = useReplyState(ticket);
+  const [isApplying, setIsApplying] = useState(false);
+  const outgoing = useOutgoingReplies(ticket.id);
+  const isSubmitting = isApplying || outgoing.length > 0;
+
+  const updateDraft = (update: (draft: ReplyDraft) => ReplyDraft) => {
+    changeState((state) => ({ ...state, draft: update(state.draft) }));
+  };
+
+  const pendingAttachment = (file: File): TicketAttachmentInput => ({
+    id: '',
+    url: '',
+    key: '',
+    fileName: file.name,
+    fileType: file.type,
+    fileSize: file.size,
+    uploadedAt: '',
+    uploadedBy: '',
+  });
 
   const uploadFile = async (file: File) => rememberedUploads.upload(file, async () => {
     if (file.size > LARGE_UPLOAD_BYTES) {
@@ -128,22 +129,20 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
     return true;
   };
 
-  const send = async (sent: ReplyDraft, choice: ResolvedChoice, modification: AppealModification | undefined): Promise<boolean> => {
-    const newReply: TicketReplyInput = {
-      content: sent.text.trim(),
-      action: replyActionLabel(choice),
-      attachments: await uploadFiles(sent.files, t('ticket.uploadFailedDesc')),
-    };
+  const send = async (id: string, sent: ReplyDraft, content: string, choice: ResolvedChoice, modification: AppealModification | undefined): Promise<boolean> => {
+    const newReply = { id, content, action: replyActionLabel(choice) };
+    const uploadReplyFiles = async () => uploadFiles(sent.files, t('ticket.uploadFailedDesc'));
     if (modification !== undefined) {
-      return decideAppeal(modification, newReply);
+      return decideAppeal(modification, { ...newReply, attachments: await uploadReplyFiles() });
     }
 
     await updateTicket.mutateAsync({
       id: ticket.id,
       author: user?.username ?? '',
+      uploadReplyFiles,
       data: {
         ...(closesTicket(choice) ? { locked: true, status: 'Closed' } : {}),
-        newReply,
+        newReply: { ...newReply, attachments: sent.files.map(pendingAttachment) },
       },
     });
     return true;
@@ -151,19 +150,19 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
 
   const markSent = (sent: ReplyDraft) => {
     rememberedUploads.forget(sent.files);
-    setDraft((current) => (current === sent ? INITIAL_REPLY_DRAFT : current));
-    setSentCount((count) => count + 1);
+    changeState((state) => afterSuccess(state, sent));
   };
 
   const reportFailure = (error: unknown) => {
     toastFailure(error, error instanceof AttachmentUploadError
       ? { title: t('upload.uploadFailed'), description: error.message }
-      : { title: t('toast.error'), description: refusalText(error, t, t('ticket.replyFailed')) });
+      : { title: t('toast.error'), description: error instanceof ApiHttpError ? refusalText(error, t, t('ticket.replyFailed')) : t('ticket.replyFailed') });
   };
 
-  const submit = (choice: ResolvedChoice) => {
+  const submit = (choice: ResolvedChoice, textWhenEmpty = '') => {
     if (isSubmitting) return;
     const sent = draft;
+    const content = sent.text.trim() || textWhenEmpty;
     const decision = appealDecisionOf(quickActionOf(choice));
     const appealModification = decision === undefined
       ? undefined
@@ -173,34 +172,38 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
       return;
     }
 
-    setIsSubmitting(true);
-    send(sent, choice, appealModification?.modification)
+    const id = unansweredId ?? randomId();
+    setIsApplying(true);
+    if (appealModification === undefined) changeState(() => INITIAL_REPLY_STATE);
+    send(id, sent, content, choice, appealModification?.modification)
       .then((delivered) => {
         if (delivered) markSent(sent);
       })
-      .catch(reportFailure)
+      .catch((error: unknown) => {
+        changeState((state) => afterFailure(state, sent, id));
+        reportFailure(error);
+      })
       .finally(() => {
-        setIsSubmitting(false);
+        setIsApplying(false);
       });
   };
 
   const sendWithPunishment = async (choice: ResolvedChoice, apply: PunishmentWithReply): Promise<void> => {
     const sent = draft;
-    const content = sent.text.trim();
-    if (content === '') {
-      if (sent.files.length > 0) throw new Error(t('ticket.punishment.attachmentsNeedReply'));
+    if (!hasReply(sent)) {
       await apply(undefined);
+      markSent(sent);
       return;
     }
-    setIsSubmitting(true);
+    setIsApplying(true);
     try {
       const attachments = await uploadFiles(sent.files, t('ticket.punishment.attachmentsNotUploaded'));
-      await apply({ content, action: replyActionLabel(choice), attachments });
+      await apply({ content: sent.text.trim(), action: replyActionLabel(choice), attachments });
       markSent(sent);
     } finally {
-      setIsSubmitting(false);
+      setIsApplying(false);
     }
   };
 
-  return { draft, updateDraft: setDraft, submit, sendWithPunishment, isSubmitting, sentCount };
+  return { draft, updateDraft, submit, sendWithPunishment, isSubmitting };
 }

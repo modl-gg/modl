@@ -80,7 +80,7 @@ class PunishmentLifecycleServiceTest {
     private static final long HOUR = 3_600_000L;
     private static final long OVER_LIMIT = RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS + 1;
     private static final PunishmentIssuer SESSION_ISSUER = PunishmentIssuer.staff("SessionStaff", "staff-session");
-    private static final AddReplyRequest APPEAL_REPLY = new AddReplyRequest("Mod", "We reviewed your appeal.", null, null);
+    private static final AddReplyRequest APPEAL_REPLY = new AddReplyRequest("Mod", "We reviewed your appeal.", null, null, null);
 
     private final LifecycleHarness harness = new LifecycleHarness();
     private final Server server = TestServers.server("server", "admin@example.com");
@@ -653,7 +653,7 @@ class PunishmentLifecycleServiceTest {
             assertThat(harness.unitOfWork.insideWrite()).isTrue();
             return null;
         }).when(harness.tickets).closeReportWithReply(any(), anyString(), anyString(), any());
-        AddReplyRequest accepted = new AddReplyRequest("SessionStaff", "We accepted your report.", null, "Accept");
+        AddReplyRequest accepted = new AddReplyRequest("SessionStaff", "We accepted your report.", null, "Accept", null);
 
         harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, ACTING_EMAIL, SESSION_ISSUER, attaching(List.of("T-2", "T-1")),
             new ReportReplyRequest("T-2", accepted));

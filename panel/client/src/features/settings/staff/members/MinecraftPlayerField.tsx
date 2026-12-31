@@ -89,7 +89,7 @@ function PlayerSearchField({ isTaken, onPick }: Pick<PlayerResultsProps, 'isTake
         }}
       />
       {showsResults && (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-md bg-popover p-1 text-popover-foreground shadow-lg">
+        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-md bg-popover p-1 text-popover-foreground">
           <PlayerResults search={search} query={query} isTaken={isTaken} onPick={onPick} />
         </div>
       )}

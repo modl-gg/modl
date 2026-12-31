@@ -1920,9 +1920,6 @@
     "replyFailed": "Не удалось отправить ответ.",
     "uploadFailedDesc": "Не удалось загрузить вложения, поэтому ответ не был отправлен.",
     "uploadingFile": "Загрузка {{name}} ({{size}} МБ)...",
-    "actions": {
-      "comment": "Комментарий"
-    },
     "ai": {
       "analyzedOn": "Проанализировано {{date}}",
       "apply": "Применить",
@@ -1966,12 +1963,9 @@
       "reductionNotShorter": "Сокращение должно приводить к более раннему окончанию наказания."
     },
     "assignment": {
-      "assigned": "Назначено",
-      "assignMe": "Назначить мне",
       "label": "Назначены",
-      "unassigned": "Назначение снято",
-      "unassignMe": "Снять с меня",
-      "failed": "Не удалось обновить назначение."
+      "failed": "Не удалось обновить назначение.",
+      "search": "Поиск по персоналу"
     },
     "avatarAlt": "Аватар {{name}}",
     "badge": {
@@ -2004,12 +1998,10 @@
     "notFoundDesc": "Тикет с ID \"{{id}}\" не найден.",
     "pendingFile": "(Ожидает)",
     "punishment": {
-      "attachmentsNeedReply": "Добавьте текст ответа, чтобы отправить вложения.",
       "attachmentsNotUploaded": "Не удалось загрузить вложения, поэтому ничего не было применено.",
-      "description": "Примените наказание в рамках этого ответа",
-      "noPlayerUuid": "Для этого тикета не найден UUID игрока. Доступен только ник: {{player}}",
       "reportedPlayer": "игрока из жалобы",
-      "title": "Наказать {{player}}"
+      "title": "Наказать {{player}}",
+      "andClose": "{{punishment}} и закрыть тикет"
     },
     "reduce": {
       "invalidDuration": "Укажите длительность больше нуля."
@@ -2051,7 +2043,6 @@
       "application": "Заявка"
     },
     "playerLabel": "Игрок",
-    "replyAction": "Тип ответа",
     "replyLabel": "Ответ",
     "voice": {
       "title": "Голосовое доказательство",
@@ -2081,6 +2072,31 @@
       "selfHarm": "Самоповреждение",
       "threats": "Угрозы",
       "voiceSegment": "Голосовой фрагмент"
+    },
+    "quickReply": "Быстрый ответ",
+    "noQuickReply": "Без быстрого ответа",
+    "sendAndClose": "Отправить и закрыть",
+    "close": "Закрыть тикет",
+    "message": {
+      "menu": "Действия с сообщением",
+      "quote": "Ответить с цитатой",
+      "copyText": "Копировать текст",
+      "copyLink": "Копировать ссылку",
+      "copyFailed": "Не удалось скопировать сообщение."
+    },
+    "noMessages": "Сообщений пока нет",
+    "newMessages": "Новые сообщения",
+    "record": {
+      "label": "Наказания",
+      "none": "Нет",
+      "active_one": "{{count}} активное",
+      "active_few": "{{count}} активных",
+      "active_many": "{{count}} активных",
+      "active_other": "{{count}} активных",
+      "past_one": "{{count}} прошлое",
+      "past_few": "{{count}} прошлых",
+      "past_many": "{{count}} прошлых",
+      "past_other": "{{count}} прошлых"
     }
   },
   "audit": {
@@ -2257,6 +2273,7 @@
     "evidenceLimit": "Лимит этой ссылки для загрузки исчерпан. Попросите новую ссылку.",
     "alreadySubmitted": "Этот тикет уже отправлен.",
     "assigneeNotStaff": "Один из выбранных людей больше не является сотрудником. Выберите снова.",
+    "replyAlreadySent": "Предыдущая версия уже отправлена. Проверьте переписку, прежде чем отправлять снова.",
     "databaseMoving": "modl переезжает на другую базу данных. Изменения приостановлены до его перезапуска.",
     "inviteOwner": "Этот адрес принадлежит владельцу.",
     "inviteAlreadyStaff": "Этот адрес уже принадлежит сотруднику.",
@@ -3020,7 +3037,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "Да",
       "vpnNo": "Нет",
-      "vpnUnknown": "Неизвестно",
       "hosting": "Хостинг",
       "seen": "Впервые {{first}}, последний раз {{last}}, входов: {{logins}}",
       "title": "Адреса"
@@ -3085,7 +3101,6 @@
     "evidence": "Доказательства",
     "staffNotes": "Заметки персонала",
     "applying": "Применение...",
-    "selectOptions": "Выберите параметры наказания",
     "missingInfo": "Отсутствует информация",
     "selectCategory": "Выберите категорию наказания.",
     "selectSeverityLevel": "Выберите уровень тяжести.",
@@ -3103,12 +3118,8 @@
     "linkedBanSearchPlaceholder": "Введите ID наказания или имя игрока...",
     "selectedLinkedBan": "Выбрано: {{id}}",
     "evidencePlaceholder": "URL или описание доказательства...",
-    "applyWithPreview": "Применить: {{preview}}",
     "offlineTimerNotice": "Игрок не в сети, поэтому отсчёт начнётся при его следующем входе.",
     "preview": {
-      "banUntilNameChange": "{{base}} - бан до смены имени пользователя",
-      "banUntilSkinChange": "{{base}} - бан до смены скина",
-      "banUntilNameOrSkinChange": "{{base}} - бан до смены имени пользователя или скина",
       "seconds_one": "{{count}} секунда",
       "seconds_few": "{{count}} секунды",
       "seconds_many": "{{count}} секунд",
@@ -3132,20 +3143,7 @@
       "months_one": "{{count}} месяц",
       "months_few": "{{count}} месяца",
       "months_many": "{{count}} месяцев",
-      "months_other": "{{count}} месяца",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "исключение",
-      "actionMute": "мут",
-      "actionBan": "бан",
-      "actionBlacklist": "чёрный список",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - {{action}} (бессрочно)",
-      "timed": "{{base}} - {{action}} на {{duration}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - Бессрочное исключение",
-      "permanentMute": "{{base}} - Бессрочный мут",
-      "permanentBan": "{{base}} - Бессрочный бан",
-      "permanentBlacklist": "{{base}} - Бессрочный чёрный список"
+      "months_other": "{{count}} месяца"
     },
     "modificationRecord": {
       "manualPardon": "Снято",
@@ -3165,6 +3163,21 @@
       "gameplay": "Игровой процесс",
       "social": "Общение",
       "administrative": "Административные действия"
+    },
+    "type": "Тип",
+    "moreOptions": "Другие параметры",
+    "action": {
+      "kick": "Кикнуть",
+      "mute": "Замутить",
+      "muteFor": "Замутить ({{duration}})",
+      "mutePermanently": "Замутить навсегда",
+      "ban": "Забанить",
+      "banFor": "Забанить ({{duration}})",
+      "banPermanently": "Забанить навсегда",
+      "blacklist": "Добавить в чёрный список",
+      "banUntilNameChange": "Забанить до смены имени пользователя",
+      "banUntilSkinChange": "Забанить до смены скина",
+      "banUntilNameOrSkinChange": "Забанить до смены имени пользователя или скина"
     }
   },
   "evidence": {
@@ -3206,14 +3219,13 @@
     "uploadFiles": "Загрузить файлы",
     "attachmentRemoved": "Вложение удалено",
     "attachmentRemovedDesc": "{{name}} было удалено из этого сеанса.",
-    "attachments": "Вложения",
     "removeAttachment": "Убрать вложение",
     "maxFilesReached": "Достигнут лимит файлов",
     "maxFilesReachedDesc_one": "Можно загрузить не более {{count}} файла. Некоторые файлы не были добавлены.",
     "maxFilesReachedDesc_few": "Можно загрузить не более {{count}} файлов. Некоторые файлы не были добавлены.",
     "maxFilesReachedDesc_many": "Можно загрузить не более {{count}} файлов. Некоторые файлы не были добавлены.",
     "maxFilesReachedDesc_other": "Можно загрузить не более {{count}} файлов. Некоторые файлы не были добавлены.",
-    "unsupportedType": "Тип файла {{type}} не поддерживается. Разрешённые типы: {{allowed}}",
+    "unsupportedType": "Неподдерживаемый тип файла",
     "fileTooLarge": "Размер файла превышает лимит {{limit}}",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "Убрать {{name}}",
@@ -3267,8 +3279,7 @@
     "linkRequiredDesc": "Это закрытый тикет. Откройте его по ссылке, которую вы получили при создании. Если вы потеряли ссылку, персонал может отправить ее вам повторно.",
     "submitting": "Отправка...",
     "noSubject": "Без темы",
-    "defaultCategory": "Поддержка",
-    "downloadFile": "Скачать {{name}}"
+    "defaultCategory": "Поддержка"
   },
   "appeals": {
     "validation": {
@@ -3446,13 +3457,12 @@
   },
   "markdown": {
     "unknownTime": "Время неизвестно",
-    "media": "Медиа",
-    "viewFullSize": "Открыть в полном размере",
-    "openInNewTab": "Открыть в новой вкладке",
     "enterContent": "Введите содержимое...",
     "editorLabel": "Редактор Markdown",
     "helpExample": "**Жирный текст** и *курсив*\n\n`встроенный код` и блоки кода:\n```\nconsole.log(\"Hello World\");\n```\n\n> Это цитата\n> Она может занимать несколько строк\n\n- Маркированные списки\n- поддерживаются\n- с несколькими пунктами\n\n1. Нумерованные списки\n2. тоже поддерживаются\n3. и нумеруются автоматически\n\n[Ссылки](https://example.com) тоже работают.\n\n---\n\nГоризонтальные линии разделяют содержимое.",
-    "formattingHelp": "Справка по форматированию"
+    "formattingHelp": "Справка по форматированию",
+    "openLink": "Открыть эту ссылку?",
+    "openInNewTab": "Открыть в новой вкладке"
   },
   "publicReply": {
     "threadFull": "Этот диалог заполнен. Персонал продолжит его с вами.",
@@ -3526,6 +3536,7 @@
   },
   "replayViewer": {
     "title": "Повтор",
+    "download": "Скачать повтор",
     "players": "Игроки",
     "follow": "Следить за {{name}}",
     "inventoryOf": "Инвентарь {{name}}",
@@ -3835,5 +3846,24 @@
       "liveScreening": "Текст голосового чата в реальном времени отправляется в {{provider}}, чтобы находить нарушения правил.",
       "liveEscalation": "Текст отмеченных моментов отправляется в {{provider}} для анализа."
     }
+  },
+  "attachment": {
+    "download": "Скачать",
+    "downloadTitle": "Скачать {{name}}?",
+    "downloadWarning": "Этот файл может быть небезопасным.",
+    "previousFile": "Предыдущий файл",
+    "nextFile": "Следующий файл",
+    "zoomIn": "Увеличить",
+    "zoomOut": "Уменьшить",
+    "fit": "По размеру окна",
+    "actualSize": "Реальный размер",
+    "pageNumber": "Страница {{number}}",
+    "mute": "Выключить звук",
+    "unmute": "Включить звук",
+    "volume": "Громкость",
+    "unreadable": "Не удалось открыть этот файл.",
+    "tooLarge": "Этот файл слишком большой для просмотра.",
+    "pageUnreadable": "Не удалось показать эту страницу.",
+    "truncated": "Показаны только первые {{size}}."
   }
 }

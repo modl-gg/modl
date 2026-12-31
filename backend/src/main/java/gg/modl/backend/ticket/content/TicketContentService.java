@@ -171,29 +171,14 @@ public class TicketContentService {
         Set<String> seenUrls = new HashSet<>();
 
         for (Object attachment : attachments) {
-            String url = extractAttachmentUrl(attachment);
-            if (url != null) {
-                String normalizedUrl = url.trim();
-                if (normalizedUrl.isBlank() || !seenUrls.add(normalizedUrl)) {
-                    continue;
-                }
+            String url = AttachmentUrls.of(attachment);
+            if (url != null && !seenUrls.add(url)) {
+                continue;
             }
             deduped.add(attachment);
         }
 
         return deduped;
-    }
-
-    @Nullable
-    private String extractAttachmentUrl(Object attachment) {
-        if (attachment instanceof String attachmentUrl) {
-            return attachmentUrl;
-        }
-        if (attachment instanceof Map<?, ?> mapAttachment) {
-            Object url = mapAttachment.get("url");
-            return url != null ? url.toString() : null;
-        }
-        return null;
     }
 
     private boolean isLikelyAttachmentField(String key, String value) {

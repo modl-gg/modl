@@ -10,7 +10,7 @@ interface ProtoFetchInit {
   signal?: AbortSignal;
 }
 
-type ProtoSendOptions = Pick<ApiRequestOptions, 'rateLimitFeedback'>;
+type ProtoSendOptions = Pick<ApiRequestOptions, 'rateLimitFeedback' | 'signal'>;
 
 const HTTP_NOT_FOUND = 404;
 

@@ -13,6 +13,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
+import gg.modl.backend.ticket.assignment.AssignableStaff;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -27,6 +28,7 @@ import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddTicketReplyResponse;
 import gg.modl.proto.modl.v1.AiEvidenceQuote;
+import gg.modl.proto.modl.v1.AssignableStaffResponse;
 import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
 import gg.modl.proto.modl.v1.ChatEvidenceQuote;
 import gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse;
@@ -158,6 +160,12 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
+    static AssignableStaffResponse toAssignableStaff(List<AssignableStaff> staff) {
+        AssignableStaffResponse.Builder builder = AssignableStaffResponse.newBuilder();
+        staff.forEach(member -> builder.addStaffBuilder().setName(member.name()).setMinecraftUuid(stringValue(member.minecraftUuid())));
+        return builder.build();
+    }
+
     static TicketAssignees toAssignees(List<String> names) {
         return TicketAssignees.newBuilder().addAllNames(names).build();
     }
@@ -246,7 +254,8 @@ public final class PanelTicketProtoMapper {
             staffName,
             request.getContent(),
             structListToObjects(request.getAttachmentsList()),
-            request.hasAction() ? request.getAction() : null
+            request.hasAction() ? request.getAction() : null,
+            request.hasId() ? request.getId() : null
         );
     }
 

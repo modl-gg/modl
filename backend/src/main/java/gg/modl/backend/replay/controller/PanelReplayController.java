@@ -11,6 +11,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.proto.modl.v1.PanelReplayResponse;
 import gg.modl.proto.modl.v1.ReplayLabelResponse;
 import gg.modl.proto.modl.v1.SubmitReplayLabelsRequest;
+import gg.modl.replay.format.ReplayFileFormat;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
@@ -43,7 +44,7 @@ public class PanelReplayController {
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_ACCESS)
     public ResponseEntity<InputStreamResource> getReplayFile(@PathVariable String replayId) {
         return replayService.completedFile(replayId)
-            .map(file -> MediaFileResponses.serve(file, ReplayService.REPLAY_FILE_NAME))
+            .map(file -> MediaFileResponses.serve(file, "replay-" + replayId + ReplayFileFormat.FILE_EXTENSION))
             .orElseThrow(() -> new ResourceNotFoundException("Replay not found", NOT_FOUND_CODE));
     }
 

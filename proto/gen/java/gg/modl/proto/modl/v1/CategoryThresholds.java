@@ -51,7 +51,7 @@ private static final long serialVersionUID = 0L;
   public static final int MEDIUM_FIELD_NUMBER = 1;
   private int medium_ = 0;
   /**
-   * <code>int32 medium = 1 [json_name = "medium"];</code>
+   * <code>int32 medium = 1 [json_name = "medium", (.buf.validate.field) = { ... }</code>
    * @return The medium.
    */
   @java.lang.Override
@@ -62,7 +62,7 @@ private static final long serialVersionUID = 0L;
   public static final int HABITUAL_FIELD_NUMBER = 2;
   private int habitual_ = 0;
   /**
-   * <code>int32 habitual = 2 [json_name = "habitual"];</code>
+   * <code>int32 habitual = 2 [json_name = "habitual", (.buf.validate.field) = { ... }</code>
    * @return The habitual.
    */
   @java.lang.Override
@@ -73,7 +73,7 @@ private static final long serialVersionUID = 0L;
   public static final int POINT_EXPIRY_MONTHS_FIELD_NUMBER = 3;
   private int pointExpiryMonths_ = 0;
   /**
-   * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths"];</code>
+   * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths", (.buf.validate.field) = { ... }</code>
    * @return The pointExpiryMonths.
    */
   @java.lang.Override
@@ -424,7 +424,7 @@ private static final long serialVersionUID = 0L;
 
     private int medium_ ;
     /**
-     * <code>int32 medium = 1 [json_name = "medium"];</code>
+     * <code>int32 medium = 1 [json_name = "medium", (.buf.validate.field) = { ... }</code>
      * @return The medium.
      */
     @java.lang.Override
@@ -432,7 +432,7 @@ private static final long serialVersionUID = 0L;
       return medium_;
     }
     /**
-     * <code>int32 medium = 1 [json_name = "medium"];</code>
+     * <code>int32 medium = 1 [json_name = "medium", (.buf.validate.field) = { ... }</code>
      * @param value The medium to set.
      * @return This builder for chaining.
      */
@@ -444,7 +444,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>int32 medium = 1 [json_name = "medium"];</code>
+     * <code>int32 medium = 1 [json_name = "medium", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearMedium() {
@@ -456,7 +456,7 @@ private static final long serialVersionUID = 0L;
 
     private int habitual_ ;
     /**
-     * <code>int32 habitual = 2 [json_name = "habitual"];</code>
+     * <code>int32 habitual = 2 [json_name = "habitual", (.buf.validate.field) = { ... }</code>
      * @return The habitual.
      */
     @java.lang.Override
@@ -464,7 +464,7 @@ private static final long serialVersionUID = 0L;
       return habitual_;
     }
     /**
-     * <code>int32 habitual = 2 [json_name = "habitual"];</code>
+     * <code>int32 habitual = 2 [json_name = "habitual", (.buf.validate.field) = { ... }</code>
      * @param value The habitual to set.
      * @return This builder for chaining.
      */
@@ -476,7 +476,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>int32 habitual = 2 [json_name = "habitual"];</code>
+     * <code>int32 habitual = 2 [json_name = "habitual", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearHabitual() {
@@ -488,7 +488,7 @@ private static final long serialVersionUID = 0L;
 
     private int pointExpiryMonths_ ;
     /**
-     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths"];</code>
+     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths", (.buf.validate.field) = { ... }</code>
      * @return The pointExpiryMonths.
      */
     @java.lang.Override
@@ -496,7 +496,7 @@ private static final long serialVersionUID = 0L;
       return pointExpiryMonths_;
     }
     /**
-     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths"];</code>
+     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths", (.buf.validate.field) = { ... }</code>
      * @param value The pointExpiryMonths to set.
      * @return This builder for chaining.
      */
@@ -508,7 +508,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths"];</code>
+     * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearPointExpiryMonths() {

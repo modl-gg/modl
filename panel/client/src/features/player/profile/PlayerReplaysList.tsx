@@ -52,9 +52,9 @@ const PlayerReplaysList = ({ playerId }: PlayerReplaysListProps) => {
   }
 
   return (
-    <div className="divide-y">
+    <div className="space-y-4">
       {replays.map((replay) => (
-        <div key={replay.replayId} className="py-3">
+        <div key={replay.replayId}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">

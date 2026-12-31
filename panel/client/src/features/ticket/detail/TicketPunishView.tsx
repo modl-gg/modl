@@ -1,101 +1,103 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LoadFailure } from '@/components/ui/LoadFailure';
-import PlayerPunishment, { type PlayerPunishmentData } from '@/features/punishment/issue/PlayerPunishment';
-import { usePlayer } from '@/features/player/players';
-import { usePunishmentTypes } from '@/features/punishment/punishments';
-import { usePunishmentTypeCatalog } from '@/features/punishment/issue/use-punishment-type-catalog';
+import { ArrowLeft } from 'lucide-react';
 import { describeError } from '@/api/http-error';
-import { hasPunishmentTypes } from '@/features/punishment/issue/punishment-categories';
+import { usePermissions } from '@/app/session/use-permissions';
+import { Button } from '@/components/ui/Button';
+import { LoadFailure } from '@/components/ui/LoadFailure';
+import { usePlayer } from '@/features/player/players';
+import PlayerPunishment from '@/features/punishment/issue/PlayerPunishment';
 import { usePunishmentSubmission } from '@/features/punishment/issue/use-punishment-submission';
-import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
-import type { PunishmentWithReply } from './use-ticket-reply';
+import type { PlayerPunishmentData } from '@/features/punishment/issue/PlayerPunishment';
+import type { PanelTicket } from '@/features/ticket/tickets';
+import { closesTicket, type ResolvedChoice } from '../messages/quick-actions';
+import { LabeledReply } from './ReplyFields';
+import { hasReply } from './reply-state';
+import type { TicketPunishing } from './use-ticket-punishing';
+import type { TicketReply } from './use-ticket-reply';
 
-const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
-  selectedTypeOrdinal: undefined,
-  selectedSeverity: undefined,
-  selectedOffenseLevel: undefined,
-  duration: { value: 1, unit: 'days' },
-  isPermanent: false,
-  reason: '',
-  evidence: [],
-  staffNotes: '',
-  altBlocking: false,
-  statWiping: false,
-  silentPunishment: undefined,
-  attachReports: [],
-  banToLink: '',
-};
-
-interface TicketPunishmentPanelProps {
-  ticketId: string;
-  playerUuid: string;
-  playerName: string;
-  sendWithPunishment: (apply: PunishmentWithReply) => Promise<void>;
+interface TicketPunishViewProps {
+  ticket: PanelTicket;
+  choice: ResolvedChoice;
+  punishing: TicketPunishing;
+  reply: TicketReply;
+  canReply: boolean;
+  onBack: () => void;
 }
 
-export function TicketPunishmentPanel({
-  ticketId,
-  playerUuid,
-  playerName,
-  sendWithPunishment,
-}: TicketPunishmentPanelProps) {
+export function TicketPunishView({ ticket, choice, punishing, reply, canReply, onBack }: TicketPunishViewProps) {
   const { t } = useTranslation();
-  const { canAttachTicketsToNewPunishment, canReadPunishmentTypes, hasPermission } = usePermissions();
-  const punishmentTypes = usePunishmentTypes({ enabled: canReadPunishmentTypes });
-  const [form, setForm] = useState<PlayerPunishmentData>(INITIAL_PUNISHMENT_FORM);
-  const catalog = usePunishmentTypeCatalog(punishmentTypes.data);
-  const { data: player } = usePlayer(playerUuid);
+  const { canAttachTicketsToNewPunishment } = usePermissions();
+  const { data: player } = usePlayer(ticket.reportedPlayerUuid);
+  const { form, setForm, catalog, punishmentTypes } = punishing;
   const preparePunishment = usePunishmentSubmission({
-    playerUuid,
+    playerUuid: ticket.reportedPlayerUuid,
     punishmentTypes: catalog.punishmentTypes,
-    ticketIds: [ticketId],
+    ticketIds: [ticket.id],
   });
-  const closesReportWithReply = canAttachTicketsToNewPunishment && hasPermission(PERMISSIONS.TICKET_REPLY_ALL);
+  const [isApplying, setIsApplying] = useState(false);
+  const sendsReply = canReply && hasReply(reply.draft);
+  const closes = canAttachTicketsToNewPunishment || (sendsReply && closesTicket(choice));
 
-  const apply = async (data: PlayerPunishmentData): Promise<void> => {
-    if (!playerUuid) {
-      throw new Error(t('ticket.punishment.noPlayerUuid', { player: playerName }));
-    }
-    const punishment = preparePunishment(data);
-    if (!closesReportWithReply) {
-      await punishment();
+  const punishAndReply = async (data: PlayerPunishmentData): Promise<void> => {
+    const punish = preparePunishment(data);
+    if (canAttachTicketsToNewPunishment && canReply) {
+      await reply.sendWithPunishment(choice, async (sent) => {
+        await punish(sent === undefined ? undefined : { ticketId: ticket.id, reply: sent });
+      });
       return;
     }
-    await sendWithPunishment(async (reply) => {
-      await punishment(reply === undefined ? undefined : { ticketId, reply });
-    });
+    await punish();
+    if (!sendsReply) {
+      onBack();
+      return;
+    }
+    punishing.finish();
+    reply.submit(choice);
   };
 
-  if (punishmentTypes.isLoadingError) {
-    return (
-      <LoadFailure
-        message={describeError(punishmentTypes.error, t('common.unknownError'))}
-        retrying={punishmentTypes.isFetching}
-        onRetry={() => { void punishmentTypes.refetch(); }}
-      />
-    );
-  }
-
-  if (!hasPunishmentTypes(catalog.permittedTypesByCategory)) return null;
+  const apply = async (data: PlayerPunishmentData): Promise<void> => {
+    setIsApplying(true);
+    try {
+      await punishAndReply(data);
+    } finally {
+      setIsApplying(false);
+    }
+  };
 
   return (
-    <div className="mb-4">
-      <div className="mb-3">
-        <h4 className="text-sm font-medium text-foreground">
-          {t('ticket.punishment.title', { player: playerName || t('ticket.punishment.reportedPlayer') })}
-        </h4>
-        <p className="text-xs text-muted-foreground">{t('ticket.punishment.description')}</p>
+    <section
+      aria-label={t('ticket.punishment.title', { player: ticket.reportedPlayer || t('ticket.punishment.reportedPlayer') })}
+      className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-3 lg:p-5"
+    >
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" className="-ml-2 h-8 w-8 shrink-0" disabled={isApplying} onClick={onBack} aria-label={t('common.back')}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <h3 className="min-w-0 wrap-anywhere text-label font-semibold">
+          {t('ticket.punishment.title', { player: ticket.reportedPlayer || t('ticket.punishment.reportedPlayer') })}
+        </h3>
       </div>
 
-      <PlayerPunishment
-        playerId={playerUuid}
-        isOnline={player?.presence.isOnline === true}
-        data={form}
-        onChange={setForm}
-        onApply={apply}
-        punishmentTypesByCategory={catalog.permittedTypesByCategory}
-      />
-    </div>
+      {punishmentTypes.isLoadingError ? (
+        <LoadFailure
+          message={describeError(punishmentTypes.error, t('common.unknownError'))}
+          retrying={punishmentTypes.isFetching}
+          onRetry={() => { void punishmentTypes.refetch(); }}
+        />
+      ) : (
+        <PlayerPunishment
+          playerId={ticket.reportedPlayerUuid}
+          isOnline={player?.presence.isOnline === true}
+          data={form}
+          onChange={setForm}
+          onApply={apply}
+          punishmentTypesByCategory={catalog.permittedTypesByCategory}
+          applyLabel={(punishment) => (closes ? t('ticket.punishment.andClose', { punishment }) : punishment)}
+        >
+          {canReply && <LabeledReply ticketId={ticket.id} reply={reply} />}
+        </PlayerPunishment>
+      )}
+    </section>
   );
 }

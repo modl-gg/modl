@@ -135,7 +135,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object message_ = "";
   /**
-   * <code>string message = 3 [json_name = "message"];</code>
+   * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
    * @return The message.
    */
   @java.lang.Override
@@ -152,7 +152,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string message = 3 [json_name = "message"];</code>
+   * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
    * @return The bytes for message.
    */
   @java.lang.Override
@@ -871,7 +871,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object message_ = "";
     /**
-     * <code>string message = 3 [json_name = "message"];</code>
+     * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
      * @return The message.
      */
     public java.lang.String getMessage() {
@@ -887,7 +887,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string message = 3 [json_name = "message"];</code>
+     * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
      * @return The bytes for message.
      */
     public com.google.protobuf.ByteString
@@ -904,7 +904,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string message = 3 [json_name = "message"];</code>
+     * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
      * @param value The message to set.
      * @return This builder for chaining.
      */
@@ -917,7 +917,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string message = 3 [json_name = "message"];</code>
+     * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearMessage() {
@@ -927,7 +927,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string message = 3 [json_name = "message"];</code>
+     * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for message to set.
      * @return This builder for chaining.
      */

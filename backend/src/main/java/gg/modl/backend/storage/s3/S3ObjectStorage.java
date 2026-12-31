@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -28,6 +29,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
 import software.amazon.awssdk.awscore.retry.AwsRetryStrategy;
 import software.amazon.awssdk.core.SdkPlugin;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -50,6 +53,7 @@ import software.amazon.awssdk.services.s3.model.S3Error;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -57,6 +61,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
     private static final int PRECONDITION_FAILED_STATUS = 412;
     private static final int DELETE_BATCH_SIZE = 1000;
+    private static final Duration DOWNLOAD_VALIDITY = Duration.ofMinutes(5);
     private static final String MARKER_CONTENT_TYPE = "text/plain";
     static final SdkPlugin SINGLE_ATTEMPT = configuration -> configuration.overrideConfiguration(
         override -> override.retryStrategy(AwsRetryStrategy.doNotRetry()));
@@ -107,6 +112,20 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
     @Override
     public ServedObject serve(String key) {
         return new ServedObject.Redirect(publicUrl(key));
+    }
+
+    @Override
+    public ServedObject serveDownload(String key, String fileName) {
+        GetObjectRequest request = GetObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .responseContentDisposition(ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build().toString())
+            .responseContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE)
+            .build();
+        return new ServedObject.Redirect(presigner.presignGetObject(GetObjectPresignRequest.builder()
+            .signatureDuration(DOWNLOAD_VALIDITY)
+            .getObjectRequest(request)
+            .build()).url().toString());
     }
 
     @Override

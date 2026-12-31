@@ -202,6 +202,14 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
         return holderOf(key).serve(key);
     }
 
+    @Override
+    public ServedObject serveDownload(String key, String fileName) {
+        if (!StorageUrlEligibility.servedByStorageUrl(key)) {
+            return new ServedObject.Missing();
+        }
+        return holderOf(key).serveDownload(key, fileName);
+    }
+
     ObjectStorage holderOf(String key) {
         List<ObjectStorage> readOrder = route.get().readOrder();
         ObjectStorage last = readOrder.getLast();

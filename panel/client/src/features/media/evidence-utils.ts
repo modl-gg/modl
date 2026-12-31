@@ -1,20 +1,5 @@
-export type EvidenceMediaType = 'image' | 'video' | 'link' | 'text';
-
-const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
-const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.ogg', '.mov'];
-
 function isAbsoluteOrRootRelative(url: string): boolean {
   return /^https?:\/\//i.test(url) || url.startsWith('/');
-}
-
-export function getEvidenceMediaType(value: string): EvidenceMediaType {
-  const [path = ''] = value.toLowerCase().split(/[?#]/);
-
-  if (IMAGE_EXTENSIONS.some((ext) => path.endsWith(ext))) return 'image';
-  if (VIDEO_EXTENSIONS.some((ext) => path.endsWith(ext))) return 'video';
-  if (isAbsoluteOrRootRelative(value)) return 'link';
-
-  return 'text';
 }
 
 const LOCAL_STORAGE_OBJECT_PATH = '/v1/storage/objects/';
@@ -62,33 +47,22 @@ function resolveMediaUrl(url: string | null | undefined, policy: MediaTrustPolic
   }
 }
 
-export function isLocalStorageObjectUrl(url: string | null | undefined, policy: MediaTrustPolicy): boolean {
-  const resolved = resolveMediaUrl(url, policy);
-  return resolved !== null
-    && resolved.origin === policy.origin
-    && resolved.pathname.startsWith(LOCAL_STORAGE_OBJECT_PATH);
+function keyBelow(resolved: URL, base: ObjectStoreBase): string | null {
+  if (resolved.origin !== base.origin || !resolved.pathname.startsWith(base.pathPrefix)) return null;
+  return resolved.pathname.slice(base.pathPrefix.length) || null;
 }
 
-export function isObjectStoreUrl(url: string | null | undefined, policy: MediaTrustPolicy): boolean {
-  const base = policy.objectStoreBase;
+export function storedObjectKey(url: string | null | undefined, policy: MediaTrustPolicy): string | null {
   const resolved = resolveMediaUrl(url, policy);
-  return base !== null
-    && resolved !== null
-    && resolved.origin === base.origin
-    && resolved.pathname.startsWith(base.pathPrefix);
+  if (resolved === null) return null;
+  const local = keyBelow(resolved, { origin: policy.origin, pathPrefix: LOCAL_STORAGE_OBJECT_PATH });
+  return local ?? (policy.objectStoreBase === null ? null : keyBelow(resolved, policy.objectStoreBase));
+}
+
+export function storedObjectDownloadUrl(key: string): string {
+  return `${LOCAL_STORAGE_OBJECT_PATH}${key}?download=true`;
 }
 
 export function isTrustedMediaUrl(url: string | null | undefined, policy: MediaTrustPolicy): boolean {
-  return isLocalStorageObjectUrl(url, policy) || isObjectStoreUrl(url, policy);
-}
-
-export function getTrustedEvidenceMediaType(value: string, policy: MediaTrustPolicy): EvidenceMediaType {
-  const mediaType = getEvidenceMediaType(value);
-  if (mediaType !== 'image' && mediaType !== 'video') {
-    return mediaType;
-  }
-  if (isTrustedMediaUrl(value, policy)) {
-    return mediaType;
-  }
-  return isAbsoluteOrRootRelative(value) ? 'link' : 'text';
+  return storedObjectKey(url, policy) !== null;
 }

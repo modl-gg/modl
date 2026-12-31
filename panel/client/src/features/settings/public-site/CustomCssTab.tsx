@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { DEFAULT_PUBLIC_CUSTOM_CSS, usePublicCustomCss, useSavePublicCustomCss } from '@/features/public-theme/use-public-theme-settings';
 import { customCssFits } from '@/features/settings/public-site/custom-css';
 import { CssPresetPicker } from './CssPresetPicker';
-import { FoldedSettings } from '../layout/FoldedSettings';
+import { FoldedSection } from '@/components/ui/FoldedSection';
 import { SwitchRow } from '../layout/SettingFields';
 import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { rejectionTextOf } from '../save/rejection-text';
@@ -45,9 +45,9 @@ export function CustomCssTab() {
         checked={enabled}
         onChange={(turnedOn) => { draft.update((current) => ({ ...current, enabled: turnedOn })); }}
       />
-      <FoldedSettings label={t('settings.customCss.examples')}>
+      <FoldedSection label={t('settings.customCss.examples')}>
         <CssPresetPicker css={css} onPick={changeCss} />
-      </FoldedSettings>
+      </FoldedSection>
       <Textarea
         value={css}
         onChange={(event) => { changeCss(event.target.value); }}

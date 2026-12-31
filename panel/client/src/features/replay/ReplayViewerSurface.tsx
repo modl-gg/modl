@@ -1,22 +1,10 @@
-import { Suspense, lazy, type ReactNode, type RefObject } from 'react';
+import { Suspense, lazy, type RefObject } from 'react';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { DarkSpinner } from '@/features/media/DarkSurface';
 import type { ReplayLabeling } from '@/replay-viewer/ui/ReplayViewer';
 import type { SessionSource } from '@/replay-viewer/ui/load/load-session';
 
 const ReplayViewer = lazy(async () => import('@/replay-viewer/ui/ReplayViewer'));
-
-export function DarkSurface({ children }: { readonly children: ReactNode }) {
-  return <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-black px-6 text-center text-sm text-white/80">{children}</div>;
-}
-
-export function DarkSpinner() {
-  return (
-    <DarkSurface>
-      <LoadingSpinner className="h-6 w-6 text-white/70" />
-    </DarkSurface>
-  );
-}
 
 interface ReplayViewerSurfaceProps {
   readonly attempt: number;

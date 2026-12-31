@@ -12,6 +12,8 @@ export interface UploadProgress {
   percentage: number;
 }
 
+const STALLED_AFTER_MS = 30_000;
+
 const BROWSER_CONTROLLED_HEADERS = new Set(['content-length', 'host', 'connection', 'accept-encoding']);
 
 function resolveUploadUrl(url: string): string {
@@ -25,6 +27,14 @@ export async function uploadObject(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    let stalled: ReturnType<typeof setTimeout> | undefined;
+    const waitForProgress = () => {
+      clearTimeout(stalled);
+      stalled = setTimeout(() => { xhr.abort(); }, STALLED_AFTER_MS);
+    };
+    xhr.upload.addEventListener('progress', waitForProgress);
+    xhr.upload.addEventListener('load', waitForProgress);
+    xhr.addEventListener('loadend', () => { clearTimeout(stalled); });
 
     xhr.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable && onProgress) {
@@ -52,6 +62,7 @@ export async function uploadObject(
         xhr.setRequestHeader(name, value);
       }
     });
+    waitForProgress();
     xhr.send(file);
   });
 }

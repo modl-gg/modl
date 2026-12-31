@@ -26,11 +26,9 @@ interface CopyIconButtonProps {
   disabled?: boolean | undefined;
   size?: 'sm' | 'icon' | undefined;
   className?: string | undefined;
-  onPointerEnter?: (() => void) | undefined;
-  onFocus?: (() => void) | undefined;
 }
 
-export function CopyIconButton({ copied, label, onCopy, disabled, size = 'sm', className, onPointerEnter, onFocus }: CopyIconButtonProps) {
+export function CopyIconButton({ copied, label, onCopy, disabled, size = 'sm', className }: CopyIconButtonProps) {
   return (
     <>
       <Button
@@ -42,8 +40,6 @@ export function CopyIconButton({ copied, label, onCopy, disabled, size = 'sm', c
         title={label}
         disabled={disabled}
         onClick={(event) => { onCopy(event.currentTarget); }}
-        onPointerEnter={onPointerEnter}
-        onFocus={onFocus}
       >
         {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
       </Button>

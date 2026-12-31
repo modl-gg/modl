@@ -7,9 +7,9 @@ export function PreviousNames({ names }: { readonly names: readonly PlayerUserna
   const { t } = useTranslation();
   return (
     <ProfileSection title={t('player.previousNames')} empty={names.length === 0 ? t('player.noPreviousNames') : null}>
-      <ul className="divide-y">
+      <ul className="space-y-2">
         {keyByContent(names, (name) => `${name.username}:${name.date}`).map(({ key, item: name }) => (
-          <li key={key} className="py-2 text-sm">{name.username}</li>
+          <li key={key} className="text-sm">{name.username}</li>
         ))}
       </ul>
     </ProfileSection>

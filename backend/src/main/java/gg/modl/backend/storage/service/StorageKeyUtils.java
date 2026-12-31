@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 public final class StorageKeyUtils {
     private static final Pattern DISALLOWED_CHARACTERS = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern LEADING_DOTS = Pattern.compile("^\\.+");
+    private static final Pattern UNIQUE_PREFIX = Pattern.compile("^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}-(?=.)");
     private static final int MAX_SEGMENT_LENGTH = 128;
     private static final int MAX_EXTENSION_LENGTH = 16;
     private static final String UNCATEGORIZED = "other";
@@ -74,6 +75,10 @@ public final class StorageKeyUtils {
 
     public static String extractFileName(String key) {
         return key.substring(key.lastIndexOf("/") + 1);
+    }
+
+    public static String originalFileName(String key) {
+        return UNIQUE_PREFIX.matcher(extractFileName(key)).replaceFirst("");
     }
 
     public static String stripLeadingSlash(String key) {

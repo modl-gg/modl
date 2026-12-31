@@ -21,7 +21,6 @@ public class QuickResponseSettings {
     private static final int MAX_ACTIONS_PER_CATEGORY = 100;
     private static final int MAX_TICKET_TYPES = 50;
     private static final int NAME_MAX_LENGTH = 128;
-    private static final int MESSAGE_MAX_LENGTH = 10_000;
 
     @Builder.Default
     private List<Category> categories = new ArrayList<>();
@@ -54,7 +53,6 @@ public class QuickResponseSettings {
         @Size(max = NAME_MAX_LENGTH)
         private String name;
         @NotBlank
-        @Size(max = MESSAGE_MAX_LENGTH)
         private String message;
         private @Nullable Integer order;
         private @Nullable Boolean closeTicket;

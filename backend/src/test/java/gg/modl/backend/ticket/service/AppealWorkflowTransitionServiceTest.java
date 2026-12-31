@@ -30,7 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class AppealWorkflowTransitionServiceTest {
     private static final AddReplyRequest DECISION_REPLY =
-        new AddReplyRequest("Mod", "Your appeal was accepted.", null, "Pardon");
+        new AddReplyRequest("Mod", "Your appeal was accepted.", null, "Pardon", null);
 
     private final Server server = TestServers.server("Demo", "admin@example.com");
 

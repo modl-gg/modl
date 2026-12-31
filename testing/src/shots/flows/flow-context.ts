@@ -141,6 +141,11 @@ export async function staysVisible(locator: Locator, message: string): Promise<v
   expect(!left, message);
 }
 
+export async function choosePunishmentType(context: FlowContext, form: Locator, name: string): Promise<void> {
+  await form.getByRole("combobox", { name: context.t("punishment.type"), exact: true }).click();
+  await form.page().getByRole("option", { name, exact: true }).click();
+}
+
 export async function eventually(check: () => Promise<boolean>, message: string): Promise<void> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   while (Date.now() < deadline) {

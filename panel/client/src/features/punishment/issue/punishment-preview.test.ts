@@ -5,7 +5,7 @@ import i18next from 'i18next';
 import { z } from '@/lib/zod.ts';
 
 import type { PunishmentPreviewResponse_SeverityPreview } from '@proto/modl/v1/punishment_pb.ts';
-import { describePunishment, offenseLevelToApply, type PunishmentSelection, type PunishmentTypeConfig } from './punishment-preview.ts';
+import { describePunishmentAction, offenseLevelToApply, type PunishmentSelection, type PunishmentTypeConfig } from './punishment-preview.ts';
 
 const englishLocale = z.record(z.string(), z.unknown()).parse(
   JSON.parse(readFileSync(new URL('../../../locales/en.json', import.meta.url), 'utf8'))
@@ -55,42 +55,52 @@ function previewed(punishmentType: string, durationMs: number, permanent = false
 }
 
 const describe = (type: PunishmentTypeConfig, selection: PunishmentSelection) =>
-  describePunishment(type, selection, null, t);
+  describePunishmentAction(type, selection, null, t);
 
 await test('a manual mute shows the duration the staff member entered', () => {
-  assert.equal(describe(manualMute, { duration: { value: 1, unit: 'hours' } }), 'Manual Mute - 1 hour mute');
-  assert.equal(describe(manualMute, { duration: { value: 24, unit: 'hours' } }), 'Manual Mute - 24 hours mute');
-  assert.equal(describe(manualMute, { isPermanent: true }), 'Manual Mute - Permanent mute');
+  assert.equal(describe(manualMute, { duration: { value: 1, unit: 'hours' } }), 'Mute for 1 hour');
+  assert.equal(describe(manualMute, { duration: { value: 24, unit: 'hours' } }), 'Mute for 24 hours');
+  assert.equal(describe(manualMute, { isPermanent: true }), 'Mute permanently');
 });
 
 await test('a security ban never shows a duration left over from another punishment type', () => {
-  assert.equal(describe(securityBan, { duration: { value: 3, unit: 'days' } }), 'Security Ban - ban');
+  assert.equal(describe(securityBan, { duration: { value: 3, unit: 'days' } }), 'Ban');
 });
 
 await test('a configured punishment shows the outcome the server previews for the selected severity', () => {
-  const regular = describePunishment(chatAbuse, { selectedSeverity: 'Regular' }, previewed('mute', 691_200_000), t);
-  const aggravated = describePunishment(chatAbuse, { selectedSeverity: 'Aggravated' }, previewed('ban', 0, true), t);
-  assert.equal(regular, 'Chat Abuse (Regular) - 8d mute');
-  assert.equal(aggravated, 'Chat Abuse (Aggravated) - Permanent ban');
+  const regular = describePunishmentAction(chatAbuse, { selectedSeverity: 'Regular' }, previewed('mute', 691_200_000), t);
+  const aggravated = describePunishmentAction(chatAbuse, { selectedSeverity: 'Aggravated' }, previewed('ban', 0, true), t);
+  assert.equal(regular, 'Mute for 8 days');
+  assert.equal(aggravated, 'Ban permanently');
 });
 
 await test('a previewed kick has no duration', () => {
   assert.equal(
-    describePunishment(chatAbuse, { selectedSeverity: 'Lenient' }, previewed('kick', 0), t),
-    'Chat Abuse (Lenient) - kick',
+    describePunishmentAction(chatAbuse, { selectedSeverity: 'Lenient' }, previewed('kick', 0), t),
+    'Kick',
   );
 });
 
-await test('no first-offense duration is promised while the preview of a repeat offender is still loading', () => {
-  assert.equal(describe(chatAbuse, { selectedSeverity: 'Regular' }), 'Chat Abuse (Regular)');
-  assert.equal(describe(cheating, { selectedOffenseLevel: 'habitual' }), 'Cheating (Habitual)');
+await test('a duration without whole hours is shown in the largest unit that fits exactly', () => {
+  const lasting = (durationMs: number) => describePunishmentAction(chatAbuse, { selectedSeverity: 'Regular' }, previewed('ban', durationMs), t);
+  assert.equal(lasting(36 * 3_600_000), 'Ban for 36 hours');
+  assert.equal(lasting(90 * 60_000), 'Ban for 90 minutes');
 });
 
-await test('a single-severity punishment shows the label and the duration of the level that will be applied', () => {
+await test('without a type the button only says that it punishes', () => {
+  assert.equal(describePunishmentAction(undefined, {}, null, t), 'Punish');
+});
+
+await test('no first-offense duration is promised while the preview of a repeat offender is still loading', () => {
+  assert.equal(describe(chatAbuse, { selectedSeverity: 'Regular' }), 'Punish');
+  assert.equal(describe(cheating, { selectedOffenseLevel: 'habitual' }), 'Punish');
+});
+
+await test('a single-severity punishment shows the duration of the level that will be applied', () => {
   const picked = offenseLevelToApply(cheating, 'medium', 'habitual');
   assert.equal(
-    describePunishment(cheating, { selectedOffenseLevel: picked }, previewed('ban', 14 * DAY_MS), t),
-    'Cheating (Medium) - 14d ban',
+    describePunishmentAction(cheating, { selectedOffenseLevel: picked }, previewed('ban', 14 * DAY_MS), t),
+    'Ban for 14 days',
   );
 });
 
@@ -112,26 +122,26 @@ await test('changing to a type without levels applies no level from the previous
   assert.equal(offenseLevelToApply(chatAbuse, 'habitual', 'habitual'), undefined);
   assert.equal(offenseLevelToApply(manualMute, 'habitual', 'habitual'), undefined);
   assert.equal(offenseLevelToApply(badName, 'habitual', 'habitual'), undefined);
-  assert.equal(describePunishment(badName, {}, previewed('ban', 14 * DAY_MS), t), 'Bad Name - ban until the username changes');
+  assert.equal(describePunishmentAction(badName, {}, previewed('ban', 14 * DAY_MS), t), 'Ban until the username changes');
 });
 
 await test('an identity restriction says what lifts it, also before the preview loads', () => {
   const skin: PunishmentTypeConfig = { name: 'Bad Skin', permanentUntilSkinChange: true };
   const both: PunishmentTypeConfig = { name: 'Bad Look', permanentUntilSkinChange: true, permanentUntilUsernameChange: true };
-  assert.equal(describePunishment(skin, {}, null, t), 'Bad Skin - ban until the skin changes');
-  assert.equal(describePunishment(both, {}, null, t), 'Bad Look - ban until the username or skin changes');
+  assert.equal(describePunishmentAction(skin, {}, null, t), 'Ban until the skin changes');
+  assert.equal(describePunishmentAction(both, {}, null, t), 'Ban until the username or skin changes');
 });
 
 await test('every manual punishment type previews the outcome its descriptor defines', () => {
   const leftover: PunishmentSelection = { duration: { value: 3, unit: 'days' }, isPermanent: true };
   const timed: PunishmentSelection = { duration: { value: 2, unit: 'days' } };
   const expectations: readonly (readonly [PunishmentTypeConfig, PunishmentSelection, string])[] = [
-    [{ name: 'Kick', ordinal: 0 }, leftover, 'Kick - kick'],
-    [{ name: 'Manual Ban', ordinal: 2 }, timed, 'Manual Ban - 2 days ban'],
-    [{ name: 'Manual Ban', ordinal: 2 }, { isPermanent: true }, 'Manual Ban - Permanent ban'],
-    [securityBan, leftover, 'Security Ban - ban'],
-    [{ name: 'Linked Ban', ordinal: 4 }, leftover, 'Linked Ban - ban'],
-    [{ name: 'Blacklist', ordinal: 5 }, timed, 'Blacklist - Permanent blacklist'],
+    [{ name: 'Kick', ordinal: 0 }, leftover, 'Kick'],
+    [{ name: 'Manual Ban', ordinal: 2 }, timed, 'Ban for 2 days'],
+    [{ name: 'Manual Ban', ordinal: 2 }, { isPermanent: true }, 'Ban permanently'],
+    [securityBan, leftover, 'Ban'],
+    [{ name: 'Linked Ban', ordinal: 4 }, leftover, 'Ban'],
+    [{ name: 'Blacklist', ordinal: 5 }, timed, 'Blacklist'],
   ];
   for (const [type, selection, expected] of expectations) {
     assert.equal(describe(type, selection), expected);

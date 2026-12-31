@@ -1891,9 +1891,6 @@
     "replyFailed": "Impossible d'envoyer la réponse.",
     "uploadFailedDesc": "Les pièces jointes n'ont pas pu être téléversées, la réponse n'a donc pas été envoyée.",
     "uploadingFile": "Téléversement de {{name}} ({{size}} Mo)...",
-    "actions": {
-      "comment": "Commentaire"
-    },
     "ai": {
       "analyzedOn": "Analysé le {{date}}",
       "apply": "Appliquer",
@@ -1937,12 +1934,9 @@
       "reductionNotShorter": "Une réduction doit avancer la fin de la sanction."
     },
     "assignment": {
-      "assigned": "Assigné",
-      "assignMe": "M'assigner",
       "label": "Assigné à",
-      "unassigned": "Désassigné",
-      "unassignMe": "Me désassigner",
-      "failed": "Impossible de mettre à jour l'assignation."
+      "failed": "Impossible de mettre à jour l'assignation.",
+      "search": "Rechercher dans l'équipe"
     },
     "avatarAlt": "Avatar de {{name}}",
     "badge": {
@@ -1973,12 +1967,10 @@
     "notFoundDesc": "Le ticket avec l'ID \"{{id}}\" est introuvable.",
     "pendingFile": "(En attente)",
     "punishment": {
-      "attachmentsNeedReply": "Ajoutez un texte de réponse pour envoyer les pièces jointes.",
       "attachmentsNotUploaded": "Les pièces jointes n'ont pas pu être téléversées, rien n'a donc été appliqué.",
-      "description": "Appliquez une sanction dans le cadre de cette réponse",
-      "noPlayerUuid": "Aucun UUID de joueur trouvé pour ce ticket. Seul le pseudo est disponible : {{player}}",
       "reportedPlayer": "joueur signalé",
-      "title": "Sanctionner {{player}}"
+      "title": "Sanctionner {{player}}",
+      "andClose": "{{punishment}} et fermer le ticket"
     },
     "reduce": {
       "invalidDuration": "Saisissez une durée supérieure à zéro."
@@ -2020,7 +2012,6 @@
       "application": "Candidature"
     },
     "playerLabel": "Joueur",
-    "replyAction": "Répondre comme",
     "replyLabel": "Réponse",
     "voice": {
       "title": "Preuve vocale",
@@ -2044,6 +2035,27 @@
       "selfHarm": "Automutilation",
       "threats": "Menaces",
       "voiceSegment": "Segment vocal"
+    },
+    "quickReply": "Réponse rapide",
+    "noQuickReply": "Aucune réponse rapide",
+    "sendAndClose": "Envoyer et fermer",
+    "close": "Fermer le ticket",
+    "message": {
+      "menu": "Options du message",
+      "quote": "Répondre en citant",
+      "copyText": "Copier le texte",
+      "copyLink": "Copier le lien",
+      "copyFailed": "Impossible de copier le message."
+    },
+    "noMessages": "Aucun message pour le moment",
+    "newMessages": "Nouveaux messages",
+    "record": {
+      "label": "Sanctions",
+      "none": "Aucune",
+      "active_one": "{{count}} active",
+      "active_other": "{{count}} actives",
+      "past_one": "{{count}} passée",
+      "past_other": "{{count}} passées"
     }
   },
   "audit": {
@@ -2213,6 +2225,7 @@
     "evidenceLimit": "Ce lien de téléversement a atteint sa limite. Demandez un nouveau lien.",
     "alreadySubmitted": "Ce ticket a déjà été soumis.",
     "assigneeNotStaff": "L'une des personnes choisies n'est plus membre du staff. Choisissez à nouveau.",
+    "replyAlreadySent": "Votre version précédente a déjà été envoyée. Vérifiez la conversation avant de renvoyer.",
     "databaseMoving": "modl passe à une autre base de données. Les modifications sont suspendues jusqu'à son redémarrage.",
     "inviteOwner": "Cette adresse appartient au propriétaire.",
     "inviteAlreadyStaff": "Cette adresse appartient déjà à un membre du staff.",
@@ -2878,7 +2891,6 @@
       "vpn": "VPN : {{status}}",
       "vpnYes": "Oui",
       "vpnNo": "Non",
-      "vpnUnknown": "Inconnu",
       "hosting": "Hébergement",
       "seen": "Vue pour la première fois {{first}}, dernière fois {{last}}, {{logins}} connexions",
       "title": "Adresses"
@@ -2941,7 +2953,6 @@
     "evidence": "Preuves",
     "staffNotes": "Notes du staff",
     "applying": "Application...",
-    "selectOptions": "Sélectionnez les options de sanction",
     "missingInfo": "Informations manquantes",
     "selectCategory": "Sélectionnez une catégorie de sanction.",
     "selectSeverityLevel": "Sélectionnez un niveau de gravité.",
@@ -2959,12 +2970,8 @@
     "linkedBanSearchPlaceholder": "Saisissez l'ID de la sanction ou le pseudo...",
     "selectedLinkedBan": "Sélectionnée : {{id}}",
     "evidencePlaceholder": "URL ou description de la preuve...",
-    "applyWithPreview": "Appliquer : {{preview}}",
     "offlineTimerNotice": "Le joueur est hors ligne : le minuteur démarre à sa prochaine connexion.",
     "preview": {
-      "banUntilNameChange": "{{base}} - bannissement jusqu'au changement de pseudo",
-      "banUntilSkinChange": "{{base}} - bannissement jusqu'au changement de skin",
-      "banUntilNameOrSkinChange": "{{base}} - bannissement jusqu'au changement de pseudo ou de skin",
       "seconds_one": "{{count}} seconde",
       "seconds_other": "{{count}} secondes",
       "minutes_one": "{{count}} minute",
@@ -2976,20 +2983,7 @@
       "weeks_one": "{{count}} semaine",
       "weeks_other": "{{count}} semaines",
       "months_one": "{{count}} mois",
-      "months_other": "{{count}} mois",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "expulsion",
-      "actionMute": "mute",
-      "actionBan": "bannissement",
-      "actionBlacklist": "liste noire",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - {{action}} permanent",
-      "timed": "{{base}} - {{action}} de {{duration}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - Expulsion permanente",
-      "permanentMute": "{{base}} - Mute permanent",
-      "permanentBan": "{{base}} - Bannissement permanent",
-      "permanentBlacklist": "{{base}} - Liste noire permanente"
+      "months_other": "{{count}} mois"
     },
     "modificationRecord": {
       "manualPardon": "Graciée",
@@ -3009,6 +3003,21 @@
       "gameplay": "Jeu",
       "social": "Social",
       "administrative": "Actions administratives"
+    },
+    "type": "Type",
+    "moreOptions": "Plus d'options",
+    "action": {
+      "kick": "Expulser",
+      "mute": "Rendre muet",
+      "muteFor": "Rendre muet pendant {{duration}}",
+      "mutePermanently": "Rendre muet définitivement",
+      "ban": "Bannir",
+      "banFor": "Bannir pendant {{duration}}",
+      "banPermanently": "Bannir définitivement",
+      "blacklist": "Mettre sur liste noire",
+      "banUntilNameChange": "Bannir jusqu'au changement de pseudo",
+      "banUntilSkinChange": "Bannir jusqu'au changement de skin",
+      "banUntilNameOrSkinChange": "Bannir jusqu'au changement de pseudo ou de skin"
     }
   },
   "evidence": {
@@ -3046,12 +3055,11 @@
     "uploadFiles": "Téléverser des fichiers",
     "attachmentRemoved": "Pièce jointe retirée",
     "attachmentRemovedDesc": "{{name}} a été retiré de cette session.",
-    "attachments": "Pièces jointes",
     "removeAttachment": "Retirer la pièce jointe",
     "maxFilesReached": "Nombre maximal de fichiers atteint",
     "maxFilesReachedDesc_one": "Vous pouvez téléverser au maximum {{count}} fichier. Certains fichiers n'ont pas été ajoutés.",
     "maxFilesReachedDesc_other": "Vous pouvez téléverser au maximum {{count}} fichiers. Certains fichiers n'ont pas été ajoutés.",
-    "unsupportedType": "Le type de fichier {{type}} n'est pas pris en charge. Types autorisés : {{allowed}}",
+    "unsupportedType": "Type de fichier non pris en charge",
     "fileTooLarge": "La taille du fichier dépasse la limite de {{limit}}",
     "namedError": "{{name}} : {{error}}",
     "removeNamed": "Retirer {{name}}",
@@ -3105,8 +3113,7 @@
     "linkRequiredDesc": "Ce ticket est privé. Ouvrez-le avec le lien reçu lors de sa création. Si vous l'avez perdu, l'équipe peut vous renvoyer le lien.",
     "submitting": "Soumission...",
     "noSubject": "Sans sujet",
-    "defaultCategory": "Support",
-    "downloadFile": "Télécharger {{name}}"
+    "defaultCategory": "Support"
   },
   "appeals": {
     "validation": {
@@ -3274,13 +3281,12 @@
   },
   "markdown": {
     "unknownTime": "Heure inconnue",
-    "media": "Média",
-    "viewFullSize": "Voir en taille réelle",
-    "openInNewTab": "Ouvrir dans un nouvel onglet",
     "enterContent": "Saisissez le contenu...",
     "editorLabel": "Éditeur de contenu Markdown",
     "helpExample": "**Texte en gras** et *texte en italique*\n\n`code en ligne` et blocs de code :\n```\nconsole.log(\"Hello World\");\n```\n\n> Ceci est une citation\n> Elle peut tenir sur plusieurs lignes\n\n- Les listes à puces\n- sont prises en charge\n- avec plusieurs éléments\n\n1. Les listes numérotées\n2. sont aussi prises en charge\n3. et numérotées automatiquement\n\nLes [liens](https://example.com) fonctionnent aussi.\n\n---\n\nLes lignes horizontales séparent le contenu.",
-    "formattingHelp": "Aide au formatage"
+    "formattingHelp": "Aide au formatage",
+    "openLink": "Ouvrir ce lien ?",
+    "openInNewTab": "Ouvrir dans un nouvel onglet"
   },
   "publicReply": {
     "threadFull": "Cette conversation est pleine. L'équipe la poursuivra avec vous.",
@@ -3354,6 +3360,7 @@
   },
   "replayViewer": {
     "title": "Replay",
+    "download": "Télécharger le replay",
     "players": "Joueurs",
     "follow": "Suivre {{name}}",
     "inventoryOf": "Inventaire de {{name}}",
@@ -3651,5 +3658,24 @@
       "liveScreening": "Le texte du chat vocal en direct est envoyé à {{provider}} pour repérer les infractions aux règles.",
       "liveEscalation": "Le texte des moments signalés est envoyé à {{provider}} pour analyse."
     }
+  },
+  "attachment": {
+    "download": "Télécharger",
+    "downloadTitle": "Télécharger {{name}} ?",
+    "downloadWarning": "Ce fichier pourrait être dangereux.",
+    "previousFile": "Fichier précédent",
+    "nextFile": "Fichier suivant",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "fit": "Ajuster à la fenêtre",
+    "actualSize": "Taille réelle",
+    "pageNumber": "Page {{number}}",
+    "mute": "Couper le son",
+    "unmute": "Rétablir le son",
+    "volume": "Volume",
+    "unreadable": "Impossible d'ouvrir ce fichier.",
+    "tooLarge": "Ce fichier est trop volumineux pour l'aperçu.",
+    "pageUnreadable": "Impossible d'afficher cette page.",
+    "truncated": "Seuls les premiers {{size}} sont affichés."
   }
 }

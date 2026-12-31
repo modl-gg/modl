@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
+import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import type { TicketReopen } from './use-ticket-reopen';
 
 interface TicketReopenFormProps {
@@ -13,16 +14,16 @@ export function TicketReopenForm({ reopen, canReopen }: TicketReopenFormProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="border rounded-md p-4 space-y-4">
+    <>
       <p className="text-sm text-muted-foreground">{t('ticket.reopen.locked')}</p>
 
       {canReopen && (
-        <div className="space-y-2">
-          <label htmlFor="ticket-reopen-message" className="text-sm font-medium">{t('ticket.reopen.label')}</label>
+        <div className="mt-3 space-y-3">
           <Textarea
-            id="ticket-reopen-message"
-            className="min-h-[80px] resize-none"
+            aria-label={t('ticket.reopen.label')}
+            className="field-sizing-content max-h-[40dvh] min-h-9 supports-[field-sizing:content]:resize-none"
             placeholder={t('ticket.reopen.placeholder')}
+            maxLength={MESSAGE_MAX_LENGTH}
             value={reopen.text}
             onChange={(event) => {
               reopen.setText(event.target.value);
@@ -37,6 +38,6 @@ export function TicketReopenForm({ reopen, canReopen }: TicketReopenFormProps) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

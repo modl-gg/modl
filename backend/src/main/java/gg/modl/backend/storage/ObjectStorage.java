@@ -15,6 +15,10 @@ public interface ObjectStorage {
 
     ServedObject serve(String key);
 
+    default ServedObject serveDownload(String key, String fileName) {
+        return serve(key);
+    }
+
     Optional<String> keyFromPublicUrl(String url);
 
     String publicBaseUrl();

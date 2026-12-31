@@ -36,7 +36,7 @@ export function ReduceDurationFields({ duration, onChange }: ReduceDurationField
   const unitId = `${fieldId}-unit`;
 
   return (
-    <div className="mb-3 p-3 border rounded-md bg-muted/10">
+    <div className="mb-3 max-w-md">
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={valueId} className="text-xs text-muted-foreground">{t('punishment.duration')}</label>

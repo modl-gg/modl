@@ -6,7 +6,7 @@ import { copyText } from '@/lib/browser/copy-text';
 const COPIED_FEEDBACK_MS = 2000;
 
 export interface CopyToClipboard {
-  copy: (value: string, origin?: Element | null) => Promise<boolean>;
+  copy: (value: string | Promise<string>, origin?: Element | null) => Promise<boolean>;
   copiedValue: string | null;
 }
 
@@ -17,12 +17,12 @@ export function useCopyToClipboard(failureMessage: string): CopyToClipboard {
 
   useEffect(() => () => { window.clearTimeout(resetTimerRef.current); }, []);
 
-  const copy = useCallback(async (value: string, origin: Element | null = null): Promise<boolean> => {
+  const copy = useCallback(async (value: string | Promise<string>, origin: Element | null = null): Promise<boolean> => {
     if (!(await copyText(value, origin))) {
       toast({ title: t('toast.error'), description: failureMessage, variant: 'destructive' });
       return false;
     }
-    setCopiedValue(value);
+    setCopiedValue(await value);
     window.clearTimeout(resetTimerRef.current);
     resetTimerRef.current = window.setTimeout(() => { setCopiedValue(null); }, COPIED_FEEDBACK_MS);
     return true;

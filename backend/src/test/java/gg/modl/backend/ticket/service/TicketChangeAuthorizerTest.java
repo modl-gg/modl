@@ -76,7 +76,7 @@ class TicketChangeAuthorizerTest {
         UpdateTicketRequest withNote = new UpdateTicketRequest(null, null, null,
             new AddNoteRequest("internal", null), null, null, null, "Mod");
         List<UpdateTicketRequest> replierChanges = List.of(
-            new UpdateTicketRequest(null, null, new AddReplyRequest("Notes", "hello", null, null), null, null, null, null, "Mod"),
+            new UpdateTicketRequest(null, null, new AddReplyRequest("Notes", "hello", null, null, null), null, null, null, null, "Mod"),
             new UpdateTicketRequest(null, null, null, null, null, null, List.of("notes"), "Mod"),
             new UpdateTicketRequest(null, null, null, null, Map.of("priority", "high"), null, null, "Mod"));
 

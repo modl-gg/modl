@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FoldedSettings } from './FoldedSettings';
+import { FoldedSection } from '@/components/ui/FoldedSection';
 
 export function AdvancedSettings({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  return <FoldedSettings label={t('common.advanced')}>{children}</FoldedSettings>;
+  return <FoldedSection label={t('common.advanced')}>{children}</FoldedSection>;
 }

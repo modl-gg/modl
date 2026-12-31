@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
   createMediaTrustPolicy,
-  getTrustedEvidenceMediaType,
-  isLocalStorageObjectUrl,
-  isObjectStoreUrl,
   isTrustedMediaUrl,
+  storedObjectDownloadUrl,
+  storedObjectKey,
 } from './evidence-utils.ts';
 
 const ORIGIN = 'http://203.0.113.7:8080';
@@ -17,7 +16,6 @@ const withBucketHost = createMediaTrustPolicy(ORIGIN, 'https://bucket.example.co
 await test('relative and same-origin local storage objects are trusted', () => {
   assert.equal(isTrustedMediaUrl('/v1/storage/objects/evidence/a.png', localOnly), true);
   assert.equal(isTrustedMediaUrl(`${ORIGIN}/v1/storage/objects/evidence/a.png`, localOnly), true);
-  assert.equal(isLocalStorageObjectUrl('/v1/storage/objects/evidence/a.png', localOnly), true);
 });
 
 await test('same-origin URLs outside the storage path are not trusted', () => {
@@ -37,7 +35,6 @@ await test('encoded path separators are never trusted', () => {
 
 await test('the object store is trusted only on its origin and below its base path', () => {
   assert.equal(isTrustedMediaUrl('https://media.example.com/bucket/a.png', withObjectStore), true);
-  assert.equal(isObjectStoreUrl('https://media.example.com/bucket/evidence/a.png', withObjectStore), true);
   assert.equal(isTrustedMediaUrl('https://media.example.com/bucket/a.png', localOnly), false);
 });
 
@@ -64,9 +61,13 @@ await test('foreign, protocol-relative and non-http URLs are not trusted', () =>
   assert.equal(isTrustedMediaUrl(null, localOnly), false);
 });
 
-await test('untrusted media downgrades to a link or plain text', () => {
-  assert.equal(getTrustedEvidenceMediaType('/v1/storage/objects/clip.mp4', localOnly), 'video');
-  assert.equal(getTrustedEvidenceMediaType('/uploads/clip.mp4', localOnly), 'link');
-  assert.equal(getTrustedEvidenceMediaType('https://evil.example.net/a.png', localOnly), 'link');
-  assert.equal(getTrustedEvidenceMediaType('a.png', localOnly), 'text');
+await test('a stored object has the same key below the panel and below the object store', () => {
+  assert.equal(storedObjectKey('/v1/storage/objects/modl_instance/tickets/a%20b.png?x=1#y', withObjectStore), 'modl_instance/tickets/a%20b.png');
+  assert.equal(storedObjectKey('https://media.example.com/bucket/modl_instance/tickets/a.png', withObjectStore), 'modl_instance/tickets/a.png');
+  assert.equal(storedObjectKey('/v1/storage/objects/', localOnly), null);
+  assert.equal(storedObjectKey('https://evil.example.net/a.png', withObjectStore), null);
+});
+
+await test('downloads always go through the panel', () => {
+  assert.equal(storedObjectDownloadUrl('modl_instance/tickets/a.png'), '/v1/storage/objects/modl_instance/tickets/a.png?download=true');
 });

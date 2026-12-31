@@ -21,7 +21,7 @@ interface LinkedAccountsProps {
 function LinkedAccountRow({ account, onOpenPlayer }: { readonly account: LinkedAccountResponse; readonly onOpenPlayer: LinkedAccountsProps['onOpenPlayer'] }) {
   const { t } = useTranslation();
   return (
-    <li className="text-sm flex items-center gap-2 flex-wrap py-1">
+    <li className="text-sm flex items-center gap-2 flex-wrap">
       <Button
         variant="link"
         size="sm"
@@ -63,7 +63,7 @@ export function LinkedAccounts({ linkedAccounts, load, isLoading, isSearching, s
     <ProfileSection title={title} empty={linkedAccounts.length > 0 || searching || searchFailed ? null : t('player.noLinkedAccounts')}>
       {searchFailed && !isSearching && <LoadFailure className="py-3" message={t('player.linkedSearchFailed')} onRetry={onRetrySearch} />}
       {linkedAccounts.length > 0 && (
-        <ul>
+        <ul className="space-y-2">
           {linkedAccounts.map((account) => (
             <LinkedAccountRow key={account.minecraftUuid || account.username} account={account} onOpenPlayer={onOpenPlayer} />
           ))}

@@ -53,7 +53,9 @@ public class TicketReplyAppender {
     }
 
     private TicketReply withAttachedUploads(TicketReply reply) {
-        return reply.toBuilder().attachments(ticketUploads.attach(reply.getAttachments())).build();
+        TicketReply stored = reply.toBuilder().attachments(ticketUploads.attach(reply.getAttachments())).build();
+        TicketInputLimits.requireContent(stored);
+        return stored;
     }
 
     private TicketReply appendStored(String ticketId, TicketReply stored, String lockedMessage, Instant now) {

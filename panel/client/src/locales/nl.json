@@ -1890,9 +1890,6 @@
     "replyFailed": "Het antwoord kon niet worden verzonden.",
     "uploadFailedDesc": "De bijlagen konden niet worden geüpload, dus het antwoord is niet verzonden.",
     "uploadingFile": "{{name}} ({{size}} MB) wordt geüpload...",
-    "actions": {
-      "comment": "Reactie"
-    },
     "ai": {
       "analyzedOn": "Geanalyseerd op {{date}}",
       "apply": "Toepassen",
@@ -1936,12 +1933,9 @@
       "reductionNotShorter": "Een vermindering moet de straf eerder laten eindigen."
     },
     "assignment": {
-      "assigned": "Toegewezen",
-      "assignMe": "Aan mij toewijzen",
       "label": "Toegewezen",
-      "unassigned": "Toewijzing verwijderd",
-      "unassignMe": "Mijn toewijzing verwijderen",
-      "failed": "De toewijzing kon niet worden bijgewerkt."
+      "failed": "De toewijzing kon niet worden bijgewerkt.",
+      "search": "Staf zoeken"
     },
     "avatarAlt": "Avatar van {{name}}",
     "badge": {
@@ -1972,12 +1966,10 @@
     "notFoundDesc": "Het ticket met ID \"{{id}}\" is niet gevonden.",
     "pendingFile": "(In afwachting)",
     "punishment": {
-      "attachmentsNeedReply": "Voeg een antwoordtekst toe om de bijlagen te verzenden.",
       "attachmentsNotUploaded": "De bijlagen konden niet worden geüpload, dus er is niets opgelegd.",
-      "description": "Pas een straf toe als onderdeel van dit antwoord",
-      "noPlayerUuid": "Geen speler-UUID gevonden voor dit ticket. Alleen de gebruikersnaam is beschikbaar: {{player}}",
       "reportedPlayer": "gemelde speler",
-      "title": "{{player}} straffen"
+      "title": "{{player}} straffen",
+      "andClose": "{{punishment}} en ticket sluiten"
     },
     "reduce": {
       "invalidDuration": "Voer een duur groter dan nul in."
@@ -2019,7 +2011,6 @@
       "application": "Sollicitatie"
     },
     "playerLabel": "Speler",
-    "replyAction": "Antwoorden als",
     "replyLabel": "Antwoord",
     "voice": {
       "title": "Spraakbewijs",
@@ -2043,6 +2034,27 @@
       "selfHarm": "Zelfbeschadiging",
       "threats": "Bedreigingen",
       "voiceSegment": "Spraakfragment"
+    },
+    "quickReply": "Snel antwoord",
+    "noQuickReply": "Geen snel antwoord",
+    "sendAndClose": "Versturen en sluiten",
+    "close": "Ticket sluiten",
+    "message": {
+      "menu": "Berichtopties",
+      "quote": "Beantwoorden met citaat",
+      "copyText": "Tekst kopiëren",
+      "copyLink": "Link kopiëren",
+      "copyFailed": "Het bericht kon niet worden gekopieerd."
+    },
+    "noMessages": "Nog geen berichten",
+    "newMessages": "Nieuwe berichten",
+    "record": {
+      "label": "Straffen",
+      "none": "Geen",
+      "active_one": "{{count}} actief",
+      "active_other": "{{count}} actief",
+      "past_one": "{{count}} eerder",
+      "past_other": "{{count}} eerder"
     }
   },
   "audit": {
@@ -2205,6 +2217,7 @@
     "evidenceLimit": "Deze uploadlink heeft zijn limiet bereikt. Vraag om een nieuwe link.",
     "alreadySubmitted": "Dit ticket is al ingediend.",
     "assigneeNotStaff": "Een van de gekozen personen is geen staflid meer. Kies opnieuw.",
+    "replyAlreadySent": "Je eerdere versie is al verstuurd. Bekijk het gesprek voordat je opnieuw verstuurt.",
     "databaseMoving": "modl verhuist naar een andere database. Wijzigingen zijn gepauzeerd tot modl opnieuw is gestart.",
     "inviteOwner": "Dit adres is van de eigenaar.",
     "inviteAlreadyStaff": "Dit adres hoort al bij een staflid.",
@@ -2870,7 +2883,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "Ja",
       "vpnNo": "Nee",
-      "vpnUnknown": "Onbekend",
       "hosting": "Hosting",
       "seen": "Eerst gezien {{first}} · laatst gezien {{last}} · logins: {{logins}}",
       "title": "Adressen"
@@ -2933,7 +2945,6 @@
     "evidence": "Bewijs",
     "staffNotes": "Stafnotities",
     "applying": "Toepassen...",
-    "selectOptions": "Strafopties selecteren",
     "missingInfo": "Ontbrekende informatie",
     "selectCategory": "Selecteer een strafcategorie.",
     "selectSeverityLevel": "Selecteer een ernstniveau.",
@@ -2951,12 +2962,8 @@
     "linkedBanSearchPlaceholder": "Voer straf-ID of spelernaam in...",
     "selectedLinkedBan": "Geselecteerd: {{id}}",
     "evidencePlaceholder": "Bewijs-URL of beschrijving...",
-    "applyWithPreview": "Toepassen: {{preview}}",
     "offlineTimerNotice": "De speler is offline, dus de timer start bij de volgende keer inloggen.",
     "preview": {
-      "banUntilNameChange": "{{base}} - ban totdat de gebruikersnaam wordt gewijzigd",
-      "banUntilSkinChange": "{{base}} - ban totdat de skin wordt gewijzigd",
-      "banUntilNameOrSkinChange": "{{base}} - ban totdat de gebruikersnaam of skin wordt gewijzigd",
       "seconds_one": "{{count}} seconde",
       "seconds_other": "{{count}} seconden",
       "minutes_one": "{{count}} minuut",
@@ -2968,20 +2975,7 @@
       "weeks_one": "{{count}} week",
       "weeks_other": "{{count}} weken",
       "months_one": "{{count}} maand",
-      "months_other": "{{count}} maanden",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "kick",
-      "actionMute": "mute",
-      "actionBan": "ban",
-      "actionBlacklist": "blacklist",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - Permanente {{action}}",
-      "timed": "{{base}} - {{action}} van {{duration}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - Permanente kick",
-      "permanentMute": "{{base}} - Permanente mute",
-      "permanentBan": "{{base}} - Permanente ban",
-      "permanentBlacklist": "{{base}} - Permanente blacklist"
+      "months_other": "{{count}} maanden"
     },
     "modificationRecord": {
       "manualPardon": "Kwijtgescholden",
@@ -3001,6 +2995,21 @@
       "gameplay": "Gameplay",
       "social": "Sociaal",
       "administrative": "Administratief"
+    },
+    "type": "Type",
+    "moreOptions": "Meer opties",
+    "action": {
+      "kick": "Kicken",
+      "mute": "Muten",
+      "muteFor": "{{duration}} muten",
+      "mutePermanently": "Permanent muten",
+      "ban": "Bannen",
+      "banFor": "{{duration}} bannen",
+      "banPermanently": "Permanent bannen",
+      "blacklist": "Op de blacklist zetten",
+      "banUntilNameChange": "Bannen totdat de gebruikersnaam wordt gewijzigd",
+      "banUntilSkinChange": "Bannen totdat de skin wordt gewijzigd",
+      "banUntilNameOrSkinChange": "Bannen totdat de gebruikersnaam of skin wordt gewijzigd"
     }
   },
   "evidence": {
@@ -3038,12 +3047,11 @@
     "uploadFiles": "Bestanden uploaden",
     "attachmentRemoved": "Bijlage verwijderd",
     "attachmentRemovedDesc": "{{name}} is verwijderd uit deze sessie.",
-    "attachments": "Bijlagen",
     "removeAttachment": "Bijlage weghalen",
     "maxFilesReached": "Maximaal aantal bestanden bereikt",
     "maxFilesReachedDesc_one": "Je kunt maximaal {{count}} bestand uploaden. Sommige bestanden zijn niet toegevoegd.",
     "maxFilesReachedDesc_other": "Je kunt maximaal {{count}} bestanden uploaden. Sommige bestanden zijn niet toegevoegd.",
-    "unsupportedType": "Bestandstype {{type}} wordt niet ondersteund. Toegestane typen: {{allowed}}",
+    "unsupportedType": "Niet-ondersteund bestandstype",
     "fileTooLarge": "Bestandsgrootte overschrijdt de limiet van {{limit}}",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "{{name}} weghalen",
@@ -3097,8 +3105,7 @@
     "linkRequiredDesc": "Dit ticket is privé. Open het via de link die je kreeg toen je het aanmaakte. Ben je de link kwijt, dan kan de staf hem opnieuw naar je sturen.",
     "submitting": "Indienen...",
     "noSubject": "Geen onderwerp",
-    "defaultCategory": "Ondersteuning",
-    "downloadFile": "{{name}} downloaden"
+    "defaultCategory": "Ondersteuning"
   },
   "appeals": {
     "validation": {
@@ -3266,13 +3273,12 @@
   },
   "markdown": {
     "unknownTime": "Onbekende tijd",
-    "media": "Media",
-    "viewFullSize": "Op volledige grootte bekijken",
-    "openInNewTab": "Openen in nieuw tabblad",
     "enterContent": "Voer inhoud in...",
     "editorLabel": "Markdown-inhoudseditor",
     "helpExample": "**Vetgedrukte tekst** en *cursieve tekst*\n\n`inline code` en codeblokken:\n```\nconsole.log(\"Hello World\");\n```\n\n> Dit is een citaat\n> Het kan meerdere regels beslaan\n\n- Lijsten met opsommingstekens\n- worden ondersteund\n- met meerdere items\n\n1. Genummerde lijsten\n2. worden ook ondersteund\n3. en automatisch genummerd\n\n[Links](https://example.com) werken ook.\n\n---\n\nHorizontale lijnen scheiden inhoud.",
-    "formattingHelp": "Opmaakhulp"
+    "formattingHelp": "Opmaakhulp",
+    "openLink": "Deze link openen?",
+    "openInNewTab": "Openen in nieuw tabblad"
   },
   "publicReply": {
     "threadFull": "Dit gesprek is vol. De staf zet het met je voort.",
@@ -3346,6 +3352,7 @@
   },
   "replayViewer": {
     "title": "Replay",
+    "download": "Replay downloaden",
     "players": "Spelers",
     "follow": "{{name}} volgen",
     "inventoryOf": "Inventaris van {{name}}",
@@ -3643,5 +3650,24 @@
       "liveScreening": "De tekst van live spraakchat wordt naar {{provider}} gestuurd om overtredingen van de regels te vinden.",
       "liveEscalation": "De tekst van gemarkeerde momenten wordt ter analyse naar {{provider}} gestuurd."
     }
+  },
+  "attachment": {
+    "download": "Downloaden",
+    "downloadTitle": "{{name}} downloaden?",
+    "downloadWarning": "Dit bestand kan onveilig zijn.",
+    "previousFile": "Vorig bestand",
+    "nextFile": "Volgend bestand",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "fit": "Aanpassen aan venster",
+    "actualSize": "Ware grootte",
+    "pageNumber": "Pagina {{number}}",
+    "mute": "Dempen",
+    "unmute": "Dempen opheffen",
+    "volume": "Volume",
+    "unreadable": "Dit bestand kon niet worden geopend.",
+    "tooLarge": "Dit bestand is te groot voor een voorbeeld.",
+    "pageUnreadable": "Deze pagina kon niet worden getoond.",
+    "truncated": "Alleen de eerste {{size}} wordt getoond."
   }
 }

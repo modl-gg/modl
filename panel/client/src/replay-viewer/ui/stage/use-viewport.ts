@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { parseGuiScaleChoice, type GuiScaleChoice, type GuiViewport } from '../gui/gui-scale';
 
 const GUI_SCALE_STORAGE_KEY = 'modl.replay.guiScale';
@@ -61,25 +61,6 @@ export function useViewport(ref: RefObject<HTMLElement | null>): MeasuredViewpor
   }, [ref]);
 
   return viewport;
-}
-
-function subscribeFullscreen(onChange: () => void): () => void {
-  document.addEventListener('fullscreenchange', onChange);
-  return () => {
-    document.removeEventListener('fullscreenchange', onChange);
-  };
-}
-
-function fullscreenActive(): boolean {
-  return document.fullscreenElement instanceof Element;
-}
-
-export function useIsFullscreen(): boolean {
-  return useSyncExternalStore(subscribeFullscreen, fullscreenActive);
-}
-
-export function fullscreenAvailable(): boolean {
-  return 'requestFullscreen' in HTMLElement.prototype && document.fullscreenEnabled;
 }
 
 export function readGuiScaleChoice(): GuiScaleChoice {

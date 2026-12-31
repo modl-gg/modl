@@ -87,11 +87,17 @@ export const DURATION_UNIT_OPTIONS = DURATION_UNITS.map((value) => ({ value, ...
 export const DURATION_UNIT_MILLIS: ReadonlyMap<string, number> = new Map(DURATION_UNIT_OPTIONS.map((unit) => [unit.value, unit.millis]));
 
 const ACTION_KEYS = {
-  kick: { label: 'punishment.preview.actionKick', permanent: 'punishment.preview.permanentKick' },
-  mute: { label: 'punishment.preview.actionMute', permanent: 'punishment.preview.permanentMute' },
-  ban: { label: 'punishment.preview.actionBan', permanent: 'punishment.preview.permanentBan' },
-  blacklist: { label: 'punishment.preview.actionBlacklist', permanent: 'punishment.preview.permanentBlacklist' },
-} as const satisfies Record<ManualPunishmentAction, { label: string; permanent: string }>;
+  kick: { untimed: 'punishment.action.kick', timed: 'punishment.action.kick', permanent: 'punishment.action.kick' },
+  mute: { untimed: 'punishment.action.mute', timed: 'punishment.action.muteFor', permanent: 'punishment.action.mutePermanently' },
+  ban: { untimed: 'punishment.action.ban', timed: 'punishment.action.banFor', permanent: 'punishment.action.banPermanently' },
+  blacklist: { untimed: 'punishment.action.blacklist', timed: 'punishment.action.blacklist', permanent: 'punishment.action.blacklist' },
+} as const satisfies Record<ManualPunishmentAction, { untimed: string; timed: string; permanent: string }>;
+
+const UNDECIDED_ACTION_KEY = 'player.tabs.punish';
+
+const PREVIEWED_UNITS = DURATION_UNIT_OPTIONS
+  .filter(({ millis }) => millis <= DAY_MILLIS)
+  .sort((a, b) => b.millis - a.millis);
 
 type PunishmentAction = keyof typeof ACTION_KEYS;
 
@@ -109,41 +115,29 @@ export function isPermanentUntilIdentityChange(punishmentType: {
 }
 
 function identityChangeKey(punishmentType: PunishmentTypeConfig) {
-  if (punishmentType.permanentUntilSkinChange !== true) return 'punishment.preview.banUntilNameChange';
+  if (punishmentType.permanentUntilSkinChange !== true) return 'punishment.action.banUntilNameChange';
   return punishmentType.permanentUntilUsernameChange === true
-    ? 'punishment.preview.banUntilNameOrSkinChange'
-    : 'punishment.preview.banUntilSkinChange';
+    ? 'punishment.action.banUntilNameOrSkinChange'
+    : 'punishment.action.banUntilSkinChange';
 }
 
 export function findDurationUnit(value: string) {
   return DURATION_UNIT_OPTIONS.find((unit) => unit.value === value);
 }
 
-function severityLabel(severity: PunishmentSeverity, t: TFunction): string {
-  const option = SEVERITY_OPTIONS.find((candidate) => candidate.value === severity);
-  return option ? t(option.labelKey) : severity;
-}
-
 function isKnownAction(action: string): action is PunishmentAction {
   return Object.hasOwn(ACTION_KEYS, action);
 }
 
-function actionLabel(action: string, t: TFunction): string {
-  return isKnownAction(action) ? t(ACTION_KEYS[action].label) : action;
+function chosenDuration(value: number | undefined, unit: DurationUnit | undefined, t: TFunction): string | null {
+  if (value === undefined || !(value > 0) || unit === undefined) return null;
+  return t(DURATION_UNIT_DETAILS[unit].previewKey, { count: value });
 }
 
-function permanentDescription(base: string, action: string, t: TFunction): string {
-  return isKnownAction(action)
-    ? t(ACTION_KEYS[action].permanent, { base })
-    : t('punishment.preview.permanent', { base, action });
-}
-
-function formatDuration(value: number | undefined, unit: string | undefined, t: TFunction): string | null {
-  if (value === undefined || !(value > 0) || !unit) {
-    return null;
-  }
-  const knownUnit = findDurationUnit(unit);
-  return knownUnit ? t(knownUnit.previewKey, { count: value }) : t('punishment.preview.durationWithUnit', { value, unit });
+function previewedDuration(durationMs: number, t: TFunction): string | null {
+  if (!(durationMs > 0)) return null;
+  const unit = PREVIEWED_UNITS.find(({ millis }) => durationMs % millis === 0);
+  return unit === undefined ? formatCompactDuration(durationMs, t) : t(unit.previewKey, { count: durationMs / unit.millis });
 }
 
 function manualOutcome(manual: ManualPunishmentDescriptor, selection: PunishmentSelection, t: TFunction): PunishmentOutcome {
@@ -156,16 +150,15 @@ function manualOutcome(manual: ManualPunishmentDescriptor, selection: Punishment
     case 'staffChosen':
       return selection.isPermanent === true
         ? { action, permanent: true, duration: null }
-        : { action, permanent: false, duration: formatDuration(selection.duration?.value, selection.duration?.unit, t) };
+        : { action, permanent: false, duration: chosenDuration(selection.duration?.value, selection.duration?.unit, t) };
   }
 }
 
 function previewedOutcome(severityPreview: PunishmentPreviewResponse_SeverityPreview, t: TFunction): PunishmentOutcome {
-  const durationMs = Number(severityPreview.durationMs);
   return {
     action: severityPreview.punishmentType || 'ban',
     permanent: severityPreview.permanent,
-    duration: durationMs > 0 ? formatCompactDuration(durationMs, t) : null,
+    duration: previewedDuration(Number(severityPreview.durationMs), t),
   };
 }
 
@@ -191,39 +184,19 @@ export function offenseLevelToApply(
   return picked ?? OFFENSE_LEVEL_OPTIONS.find((level) => level.status === offenderStatus)?.id;
 }
 
-function selectionQualifier(punishmentType: PunishmentTypeConfig, selection: PunishmentSelection, t: TFunction): string | null {
-  const singleSeverity = punishmentType.singleSeverityPunishment === true;
-  if (selection.selectedSeverity && !singleSeverity) {
-    return severityLabel(selection.selectedSeverity, t);
-  }
-  if (selection.selectedOffenseLevel && singleSeverity) {
-    const level = OFFENSE_LEVEL_OPTIONS.find((candidate) => candidate.id === selection.selectedOffenseLevel);
-    return level ? t(level.labelKey) : null;
-  }
-  return null;
-}
-
-export function describePunishment(
-  punishmentType: PunishmentTypeConfig,
+export function describePunishmentAction(
+  punishmentType: PunishmentTypeConfig | undefined,
   selection: PunishmentSelection,
   severityPreview: PunishmentPreviewResponse_SeverityPreview | null,
   t: TFunction
 ): string {
-  const qualifier = selectionQualifier(punishmentType, selection, t);
-  const base = qualifier === null ? punishmentType.name : t('punishment.preview.qualified', { name: punishmentType.name, qualifier });
+  if (punishmentType === undefined) return t(UNDECIDED_ACTION_KEY);
   if (!isManualPunishment(punishmentType.name) && isPermanentUntilIdentityChange(punishmentType)) {
-    return t(identityChangeKey(punishmentType), { base });
+    return t(identityChangeKey(punishmentType));
   }
   const outcome = resolveOutcome(punishmentType, selection, severityPreview, t);
-  if (!outcome) {
-    return base;
-  }
-  if (outcome.permanent) {
-    return permanentDescription(base, outcome.action, t);
-  }
-  const action = actionLabel(outcome.action, t);
-  if (outcome.duration) {
-    return t('punishment.preview.timed', { base, duration: outcome.duration, action });
-  }
-  return action ? t('punishment.preview.untimed', { base, action }) : base;
+  if (outcome === null || !isKnownAction(outcome.action)) return t(UNDECIDED_ACTION_KEY);
+  const keys = ACTION_KEYS[outcome.action];
+  if (outcome.permanent) return t(keys.permanent);
+  return outcome.duration === null ? t(keys.untimed) : t(keys.timed, { duration: outcome.duration });
 }

@@ -40,7 +40,7 @@ export function PendingFilePreview({ file }: { file: File }) {
           />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="p-0 w-auto border-none bg-transparent shadow-lg">
+      <PopoverContent className="p-0 w-auto border-none bg-transparent">
         <ObjectUrlImage
           file={file}
           alt={t('ticket.filePreviewFull')}

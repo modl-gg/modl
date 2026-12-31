@@ -88,9 +88,10 @@ public class AppealService {
     }
 
     private static void requireWithinLimits(CreateAppealRequest request) {
-        TicketInputLimits.requireText("reason", request.reason());
-        TicketInputLimits.requireText("evidence", request.evidence());
+        TicketInputLimits.requireMessage("reason", request.reason());
+        TicketInputLimits.requireMessage("evidence", request.evidence());
         TicketInputLimits.requireForm("additionalData", request.additionalData());
+        TicketInputLimits.requireAnswers(request.additionalData());
         TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }

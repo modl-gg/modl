@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 1. In game: `/report <player>`, pick a reason, and confirm. Cheating reasons offer a replay capture while the reported player is being recorded ([Replays](Replays)); chat reasons can attach the player's recent chat.
 2. Panel > Tickets: open the new report.
 3. View replay opens the replay over the ticket (Esc closes it).
-4. Reply as Accept, then apply the punishment in the panel that opens. Applying it closes the ticket and sends the reply.
+4. Pick the quick reply Accept, then choose the punishment type and severity. One button punishes the player, sends the reply, and closes the ticket.
 
 ## Staff
 

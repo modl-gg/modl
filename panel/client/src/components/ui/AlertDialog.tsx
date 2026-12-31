@@ -77,7 +77,7 @@ function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof A
 function AlertDialogDescription({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
   return (
     <AlertDialogPrimitive.Description
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("max-h-[50dvh] overflow-y-auto text-sm text-muted-foreground wrap-anywhere", className)}
       {...props}
     />
   )

@@ -1891,9 +1891,6 @@
     "replyFailed": "Não foi possível enviar a resposta.",
     "uploadFailedDesc": "Não foi possível enviar os anexos, então a resposta não foi enviada.",
     "uploadingFile": "Enviando {{name}} ({{size}} MB)...",
-    "actions": {
-      "comment": "Comentário"
-    },
     "ai": {
       "analyzedOn": "Analisado em {{date}}",
       "apply": "Aplicar",
@@ -1937,12 +1934,9 @@
       "reductionNotShorter": "Uma redução deve fazer a punição terminar mais cedo."
     },
     "assignment": {
-      "assigned": "Atribuído",
-      "assignMe": "Atribuir a mim",
       "label": "Atribuído a",
-      "unassigned": "Atribuição removida",
-      "unassignMe": "Remover minha atribuição",
-      "failed": "Não foi possível atualizar a atribuição."
+      "failed": "Não foi possível atualizar a atribuição.",
+      "search": "Buscar equipe"
     },
     "avatarAlt": "Avatar de {{name}}",
     "badge": {
@@ -1973,12 +1967,10 @@
     "notFoundDesc": "Não foi possível encontrar o ticket com ID \"{{id}}\".",
     "pendingFile": "(Pendente)",
     "punishment": {
-      "attachmentsNeedReply": "Adicione um texto de resposta para enviar os anexos.",
       "attachmentsNotUploaded": "Não foi possível enviar os anexos, então nada foi aplicado.",
-      "description": "Aplique uma punição como parte desta resposta",
-      "noPlayerUuid": "Nenhum UUID de jogador encontrado para este ticket. Apenas o nome de usuário está disponível: {{player}}",
       "reportedPlayer": "jogador denunciado",
-      "title": "Punir {{player}}"
+      "title": "Punir {{player}}",
+      "andClose": "{{punishment}} e fechar ticket"
     },
     "reduce": {
       "invalidDuration": "Insira uma duração maior que zero."
@@ -2020,7 +2012,6 @@
       "application": "Candidatura"
     },
     "playerLabel": "Jogador",
-    "replyAction": "Responder como",
     "replyLabel": "Resposta",
     "voice": {
       "title": "Prova de voz",
@@ -2044,6 +2035,27 @@
       "selfHarm": "Automutilação",
       "threats": "Ameaças",
       "voiceSegment": "Trecho de voz"
+    },
+    "quickReply": "Resposta rápida",
+    "noQuickReply": "Sem resposta rápida",
+    "sendAndClose": "Enviar e fechar",
+    "close": "Fechar ticket",
+    "message": {
+      "menu": "Opções da mensagem",
+      "quote": "Responder com citação",
+      "copyText": "Copiar texto",
+      "copyLink": "Copiar link",
+      "copyFailed": "Não foi possível copiar a mensagem."
+    },
+    "noMessages": "Ainda não há mensagens",
+    "newMessages": "Novas mensagens",
+    "record": {
+      "label": "Punições",
+      "none": "Nenhuma",
+      "active_one": "{{count}} ativa",
+      "active_other": "{{count}} ativas",
+      "past_one": "{{count}} anterior",
+      "past_other": "{{count}} anteriores"
     }
   },
   "audit": {
@@ -2213,6 +2225,7 @@
     "evidenceLimit": "Este link de envio atingiu o limite. Peça um novo link.",
     "alreadySubmitted": "Este ticket já foi enviado.",
     "assigneeNotStaff": "Uma das pessoas escolhidas não é mais membro da equipe. Escolha novamente.",
+    "replyAlreadySent": "Sua versão anterior já foi enviada. Confira a conversa antes de enviar novamente.",
     "databaseMoving": "O modl está mudando para outro banco de dados. As alterações ficam pausadas até ele reiniciar.",
     "inviteOwner": "Este endereço pertence ao proprietário.",
     "inviteAlreadyStaff": "Este endereço já pertence a um membro da equipe.",
@@ -2878,7 +2891,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "Sim",
       "vpnNo": "Não",
-      "vpnUnknown": "Desconhecido",
       "hosting": "Hospedagem",
       "seen": "Visto pela primeira vez {{first}}, pela última vez {{last}}, {{logins}} logins",
       "title": "Endereços"
@@ -2941,7 +2953,6 @@
     "evidence": "Provas",
     "staffNotes": "Notas da equipe (interno)",
     "applying": "Aplicando...",
-    "selectOptions": "Selecione as opções de punição",
     "missingInfo": "Informações ausentes",
     "selectCategory": "Selecione uma categoria de punição.",
     "selectSeverityLevel": "Selecione um nível de gravidade.",
@@ -2959,12 +2970,8 @@
     "linkedBanSearchPlaceholder": "Insira o ID da punição ou o nome do jogador...",
     "selectedLinkedBan": "Selecionado: {{id}}",
     "evidencePlaceholder": "URL ou descrição da prova...",
-    "applyWithPreview": "Aplicar: {{preview}}",
     "offlineTimerNotice": "O jogador está offline, então o cronômetro começa no próximo login dele.",
     "preview": {
-      "banUntilNameChange": "{{base}} - banimento até a alteração do nome de usuário",
-      "banUntilSkinChange": "{{base}} - banimento até a alteração da skin",
-      "banUntilNameOrSkinChange": "{{base}} - banimento até a alteração do nome de usuário ou da skin",
       "seconds_one": "{{count}} segundo",
       "seconds_other": "{{count}} segundos",
       "minutes_one": "{{count}} minuto",
@@ -2976,20 +2983,7 @@
       "weeks_one": "{{count}} semana",
       "weeks_other": "{{count}} semanas",
       "months_one": "{{count}} mês",
-      "months_other": "{{count}} meses",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "expulsão",
-      "actionMute": "silenciamento",
-      "actionBan": "banimento",
-      "actionBlacklist": "lista negra",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - {{action}} permanente",
-      "timed": "{{base}} - {{action}} de {{duration}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - Expulsão permanente",
-      "permanentMute": "{{base}} - Silenciamento permanente",
-      "permanentBan": "{{base}} - Banimento permanente",
-      "permanentBlacklist": "{{base}} - Lista negra permanente"
+      "months_other": "{{count}} meses"
     },
     "modificationRecord": {
       "manualPardon": "Perdoado",
@@ -3009,6 +3003,21 @@
       "gameplay": "Jogabilidade",
       "social": "Social",
       "administrative": "Ações administrativas"
+    },
+    "type": "Tipo",
+    "moreOptions": "Mais opções",
+    "action": {
+      "kick": "Expulsar",
+      "mute": "Silenciar",
+      "muteFor": "Silenciar por {{duration}}",
+      "mutePermanently": "Silenciar permanentemente",
+      "ban": "Banir",
+      "banFor": "Banir por {{duration}}",
+      "banPermanently": "Banir permanentemente",
+      "blacklist": "Adicionar à lista negra",
+      "banUntilNameChange": "Banir até a alteração do nome de usuário",
+      "banUntilSkinChange": "Banir até a alteração da skin",
+      "banUntilNameOrSkinChange": "Banir até a alteração do nome de usuário ou da skin"
     }
   },
   "evidence": {
@@ -3046,12 +3055,11 @@
     "uploadFiles": "Enviar arquivos",
     "attachmentRemoved": "Anexo removido",
     "attachmentRemovedDesc": "{{name}} foi removido desta sessão.",
-    "attachments": "Anexos",
     "removeAttachment": "Remover anexo",
     "maxFilesReached": "Limite de arquivos atingido",
     "maxFilesReachedDesc_one": "Você pode enviar no máximo {{count}} arquivo. Alguns arquivos não foram adicionados.",
     "maxFilesReachedDesc_other": "Você pode enviar no máximo {{count}} arquivos. Alguns arquivos não foram adicionados.",
-    "unsupportedType": "O tipo de arquivo {{type}} não é suportado. Tipos permitidos: {{allowed}}",
+    "unsupportedType": "Tipo de arquivo não suportado",
     "fileTooLarge": "O tamanho do arquivo excede o limite de {{limit}}",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "Remover {{name}}",
@@ -3105,8 +3113,7 @@
     "linkRequiredDesc": "Este ticket é privado. Abra-o pelo link que você recebeu ao criá-lo. Se você perdeu o link, a equipe pode enviá-lo novamente.",
     "submitting": "Enviando...",
     "noSubject": "Sem Assunto",
-    "defaultCategory": "Suporte",
-    "downloadFile": "Baixar {{name}}"
+    "defaultCategory": "Suporte"
   },
   "appeals": {
     "validation": {
@@ -3274,13 +3281,12 @@
   },
   "markdown": {
     "unknownTime": "Horário desconhecido",
-    "media": "Mídia",
-    "viewFullSize": "Ver em tamanho real",
-    "openInNewTab": "Abrir em nova aba",
     "enterContent": "Digite o conteúdo...",
     "editorLabel": "Editor de conteúdo Markdown",
     "helpExample": "**Texto em negrito** e *texto em itálico*\n\n`código embutido` e blocos de código:\n```\nconsole.log(\"Hello World\");\n```\n\n> Isto é uma citação\n> Ela pode ocupar várias linhas\n\n- Listas com marcadores\n- são compatíveis\n- com vários itens\n\n1. Listas numeradas\n2. também são compatíveis\n3. e numeradas automaticamente\n\n[Links](https://example.com) também funcionam.\n\n---\n\nLinhas horizontais separam o conteúdo.",
-    "formattingHelp": "Ajuda de formatação"
+    "formattingHelp": "Ajuda de formatação",
+    "openLink": "Abrir este link?",
+    "openInNewTab": "Abrir em nova aba"
   },
   "publicReply": {
     "threadFull": "Esta conversa está cheia. A equipe continuará com você.",
@@ -3354,6 +3360,7 @@
   },
   "replayViewer": {
     "title": "Replay",
+    "download": "Baixar replay",
     "players": "Jogadores",
     "follow": "Seguir {{name}}",
     "inventoryOf": "Inventário de {{name}}",
@@ -3651,5 +3658,24 @@
       "liveScreening": "O texto do chat de voz ao vivo é enviado para {{provider}} para encontrar violações das regras.",
       "liveEscalation": "O texto dos momentos sinalizados é enviado para {{provider}} para análise."
     }
+  },
+  "attachment": {
+    "download": "Baixar",
+    "downloadTitle": "Baixar {{name}}?",
+    "downloadWarning": "Este arquivo pode não ser seguro.",
+    "previousFile": "Arquivo anterior",
+    "nextFile": "Próximo arquivo",
+    "zoomIn": "Aumentar zoom",
+    "zoomOut": "Diminuir zoom",
+    "fit": "Ajustar à janela",
+    "actualSize": "Tamanho real",
+    "pageNumber": "Página {{number}}",
+    "mute": "Silenciar",
+    "unmute": "Ativar som",
+    "volume": "Volume",
+    "unreadable": "Não foi possível abrir este arquivo.",
+    "tooLarge": "Este arquivo é grande demais para a prévia.",
+    "pageUnreadable": "Não foi possível mostrar esta página.",
+    "truncated": "Apenas os primeiros {{size}} são mostrados."
   }
 }

@@ -60,6 +60,19 @@ class TicketAssignmentServiceTest {
     }
 
     @SqlContractTest
+    void everyStaffNameAndTheOwnerCanBePicked(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            TicketAssignmentService service = harness.assignments(authorizer);
+            harness.insert(ticket("A-1"));
+
+            assertEquals(List.of("Admin", "Amy"), names(service));
+
+            service.assignSelf(server, "A-1", OWNER_EMAIL);
+            assertEquals(List.of("Admin", "Amy"), names(service));
+        }
+    }
+
+    @SqlContractTest
     void removingAnAssignmentOneDoesNotHoldChangesNothing(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1").assignedTo(List.of("bob")));
@@ -108,6 +121,10 @@ class TicketAssignmentServiceTest {
             assertEquals(TicketAssigneeUtil.TOO_MANY_ASSIGNEES, refused.getMachineCode());
             assertThrows(ResourceNotFoundException.class, () -> service.assignSelf(server, "A-404", EMAIL));
         }
+    }
+
+    private List<String> names(TicketAssignmentService service) {
+        return service.assignableStaff(server).stream().map(AssignableStaff::name).toList();
     }
 
     private TicketHarness start(DialectTarget target) {

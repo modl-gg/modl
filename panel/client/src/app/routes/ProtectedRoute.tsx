@@ -28,7 +28,7 @@ export function ProtectedRoute({ path, component: Component }: ProtectedRoutePro
 
         if (!user) {
           const signInPath = path.startsWith("/panel") ? PANEL_SIGN_IN_PATH : "/auth";
-          return <Redirect to={signInPathReturningTo(signInPath, search ? `${location}?${search}` : location)} />;
+          return <Redirect to={signInPathReturningTo(signInPath, `${location}${search && `?${search}`}${window.location.hash}`)} />;
         }
 
         return <PageSlide><Component {...params} /></PageSlide>;

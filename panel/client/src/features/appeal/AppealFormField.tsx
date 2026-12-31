@@ -1,4 +1,5 @@
 import type { UseFormReturn } from 'react-hook-form';
+import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import { useTranslation } from 'react-i18next';
 import MediaUpload from '@/features/media/MediaUpload';
 import { RequiredMarker } from '@/components/ui/RequiredMarker';
@@ -114,7 +115,7 @@ export function AppealFormField({ form, field, onUploadingChange }: AppealFormFi
             <FormItem data-modl="form-field">
               <FieldLabel field={field} />
               <FormControl>
-                <Input {...input} value={textValue(input.value)} aria-required={field.required} />
+                <Input {...input} maxLength={MESSAGE_MAX_LENGTH} value={textValue(input.value)} aria-required={field.required} />
               </FormControl>
               <FieldDescription field={field} />
               <FormMessage />
@@ -132,7 +133,7 @@ export function AppealFormField({ form, field, onUploadingChange }: AppealFormFi
             <FormItem data-modl="form-field">
               <FieldLabel field={field} />
               <FormControl>
-                <Textarea {...input} value={textValue(input.value)} aria-required={field.required} className="min-h-[100px]" />
+                <Textarea {...input} maxLength={MESSAGE_MAX_LENGTH} value={textValue(input.value)} aria-required={field.required} className="min-h-[100px]" />
               </FormControl>
               <FieldDescription field={field} />
               <FormMessage />

@@ -85,7 +85,7 @@ function SearchResults({ term }: { term: string }) {
   };
 
   return (
-    <div data-modl="search-results" className="mt-2 max-h-60 overflow-y-auto rounded-lg border bg-card p-1.5 text-left shadow-md">
+    <div data-modl="search-results" className="mt-2 max-h-60 overflow-y-auto rounded-lg border bg-card p-1.5 text-left">
       {body()}
     </div>
   );

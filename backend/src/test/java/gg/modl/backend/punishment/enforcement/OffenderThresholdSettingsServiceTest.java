@@ -62,7 +62,7 @@ class OffenderThresholdSettingsServiceTest {
 
         for (CategoryThresholds refused : new CategoryThresholds[] {
             new CategoryThresholds(9, 8, 12),
-            new CategoryThresholds(-1, 8, 12),
+            new CategoryThresholds(0, 8, 12),
             new CategoryThresholds(4, 10_001, 12),
             new CategoryThresholds(4, 8, 0),
             new CategoryThresholds(4, 8, 61),
@@ -84,10 +84,10 @@ class OffenderThresholdSettingsServiceTest {
     @Test
     void equalMediumAndHabitualAndTheRangeBoundsAreAccepted() {
         VersionedSettings<OffenderThresholdSettings> saved = service.replaceThresholdSettings(kit.server(), ACTOR, 0,
-            thresholds(new CategoryThresholds(9, 9, 1), new CategoryThresholds(0, 10_000, 60)));
+            thresholds(new CategoryThresholds(9, 9, 1), new CategoryThresholds(1, 10_000, 60)));
 
         assertThat(saved.data().getSocial()).isEqualTo(new CategoryThresholds(9, 9, 1));
-        assertThat(saved.data().getGameplay()).isEqualTo(new CategoryThresholds(0, 10_000, 60));
+        assertThat(saved.data().getGameplay()).isEqualTo(new CategoryThresholds(1, 10_000, 60));
     }
 
     @Test

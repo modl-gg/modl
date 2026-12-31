@@ -8,6 +8,7 @@ import {
   pendingNote,
   pendingReply,
   TICKET_CHANGE_MUTATION_KEY,
+  withOutgoingReplies,
   withoutTag,
   withPendingUpdate,
   withTag,
@@ -102,8 +103,8 @@ await test('a pending update changes only what was sent', () => {
 await test('a pending reply and note are shown under the name of their author', () => {
   const attachment = { url: '/files/log.txt', fileName: 'log.txt', fileType: 'text/plain', fileSize: 12 };
   const shownAttachment = { url: '/files/log.txt', fileName: 'log.txt', fileType: 'text/plain' };
-  assert.deepEqual(pendingReply({ content: 'On it', attachments: [attachment] }, 'Moderator', NOW), {
-    id: '',
+  assert.deepEqual(pendingReply({ id: 'r1', content: 'On it', attachments: [attachment] }, 'Moderator', NOW), {
+    id: 'r1',
     name: 'Moderator',
     avatar: '',
     content: 'On it',
@@ -112,6 +113,7 @@ await test('a pending reply and note are shown under the name of their author', 
     staff: true,
     action: '',
     attachments: [shownAttachment],
+    isPending: true,
   });
   assert.deepEqual(pendingNote({ text: 'Known alt', attachments: [attachment] }, 'Moderator', NOW), {
     text: 'Known alt',
@@ -119,4 +121,12 @@ await test('a pending reply and note are shown under the name of their author', 
     date: NOW,
     attachments: [shownAttachment],
   });
+});
+
+await test('a reply on its way stays below the loaded messages until they contain it', () => {
+  const sending = pendingReply({ id: 'r1', content: 'On it' }, 'Moderator', NOW);
+  const stored = { ...sending, isPending: false };
+  assert.deepEqual(withOutgoingReplies([], [sending]), [sending]);
+  assert.deepEqual(withOutgoingReplies([stored], [sending]), [stored]);
+  assert.deepEqual(withOutgoingReplies([stored], []), [stored]);
 });

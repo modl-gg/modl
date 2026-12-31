@@ -152,12 +152,12 @@ function PunishmentLookupResults({ punishmentId, onOpen }: { punishmentId: strin
       <SectionLabel>{t("search.punishmentFound")}</SectionLabel>
       <Button
         variant="ghost"
-        className="mb-1 h-auto w-full justify-start border border-primary/20 bg-primary/10 px-3 py-3 text-xs hover:bg-primary/20"
+        className="mb-1 h-auto w-full justify-start px-3 py-2 text-xs"
         onClick={() => { onOpen(found.playerUuid, found.punishment.id); }}
       >
-        <div className="flex w-full flex-col items-start">
-          <span className="font-medium text-primary">{found.playerUsername || found.playerUuid || t("player.unknownPlayer")}</span>
-          <span className="text-[10px] font-medium text-primary">{t("pages.lookup.punishmentIdLabel", { id: found.punishment.id })}</span>
+        <div className="flex min-w-0 flex-col items-start">
+          <span className="max-w-full truncate font-medium">{found.playerUsername || found.playerUuid || t("player.unknownPlayer")}</span>
+          <span className="text-[10px] text-muted-foreground">{t("pages.lookup.punishmentIdLabel", { id: found.punishment.id })}</span>
         </div>
       </Button>
     </div>
@@ -314,7 +314,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
     <>
       <div className={cn("fixed left-4 top-1/4 ml-4", lookup.isOpen ? "z-50" : "z-40")}>
         <div
-          className="mb-3 w-16 rounded-2xl border border-sidebar-border/50 bg-sidebar/90 p-2 shadow-card-elevated transition-all duration-200 hover:bg-sidebar/95 hover:shadow-card-elevated"
+          className="mb-3 w-16 rounded-2xl bg-sidebar/90 p-2 shadow-card-elevated transition-all duration-200 hover:bg-sidebar/95 hover:shadow-card-elevated"
           style={{ backdropFilter: "blur(12px)" }}
         >
           <BrandLogo icon="panel" wordmarkClassName="flex h-12 w-12 items-center justify-center text-sm" imageClassName="w-12 h-12 object-contain rounded-xl" />
@@ -322,7 +322,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
 
         <div className="flex">
           <aside
-            className="h-auto w-16 overflow-hidden rounded-2xl border border-sidebar-border/50 bg-sidebar/90 shadow-card-elevated"
+            className="h-auto w-16 overflow-hidden rounded-2xl bg-sidebar/90 shadow-card-elevated"
             style={{ backdropFilter: "blur(12px)", height: `${String(sidebarHeight)}px` }}
           >
             <nav className="w-16 p-2 py-4">
@@ -377,7 +377,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
               ref={lookup.panelRef}
               id={lookup.panelId}
               className={cn(
-                "ml-2 overflow-hidden rounded-2xl border border-sidebar-border/50 bg-sidebar/90 shadow-card-elevated",
+                "ml-2 overflow-hidden rounded-2xl bg-sidebar/90 shadow-card-elevated",
                 lookup.isClosing ? "animate-slide-left" : "animate-slide-right",
               )}
               style={{ backdropFilter: "blur(12px)", height: `${String(sidebarHeight)}px` }}
@@ -390,7 +390,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
                   ref={lookup.inputRef}
                   placeholder={t("search.searchPlayers")}
                   aria-label={t("search.searchPlayers")}
-                  className="mb-2 h-9 w-full rounded-md border border-sidebar-border bg-background/90 px-3 text-sm"
+                  className="mb-2 h-9 w-full rounded-md px-3 text-sm"
                   value={lookup.query}
                   onChange={(event) => { lookup.setQuery(event.target.value); }}
                 />

@@ -18,6 +18,7 @@ import {
   type PublicTicketReplyAttachment,
 } from '@/features/ticket/tickets';
 import TicketAttachments from '@/features/ticket/messages/TicketAttachments';
+import { TicketAttachmentList } from '@/features/ticket/messages/TicketAttachmentList';
 import { ticketAttachmentInput, type UploadedTicketAttachment } from '@/features/ticket/messages/ticket-attachments';
 import { EmailCodeInput } from '@/features/auth/EmailCodeInput';
 import { TicketStatusBadge } from '@/features/ticket/TicketStatusBadge';
@@ -25,7 +26,6 @@ import { TicketFormBody, TicketSubjectInput } from '@/features/ticket/public/Tic
 import { closingActionOf, senderTypeOfReplyType, type TicketSenderType } from '@/features/ticket/messages/ticket-reply-kind';
 import { ActionBadge } from '@/features/ticket/messages/ActionBadge';
 import { MessageHeader } from '@/features/ticket/messages/MessageHeader';
-import { safeExternalHref } from '@/lib/utils';
 import { isCompleteVerificationCode } from '@/features/auth/verification-code';
 import { toast } from '@/components/ui/use-toast';
 import MarkdownRenderer from '@/features/markdown/MarkdownRenderer';
@@ -64,12 +64,6 @@ const SENDER_HOOKS: Readonly<Record<TicketSenderType, PublicMessageSender>> = {
   system: 'system',
 };
 
-interface MessageAttachment {
-  key: string;
-  url: string;
-  fileName: string;
-}
-
 interface TicketMessage {
   id: string;
   sender: string;
@@ -77,7 +71,7 @@ interface TicketMessage {
   content: string;
   timestamp: string;
   staff: boolean;
-  attachments: MessageAttachment[];
+  attachments: readonly PublicTicketReplyAttachment[];
   closedAs: string | undefined;
   avatar: string;
 }
@@ -113,20 +107,12 @@ function toTicketDetails(ticket: PublicTicket): TicketDetails {
         content: reply.content,
         timestamp: reply.created ?? new Date().toISOString(),
         staff: reply.staff,
-        attachments: toMessageAttachments(reply.attachments, id),
+        attachments: reply.attachments,
         closedAs: closingActionOf(reply.action),
         avatar: reply.avatar,
       };
     }),
   };
-}
-
-function toMessageAttachments(attachments: readonly PublicTicketReplyAttachment[], messageId: string): MessageAttachment[] {
-  return attachments.map((attachment, index) => ({
-    key: `${messageId}:${index}`,
-    url: attachment.url,
-    fileName: attachment.fileName || attachment.url.split('/').pop() || `attachment-${index + 1}`,
-  }));
 }
 
 const PlayerTicket = () => {
@@ -299,7 +285,7 @@ const PlayerTicket = () => {
   const ticketCategory = ticketCategoryOfName(ticketDetails.type);
   const isApplication = ticketCategory === 'application';
 
-  const canSendReply = newReply.trim() !== '' && !isUploadingReplyFile && !addReplyMutation.isPending;
+  const canSendReply = (newReply.trim() !== '' || replyAttachments.length > 0) && !isUploadingReplyFile && !addReplyMutation.isPending;
 
   const handleSendReply = () => {
     if (!canSendReply) return;
@@ -455,7 +441,7 @@ const PlayerTicket = () => {
           </Card>
         ) : (
           <>
-            <div data-modl="ticket" className="bg-card rounded-lg shadow-xs border border-border overflow-hidden mb-6">
+            <div data-modl="ticket" className="bg-card rounded-lg shadow-card overflow-hidden mb-6">
               <div data-modl="ticket-header" className="space-y-3 border-b p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h1 data-modl="page-title" className="text-xl font-semibold">{ticketDetails.subject || t('playerTicket.noSubject')}</h1>
@@ -495,7 +481,7 @@ const PlayerTicket = () => {
                       <div className="flex-1 min-w-0">
                         <MessageHeader sender={message.sender || t('common.unknown')} date={formatDate(message.timestamp)}>
                           {message.senderType === 'staff' && (
-                            <Badge variant="secondary">
+                            <Badge>
                               {t('playerTicket.staffBadge')}
                             </Badge>
                           )}
@@ -509,26 +495,7 @@ const PlayerTicket = () => {
                         <div className="text-sm">
                           <MarkdownRenderer content={message.content} />
                         </div>
-                        {message.attachments.length > 0 && (
-                          <div className="mt-2 space-y-1">
-                            {message.attachments.map((attachment) => {
-                              const { fileName } = attachment;
-                              return (
-                                <div key={attachment.key} className="text-sm">
-                                  <a
-                                    href={safeExternalHref(attachment.url)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-primary hover:text-primary/80 underline underline-offset-2"
-                                    title={t('playerTicket.downloadFile', { name: fileName })}
-                                  >
-                                    {fileName}
-                                  </a>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
+                        <TicketAttachmentList attachments={message.attachments} />
                       </div>
                     </div>
                   </div>

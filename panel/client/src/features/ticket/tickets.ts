@@ -1,4 +1,5 @@
-import { queryOptions, useQuery, useMutation, keepPreviousData } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { queryOptions, useQuery, useMutation, useMutationState, keepPreviousData, type Mutation } from '@tanstack/react-query';
 import { z } from '@/lib/zod';
 import { create, toJson, type JsonObject } from '@bufbuild/protobuf';
 import type { Timestamp } from '@bufbuild/protobuf/wkt';
@@ -20,8 +21,11 @@ import { ticketAttachmentStructs, type TicketAttachmentInput } from '@/features/
 import { DEFAULT_TICKET_LIST_FILTERS, type TicketListFilters } from '@/features/ticket/list/ticket-list-filters';
 import {
   isOnlyPendingTicketChange,
+  changesTicket,
   TICKET_CHANGE_MUTATION_KEY,
+  TICKET_UPDATE_MUTATION_KEY,
   withoutTag,
+  pendingReply,
   withPendingUpdate,
   withTag,
 } from '@/features/ticket/ticket-pending-update';
@@ -42,6 +46,8 @@ import {
   UpdateTicketRequestSchema,
   AddReplyRequestSchema,
   AddTagRequestSchema,
+  AssignableStaffResponseSchema,
+  type AssignableStaffResponse_AssignableStaffMember,
   TicketAssigneesSchema,
   TicketTagsResponseSchema,
   AddTicketReplyResponseSchema,
@@ -60,6 +66,7 @@ import {
 import { MediaKind } from '@proto/modl/v1/media_pb.ts';
 import { AISuggestionActionResponseSchema, ApplyAIPunishmentRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 
+import { usePermissions } from '@/app/session/use-permissions';
 import {
   fetchPublicRecord,
   postPublicRecord,
@@ -67,6 +74,8 @@ import {
   verifyPublicCode,
 } from './public/public-verification';
 import {
+  ASSIGNABLE_STAFF_PATH,
+  ASSIGNABLE_STAFF_QUERY_KEY,
   PANEL_TICKETS_PATH,
   isPanelTicketQueryKey,
   panelTicketQueryKey,
@@ -306,6 +315,7 @@ export interface PanelTicketReply {
   staff: boolean;
   action: string;
   attachments: TicketAttachment[];
+  isPending: boolean;
 }
 
 export interface PanelTicketNote {
@@ -468,6 +478,7 @@ function mapPanelReply(reply: TicketReply): PanelTicketReply {
     staff: reply.staff,
     action: reply.action,
     attachments: parseAttachments(reply.attachments),
+    isPending: false,
   };
 }
 
@@ -619,18 +630,30 @@ interface UpdateTicketVariables {
   id: string;
   data: TicketUpdateInput;
   author?: string;
+  uploadReplyFiles?: () => Promise<TicketAttachmentInput[]>;
+}
+
+const REPLY_TIMEOUT_MS = 3_000;
+
+async function sendTicketUpdate({ id, data, uploadReplyFiles }: UpdateTicketVariables): Promise<PanelTicket> {
+  const sent = data.newReply === undefined || uploadReplyFiles === undefined
+    ? data
+    : { ...data, newReply: { ...data.newReply, attachments: await uploadReplyFiles() } };
+  return mapPanelTicket(await protoSend(
+    'PATCH',
+    panelTicketPath(id),
+    UpdateTicketRequestSchema,
+    updateTicketRequest(sent),
+    TicketResponseSchema,
+    sent.newReply === undefined ? {} : { signal: AbortSignal.timeout(REPLY_TIMEOUT_MS) },
+  ));
 }
 
 export function useUpdateTicket() {
   return useMutation({
-    mutationKey: TICKET_CHANGE_MUTATION_KEY,
-    mutationFn: async ({ id, data }: UpdateTicketVariables) => mapPanelTicket(await protoSend(
-      'PATCH',
-      panelTicketPath(id),
-      UpdateTicketRequestSchema,
-      updateTicketRequest(data),
-      TicketResponseSchema,
-    )),
+    mutationKey: TICKET_UPDATE_MUTATION_KEY,
+    networkMode: 'always',
+    mutationFn: sendTicketUpdate,
     onMutate: async ({ id, data, author }) => {
       await stopLoadingTicket(id);
       const previous = queryClient.getQueryData(cachedTicketQueryKey(id));
@@ -645,10 +668,35 @@ export function useUpdateTicket() {
       void refreshTicket(id);
     },
     onSuccess: (ticket, { id }) => {
+      changeCachedTicket(id, (shown) => ({ ...shown, messages: ticket.messages }));
       settleTicketChange(id, () => ticket);
     },
   });
 }
+
+function usePendingUpdates<Result>(id: string, select: (update: UpdateTicketVariables, submittedAt: number) => Result): (Result | undefined)[] {
+  return useMutationState<Result | undefined, Mutation<PanelTicket, Error, UpdateTicketVariables>>({
+    filters: {
+      mutationKey: TICKET_UPDATE_MUTATION_KEY,
+      status: 'pending',
+      predicate: (mutation) => changesTicket(mutation.state.variables, id),
+    },
+    select: ({ state: { variables, submittedAt } }) => variables && select(variables, submittedAt),
+  });
+}
+
+export function useOutgoingReplies(id: string): PanelTicketReply[] {
+  const pending = usePendingUpdates(id, ({ data, author }, submittedAt) => data.newReply && pendingReply(data.newReply, author ?? '', submittedAt));
+  return useMemo(() => pending.filter((reply) => reply !== undefined), [pending]);
+}
+
+export function useIsAddingNote(id: string): boolean {
+  return usePendingUpdates(id, ({ data }) => data.newNote !== undefined).includes(true);
+}
+
+type AssignableStaffMember = Pick<AssignableStaffResponse_AssignableStaffMember, 'name' | 'minecraftUuid'>;
+
+const NO_STAFF: readonly AssignableStaffMember[] = [];
 
 interface TicketTagChange {
   id: string;
@@ -701,6 +749,16 @@ export function useAddTicketTag() {
 
 export function useRemoveTicketTag() {
   return useTicketTagChange(sendRemovedTag, withoutTag, withTag);
+}
+
+export function useAssignableStaff(): readonly AssignableStaffMember[] {
+  const { canAssignTickets } = usePermissions();
+  const { data } = useQuery({
+    queryKey: ASSIGNABLE_STAFF_QUERY_KEY,
+    queryFn: async () => (await protoFetch(AssignableStaffResponseSchema, ASSIGNABLE_STAFF_PATH)).staff,
+    enabled: canAssignTickets,
+  });
+  return data ?? NO_STAFF;
 }
 
 function useSelfAssignment(method: 'PUT' | 'DELETE') {

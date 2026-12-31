@@ -25,6 +25,7 @@ import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.assignment.TicketSubscriptionService;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
+import gg.modl.proto.modl.v1.AssignableStaffResponse;
 import gg.modl.proto.modl.v1.TicketAssignees;
 import gg.modl.proto.modl.v1.TicketsMediaResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
@@ -215,6 +216,12 @@ public class PanelTicketController {
         List<String> tags = ticketReplyService.removeTag(server, id, tag, RequestUtil.requireSessionEmail(request));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTagsResponse(tags));
+    }
+
+    @GetMapping("/assignable-staff")
+    @RequiresPanelPermission(PermissionService.TICKET_REPLY_ALL)
+    public AssignableStaffResponse assignableStaff(HttpServletRequest request) {
+        return PanelTicketProtoMapper.toAssignableStaff(assignmentService.assignableStaff(RequestUtil.getRequestServer(request)));
     }
 
     @PutMapping("/{id}/assignees/self")

@@ -2,6 +2,7 @@ package gg.modl.backend.punishment.enforcement;
 
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SettingsType;
@@ -11,6 +12,8 @@ import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.settings.service.VersionedSettingsSupport;
+import com.google.protobuf.Descriptors.Descriptor;
+import gg.modl.proto.modl.v1.CategoryThresholds;
 import java.time.Clock;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -20,10 +23,10 @@ import org.springframework.stereotype.Service;
 public class OffenderThresholdSettingsService {
     public static final String THRESHOLDS_INVALID = "STATUS_THRESHOLDS_INVALID";
 
-    private static final int MIN_THRESHOLD = 0;
-    private static final int MAX_THRESHOLD = 10_000;
-    private static final int MIN_POINT_EXPIRY_MONTHS = 1;
-    private static final int MAX_POINT_EXPIRY_MONTHS = 60;
+    private static final Descriptor THRESHOLDS = CategoryThresholds.getDescriptor();
+    private static final Range MEDIUM = Range.of("medium");
+    private static final Range HABITUAL = Range.of("habitual");
+    private static final Range POINT_EXPIRY_MONTHS = Range.of("point_expiry_months");
 
     private static final FieldChanges<OffenderThresholdSettings> CHANGES =
         FieldChanges.<OffenderThresholdSettings>summarizedAs("Changed the offender thresholds: ")
@@ -93,9 +96,9 @@ public class OffenderThresholdSettingsService {
     private OffenderThresholdSettings.CategoryThresholds sanitizeCategoryThresholds(
         OffenderThresholdSettings.CategoryThresholds thresholds
     ) {
-        int medium = sanitizeThresholdValue(thresholds.getMedium());
-        int habitual = sanitizeThresholdValue(thresholds.getHabitual());
-        int pointExpiryMonths = sanitizePointExpiryMonths(thresholds.getPointExpiryMonths());
+        int medium = MEDIUM.nearest(thresholds.getMedium());
+        int habitual = HABITUAL.nearest(thresholds.getHabitual());
+        int pointExpiryMonths = POINT_EXPIRY_MONTHS.nearest(thresholds.getPointExpiryMonths());
         if (habitual < medium) {
             habitual = medium;
         }
@@ -106,27 +109,34 @@ public class OffenderThresholdSettingsService {
         OffenderThresholdSettings.@Nullable CategoryThresholds thresholds
     ) {
         if (thresholds == null
-            || !withinRange(thresholds.getMedium(), MIN_THRESHOLD, MAX_THRESHOLD)
-            || !withinRange(thresholds.getHabitual(), thresholds.getMedium(), MAX_THRESHOLD)
-            || !withinRange(thresholds.getPointExpiryMonths(), MIN_POINT_EXPIRY_MONTHS, MAX_POINT_EXPIRY_MONTHS)) {
+            || !MEDIUM.contains(thresholds.getMedium())
+            || !HABITUAL.contains(thresholds.getHabitual())
+            || thresholds.getHabitual() < thresholds.getMedium()
+            || !POINT_EXPIRY_MONTHS.contains(thresholds.getPointExpiryMonths())) {
             throw new ValidationException(
-                "Offender thresholds need medium from " + MIN_THRESHOLD + " to " + MAX_THRESHOLD
-                    + " points, habitual at or above medium, and a point expiry from "
-                    + MIN_POINT_EXPIRY_MONTHS + " to " + MAX_POINT_EXPIRY_MONTHS + " months",
+                "Offender thresholds need medium " + MEDIUM + " points, habitual " + HABITUAL
+                    + " points and at or above medium, and a point expiry " + POINT_EXPIRY_MONTHS + " months",
                 THRESHOLDS_INVALID);
         }
         return thresholds;
     }
 
-    private static boolean withinRange(int value, int min, int max) {
-        return value >= min && value <= max;
-    }
+    private record Range(int min, int max) {
+        static Range of(String field) {
+            return new Range(ProtoFieldRules.minInt32(THRESHOLDS, field), ProtoFieldRules.maxInt32(THRESHOLDS, field));
+        }
 
-    private int sanitizeThresholdValue(int value) {
-        return Math.max(MIN_THRESHOLD, Math.min(MAX_THRESHOLD, value));
-    }
+        boolean contains(int value) {
+            return value >= min && value <= max;
+        }
 
-    private int sanitizePointExpiryMonths(int value) {
-        return Math.max(MIN_POINT_EXPIRY_MONTHS, Math.min(MAX_POINT_EXPIRY_MONTHS, value));
+        int nearest(int value) {
+            return Math.clamp(value, min, max);
+        }
+
+        @Override
+        public String toString() {
+            return "from " + min + " to " + max;
+        }
     }
 }

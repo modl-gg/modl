@@ -1,15 +1,17 @@
 import { Suspense, lazy, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share2, Tag } from 'lucide-react';
+import { Download, Share2, Tag } from 'lucide-react';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { DarkSpinner, DarkSurface } from '@/features/media/DarkSurface';
 import { MediaCopyLinkAction } from '@/features/media/MediaCopyLinkAction';
+import { ViewerDialog, ViewerHeading } from '@/features/media/ViewerDialog';
 import { Button } from '@/components/ui/Button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/Dialog';
 import { IconAction } from '@/components/ui/IconAction';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
 import { REPLAY_COMPLETE_STATUS, useReplayMetadata } from '@/features/replay/replays';
 import { toast } from '@/components/ui/use-toast';
+import { saveUrl } from '@/lib/browser/save-blob';
 import { useNavigationBlocker } from '@/lib/navigation/guarded-location';
 import { ApiHttpError } from '@/api/http-error';
 import type { ReplayLabelInput } from '@/features/replay/replay-api';
@@ -18,7 +20,7 @@ import type { ReplayLabeling } from '@/replay-viewer/ui/ReplayViewer';
 import { createLabelDraftStore, labelDraftsOf } from '@/replay-viewer/ui/labeling/label-drafts';
 import { focusReplayWorld } from '@/replay-viewer/ui/stage/world-focus';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-import { DarkSpinner, DarkSurface, ReplayViewerSurface } from './ReplayViewerSurface';
+import { ReplayViewerSurface } from './ReplayViewerSurface';
 import { useReplayDialogParam } from './use-replay-dialog';
 
 const MediaShareDialog = lazy(async () => import('@/features/media/MediaShareDialog').then((module) => ({ default: module.MediaShareDialog })));
@@ -95,12 +97,7 @@ function ReplayHeading({ replayId }: { readonly replayId: string }) {
   const replay = data ?? null;
   const details = replay === null ? [] : [formatDateWithTime(new Date(replay.createdAt)), replay.mcVersion].filter((part) => part !== '');
 
-  return (
-    <div className="flex min-w-0 items-baseline gap-3">
-      <DialogTitle className="truncate text-base">{replay?.targetName || t('replayViewer.title')}</DialogTitle>
-      {details.length > 0 && <p className="hidden truncate text-xs text-muted-foreground sm:block">{details.join(' · ')}</p>}
-    </div>
-  );
+  return <ViewerHeading title={replay?.targetName || t('replayViewer.title')} details={details} />;
 }
 
 function ShareReplayAction({ replayId, shortcutScope }: { readonly replayId: string; readonly shortcutScope: RefObject<HTMLElement | null> }) {
@@ -138,6 +135,20 @@ function ShareReplayAction({ replayId, shortcutScope }: { readonly replayId: str
   );
 }
 
+function DownloadReplayAction({ replayId }: { readonly replayId: string }) {
+  const { t } = useTranslation();
+  const { data } = useReplayMetadata(replayId);
+  if (data?.status !== REPLAY_COMPLETE_STATUS) return null;
+  return (
+    <IconAction
+      icon={Download}
+      label={t('replayViewer.download')}
+      onMouseDown={keepFocus}
+      onClick={() => { saveUrl(data.replayUrl); }}
+    />
+  );
+}
+
 function LabelToggle({ open, onToggle }: { readonly open: boolean; readonly onToggle: () => void }) {
   const { t } = useTranslation();
   return (
@@ -150,10 +161,6 @@ function LabelToggle({ open, onToggle }: { readonly open: boolean; readonly onTo
       onClick={onToggle}
     />
   );
-}
-
-function suppressWhileCaptured(event: KeyboardEvent): void {
-  if (document.fullscreenElement instanceof Element || document.pointerLockElement instanceof Element) event.preventDefault();
 }
 
 interface ReplayDialogProps {
@@ -208,31 +215,22 @@ function ReplayDialog({ replayId, panelLink, onClose }: ReplayDialogProps) {
   const releaseNavigation = useNavigationBlocker(guarded, (release) => { void closeOnceConfirmed(release); }, REPLAY_DIALOG_PARAMS);
 
   return (
-    <Dialog open onOpenChange={(next) => { if (!next) void closeOnceConfirmed(releaseNavigation); }}>
-      <DialogContent
-        ref={contentRef}
-        aria-describedby={undefined}
-        className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[88vh] sm:w-[90vw] sm:rounded-lg sm:border"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          contentRef.current?.focus({ preventScroll: true });
-        }}
-        onEscapeKeyDown={suppressWhileCaptured}
-      >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-12">
-          <ReplayHeading replayId={replayId} />
-          <div className="flex shrink-0 items-center gap-1">
-            {canLabel && <LabelToggle open={labelView === 'open'} onToggle={toggleLabels} />}
-            <MediaCopyLinkAction panelLink={panelLink} onMouseDown={keepFocus} />
-            <ShareReplayAction replayId={replayId} shortcutScope={contentRef} />
-          </div>
-        </header>
-        <div className="min-h-0 flex-1">
-          <ReplayBody replayId={replayId} shortcutScope={contentRef} labeling={labeling} />
-        </div>
-        {confirmation.dialog}
-      </DialogContent>
-    </Dialog>
+    <ViewerDialog
+      contentRef={contentRef}
+      heading={<ReplayHeading replayId={replayId} />}
+      actions={(
+        <>
+          {canLabel && <LabelToggle open={labelView === 'open'} onToggle={toggleLabels} />}
+          <MediaCopyLinkAction panelLink={panelLink} onMouseDown={keepFocus} />
+          <DownloadReplayAction replayId={replayId} />
+          <ShareReplayAction replayId={replayId} shortcutScope={contentRef} />
+        </>
+      )}
+      onClose={() => { void closeOnceConfirmed(releaseNavigation); }}
+    >
+      <ReplayBody replayId={replayId} shortcutScope={contentRef} labeling={labeling} />
+      {confirmation.dialog}
+    </ViewerDialog>
   );
 }
 

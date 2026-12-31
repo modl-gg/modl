@@ -61,6 +61,22 @@ class TicketReplyServiceTest {
     }
 
     @SqlContractTest
+    void aReplyNeedsAMessageOrAFile(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1").creatorName("Player"));
+
+            harness.replyService().addReply(server, "A-1",
+                new AddReplyRequest("Mod", "", List.of(Map.of("url", UPLOAD_URL)), null, null), "mod@example.com");
+            harness.replyService().addPublicReply(server, "A-1", "", List.of(UPLOAD_URL));
+
+            assertThrows(ValidationException.class, () -> harness.replyService().addReply(server, "A-1",
+                new AddReplyRequest("Mod", " ", List.of(Map.of()), null, null), "mod@example.com"));
+            assertThrows(ValidationException.class, () -> harness.replyService().addPublicReply(server, "A-1", " ", List.of()));
+            assertEquals(2, harness.stored("A-1").getReplies().size());
+        }
+    }
+
+    @SqlContractTest
     void aNoteKeepsALocalUpload(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
@@ -109,7 +125,7 @@ class TicketReplyServiceTest {
                 assertThrows(ValidationException.class,
                     () -> service.addPublicReply(server, "A-1", "reply", attachments));
                 assertThrows(ValidationException.class, () -> service.addReply(server, "A-1",
-                    new AddReplyRequest("Mod", "reply", attachments, null), "mod@example.com"));
+                    new AddReplyRequest("Mod", "reply", attachments, null, null), "mod@example.com"));
             }
             assertEquals(List.of(), harness.stored("A-1").getNotes());
             assertEquals(List.of(), harness.stored("A-1").getReplies());
@@ -121,8 +137,8 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
             TicketReplyService service = harness.replyService();
-            String largest = "€".repeat(TicketInputLimits.MAX_PLAYER_REPLY_CHARACTERS);
-            String tooManyBytes = "x".repeat(TicketInputLimits.MAX_PLAYER_REPLY_CHARACTERS + 1);
+            String largest = "€".repeat(TicketInputLimits.MAX_MESSAGE_CHARACTERS);
+            String tooManyBytes = "x".repeat(TicketInputLimits.MAX_MESSAGE_CHARACTERS + 1);
             List<Object> tooManyFiles = IntStream.rangeClosed(0, TicketInputLimits.MAX_ATTACHMENTS)
                 .<Object>mapToObj(index -> "https://cdn.example/" + index)
                 .toList();
@@ -159,7 +175,7 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
 
-            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null), "mod@example.com");
+            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null, null), "mod@example.com");
 
             assertEquals(1, harness.stored("A-1").getReplies().size());
             verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
@@ -171,7 +187,7 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
 
-            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null), "mod@example.com");
+            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null, null), "mod@example.com");
 
             TicketReply stored = harness.stored("A-1").getReplies().getFirst();
             assertEquals("staff", stored.getType());
@@ -219,7 +235,7 @@ class TicketReplyServiceTest {
             assertThrows(ForbiddenException.class, () -> service.addTag(server, "A-1", "vip", "helper@example.com"));
             assertThrows(ForbiddenException.class, () -> service.removeTag(server, "A-1", "bug", "helper@example.com"));
             assertThrows(ForbiddenException.class, () -> service.addReply(server, "A-1",
-                new AddReplyRequest("Helper", "hello", null, null), "helper@example.com"));
+                new AddReplyRequest("Helper", "hello", null, null, null), "helper@example.com"));
 
             assertEquals(List.of("bug"), harness.stored("A-1").getTags());
             assertEquals(List.of(), harness.stored("A-1").getReplies());
@@ -235,7 +251,7 @@ class TicketReplyServiceTest {
             harness.insert(ticket("A-1").status(TicketStatus.CLOSED).locked(true));
 
             ConflictException refused = assertThrows(ConflictException.class, () -> harness.replyService()
-                .addReply(server, "A-1", new AddReplyRequest("Mod", "late", null, null), "mod@example.com"));
+                .addReply(server, "A-1", new AddReplyRequest("Mod", "late", null, null, null), "mod@example.com"));
 
             assertEquals(TicketReplyAppender.TICKET_LOCKED, refused.getMessage());
             assertEquals(List.of(), harness.stored("A-1").getReplies());

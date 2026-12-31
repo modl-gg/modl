@@ -1,3 +1,4 @@
+import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -191,6 +192,7 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
                     <FormControl>
                       <Textarea
                         {...field}
+                        maxLength={MESSAGE_MAX_LENGTH}
                         value={textValue(field.value)}
                         placeholder={t('appeals.appealReasonPlaceholder')}
                         aria-required

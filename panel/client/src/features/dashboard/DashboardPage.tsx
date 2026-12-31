@@ -5,8 +5,8 @@ import {
   Sun,
   Moon
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { IconAction } from '@/components/ui/IconAction';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from 'next-themes';
 import {
@@ -120,26 +120,21 @@ const Home = () => {
       <div className="flex flex-col space-y-4">
         <div className="flex justify-between items-center">
           <h2 className="text-xl font-semibold">{t('dashboard.title')}</h2>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground"
-              onClick={handleRefreshData}
+          <div className="flex items-center gap-2">
+            <IconAction
+              variant="secondary"
+              icon={RefreshCw}
+              iconClassName={isSpinning ? 'animate-spin' : undefined}
+              label={t('common.refresh')}
               disabled={isSpinning || isInitialDashboardLoading}
-              aria-label={t('common.refresh')}
-            >
-              <RefreshCw className={`h-5 w-5 ${isSpinning ? 'animate-spin' : ''}`} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground"
+              onClick={handleRefreshData}
+            />
+            <IconAction
+              variant="secondary"
+              icon={resolvedTheme === 'dark' ? Sun : Moon}
+              label={t('home.toggleTheme')}
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              aria-label={t('home.toggleTheme')}
-            >
-              {resolvedTheme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </Button>
+            />
           </div>
         </div>
 

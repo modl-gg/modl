@@ -15,18 +15,12 @@ import { refusalText } from "@/api/refusal-messages";
 import { freeUploadSlots, withinSlots } from "@/features/media/upload-slots";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/file-utils";
+import { randomId } from "@/lib/random-id";
 
 interface EvidenceFileRow {
   id: string;
   file: File;
   upload: EvidenceUploadState;
-}
-
-function makeFileId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `file-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function toSubmission(row: EvidenceFileRow): EvidenceSubmission[] {
@@ -105,7 +99,7 @@ export default function UploadEvidencePage() {
     setError(problems.length > 0 ? problems.join("\n") : null);
 
     const rows: EvidenceFileRow[] = accepted.map((file) => ({
-      id: makeFileId(),
+      id: randomId(),
       file,
       upload: { status: "pending" },
     }));

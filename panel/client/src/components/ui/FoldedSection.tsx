@@ -1,11 +1,18 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/Collapsible';
 
-export function FoldedSettings({ label, children }: { label: string; children: ReactNode }) {
+interface FoldedSectionProps {
+  label: string;
+  keepOpen?: boolean;
+  children: ReactNode;
+}
+
+export function FoldedSection({ label, keepOpen = false, children }: FoldedSectionProps) {
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <Collapsible className="group/fold">
+    <Collapsible className="group/fold" open={isOpen || keepOpen} onOpenChange={setIsOpen}>
       <CollapsibleTrigger asChild>
         <Button type="button" variant="ghost" size="sm" className="-ml-3 group-has-[[aria-invalid=true]]/fold:text-destructive-text">
           {label}

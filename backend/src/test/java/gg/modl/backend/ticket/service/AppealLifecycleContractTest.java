@@ -200,7 +200,7 @@ class AppealLifecycleContractTest {
                 .isInstanceOfSatisfying(ConflictException.class,
                     rejection -> assertThat(rejection.getMachineCode()).isEqualTo(TicketInputLimits.THREAD_FULL));
             assertThatThrownBy(() -> harness.replyService().addPublicReply(server, "SUPPORT-100002",
-                "x".repeat(TicketInputLimits.MAX_PLAYER_REPLY_CHARACTERS + 1), null)).isInstanceOf(ValidationException.class);
+                "x".repeat(TicketInputLimits.MAX_MESSAGE_CHARACTERS + 1), null)).isInstanceOf(ValidationException.class);
             harness.replyService().addPublicReply(server, "SUPPORT-100002", "fits", null);
             assertThat(harness.stored("SUPPORT-100001").getReplies()).hasSize(TicketInputLimits.MAX_THREAD_REPLIES_FOR_PLAYERS);
         }

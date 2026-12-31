@@ -59,7 +59,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `voice.share` | Create and revoke public voice clip links ([Voice Chat](Voice-Chat#sharing)); also needs the player view rule | yes | | | |
 | `ticket.view.all` | View tickets and appeals, without internal notes; the panel's Tickets page and the dashboard's updates on assigned tickets; receive ticket and report alerts in game; open the in-game Reports and Tickets menus, linked tickets, and `/reports` | yes | yes | yes | yes |
 | `ticket.view.all.notes` | View internal staff notes on tickets (granted on its own) | yes | yes | yes | yes |
-| `ticket.reply.all` | Reply to tickets, dismiss AI suggestions | yes | yes | yes | yes |
+| `ticket.reply.all` | Reply to tickets, assign them to any staff member (shows the names of all staff), dismiss AI suggestions | yes | yes | yes | yes |
 | `ticket.reply.all.notes` | Add internal staff notes to tickets (granted on its own) | yes | yes | yes | yes |
 | `appeal.modify` | Decide appeals, together with the punishment permission of the decision: `pardon` to approve, `pardon` and `duration` to reduce, `punishment.modify` to reject; `ticket.reply.all` or `punishment.modify` serve instead of it | yes | yes | yes | yes |
 | `ticket.close.all` | Close, reopen, and lock tickets; resolve and dismiss reports in game; apply AI suggestions | yes | yes | yes | |

@@ -15,7 +15,7 @@ function VoiceLogRow({ entry, canListen }: { readonly entry: PlayerVoiceLogEntry
   const clipId = entry.kind === 'transcript' && canListen ? entry.clipId : null;
   const details = [entry.startedAt === null ? '' : formatDateWithTime(new Date(entry.startedAt)), entry.serverName].filter((part) => part !== '');
   return (
-    <li className="flex items-start gap-3 py-2 text-sm" data-player-voice-log={entry.kind}>
+    <li className="flex items-start gap-3 text-sm" data-player-voice-log={entry.kind}>
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="wrap-anywhere">{entry.kind === 'transcript' ? entry.text : t('player.voiceLogs.openMicrophone', { count: entry.minutes })}</p>
         <p className="text-xs tabular-nums text-muted-foreground">{details.join(' · ')}</p>
@@ -36,7 +36,7 @@ export function PlayerVoiceLog({ playerId }: { readonly playerId: string }) {
     <ProfileSection title={t('player.voiceLogs.title')} empty={logs.data?.length === 0 ? t('player.voiceLogs.none') : null}>
       {logs.isPending && <LoadingSpinner className="mx-auto my-2 h-5 w-5 text-muted-foreground" />}
       {logs.isLoadingError && <LoadFailure message={t('player.voiceLogs.loadFailed')} onRetry={() => { void logs.refetch(); }} />}
-      <ul className="divide-y">
+      <ul className="space-y-4">
         {logs.data?.map((entry) => <VoiceLogRow key={entry.id} entry={entry} canListen={canListen} />)}
       </ul>
     </ProfileSection>

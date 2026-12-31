@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { prefersReducedMotion } from '@/lib/browser/reduced-motion';
+import { STICKY_BAR_CLASSES } from '@/components/ui/sticky-bar';
 import { cn } from '@/lib/utils';
 
 const ALERT_DURATION_MS = 1200;
@@ -73,7 +74,7 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
   const leaving = exiting?.leaving === true;
 
   return (
-    <div className="sticky bottom-[calc(var(--mobile-nav-height,4rem)+1rem+env(safe-area-inset-bottom))] z-20 mt-auto pt-6 md:bottom-[calc(1rem+var(--window-dock-height,0px))]">
+    <div className={cn(STICKY_BAR_CLASSES, 'mt-auto pt-6')}>
       <div
         ref={alert.barRef}
         className={cn(

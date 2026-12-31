@@ -4,12 +4,13 @@ import type { TicketAttachmentInput } from './messages/ticket-attachments.ts';
 import type { TicketNoteInput, TicketReplyInput, TicketUpdateInput } from './ticket-wire.ts';
 
 export const TICKET_CHANGE_MUTATION_KEY = ['ticket-change'] as const;
+export const TICKET_UPDATE_MUTATION_KEY = [...TICKET_CHANGE_MUTATION_KEY, 'update'] as const;
 
 interface TaggedTicket {
   readonly tags: string[];
 }
 
-function changesTicket(variables: unknown, id: string): boolean {
+export function changesTicket(variables: unknown, id: string): boolean {
   return typeof variables === 'object' && variables !== null && 'id' in variables && variables.id === id;
 }
 
@@ -34,7 +35,7 @@ function pendingAttachments(attachments: readonly TicketAttachmentInput[] = []):
 
 export function pendingReply(reply: TicketReplyInput, author: string, created: number): PanelTicketReply {
   return {
-    id: '',
+    id: reply.id ?? '',
     name: author,
     avatar: '',
     content: reply.content ?? '',
@@ -43,6 +44,7 @@ export function pendingReply(reply: TicketReplyInput, author: string, created: n
     staff: true,
     action: reply.action ?? '',
     attachments: pendingAttachments(reply.attachments),
+    isPending: true,
   };
 }
 
@@ -55,13 +57,18 @@ export function pendingNote(note: TicketNoteInput, author: string, date: number)
   };
 }
 
+export function withOutgoingReplies(messages: PanelTicketReply[], outgoing: readonly PanelTicketReply[]): PanelTicketReply[] {
+  const missing = outgoing.filter(({ id }) => !messages.some((message) => message.id === id));
+  return missing.length === 0 ? messages : [...messages, ...missing];
+}
+
 export function withPendingUpdate(ticket: PanelTicket, update: TicketUpdateInput, author: string, now: number): PanelTicket {
   return {
     ...ticket,
     status: update.status ?? ticket.status,
     locked: update.locked ?? ticket.locked,
     hidden: update.hidden ?? ticket.hidden,
-    messages: update.newReply ? [...ticket.messages, pendingReply(update.newReply, author, now)] : ticket.messages,
+    assignedTo: update.assignees === undefined ? ticket.assignedTo : [...update.assignees],
     notes: update.newNote ? [...ticket.notes, pendingNote(update.newNote, author, now)] : ticket.notes,
   };
 }

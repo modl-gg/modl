@@ -2,6 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import {
   AddNoteRequestSchema,
   AddReplyRequestSchema,
+  TicketAssigneesSchema,
   UpdateTicketRequestSchema,
   type AddNoteRequest,
   type AddReplyRequest,
@@ -14,6 +15,7 @@ export interface TicketReplyInput {
   content?: string;
   attachments?: readonly TicketAttachmentInput[];
   action?: string;
+  id?: string;
 }
 
 export interface TicketNoteInput {
@@ -25,6 +27,7 @@ export interface TicketUpdateInput {
   status?: string;
   locked?: boolean;
   hidden?: boolean;
+  assignees?: readonly string[];
   newReply?: TicketReplyInput;
   newNote?: TicketNoteInput;
 }
@@ -37,9 +40,10 @@ export function addNoteRequest({ attachments, ...fields }: TicketNoteInput): Add
   return create(AddNoteRequestSchema, { ...fields, attachments: ticketAttachmentStructs(attachments) });
 }
 
-export function updateTicketRequest({ newReply, newNote, ...fields }: TicketUpdateInput): UpdateTicketRequest {
+export function updateTicketRequest({ newReply, newNote, assignees, ...fields }: TicketUpdateInput): UpdateTicketRequest {
   return create(UpdateTicketRequestSchema, {
     ...fields,
+    ...optionalField('assignees', assignees && create(TicketAssigneesSchema, { names: [...assignees] })),
     ...optionalField('newReply', newReply && addReplyRequest(newReply)),
     ...optionalField('newNote', newNote && addNoteRequest(newNote)),
   });

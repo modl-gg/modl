@@ -62,4 +62,21 @@ public interface AddReplyRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getActionBytes();
+
+  /**
+   * <code>optional string id = 9 [json_name = "id", (.buf.validate.field) = { ... }</code>
+   * @return Whether the id field is set.
+   */
+  boolean hasId();
+  /**
+   * <code>optional string id = 9 [json_name = "id", (.buf.validate.field) = { ... }</code>
+   * @return The id.
+   */
+  java.lang.String getId();
+  /**
+   * <code>optional string id = 9 [json_name = "id", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for id.
+   */
+  com.google.protobuf.ByteString
+      getIdBytes();
 }

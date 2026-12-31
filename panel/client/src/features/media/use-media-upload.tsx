@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import {
@@ -14,7 +14,7 @@ import {
 import { protoFetch, protoSend } from '@/api/proto-fetch';
 import { toNum } from '@/api/proto-ui';
 import { uploadObject, type UploadProgress } from '@/features/media/object-upload';
-import { createMediaTrustPolicy, isTrustedMediaUrl, type MediaTrustPolicy } from '@/features/media/evidence-utils';
+import { createMediaTrustPolicy, type MediaTrustPolicy } from '@/features/media/evidence-utils';
 import { isPublicPage } from '@/app/routes/routes';
 import { readPublicRecordToken } from '@/features/ticket/public/public-record-access';
 import { PANEL_MEDIA_CONFIG_PATH, PUBLIC_MEDIA_CONFIG_PATH } from '@/api/settings-queries';
@@ -80,11 +80,6 @@ export function useMediaTrustPolicy(): MediaTrustPolicy {
   const { data } = useMediaUploadConfig();
   const publicBaseUrl = data?.publicBaseUrl;
   return useMemo(() => createMediaTrustPolicy(window.location.origin, publicBaseUrl), [publicBaseUrl]);
-}
-
-export function useTrustedMediaUrl(): (url?: string | null) => boolean {
-  const policy = useMediaTrustPolicy();
-  return useCallback((url?: string | null) => isTrustedMediaUrl(url, policy), [policy]);
 }
 
 function getEndpointPrefix(): string {

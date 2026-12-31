@@ -84,27 +84,18 @@ export function MediaUpload({
   const freeSlots = freeUploadSlots(maxFiles, attachedCount, inFlight);
   const unavailable = disabled || rules === undefined || isUploading || freeSlots === 0;
 
-  const rejectionOf = (file: File, { allowedTypes, sizeLimit }: MediaUploadRules): string | null => {
-    if (!allowedTypes.includes(file.type)) {
-      return t('upload.unsupportedType', { type: file.type, allowed: allowedTypes.join(', ') });
-    }
-    if (file.size > sizeLimit) {
-      return t('upload.fileTooLarge', { limit: formatFileSize(sizeLimit) });
-    }
-    return null;
-  };
-
-  const acceptableFiles = (files: FileList, uploadRules: MediaUploadRules): readonly File[] => {
+  const acceptableFiles = (files: FileList, { allowedTypes, sizeLimit }: MediaUploadRules): readonly File[] => {
+    const supported = Array.from(files).filter((file) => allowedTypes.includes(file.type));
+    if (supported.length < files.length) toast({ title: t('upload.unsupportedType'), variant: 'destructive' });
     const valid: File[] = [];
-    for (const file of Array.from(files)) {
-      const rejection = rejectionOf(file, uploadRules);
-      if (rejection === null) {
+    for (const file of supported) {
+      if (file.size <= sizeLimit) {
         valid.push(file);
         continue;
       }
       toast({
         title: t('upload.invalidFile'),
-        description: t('upload.namedError', { name: file.name, error: rejection }),
+        description: t('upload.namedError', { name: file.name, error: t('upload.fileTooLarge', { limit: formatFileSize(sizeLimit) }) }),
         variant: 'destructive',
       });
     }

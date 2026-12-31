@@ -19,6 +19,7 @@ import {
   type TicketFormData,
   type TicketPendingFiles,
 } from '@/features/ticket/public/ticket-form';
+import { MESSAGE_MAX_LENGTH, SUBJECT_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import type { TicketFormField, TicketFormSettings } from '@/features/form/forms';
 
 const TALL_APPLICATION_FIELD_IDS: ReadonlySet<string> = new Set(['introduction', 'server_perspective', 'passion']);
@@ -48,6 +49,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
       return (
         <Textarea
           id={field.id}
+          maxLength={MESSAGE_MAX_LENGTH}
           value={value}
           onChange={(e) => onFieldChange(field.id, e.target.value)}
           className={isApplication && TALL_APPLICATION_FIELD_IDS.has(field.id) ? "min-h-[180px]" : "min-h-[120px]"}
@@ -158,6 +160,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
         <Input
           id={field.id}
           type={field.id === EMAIL_FIELD_ID ? 'email' : 'text'}
+          maxLength={MESSAGE_MAX_LENGTH}
           value={value}
           onChange={(e) => onFieldChange(field.id, e.target.value)}
           required={field.required}
@@ -321,6 +324,7 @@ export function TicketSubjectInput({ value, onChange }: { value: string; onChang
       <Input
         id="subject"
         type="text"
+        maxLength={SUBJECT_MAX_LENGTH}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="mt-1"

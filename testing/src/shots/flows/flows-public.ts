@@ -105,7 +105,7 @@ export const PARDON_APPEAL: Flow = {
     const appealId = await appealPublicly(context, visitor, punishmentId);
     const staff = await context.page(true);
     await context.openTicket(staff, appealId);
-    await staff.getByRole("combobox", { name: context.t("ticket.replyAction") }).click();
+    await staff.getByRole("combobox", { name: context.t("ticket.quickReply") }).click();
     await staff.getByRole("option", { name: "Pardon", exact: true }).click();
     await staff.getByRole("button", { name: context.t("ticket.send") }).click();
     const appeal = await expectTicketClosed(context, appealId, "the appeal was not closed by the pardon");

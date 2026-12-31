@@ -192,7 +192,7 @@ class PunishmentModificationAuthorizerTest {
     @Test
     void aDecisionWithAReplyNeedsTheTicketReplyPermission() {
         staffHolding(PermissionService.PUNISHMENT_MODIFY);
-        AddReplyRequest reply = new AddReplyRequest("Mod", "Reviewed.", null, null);
+        AddReplyRequest reply = new AddReplyRequest("Mod", "Reviewed.", null, null, null);
 
         assertThatThrownBy(() -> authorizer.requirePermitted(SERVER, EMAIL,
             new AddModificationRequest(PunishmentModificationType.APPEAL_REJECT, null, null, null, null, "APPEAL-1", reply)))
@@ -209,7 +209,7 @@ class PunishmentModificationAuthorizerTest {
         staffHolding(PermissionService.PUNISHMENT_MODIFY_PARDON, PermissionService.TICKET_REPLY_ALL);
 
         assertThatCode(() -> authorizer.requirePermitted(SERVER, EMAIL, new AddModificationRequest(
-            PunishmentModificationType.APPEAL_ACCEPT, null, null, null, null, "APPEAL-1", new AddReplyRequest("Mod", "Accepted.", null, "Pardon"))))
+            PunishmentModificationType.APPEAL_ACCEPT, null, null, null, null, "APPEAL-1", new AddReplyRequest("Mod", "Accepted.", null, "Pardon", null))))
             .doesNotThrowAnyException();
     }
 

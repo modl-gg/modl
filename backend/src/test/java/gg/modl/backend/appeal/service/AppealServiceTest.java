@@ -164,13 +164,14 @@ class AppealServiceTest {
         try (TicketHarness harness = start(target)) {
             startedPunishment(false);
             harness.insert(appeal());
-            String tooLong = "x".repeat(TicketInputLimits.MAX_TEXT_BYTES + 1);
+            String tooLong = "x".repeat(TicketInputLimits.MAX_MESSAGE_CHARACTERS + 1);
             Map<String, Object> tooManyBytes = Map.of("answer", "x".repeat(TicketInputLimits.MAX_FORM_BYTES));
             Map<String, String> longLabels = Map.of("answer", "x".repeat(TicketInputLimits.MAX_FORM_BYTES));
             List<CreateAppealRequest> oversized = List.of(
                 new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, tooLong, null, null, null, null),
                 new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, "Sorry", tooLong, null, null, null),
                 new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, "Sorry", null, tooManyBytes, null, null),
+                new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, "Sorry", null, Map.of("answer", tooLong), null, null),
                 new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, "Sorry", null, null, null, longLabels));
 
             for (CreateAppealRequest request : oversized) {

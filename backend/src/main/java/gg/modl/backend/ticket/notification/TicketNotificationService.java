@@ -12,6 +12,7 @@ import gg.modl.backend.player.notification.PlayerNotificationLinks;
 import gg.modl.backend.player.sync.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.content.ReplyText;
 import gg.modl.backend.ticket.settings.TicketFormSettings;
 import gg.modl.backend.ticket.settings.TicketFormSettingsService;
 import gg.modl.backend.ticket.data.Ticket;
@@ -76,7 +77,6 @@ public class TicketNotificationService {
         try {
             TicketHeader header = buildHeader(server, ticket);
             String replyAuthor = reply.getName() != null ? reply.getName() : "Staff";
-            String replyContent = reply.getContent() != null ? reply.getContent() : "";
 
             EmailHTMLTemplate.HTMLEmail email = EmailHTMLTemplate.TICKET_REPLY_TEMPLATE.build(
                 header.serverName(),
@@ -86,7 +86,7 @@ public class TicketNotificationService {
                 header.ticketId(),
                 header.ticketSubject(),
                 replyAuthor,
-                replyContent,
+                Objects.requireNonNullElse(ReplyText.orFileNames(reply), ""),
                 header.ticketUrl()
             );
 
@@ -210,8 +210,8 @@ public class TicketNotificationService {
     private static EmailHTMLTemplate.TranscriptEntry transcriptEntry(TicketReply reply) {
         String author = reply.getName() != null ? reply.getName() : (reply.isStaff() ? "Staff" : "Player");
         String date = reply.getCreated() != null ? TRANSCRIPT_TIME_FORMAT.format(reply.getCreated()) : "";
-        String content = reply.getContent() != null ? reply.getContent() : "";
-        return new EmailHTMLTemplate.TranscriptEntry(author, reply.isStaff(), date, content);
+        return new EmailHTMLTemplate.TranscriptEntry(author, reply.isStaff(), date,
+            Objects.requireNonNullElse(ReplyText.orFileNames(reply), ""));
     }
 
     private TicketHeader buildHeader(Server server, Ticket ticket) {

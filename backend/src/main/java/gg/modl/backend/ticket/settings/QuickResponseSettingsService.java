@@ -8,6 +8,7 @@ import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.settings.service.VersionedSettingsSupport;
+import gg.modl.backend.ticket.content.TicketInputLimits;
 import java.util.ArrayList;
 import java.util.Map;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,10 @@ public class QuickResponseSettingsService {
         if (mapped.getCategories() == null) {
             mapped.setCategories(new ArrayList<>());
         }
+        mapped.getCategories().stream()
+            .filter(category -> category.getActions() != null)
+            .flatMap(category -> category.getActions().stream())
+            .forEach(action -> action.setMessage(TicketInputLimits.shortened(action.getMessage())));
         return mapped;
     }
 

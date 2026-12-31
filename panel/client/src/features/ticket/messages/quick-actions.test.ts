@@ -123,7 +123,6 @@ await test('an action named like a built-in choice keeps its own behavior', () =
   assert.equal(closesTicket(pick(entries, 0)), true);
   assert.equal(closesTicket(pick(entries, 1)), false);
   assert.deepEqual(resolveChoice(choiceOfValue('comment'), entries), { kind: 'comment' });
-  assert.deepEqual(resolveChoice(choiceOfValue('close'), entries), { kind: 'close' });
   assert.equal(replyActionLabel({ kind: 'comment' }), 'Comment');
   assert.equal(replyActionLabel({ kind: 'close' }), 'Close');
 });
@@ -154,20 +153,20 @@ await test('only report categories offer the punishment of an action', () => {
   assert.equal(offersPunishment(entriesOf({ reports: [action('Warn', false)] }), 'player'), false);
 });
 
-const CLOSE: ReplyChoice = { kind: 'close' };
+const RESOLVED: ReplyChoice = { kind: 'quick', key: 'resolved' };
 
 await test('a choice fills in its template while nothing was typed', () => {
   const blank = { text: ' ', template: '', choice: { kind: 'comment' } } as const;
-  assert.deepEqual(draftWithChoice(blank, CLOSE, 'Closed.'), { text: 'Closed.', template: 'Closed.', choice: CLOSE });
+  assert.deepEqual(draftWithChoice(blank, RESOLVED, 'Closed.'), { text: 'Closed.', template: 'Closed.', choice: RESOLVED });
 });
 
 await test('a choice replaces an untouched template', () => {
   const untouched = { text: 'Thanks.', template: 'Thanks.', choice: { kind: 'quick', key: 'thanks' } } as const;
-  assert.deepEqual(draftWithChoice(untouched, CLOSE, 'Closed.'), { text: 'Closed.', template: 'Closed.', choice: CLOSE });
+  assert.deepEqual(draftWithChoice(untouched, RESOLVED, 'Closed.'), { text: 'Closed.', template: 'Closed.', choice: RESOLVED });
   assert.deepEqual(draftWithChoice(untouched, { kind: 'comment' }, ''), { text: '', template: '', choice: { kind: 'comment' } });
 });
 
 await test('a choice keeps what was typed', () => {
   const typed = { text: 'Thanks. See you.', template: 'Thanks.', choice: { kind: 'quick', key: 'thanks' } } as const;
-  assert.deepEqual(draftWithChoice(typed, CLOSE, 'Closed.'), { text: 'Thanks. See you.', template: 'Thanks.', choice: CLOSE });
+  assert.deepEqual(draftWithChoice(typed, RESOLVED, 'Closed.'), { text: 'Thanks. See you.', template: 'Thanks.', choice: RESOLVED });
 });

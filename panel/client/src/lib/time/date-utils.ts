@@ -88,9 +88,7 @@ const unknownDateText = (): string => i18n.t('common.unknown');
 const invalidDateText = (): string => i18n.t('common.invalidDate');
 
 const prettyTime = (date: Date, locale: string): string => getPrettyFormatter('time', locale)
-  .formatToParts(date)
-  .map((part) => (part.type === 'dayPeriod' ? part.value.toLowerCase() : part.value))
-  .join('');
+  .format(date);
 
 const prettyDateTime = (date: Date, locale: string): string => `${prettyDate(date, locale)} - ${prettyTime(date, locale)}`;
 

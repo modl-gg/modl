@@ -103,6 +103,7 @@ In Settings > System > Storage, the owner enters, tests, and saves the S3 connec
 - The provider must support conditional writes (`If-None-Match: *`); AWS S3, MinIO, and Cloudflare R2 do.
 - The keys need to put, get, delete, and list objects and read the versioning state (`s3:GetBucketVersioning`); on a versioned bucket also `s3:ListBucketVersions` and `s3:DeleteObjectVersion`, or deleted files stay behind as old versions. The connection test fails as access denied without them.
 - Browsers and servers upload straight to the bucket, so its CORS rules must allow `PUT` from the panel's origin with the headers `Content-Type` and `If-None-Match`.
+- The panel reads PDFs and text files from the bucket to show them, so the CORS rules of the bucket (or of the public URL set in front of it) must also allow `GET` from the panel's origin. Without it these files can only be downloaded.
 - Use one bucket per modl installation; keys start with `modl_instance`. modl marks the bucket (`modl_instance/.modl-instance`) and refuses one that another installation uses: the panel refuses to switch to it, and with `MODL_STORAGE` set modl does not start. The secret key is write-only.
 - Never make `modl_instance/replays/` or `modl_instance/voice/` public-read, and never grant anonymous reads of the whole bucket. Replays and voice clips are served only through the panel and share links, and modl never builds a storage URL for them.
 - Turn on server-side encryption for the bucket (for example SSE-S3 or SSE-KMS on AWS); voice clips are recordings of players.

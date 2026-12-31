@@ -63,9 +63,19 @@ public class ObjectStorageController {
     }
 
     @GetMapping("/{*key}")
+    public ResponseEntity<Resource> view(@PathVariable String key) {
+        return respond(storage.serve(StorageKeyUtils.stripLeadingSlash(key)), false);
+    }
+
+    @GetMapping(value = "/{*key}", params = "download=true")
     public ResponseEntity<Resource> download(@PathVariable String key) {
-        return switch (storage.serve(StorageKeyUtils.stripLeadingSlash(key))) {
-            case ServedObject.LocalFile file -> serve(file);
+        String storedKey = StorageKeyUtils.stripLeadingSlash(key);
+        return respond(storage.serveDownload(storedKey, StorageKeyUtils.originalFileName(storedKey)), true);
+    }
+
+    private static ResponseEntity<Resource> respond(ServedObject served, boolean download) {
+        return switch (served) {
+            case ServedObject.LocalFile file -> respond(file, download);
             case ServedObject.Redirect redirect -> ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.LOCATION, redirect.url())
                 .cacheControl(REDIRECT_CACHE_CONTROL)
@@ -74,12 +84,12 @@ public class ObjectStorageController {
         };
     }
 
-    private static ResponseEntity<Resource> serve(ServedObject.LocalFile file) {
+    private static ResponseEntity<Resource> respond(ServedObject.LocalFile file, boolean download) {
         StoredObject object = file.metadata();
         MediaType mediaType = mediaTypeOf(object.contentType());
-        boolean inline = INLINE_MEDIA_TYPES.contains(mediaType.getType() + "/" + mediaType.getSubtype());
+        boolean inline = !download && INLINE_MEDIA_TYPES.contains(mediaType.getType() + "/" + mediaType.getSubtype());
         ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
-            .filename(StorageKeyUtils.extractFileName(object.key()), StandardCharsets.UTF_8)
+            .filename(StorageKeyUtils.originalFileName(object.key()), StandardCharsets.UTF_8)
             .build();
         return ResponseEntity.ok()
             .contentType(mediaType)

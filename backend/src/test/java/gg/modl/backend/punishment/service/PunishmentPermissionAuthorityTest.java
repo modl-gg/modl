@@ -84,7 +84,7 @@ class PunishmentPermissionAuthorityTest {
     @Test
     void replyingToTheReportWhenIssuingNeedsThePermissionToReply() {
         ReportReplyRequest reply = new ReportReplyRequest(REPORT.getFirst(),
-            new AddReplyRequest("Mod", "We accepted your report.", null, "Accept"));
+            new AddReplyRequest("Mod", "We accepted your report.", null, "Accept", null));
         givenModerator(BAN_APPLY_PERMISSION, PermissionService.PUNISHMENT_MODIFY_TICKETS, PermissionService.TICKET_CLOSE_ALL);
         assertRefused(MODERATOR_EMAIL, REPORT, reply);
 

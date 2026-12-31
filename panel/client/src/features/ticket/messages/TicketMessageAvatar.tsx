@@ -1,7 +1,9 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/app/session/use-auth';
 import { getAvatarUrl } from '@/features/player/avatars';
 import type { StaffMember } from '@/features/settings/staff/members/staff';
+import { sameStaffName } from '../detail/staff-name-key';
 import type { TicketMessageView } from '../ticket-view';
 import type { TicketSenderType } from './ticket-reply-kind';
 
@@ -24,38 +26,26 @@ function AvatarFallback({ initials, className, textClassName }: AvatarFallbackPr
 interface AvatarImageProps {
   src: string;
   alt: string;
-  initials: string;
   fallback: AvatarFallbackProps;
 }
 
-function AvatarImage({ src, alt, initials, fallback }: AvatarImageProps) {
+function AvatarImage({ src, alt, fallback }: AvatarImageProps) {
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   if (failed) {
     return <AvatarFallback {...fallback} />;
   }
 
   return (
-    <div className="relative h-8 w-8 bg-muted rounded-md flex items-center justify-center overflow-hidden shrink-0">
-      <img
-        src={src}
-        alt={alt}
-        className={`w-full h-full object-cover transition-opacity duration-200 ${loading ? 'opacity-0' : 'opacity-100'}`}
-        onError={() => {
-          setFailed(true);
-          setLoading(false);
-        }}
-        onLoad={() => {
-          setLoading(false);
-        }}
-      />
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-xs font-bold text-primary">{initials}</span>
-        </div>
-      )}
-    </div>
+    <img
+      src={src}
+      alt={alt}
+      decoding="sync"
+      className="h-8 w-8 shrink-0 rounded-md bg-muted object-cover text-transparent"
+      onError={() => {
+        setFailed(true);
+      }}
+    />
   );
 }
 
@@ -93,7 +83,7 @@ export function TicketSenderAvatar({ sender, senderType, staff, userAvatarUrl, s
   const fallback = { initials, className: style.className, textClassName: style.textClassName };
   const avatarUrl = role === 'user' ? userAvatarUrl : staffAvatarUrl;
   return avatarUrl
-    ? <AvatarImage key={avatarUrl} src={avatarUrl} alt={t('ticket.avatarAlt', { name: sender })} initials={initials} fallback={fallback} />
+    ? <AvatarImage key={avatarUrl} src={avatarUrl} alt={t('ticket.avatarAlt', { name: sender })} fallback={fallback} />
     : <AvatarFallback {...fallback} />;
 }
 
@@ -110,13 +100,15 @@ function staffAvatarUrlOf(message: TicketMessageView, staff: readonly StaffMembe
 }
 
 function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageAvatarProps) {
+  const { user } = useAuth();
+  const ownUuid = user !== null && sameStaffName(message.sender, user.username) ? user.minecraftAccount?.uuid : undefined;
   return (
     <TicketSenderAvatar
       sender={message.sender}
       senderType={message.senderType}
       staff={message.staff}
       userAvatarUrl={creatorUuid ? getAvatarUrl(creatorUuid, AVATAR_SIZE) : ''}
-      staffAvatarUrl={staffAvatarUrlOf(message, staff)}
+      staffAvatarUrl={ownUuid === undefined ? staffAvatarUrlOf(message, staff) : getAvatarUrl(ownUuid, AVATAR_SIZE)}
     />
   );
 }

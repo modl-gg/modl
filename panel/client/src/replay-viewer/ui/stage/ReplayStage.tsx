@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, type RefObject } from 'react';
+import { fullscreenAvailable, useIsFullscreen } from '@/lib/browser/fullscreen';
 import { useTranslation } from 'react-i18next';
 import type { AssetLibrary } from '../../assets/asset-library';
 import type { CameraMode, ReplayPlayer, ReplayPlayerInfo } from '../../engine/replay-player';
@@ -15,7 +16,7 @@ import { PlayerTabList } from '../hud/PlayerTabList';
 import { FailureNotice } from '../FailureNotice';
 import { hasEntity, usePlayback, viewedPlayer } from './playback-store';
 import { ignoresShortcut, nextSpeed, repeatsWhileHeld, shortcutFor, type ShortcutAction } from './shortcuts';
-import { fullscreenAvailable, readGuiScaleChoice, storeGuiScaleChoice, useIsFullscreen, type MeasuredViewport } from './use-viewport';
+import { readGuiScaleChoice, storeGuiScaleChoice, type MeasuredViewport } from './use-viewport';
 
 const CAMERA_CYCLE: readonly CameraMode[] = ['follow', 'first-person', 'free'];
 const OVERLAY_MARGIN = 2;

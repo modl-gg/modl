@@ -23,7 +23,6 @@ export interface QuickActionEntry {
 
 export type ReplyChoice =
   | { readonly kind: 'comment' }
-  | { readonly kind: 'close' }
   | { readonly kind: 'quick'; readonly key: string };
 
 export type ResolvedChoice =
@@ -64,7 +63,7 @@ export function choiceValue(choice: ReplyChoice): string {
 
 export function choiceOfValue(value: string): ReplyChoice {
   if (value.startsWith(QUICK_CHOICE_PREFIX)) return { kind: 'quick', key: value.slice(QUICK_CHOICE_PREFIX.length) };
-  return { kind: value === 'close' ? 'close' : 'comment' };
+  return { kind: 'comment' };
 }
 
 export function resolveChoice(choice: ReplyChoice, entries: readonly QuickActionEntry[]): ResolvedChoice {

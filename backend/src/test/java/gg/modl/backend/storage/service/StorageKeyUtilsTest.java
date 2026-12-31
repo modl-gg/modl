@@ -141,4 +141,13 @@ class StorageKeyUtilsTest {
 
         assertThat(first).startsWith("modl_instance/icons_panel/").endsWith(".webp").isNotEqualTo(second);
     }
+
+    @Test
+    void theOriginalFileNameHasNoUniquePrefix() {
+        String key = StorageKeyUtils.buildKey(MediaCategory.TICKET, "notes.txt", "T-1");
+
+        assertThat(StorageKeyUtils.originalFileName(key)).isEqualTo("notes.txt");
+        assertThat(StorageKeyUtils.originalFileName("modl_instance/evidence/0b7f7a44-52c3-4a9e-9d0c-2f1f0f2f9f11.png"))
+            .isEqualTo("0b7f7a44-52c3-4a9e-9d0c-2f1f0f2f9f11.png");
+    }
 }

@@ -1,11 +1,15 @@
-import { createContext, use, useMemo, type ComponentProps, type JSX, type ReactNode } from 'react';
+import { useMemo, type ComponentProps, type JSX } from 'react';
 import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
+import { cn, safeExternalHref } from '@/lib/utils';
 import { processMarkdownContent } from '@/features/markdown/ticket-markdown';
+import { ExternalLink } from './ExternalLink';
+import { linkAddresses } from './link-addresses';
 import { plainText } from './plain-text';
+import { AttachmentTile } from '@/features/attachment/AttachmentTile';
+import { useAttachmentViewer } from '@/features/attachment/use-attachment-viewer';
 import { useMediaTrustPolicy } from '@/features/media/use-media-upload';
-import { getTrustedEvidenceMediaType, type MediaTrustPolicy } from '@/features/media/evidence-utils';
+import { isTrustedMediaUrl } from '@/features/media/evidence-utils';
 import { formatDateWithTime } from '@/lib/time/date-utils';
 import { useDateFormat } from '@/lib/time/use-date-format';
 
@@ -15,88 +19,40 @@ interface MarkdownRendererProps {
   playerStrong?: NonNullable<Components['strong']>;
 }
 
-const MediaTrustPolicyContext = createContext<MediaTrustPolicy | null>(null);
-
-function useTrustedMediaKind(href: string | undefined): 'image' | 'video' | null {
-  const mediaTrustPolicy = use(MediaTrustPolicyContext);
-  if (!href || mediaTrustPolicy === null) return null;
-  const mediaType = getTrustedEvidenceMediaType(href, mediaTrustPolicy);
-  return mediaType === 'image' || mediaType === 'video' ? mediaType : null;
-}
-
 export type MarkdownElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps;
 
-function MediaFooterLink({ href, children }: { href: string | undefined; children: ReactNode }) {
+function MarkdownAttachment({ url, name }: { url: string; name: string }) {
+  const { targets, open, dialog } = useAttachmentViewer([{ url, name }]);
   return (
-    <div className="text-xs text-muted-foreground mt-1">
-      <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-        {children}
-      </a>
-    </div>
+    <span className="not-prose my-2 block">
+      {targets.map((target) => <AttachmentTile key={url} target={target} onOpen={open} />)}
+      {dialog}
+    </span>
   );
 }
 
-function MarkdownLink({ href, children, node: _node, ...props }: MarkdownElementProps<'a'>) {
-  const { t } = useTranslation();
-  const mediaKind = useTrustedMediaKind(href);
+type LinkNode = NonNullable<MarkdownElementProps<'a'>['node']>;
 
-  switch (mediaKind) {
-    case 'image':
-      return (
-        <div className="my-4">
-          <img
-            src={href}
-            alt={plainText(children) || t('markdown.media')}
-            className="max-w-full h-auto rounded border"
-            style={{ maxWidth: '500px' }}
-          />
-          <MediaFooterLink href={href}>{t('markdown.viewFullSize')}</MediaFooterLink>
-        </div>
-      );
-    case 'video':
-      return (
-        <div className="my-4">
-          <video src={href} controls className="max-w-full h-auto rounded border" style={{ maxWidth: '500px' }} />
-          <MediaFooterLink href={href}>{t('markdown.openInNewTab')}</MediaFooterLink>
-        </div>
-      );
-    case null: {
-      const isExternal = href?.startsWith('http') === true;
-      return (
-        <a
-          href={href}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-          {...props}
-        >
-          {children}
-        </a>
-      );
-    }
-  }
+function containsImage({ children }: LinkNode): boolean {
+  return children.some((child) => child.type === 'element' && (child.tagName === 'img' || containsImage(child)));
 }
 
-function MarkdownImage({ src, alt, node: _node, ...props }: MarkdownElementProps<'img'>) {
-  const source = typeof src === 'string' ? src : undefined;
-  const mediaKind = useTrustedMediaKind(source);
-
-  if (mediaKind === 'image') {
-    return (
-      <img
-        src={source}
-        alt={alt ?? ''}
-        className="max-w-full h-auto rounded border"
-        style={{ maxWidth: '500px' }}
-        {...props}
-      />
-    );
+function MarkdownLink({ href, children, node, ...props }: MarkdownElementProps<'a'>) {
+  const mediaTrustPolicy = useMediaTrustPolicy();
+  if (href !== undefined && isTrustedMediaUrl(href, mediaTrustPolicy)) {
+    return <MarkdownAttachment url={href} name={plainText(children)} />;
   }
+  const safe = safeExternalHref(href);
+  const holdsImage = node !== undefined && containsImage(node);
+  const label = holdsImage ? href : children;
+  const link = safe?.startsWith('/') === true
+    ? <a href={safe} {...props}>{label}</a>
+    : <ExternalLink href={href}>{label}</ExternalLink>;
+  return holdsImage ? <>{children}{link}</> : link;
+}
 
-  return (
-    <a href={source} target="_blank" rel="noopener noreferrer">
-      {alt || source}
-    </a>
-  );
+function MarkdownImage({ src, alt }: MarkdownElementProps<'img'>) {
+  return typeof src === 'string' && src !== '' ? <MarkdownAttachment url={src} name={alt ?? ''} /> : alt;
 }
 
 function MarkdownPre({ children, node: _node, ...props }: MarkdownElementProps<'pre'>) {
@@ -154,7 +110,6 @@ const markdownComponents: Components = {
 
 const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRendererProps) => {
   const { t } = useTranslation();
-  const mediaTrustPolicy = useMediaTrustPolicy();
   const unknownTimeLabel = t('markdown.unknownTime');
   const markPlayers = playerStrong !== undefined;
 
@@ -174,7 +129,7 @@ const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRenderer
 
   return (
     <div className={cn(
-      "prose prose-sm max-w-none",
+      "prose prose-sm max-w-none wrap-anywhere",
       "prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground",
       "prose-blockquote:text-muted-foreground prose-blockquote:border-l-border",
       "prose-ul:text-foreground prose-ol:text-foreground prose-li:text-foreground",
@@ -182,14 +137,13 @@ const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRenderer
       "prose-hr:border-border",
       className
     )}>
-      <MediaTrustPolicyContext value={mediaTrustPolicy}>
-        <ReactMarkdown
-          skipHtml
-          components={playerStrong === undefined ? markdownComponents : { ...markdownComponents, strong: playerStrong }}
-        >
-          {processedContent}
-        </ReactMarkdown>
-      </MediaTrustPolicyContext>
+      <ReactMarkdown
+        skipHtml
+        remarkPlugins={[linkAddresses]}
+        components={playerStrong === undefined ? markdownComponents : { ...markdownComponents, strong: playerStrong }}
+      >
+        {processedContent}
+      </ReactMarkdown>
     </div>
   );
 };

@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Section } from '@/components/ui/Section';
 import { keyByContent } from '@/lib/stable-keys';
 import type { PanelTicketChatLine } from '@/features/ticket/tickets';
 import { formatTime } from '@/lib/time/date-utils';
+
+const RECENT_LINES = 6;
 
 function chatLineContentKey(line: PanelTicketChatLine): string {
   return `${String(line.timestamp ?? '')}|${line.sender}|${line.text}`;
@@ -13,8 +17,8 @@ function ChatLine({ line }: { line: PanelTicketChatLine }) {
   const timeLabel = structured && line.timestamp !== null ? formatTime(line.timestamp) : '';
 
   return (
-    <div className="flex gap-2 py-0.5 hover:bg-muted/70 px-1 rounded">
-      {timeLabel ? <span className="text-muted-foreground shrink-0">{timeLabel}</span> : null}
+    <div className="flex gap-2 py-0.5">
+      {timeLabel ? <span className="shrink-0 text-muted-foreground">{timeLabel}</span> : null}
       {structured ? <span className="font-semibold text-primary">{line.sender}:</span> : null}
       <span className="min-w-0 text-foreground wrap-anywhere">{line.text}</span>
     </div>
@@ -23,19 +27,23 @@ function ChatLine({ line }: { line: PanelTicketChatLine }) {
 
 export function TicketChatLog({ lines }: { lines: readonly PanelTicketChatLine[] }) {
   const { t } = useTranslation();
+  const [showsAll, setShowsAll] = useState(false);
+  const keyedLines = keyByContent(lines, chatLineContentKey);
+  const visibleLines = showsAll ? keyedLines : keyedLines.slice(-RECENT_LINES);
 
   return (
-    <Card className="shadow-card">
-      <CardHeader className="pb-3">
-        <CardTitle>{t('ticket.chatLog.title', { count: lines.length })}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="max-h-[300px] overflow-y-auto space-y-1 font-mono text-sm bg-muted/50 rounded-lg p-3">
-          {keyByContent(lines, chatLineContentKey).map(({ key, item }) => (
-            <ChatLine key={key} line={item} />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <Section
+      title={t('ticket.chatLog.title', { count: lines.length })}
+      className="space-y-2"
+      action={lines.length > RECENT_LINES && (
+        <Button variant="ghost" size="sm" className="-mr-3 h-7 text-muted-foreground" aria-expanded={showsAll} onClick={() => { setShowsAll(!showsAll); }}>
+          {t(showsAll ? 'common.showLess' : 'common.showMore')}
+        </Button>
+      )}
+    >
+      <div className="rounded-md bg-field p-3 font-mono text-sm">
+        {visibleLines.map(({ key, item }) => <ChatLine key={key} line={item} />)}
+      </div>
+    </Section>
   );
 }

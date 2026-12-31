@@ -16,6 +16,7 @@ import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.access.PublicRecordAccessService;
+import gg.modl.backend.ticket.content.ReplyText;
 import gg.modl.backend.ticket.content.TicketDataKeys;
 import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
@@ -301,7 +302,7 @@ public class MinecraftTicketService {
     @Nullable
     private static String firstPlayerVisibleContent(ThreadDigest thread) {
         TicketReply first = thread.firstVisibleReply();
-        return first == null ? null : first.getContent();
+        return first == null ? null : ReplyText.orFileNames(first);
     }
 
     private List<MinecraftReportView> toMinecraftReports(List<ListedTicket> listed) {
@@ -445,7 +446,7 @@ public class MinecraftTicketService {
         for (TicketReply reply : ticket.ensureReplies()) {
             replies.add(new MinecraftTicketDetailReplyView(
                 reply.getId(),
-                reply.getContent(),
+                ReplyText.orFileNames(reply),
                 reply.getName(),
                 reply.getCreatorIdentifier(),
                 reply.isStaff(),

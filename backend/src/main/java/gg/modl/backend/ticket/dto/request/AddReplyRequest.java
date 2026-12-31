@@ -7,6 +7,7 @@ public record AddReplyRequest(
     String name,
     String content,
     @Nullable List<Object> attachments,
-    @Nullable String action
+    @Nullable String action,
+    @Nullable String id
 ) {
 }

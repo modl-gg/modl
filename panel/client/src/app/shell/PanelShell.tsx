@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType } from 'react';
-import { Route, Switch, useLocation } from 'wouter';
+import { Route, Switch, useLocation, useSearch } from 'wouter';
 import { ReplayDialogHost } from '@/features/replay/ReplayDialogHost';
 import { SetupGate } from '@/features/setup/SetupGate';
 import { VoiceDialogHost } from '@/features/voice/VoiceDialogHost';
@@ -10,6 +10,7 @@ import type { PagePathOf } from '@/app/routes/app-pages';
 import { isNavPathActive } from '@/app/routes/nav-active';
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 import { SETTINGS_ROOT_PATH } from '@/features/settings/settings-access';
+import { isConversationAddress } from '@/features/ticket/ticket-view';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import MobileNavbar from './MobileNavbar';
@@ -51,23 +52,25 @@ function PanelRoutes() {
 export default function PanelShell() {
   const { user } = useAuth();
   const [location] = useLocation();
+  const search = useSearch();
   const isMobile = useIsMobile();
+  const showsMobileNav = isMobile && !isConversationAddress(location, search);
   const isSettingsPage = isNavPathActive(SETTINGS_ROOT_PATH, location);
 
   return (
     <PlayerWindowProvider key={user?.identity ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
       {user !== null && <VoiceDialogHost />}
-      <div className={cn('flex min-h-dvh bg-background', isMobile && 'flex-col [--mobile-nav-height:4rem]')}>
+      <div className={cn('flex min-h-dvh bg-background', isMobile && 'flex-col', showsMobileNav && '[--mobile-nav-height:4rem]')}>
         {!isMobile && (
           <ErrorBoundary resetKey={location}>
             <Sidebar showSourceLink={isSettingsPage} />
           </ErrorBoundary>
         )}
-        <main className={cn('flex-1 bg-background', isMobile ? 'pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]' : 'min-w-0 pl-24')}>
+        <main className={cn('flex-1 bg-background', isMobile ? 'pb-[calc(var(--mobile-nav-height,0px)+env(safe-area-inset-bottom))]' : 'min-w-0 pl-24')}>
           <PanelRoutes />
         </main>
-        {isMobile && (
+        {showsMobileNav && (
           <ErrorBoundary resetKey={location}>
             <MobileNavbar />
           </ErrorBoundary>

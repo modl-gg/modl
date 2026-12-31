@@ -12,6 +12,7 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.content.AttachmentUrls;
 import gg.modl.backend.ticket.settings.TicketFormSettings;
 import gg.modl.backend.ticket.settings.TicketFormSettingsService;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -59,6 +61,7 @@ import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 public class TicketService {
     private static final String NOT_FOUND_MESSAGE = "Ticket not found";
     private static final String ALREADY_SUBMITTED = "TICKET_ALREADY_SUBMITTED";
+    private static final String REPLY_ALREADY_SENT = "TICKET_REPLY_ALREADY_SENT";
     public static final String REPORT_NOT_OPEN = "REPORT_NOT_OPEN";
     private static final String DEFAULT_CREATOR_NAME = "API User";
     private static final String NO_CHANGE_REQUESTED = "No ticket change requested";
@@ -119,8 +122,9 @@ public class TicketService {
     private static void requireWithinLimits(CreateTicketRequest request) {
         TicketInputLimits.requireLine("subject", request.subject());
         TicketInputLimits.requireLine("creatorIdentifier", request.creatorIdentifier());
-        TicketInputLimits.requireText("description", request.description());
+        TicketInputLimits.requireMessage("description", request.description());
         TicketInputLimits.requireForm("formData", request.formData());
+        TicketInputLimits.requireAnswers(request.formData());
         TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }
@@ -129,6 +133,7 @@ public class TicketService {
         TicketInputLimits.requireLine("subject", request.subject());
         TicketInputLimits.requireLine("creatorIdentifier", request.creatorIdentifier());
         TicketInputLimits.requireForm("formData", request.formData());
+        TicketInputLimits.requireAnswers(request.formData());
         TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }
@@ -187,7 +192,11 @@ public class TicketService {
         requireWithinLimits(request);
         changeAuthorizer.requirePermitted(server, staffEmail, changes);
         Ticket updated = unitOfWork.write(() -> {
-            Ticket applied = applyUpdate(server, ticketId, request, staffEmail);
+            Ticket ticket = requireTicket(ticketId);
+            if (repeatsStoredReply(ticket, request.newReply())) {
+                return ticket;
+            }
+            Ticket applied = applyUpdate(server, ticket, request, staffEmail);
             auditor.recordStaffAction(server, staffEmail, "Updated ticket " + applied.getId() + " (" + TicketChange.describe(changes) + ")");
             return applied;
         });
@@ -208,15 +217,14 @@ public class TicketService {
         }
     }
 
-    private Ticket applyUpdate(Server server, String ticketId, UpdateTicketRequest request, @Nullable String staffEmail) {
-        Ticket ticket = requireTicket(ticketId);
+    private Ticket applyUpdate(Server server, Ticket ticket, UpdateTicketRequest request, @Nullable String staffEmail) {
         String id = ticket.getId();
         if (request.data() != null) {
             TicketDataKeys.requireProtectedUnchanged(ticket.getData(), request.data());
         }
         Instant now = clock.instant();
         TicketStatus status = requestedStatus(ticket.getStatus(), request);
-        TicketReply reply = request.newReply() != null ? ticketMessages.staffReply(request.newReply(), now) : null;
+        TicketReply reply = request.newReply() != null ? identifiedReply(request.newReply(), now) : null;
         if (reply != null) {
             replyAppender.requireOpenForStaffReply(ticket, status);
         }
@@ -254,6 +262,31 @@ public class TicketService {
             unitOfWork.afterCommit(() -> notificationService.notifyTicketClosed(server, saved));
         }
         return saved;
+    }
+
+    private TicketReply identifiedReply(AddReplyRequest request, Instant now) {
+        TicketReply reply = ticketMessages.staffReply(request, now);
+        return request.id() == null ? reply : reply.toBuilder().id(request.id()).build();
+    }
+
+    private static boolean repeatsStoredReply(Ticket ticket, @Nullable AddReplyRequest reply) {
+        if (reply == null || reply.id() == null) {
+            return false;
+        }
+        Optional<TicketReply> stored = ticket.getReplies().stream()
+            .filter(candidate -> reply.id().equals(candidate.getId()))
+            .findFirst();
+        if (stored.isPresent() && !isSameReply(stored.get(), reply)) {
+            throw new ConflictException("An earlier version of this reply is already on the ticket", REPLY_ALREADY_SENT);
+        }
+        return stored.isPresent();
+    }
+
+    private static boolean isSameReply(TicketReply stored, AddReplyRequest reply) {
+        return stored.isStaff()
+            && Objects.equals(stored.getContent(), reply.content())
+            && Objects.equals(stored.getAction(), reply.action())
+            && AttachmentUrls.all(stored.getAttachments()).equals(AttachmentUrls.all(reply.attachments()));
     }
 
     @Nullable

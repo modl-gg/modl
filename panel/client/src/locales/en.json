@@ -1890,9 +1890,6 @@
     "replyFailed": "Could not send the reply.",
     "uploadFailedDesc": "The attachments could not be uploaded, so the reply was not sent.",
     "uploadingFile": "Uploading {{name}} ({{size}} MB)...",
-    "actions": {
-      "comment": "Comment"
-    },
     "ai": {
       "analyzedOn": "Analyzed on {{date}}",
       "apply": "Apply",
@@ -1936,12 +1933,9 @@
       "reductionNotShorter": "A reduction must make the punishment end earlier."
     },
     "assignment": {
-      "assigned": "Assigned",
-      "assignMe": "Assign to me",
       "label": "Assigned",
-      "unassigned": "Unassigned",
-      "unassignMe": "Unassign me",
-      "failed": "Could not update the assignment."
+      "failed": "Could not update the assignment.",
+      "search": "Search staff"
     },
     "avatarAlt": "{{name}} avatar",
     "badge": {
@@ -1972,12 +1966,10 @@
     "notFoundDesc": "The ticket with ID \"{{id}}\" could not be found.",
     "pendingFile": "(Pending)",
     "punishment": {
-      "attachmentsNeedReply": "Add a reply text to send the attachments.",
       "attachmentsNotUploaded": "The attachments could not be uploaded, so nothing was issued.",
-      "description": "Apply punishment as part of this response",
-      "noPlayerUuid": "No player UUID found for this ticket. Only the username is available: {{player}}",
       "reportedPlayer": "reported player",
-      "title": "Punish {{player}}"
+      "title": "Punish {{player}}",
+      "andClose": "{{punishment}} and close ticket"
     },
     "reduce": {
       "invalidDuration": "Enter a duration greater than zero."
@@ -2019,7 +2011,6 @@
       "application": "Application"
     },
     "playerLabel": "Player",
-    "replyAction": "Reply as",
     "replyLabel": "Reply",
     "voice": {
       "title": "Voice evidence",
@@ -2043,6 +2034,27 @@
       "selfHarm": "Self-harm",
       "threats": "Threats",
       "voiceSegment": "Voice segment"
+    },
+    "quickReply": "Quick reply",
+    "noQuickReply": "No quick reply",
+    "sendAndClose": "Send and close",
+    "close": "Close ticket",
+    "message": {
+      "menu": "Message options",
+      "quote": "Reply with quote",
+      "copyText": "Copy text",
+      "copyLink": "Copy link",
+      "copyFailed": "Could not copy the message."
+    },
+    "noMessages": "No messages yet",
+    "newMessages": "New messages",
+    "record": {
+      "label": "Punishments",
+      "none": "None",
+      "active_one": "{{count}} active",
+      "active_other": "{{count}} active",
+      "past_one": "{{count}} past",
+      "past_other": "{{count}} past"
     }
   },
   "audit": {
@@ -2205,6 +2217,7 @@
     "evidenceLimit": "This upload link has reached its limit. Ask for a new link.",
     "alreadySubmitted": "This ticket was already submitted.",
     "assigneeNotStaff": "One of the chosen people is no longer a staff member. Choose again.",
+    "replyAlreadySent": "Your earlier version was already sent. Check the conversation before you send again.",
     "databaseMoving": "modl is moving to another database. Changes are paused until it restarts.",
     "inviteOwner": "This address belongs to the owner.",
     "inviteAlreadyStaff": "This address already belongs to a staff member.",
@@ -2870,7 +2883,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "Yes",
       "vpnNo": "No",
-      "vpnUnknown": "Unknown",
       "hosting": "Hosting",
       "seen": "First seen {{first}} · last seen {{last}} · logins: {{logins}}",
       "title": "Addresses"
@@ -2933,7 +2945,6 @@
     "evidence": "Evidence",
     "staffNotes": "Staff notes",
     "applying": "Applying...",
-    "selectOptions": "Select punishment options",
     "missingInfo": "Missing information",
     "selectCategory": "Select a punishment category.",
     "selectSeverityLevel": "Select a severity level.",
@@ -2951,12 +2962,8 @@
     "linkedBanSearchPlaceholder": "Enter punishment ID or player name...",
     "selectedLinkedBan": "Selected: {{id}}",
     "evidencePlaceholder": "Evidence URL or description...",
-    "applyWithPreview": "Apply: {{preview}}",
     "offlineTimerNotice": "The player is offline, so the timer starts at their next login.",
     "preview": {
-      "banUntilNameChange": "{{base}} - ban until the username changes",
-      "banUntilSkinChange": "{{base}} - ban until the skin changes",
-      "banUntilNameOrSkinChange": "{{base}} - ban until the username or skin changes",
       "seconds_one": "{{count}} second",
       "seconds_other": "{{count}} seconds",
       "minutes_one": "{{count}} minute",
@@ -2968,20 +2975,7 @@
       "weeks_one": "{{count}} week",
       "weeks_other": "{{count}} weeks",
       "months_one": "{{count}} month",
-      "months_other": "{{count}} months",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "kick",
-      "actionMute": "mute",
-      "actionBan": "ban",
-      "actionBlacklist": "blacklist",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - Permanent {{action}}",
-      "timed": "{{base}} - {{duration}} {{action}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - Permanent kick",
-      "permanentMute": "{{base}} - Permanent mute",
-      "permanentBan": "{{base}} - Permanent ban",
-      "permanentBlacklist": "{{base}} - Permanent blacklist"
+      "months_other": "{{count}} months"
     },
     "modificationRecord": {
       "manualPardon": "Pardoned",
@@ -3001,6 +2995,21 @@
       "gameplay": "Gameplay",
       "social": "Social",
       "administrative": "Administrative"
+    },
+    "type": "Type",
+    "moreOptions": "More options",
+    "action": {
+      "kick": "Kick",
+      "mute": "Mute",
+      "muteFor": "Mute for {{duration}}",
+      "mutePermanently": "Mute permanently",
+      "ban": "Ban",
+      "banFor": "Ban for {{duration}}",
+      "banPermanently": "Ban permanently",
+      "blacklist": "Blacklist",
+      "banUntilNameChange": "Ban until the username changes",
+      "banUntilSkinChange": "Ban until the skin changes",
+      "banUntilNameOrSkinChange": "Ban until the username or skin changes"
     }
   },
   "evidence": {
@@ -3038,12 +3047,11 @@
     "uploadFiles": "Upload files",
     "attachmentRemoved": "Attachment removed",
     "attachmentRemovedDesc": "{{name}} has been removed from this session.",
-    "attachments": "Attachments",
     "removeAttachment": "Remove attachment",
     "maxFilesReached": "Maximum files reached",
     "maxFilesReachedDesc_one": "You can upload at most {{count}} file. Some files were not added.",
     "maxFilesReachedDesc_other": "You can upload at most {{count}} files. Some files were not added.",
-    "unsupportedType": "File type {{type}} is not supported. Allowed types: {{allowed}}",
+    "unsupportedType": "Unsupported file type",
     "fileTooLarge": "File size exceeds limit of {{limit}}",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "Remove {{name}}",
@@ -3097,8 +3105,7 @@
     "linkRequiredDesc": "This ticket is private. Open it with the link you got when you created it. Staff can send you the link again if you lost it.",
     "submitting": "Submitting...",
     "noSubject": "No subject",
-    "defaultCategory": "Support",
-    "downloadFile": "Download {{name}}"
+    "defaultCategory": "Support"
   },
   "appeals": {
     "validation": {
@@ -3266,13 +3273,12 @@
   },
   "markdown": {
     "unknownTime": "Unknown time",
-    "media": "Media",
-    "viewFullSize": "View full size",
-    "openInNewTab": "Open in new tab",
     "enterContent": "Enter content...",
     "editorLabel": "Markdown content editor",
     "helpExample": "**Bold text** and *italic text*\n\n`inline code` and code blocks:\n```\nconsole.log(\"Hello World\");\n```\n\n> This is a blockquote\n> It can span multiple lines\n\n- Bulleted lists\n- Are supported\n- With multiple items\n\n1. Numbered lists\n2. Are also supported\n3. And automatically numbered\n\n[Links](https://example.com) work too.\n\n---\n\nHorizontal lines separate content.",
-    "formattingHelp": "Formatting help"
+    "formattingHelp": "Formatting help",
+    "openLink": "Open this link?",
+    "openInNewTab": "Open in new tab"
   },
   "publicReply": {
     "threadFull": "This conversation is full. Staff will continue it with you.",
@@ -3346,6 +3352,7 @@
   },
   "replayViewer": {
     "title": "Replay",
+    "download": "Download replay",
     "players": "Players",
     "follow": "Follow {{name}}",
     "inventoryOf": "Inventory of {{name}}",
@@ -3643,5 +3650,24 @@
       "liveScreening": "The text of live voice chat is sent to {{provider}} to find speech that breaks the rules.",
       "liveEscalation": "The text of flagged moments is sent to {{provider}} for analysis."
     }
+  },
+  "attachment": {
+    "download": "Download",
+    "downloadTitle": "Download {{name}}?",
+    "downloadWarning": "This file could be unsafe.",
+    "previousFile": "Previous file",
+    "nextFile": "Next file",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to window",
+    "actualSize": "Actual size",
+    "pageNumber": "Page {{number}}",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "unreadable": "This file could not be opened.",
+    "tooLarge": "This file is too large to preview.",
+    "pageUnreadable": "This page could not be shown.",
+    "truncated": "Only the first {{size}} is shown."
   }
 }

@@ -684,381 +684,382 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       "al\022?\n\010gameplay\030\002 \001(\0132\033.modl.v1.CategoryT" +
       "hresholdsB\006\272H\003\310\001\001R\010gameplay\"3\n\031Punishmen" +
       "tDefaultSettings\022\026\n\006silent\030\001 \001(\010R\006silent" +
-      "\"x\n\022CategoryThresholds\022\026\n\006medium\030\001 \001(\005R\006" +
-      "medium\022\032\n\010habitual\030\002 \001(\005R\010habitual\022.\n\023po" +
-      "int_expiry_months\030\003 \001(\005R\021pointExpiryMont" +
-      "hs\"\367\001\n\022TicketFormSettings\022%\n\003bug\030\001 \001(\0132\023" +
-      ".modl.v1.TicketFormR\003bug\022-\n\007support\030\002 \001(" +
-      "\0132\023.modl.v1.TicketFormR\007support\0225\n\013appli" +
-      "cation\030\003 \001(\0132\023.modl.v1.TicketFormR\013appli" +
-      "cation\022+\n\006player\030\004 \001(\0132\023.modl.v1.TicketF" +
-      "ormR\006player\022\'\n\004chat\030\005 \001(\0132\023.modl.v1.Tick" +
-      "etFormR\004chat\"\215\002\n\nTicketForm\022#\n\rrequire_e" +
-      "mail\030\001 \001(\010R\014requireEmail\022,\n\022require_emai" +
-      "l_auth\030\002 \001(\010R\020requireEmailAuth\022:\n\031allow_" +
-      "email_notifications\030\003 \001(\010R\027allowEmailNot" +
-      "ifications\0224\n\006fields\030\004 \003(\0132\022.modl.v1.For" +
-      "mFieldB\010\272H\005\222\001\002\020dR\006fields\022:\n\010sections\030\005 \003" +
-      "(\0132\024.modl.v1.FormSectionB\010\272H\005\222\001\002\0202R\010sect" +
-      "ions\"\353\003\n\tFormField\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@R" +
-      "\002id\022\033\n\004type\030\002 \001(\tB\007\272H\004r\002\030 R\004type\022\036\n\005labe" +
-      "l\030\003 \001(\tB\010\272H\005r\003\030\350\007R\005label\022*\n\013description\030" +
-      "\004 \001(\tB\010\272H\005r\003\030\320\017R\013description\022\032\n\010required" +
-      "\030\005 \001(\010R\010required\022)\n\007options\030\006 \003(\tB\017\272H\014\222\001" +
-      "\t\020d\"\005r\003\030\200\002R\007options\022\024\n\005order\030\007 \001(\005R\005orde" +
-      "r\022&\n\nsection_id\030\010 \001(\tB\007\272H\004r\002\030@R\tsectionI" +
-      "d\022y\n\026option_section_mapping\030\n \003(\0132,.modl" +
-      ".v1.FormField.OptionSectionMappingEntryB" +
-      "\025\272H\022\232\001\017\020d\"\005r\003\030\200\002*\004r\002\030@R\024optionSectionMap" +
-      "ping\032G\n\031OptionSectionMappingEntry\022\020\n\003key" +
-      "\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001J\004\010" +
-      "\t\020\nR\rgo_to_section\"\307\002\n\013FormSection\022\027\n\002id" +
-      "\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r" +
-      "\003\030\200\002R\005title\022*\n\013description\030\003 \001(\tB\010\272H\005r\003\030" +
-      "\320\017R\013description\022\024\n\005order\030\004 \001(\005R\005order\0220\n" +
-      "\020show_if_field_id\030\005 \001(\tB\007\272H\004r\002\030@R\rshowIf" +
-      "FieldId\022,\n\rshow_if_value\030\006 \001(\tB\010\272H\005r\003\030\200\002" +
-      "R\013showIfValue\0225\n\016show_if_values\030\007 \003(\tB\017\272" +
-      "H\014\222\001\t\020d\"\005r\003\030\200\002R\014showIfValues\022&\n\017hide_by_" +
-      "default\030\010 \001(\010R\rhideByDefault\"=\n\023TicketLa" +
-      "belSettings\022&\n\006labels\030\001 \003(\0132\016.modl.v1.La" +
-      "belR\006labels\"\264\001\n\005Label\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002" +
-      "\030@R\002id\022%\n\004name\030\002 \001(\tB\021\272H\016r\014\020\001\030@2\006.*\\S.*R" +
-      "\004name\022?\n\005color\030\003 \001(\tB)\272H&r$2\"^#([A-Fa-f0" +
-      "-9]{6}|[A-Fa-f0-9]{3})$R\005color\022*\n\013descri" +
-      "ption\030\004 \001(\tB\010\272H\005r\003\030\200\004R\013description\"W\n\025Qu" +
-      "ickResponseSettings\022>\n\ncategories\030\001 \003(\0132" +
-      "\036.modl.v1.QuickResponseCategoryR\ncategor" +
-      "ies\"\313\001\n\025QuickResponseCategory\022\016\n\002id\030\001 \001(" +
-      "\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\0221\n\014ticket_type" +
-      "s\030\003 \003(\tB\016\272H\013\222\001\010\020\020\"\004r\002\030 R\013ticketTypes\0226\n\007" +
-      "actions\030\004 \003(\0132\034.modl.v1.QuickResponseAct" +
-      "ionR\007actions\022\031\n\005order\030\005 \001(\005H\000R\005order\210\001\001B" +
-      "\010\n\006_order\"\230\002\n\023QuickResponseAction\022\016\n\002id\030" +
-      "\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\030\n\007message" +
-      "\030\003 \001(\tR\007message\022\031\n\005order\030\004 \001(\005H\000R\005order\210" +
-      "\001\001\022&\n\014close_ticket\030\005 \001(\010H\001R\013closeTicket\210" +
-      "\001\001\022,\n\017show_punishment\030\006 \001(\010H\002R\016showPunis" +
-      "hment\210\001\001\022#\n\rappeal_action\030\007 \001(\tR\014appealA" +
-      "ctionB\010\n\006_orderB\017\n\r_close_ticketB\022\n\020_sho" +
-      "w_punishment\"\215\007\n\024AIModerationSettings\022(\n" +
-      "\020enable_ai_review\030\001 \001(\010R\016enableAIReview\022" +
-      "8\n\030enable_automated_actions\030\002 \001(\010R\026enabl" +
-      "eAutomatedActions\022j\n\025ai_punishment_confi" +
-      "gs\030\003 \003(\01326.modl.v1.AIModerationSettings." +
-      "AiPunishmentConfigsEntryR\023aiPunishmentCo" +
-      "nfigs\022\030\n\007version\030\004 \001(\003R\007version\022S\n\024repor" +
-      "t_transcription\030\005 \001(\0162 .modl.v1.ReportTr" +
-      "anscriptionModeR\023reportTranscription\0222\n\025" +
-      "analyze_voice_reports\030\006 \001(\010R\023analyzeVoic" +
-      "eReports\022J\n\"allow_automated_actions_from" +
-      "_voice\030\007 \001(\010R\036allowAutomatedActionsFromV" +
-      "oice\022/\n\023transcription_ready\030\010 \001(\010R\022trans" +
-      "criptionReady\0220\n\024voice_analysis_ready\030\t " +
-      "\001(\010R\022voiceAnalysisReady\0226\n\027voice_actions" +
-      "_supported\030\n \001(\010R\025voiceActionsSupported\022" +
-      "N\n\020acknowledgements\030\013 \003(\0132\".modl.v1.Proc" +
-      "essingAcknowledgementR\020acknowledgements\022" +
-      "f\n\034acknowledgement_requirements\030\014 \003(\0132#." +
-      "modl.v1.AcknowledgementRequirementR\033ackn" +
-      "owledgementRequirements\032c\n\030AiPunishmentC" +
-      "onfigsEntry\022\020\n\003key\030\001 \001(\tR\003key\0221\n\005value\030\002" +
-      " \001(\0132\033.modl.v1.AIPunishmentConfigR\005value" +
-      ":\0028\001\"y\n\022AIPunishmentConfig\022\016\n\002id\030\001 \001(\tR\002" +
-      "id\022\022\n\004name\030\002 \001(\tR\004name\022%\n\016ai_description" +
-      "\030\003 \001(\tR\raiDescription\022\030\n\007enabled\030\004 \001(\010R\007" +
-      "enabled\"\321\004\n\017WebhookSettings\0221\n\025discord_a" +
-      "dmin_role_id\030\002 \001(\tR\022discordAdminRoleId\022\031" +
-      "\n\010bot_name\030\003 \001(\tR\007botName\022\035\n\navatar_url\030" +
-      "\004 \001(\tR\tavatarUrl\022\030\n\007enabled\030\005 \001(\010R\007enabl" +
-      "ed\022J\n\rnotifications\030\006 \001(\0132$.modl.v1.Webh" +
-      "ookNotificationSettingsR\rnotifications\022G" +
-      "\n\017embed_templates\030\007 \001(\0132\036.modl.v1.Webhoo" +
-      "kEmbedTemplatesR\016embedTemplates\022\030\n\007versi" +
-      "on\030\010 \001(\003R\007version\022<\n\032discord_webhook_con" +
-      "figured\030\t \001(\010R\030discordWebhookConfigured\022" +
-      ";\n\032discord_webhook_url_suffix\030\n \001(\tR\027dis" +
-      "cordWebhookUrlSuffix\022X\n\025last_delivery_fa" +
-      "ilure\030\013 \001(\0132\037.modl.v1.WebhookDeliveryFai" +
-      "lureH\000R\023lastDeliveryFailure\210\001\001B\030\n\026_last_" +
-      "delivery_failureJ\004\010\001\020\002R\023discord_webhook_" +
-      "url\"\204\001\n\026WebhookDeliveryFailure\022\033\n\tfailed" +
-      "_at\030\001 \001(\003R\010failedAt\022\024\n\005event\030\002 \001(\tR\005even" +
-      "t\022\026\n\006reason\030\003 \001(\tR\006reason\022\037\n\013http_status" +
-      "\030\004 \001(\005R\nhttpStatus\"\206\001\n\033WebhookNotificati" +
-      "onSettings\022\037\n\013new_tickets\030\001 \001(\010R\nnewTick" +
-      "ets\022\'\n\017new_punishments\030\002 \001(\010R\016newPunishm" +
-      "ents\022\035\n\naudit_logs\030\003 \001(\010R\tauditLogs\"\335\001\n\025" +
-      "WebhookEmbedTemplates\022>\n\013new_tickets\030\001 \001" +
-      "(\0132\035.modl.v1.WebhookEmbedTemplateR\nnewTi" +
-      "ckets\022F\n\017new_punishments\030\002 \001(\0132\035.modl.v1" +
-      ".WebhookEmbedTemplateR\016newPunishments\022<\n" +
-      "\naudit_logs\030\003 \001(\0132\035.modl.v1.WebhookEmbed" +
-      "TemplateR\tauditLogs\"\230\001\n\024WebhookEmbedTemp" +
-      "late\022\024\n\005title\030\001 \001(\tR\005title\022 \n\013descriptio" +
-      "n\030\002 \001(\tR\013description\022\024\n\005color\030\003 \001(\tR\005col" +
-      "or\0222\n\006fields\030\004 \003(\0132\032.modl.v1.WebhookEmbe" +
-      "dFieldR\006fields\"U\n\021WebhookEmbedField\022\022\n\004n" +
-      "ame\030\001 \001(\tR\004name\022\024\n\005value\030\002 \001(\tR\005value\022\026\n" +
-      "\006inline\030\003 \001(\010R\006inline\"\245\014\n\016PunishmentType" +
-      "\022\023\n\002id\030\001 \001(\005H\000R\002id\210\001\001\022\022\n\004name\030\002 \001(\tR\004nam" +
-      "e\022\032\n\010category\030\003 \001(\tR\010category\022\'\n\014customi" +
-      "zable\030\004 \001(\010H\001R\014customizable\210\001\001\022\035\n\007ordina" +
-      "l\030\005 \001(\005H\002R\007ordinal\210\001\001\022:\n\tdurations\030\006 \001(\013" +
-      "2\034.modl.v1.PunishmentDurationsR\tduration" +
-      "s\022A\n\032single_severity_punishment\030\007 \001(\010H\003R" +
-      "\030singleSeverityPunishment\210\001\001\022Z\n\031single_s" +
-      "everity_durations\030\010 \001(\0132\036.modl.v1.Offens" +
-      "eLevelDurationsR\027singleSeverityDurations" +
-      "\0229\n\026single_severity_points\030\t \001(\005H\004R\024sing" +
-      "leSeverityPoints\210\001\001\0221\n\006points\030\n \001(\0132\031.mo" +
-      "dl.v1.PunishmentPointsR\006points\022(\n\rcustom" +
-      "_points\030\013 \001(\005H\005R\014customPoints\210\001\001\022+\n\021staf" +
-      "f_description\030\014 \001(\tR\020staffDescription\022-\n" +
-      "\022player_description\030\r \001(\tR\021playerDescrip" +
-      "tion\0222\n\023can_be_alt_blocking\030\016 \001(\010H\006R\020can" +
-      "BeAltBlocking\210\001\001\0220\n\022can_be_stat_wiping\030\017" +
-      " \001(\010H\007R\017canBeStatWiping\210\001\001\022#\n\nappealable" +
-      "\030\020 \001(\010H\010R\nappealable\210\001\001\0224\n\013appeal_form\030\021" +
-      " \001(\0132\023.modl.v1.AppealFormR\nappealForm\022B\n" +
-      "\033permanent_until_skin_change\030\022 \001(\010H\tR\030pe" +
-      "rmanentUntilSkinChange\210\001\001\022J\n\037permanent_u" +
-      "ntil_username_change\030\023 \001(\010H\nR\034permanentU" +
-      "ntilUsernameChange\210\001\001\0229\n\026accepts_ai_sugg" +
-      "estions\030\024 \001(\010H\013R\024acceptsAiSuggestions\210\001\001" +
-      "\0224\n\013voice_scope\030\025 \001(\0162\023.modl.v1.VoiceSco" +
-      "peR\nvoiceScope\0225\n\024voice_toggle_default\030\026" +
-      " \001(\010H\014R\022voiceToggleDefault\210\001\001\022/\n\021silent_" +
-      "by_default\030\027 \001(\010H\rR\017silentByDefault\210\001\001\0227" +
-      "\n\025silent_toggle_default\030\030 \001(\010H\016R\023silentT" +
-      "oggleDefault\210\001\001B\005\n\003_idB\017\n\r_customizableB" +
-      "\n\n\010_ordinalB\035\n\033_single_severity_punishme" +
-      "ntB\031\n\027_single_severity_pointsB\020\n\016_custom" +
-      "_pointsB\026\n\024_can_be_alt_blockingB\025\n\023_can_" +
-      "be_stat_wipingB\r\n\013_appealableB\036\n\034_perman" +
-      "ent_until_skin_changeB\"\n _permanent_unti" +
-      "l_username_changeB\031\n\027_accepts_ai_suggest" +
-      "ionsB\027\n\025_voice_toggle_defaultB\024\n\022_silent" +
-      "_by_defaultB\030\n\026_silent_toggle_default\"\271\001" +
-      "\n\023PunishmentDurations\0220\n\003low\030\001 \001(\0132\036.mod" +
-      "l.v1.OffenseLevelDurationsR\003low\0228\n\007regul" +
-      "ar\030\002 \001(\0132\036.modl.v1.OffenseLevelDurations" +
-      "R\007regular\0226\n\006severe\030\003 \001(\0132\036.modl.v1.Offe" +
-      "nseLevelDurationsR\006severe\"\254\001\n\025OffenseLev" +
-      "elDurations\022-\n\005first\030\001 \001(\0132\027.modl.v1.Dur" +
-      "ationDetailR\005first\022/\n\006medium\030\002 \001(\0132\027.mod" +
-      "l.v1.DurationDetailR\006medium\0223\n\010habitual\030" +
-      "\003 \001(\0132\027.modl.v1.DurationDetailR\010habitual" +
-      "\"\320\001\n\016DurationDetail\022\"\n\005value\030\001 \001(\005B\014\272H\t\032" +
-      "\007\030\200\302\327/(\000R\005value\022S\n\004unit\030\002 \001(\tB?\272H<r:\030\02026" +
-      "^(?i)(seconds?|minutes?|hours?|days?|wee" +
-      "ks?|months?)?$R\004unit\022E\n\004type\030\003 \001(\tB1\272H.r" +
-      ",R\000R\004muteR\003banR\016permanent muteR\rpermanen" +
-      "t banR\004type\"V\n\020PunishmentPoints\022\020\n\003low\030\001" +
-      " \001(\005R\003low\022\030\n\007regular\030\002 \001(\005R\007regular\022\026\n\006s" +
-      "evere\030\003 \001(\005R\006severe\"\212\001\n\nAppealForm\022:\n\006fi" +
-      "elds\030\001 \003(\0132\030.modl.v1.AppealFormFieldB\010\272H" +
-      "\005\222\001\002\0202R\006fields\022@\n\010sections\030\002 \003(\0132\032.modl." +
-      "v1.AppealFormSectionB\010\272H\005\222\001\002\020\024R\010sections" +
-      "\"\203\004\n\017AppealFormField\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030" +
-      "@R\002id\022\033\n\004type\030\002 \001(\tB\007\272H\004r\002\030 R\004type\022\036\n\005la" +
-      "bel\030\003 \001(\tB\010\272H\005r\003\030\350\007R\005label\022*\n\013descriptio" +
-      "n\030\004 \001(\tB\010\272H\005r\003\030\320\017R\013description\022\037\n\010requir" +
-      "ed\030\005 \001(\010H\000R\010required\210\001\001\022\031\n\005order\030\006 \001(\005H\001" +
-      "R\005order\210\001\001\022&\n\nsection_id\030\007 \001(\tB\007\272H\004r\002\030@R" +
-      "\tsectionId\022)\n\007options\030\010 \003(\tB\017\272H\014\222\001\t\020d\"\005r" +
-      "\003\030\200\002R\007options\022\177\n\026option_section_mapping\030" +
-      "\t \003(\01322.modl.v1.AppealFormField.OptionSe" +
-      "ctionMappingEntryB\025\272H\022\232\001\017\020d\"\005r\003\030\200\002*\004r\002\030@" +
-      "R\024optionSectionMapping\032G\n\031OptionSectionM" +
-      "appingEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002" +
-      " \001(\tR\005value:\0028\001B\013\n\t_requiredB\010\n\006_order\"\305" +
-      "\001\n\021AppealFormSection\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030" +
-      "@R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\002R\005title\022*\n" +
-      "\013description\030\003 \001(\tB\010\272H\005r\003\030\320\017R\013descriptio" +
-      "n\022\031\n\005order\030\004 \001(\005H\000R\005order\210\001\001\022&\n\017hide_by_" +
-      "default\030\005 \001(\010R\rhideByDefaultB\010\n\006_order\"c" +
-      "\n\014SettingsMeta\022\030\n\007version\030\001 \001(\003R\007version" +
-      "\0229\n\nupdated_at\030\002 \001(\0132\032.google.protobuf.T" +
-      "imestampR\tupdatedAt\"s\n\027GeneralSettingsEn" +
-      "velope\022,\n\004data\030\001 \001(\0132\030.modl.v1.GeneralSe" +
-      "ttingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1.Set" +
-      "tingsMetaR\005_meta\"{\n\033TicketLabelSettingsE" +
-      "nvelope\0220\n\004data\030\001 \001(\0132\034.modl.v1.TicketLa" +
-      "belSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v" +
-      "1.SettingsMetaR\005_meta\"\207\001\n!OffenderThresh" +
-      "oldSettingsEnvelope\0226\n\004data\030\001 \001(\0132\".modl" +
-      ".v1.OffenderThresholdSettingsR\004data\022*\n\004m" +
-      "eta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_meta\"" +
-      "\207\001\n!PunishmentDefaultSettingsEnvelope\0226\n" +
-      "\004data\030\001 \001(\0132\".modl.v1.PunishmentDefaultS" +
-      "ettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1.Se" +
-      "ttingsMetaR\005_meta\"y\n\032TicketFormSettingsE" +
-      "nvelope\022/\n\004data\030\001 \001(\0132\033.modl.v1.TicketFo",
-      "rmSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1" +
-      ".SettingsMetaR\005_meta\"\177\n\035QuickResponseSet" +
-      "tingsEnvelope\0222\n\004data\030\001 \001(\0132\036.modl.v1.Qu" +
-      "ickResponseSettingsR\004data\022*\n\004meta\030\002 \001(\0132" +
-      "\025.modl.v1.SettingsMetaR\005_meta\"G\n\027ReplayR" +
-      "etentionSettings\022\030\n\007enabled\030\001 \001(\010R\007enabl" +
-      "ed\022\022\n\004days\030\002 \001(\005R\004days\"\203\001\n\037ReplayRetenti" +
-      "onSettingsEnvelope\0224\n\004data\030\001 \001(\0132 .modl." +
-      "v1.ReplayRetentionSettingsR\004data\022*\n\004meta" +
-      "\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_meta\"\257\001\n" +
-      "\025DataRetentionSettings\022\"\n\rchat_log_days\030" +
-      "\001 \001(\005R\013chatLogDays\022$\n\016audit_log_days\030\002 \001" +
-      "(\005R\014auditLogDays\022&\n\017voice_clip_days\030\003 \001(" +
-      "\005R\rvoiceClipDays\022$\n\016voice_log_days\030\004 \001(\005" +
-      "R\014voiceLogDays\"\177\n\035DataRetentionSettingsE" +
-      "nvelope\0222\n\004data\030\001 \001(\0132\036.modl.v1.DataRete" +
-      "ntionSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl" +
-      ".v1.SettingsMetaR\005_meta\"b\n\034PanelPunishme" +
-      "ntTypesResponse\022B\n\020punishment_types\030\001 \003(" +
-      "\0132\027.modl.v1.PunishmentTypeR\017punishmentTy" +
-      "pes\"\263\001\n\014MailSettings\022\036\n\004host\030\001 \001(\tB\n\272H\007r" +
-      "\005\020\001\030\375\001R\004host\022\037\n\004port\030\002 \001(\005B\013\272H\010\032\006\030\377\377\003(\001R" +
-      "\004port\022$\n\010username\030\003 \001(\tB\010\272H\005r\003\030\376\001R\010usern" +
-      "ame\022 \n\004from\030\004 \001(\tB\014\272H\tr\007\020\001\030\376\001`\001R\004from\022\032\n" +
-      "\010starttls\030\005 \001(\010R\010starttls\"\231\001\n\024MailSettin" +
-      "gsResponse\022+\n\006source\030\001 \001(\0162\023.modl.v1.Mai" +
-      "lSourceR\006source\0221\n\010settings\030\002 \001(\0132\025.modl" +
-      ".v1.MailSettingsR\010settings\022!\n\014password_s" +
-      "et\030\003 \001(\010R\013passwordSet\"\216\001\n\031UpdateMailSett" +
-      "ingsRequest\0229\n\010settings\030\001 \001(\0132\025.modl.v1." +
-      "MailSettingsB\006\272H\003\310\001\001R\010settings\022)\n\010passwo" +
-      "rd\030\002 \001(\tB\010\272H\005r\003\030\200\010H\000R\010password\210\001\001B\013\n\t_pa" +
-      "ssword\"|\n\017TestMailRequest\0221\n\010settings\030\001 " +
-      "\001(\0132\025.modl.v1.MailSettingsR\010settings\022)\n\010" +
+      "\"\233\001\n\022CategoryThresholds\022\"\n\006medium\030\001 \001(\005B" +
+      "\n\272H\007\032\005\030\217N(\001R\006medium\022&\n\010habitual\030\002 \001(\005B\n\272" +
+      "H\007\032\005\030\220N(\002R\010habitual\0229\n\023point_expiry_mont" +
+      "hs\030\003 \001(\005B\t\272H\006\032\004\030<(\001R\021pointExpiryMonths\"\367" +
+      "\001\n\022TicketFormSettings\022%\n\003bug\030\001 \001(\0132\023.mod" +
+      "l.v1.TicketFormR\003bug\022-\n\007support\030\002 \001(\0132\023." +
+      "modl.v1.TicketFormR\007support\0225\n\013applicati" +
+      "on\030\003 \001(\0132\023.modl.v1.TicketFormR\013applicati" +
+      "on\022+\n\006player\030\004 \001(\0132\023.modl.v1.TicketFormR" +
+      "\006player\022\'\n\004chat\030\005 \001(\0132\023.modl.v1.TicketFo" +
+      "rmR\004chat\"\215\002\n\nTicketForm\022#\n\rrequire_email" +
+      "\030\001 \001(\010R\014requireEmail\022,\n\022require_email_au" +
+      "th\030\002 \001(\010R\020requireEmailAuth\022:\n\031allow_emai" +
+      "l_notifications\030\003 \001(\010R\027allowEmailNotific" +
+      "ations\0224\n\006fields\030\004 \003(\0132\022.modl.v1.FormFie" +
+      "ldB\010\272H\005\222\001\002\020dR\006fields\022:\n\010sections\030\005 \003(\0132\024" +
+      ".modl.v1.FormSectionB\010\272H\005\222\001\002\0202R\010sections" +
+      "\"\353\003\n\tFormField\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022" +
+      "\033\n\004type\030\002 \001(\tB\007\272H\004r\002\030 R\004type\022\036\n\005label\030\003 " +
+      "\001(\tB\010\272H\005r\003\030\350\007R\005label\022*\n\013description\030\004 \001(" +
+      "\tB\010\272H\005r\003\030\320\017R\013description\022\032\n\010required\030\005 \001" +
+      "(\010R\010required\022)\n\007options\030\006 \003(\tB\017\272H\014\222\001\t\020d\"" +
+      "\005r\003\030\200\002R\007options\022\024\n\005order\030\007 \001(\005R\005order\022&\n" +
+      "\nsection_id\030\010 \001(\tB\007\272H\004r\002\030@R\tsectionId\022y\n" +
+      "\026option_section_mapping\030\n \003(\0132,.modl.v1." +
+      "FormField.OptionSectionMappingEntryB\025\272H\022" +
+      "\232\001\017\020d\"\005r\003\030\200\002*\004r\002\030@R\024optionSectionMapping" +
+      "\032G\n\031OptionSectionMappingEntry\022\020\n\003key\030\001 \001" +
+      "(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001J\004\010\t\020\nR" +
+      "\rgo_to_section\"\307\002\n\013FormSection\022\027\n\002id\030\001 \001" +
+      "(\tB\007\272H\004r\002\030@R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\002" +
+      "R\005title\022*\n\013description\030\003 \001(\tB\010\272H\005r\003\030\320\017R\013" +
+      "description\022\024\n\005order\030\004 \001(\005R\005order\0220\n\020sho" +
+      "w_if_field_id\030\005 \001(\tB\007\272H\004r\002\030@R\rshowIfFiel" +
+      "dId\022,\n\rshow_if_value\030\006 \001(\tB\010\272H\005r\003\030\200\002R\013sh" +
+      "owIfValue\0225\n\016show_if_values\030\007 \003(\tB\017\272H\014\222\001" +
+      "\t\020d\"\005r\003\030\200\002R\014showIfValues\022&\n\017hide_by_defa" +
+      "ult\030\010 \001(\010R\rhideByDefault\"=\n\023TicketLabelS" +
+      "ettings\022&\n\006labels\030\001 \003(\0132\016.modl.v1.LabelR" +
+      "\006labels\"\264\001\n\005Label\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@R\002" +
+      "id\022%\n\004name\030\002 \001(\tB\021\272H\016r\014\020\001\030@2\006.*\\S.*R\004nam" +
+      "e\022?\n\005color\030\003 \001(\tB)\272H&r$2\"^#([A-Fa-f0-9]{" +
+      "6}|[A-Fa-f0-9]{3})$R\005color\022*\n\013descriptio" +
+      "n\030\004 \001(\tB\010\272H\005r\003\030\200\004R\013description\"W\n\025QuickR" +
+      "esponseSettings\022>\n\ncategories\030\001 \003(\0132\036.mo" +
+      "dl.v1.QuickResponseCategoryR\ncategories\"" +
+      "\313\001\n\025QuickResponseCategory\022\016\n\002id\030\001 \001(\tR\002i" +
+      "d\022\022\n\004name\030\002 \001(\tR\004name\0221\n\014ticket_types\030\003 " +
+      "\003(\tB\016\272H\013\222\001\010\020\020\"\004r\002\030 R\013ticketTypes\0226\n\007acti" +
+      "ons\030\004 \003(\0132\034.modl.v1.QuickResponseActionR" +
+      "\007actions\022\031\n\005order\030\005 \001(\005H\000R\005order\210\001\001B\010\n\006_" +
+      "order\"\242\002\n\023QuickResponseAction\022\016\n\002id\030\001 \001(" +
+      "\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\"\n\007message\030\003 \001" +
+      "(\tB\010\272H\005r\003\030\240\037R\007message\022\031\n\005order\030\004 \001(\005H\000R\005" +
+      "order\210\001\001\022&\n\014close_ticket\030\005 \001(\010H\001R\013closeT" +
+      "icket\210\001\001\022,\n\017show_punishment\030\006 \001(\010H\002R\016sho" +
+      "wPunishment\210\001\001\022#\n\rappeal_action\030\007 \001(\tR\014a" +
+      "ppealActionB\010\n\006_orderB\017\n\r_close_ticketB\022" +
+      "\n\020_show_punishment\"\215\007\n\024AIModerationSetti" +
+      "ngs\022(\n\020enable_ai_review\030\001 \001(\010R\016enableAIR" +
+      "eview\0228\n\030enable_automated_actions\030\002 \001(\010R" +
+      "\026enableAutomatedActions\022j\n\025ai_punishment" +
+      "_configs\030\003 \003(\01326.modl.v1.AIModerationSet" +
+      "tings.AiPunishmentConfigsEntryR\023aiPunish" +
+      "mentConfigs\022\030\n\007version\030\004 \001(\003R\007version\022S\n" +
+      "\024report_transcription\030\005 \001(\0162 .modl.v1.Re" +
+      "portTranscriptionModeR\023reportTranscripti" +
+      "on\0222\n\025analyze_voice_reports\030\006 \001(\010R\023analy" +
+      "zeVoiceReports\022J\n\"allow_automated_action" +
+      "s_from_voice\030\007 \001(\010R\036allowAutomatedAction" +
+      "sFromVoice\022/\n\023transcription_ready\030\010 \001(\010R" +
+      "\022transcriptionReady\0220\n\024voice_analysis_re" +
+      "ady\030\t \001(\010R\022voiceAnalysisReady\0226\n\027voice_a" +
+      "ctions_supported\030\n \001(\010R\025voiceActionsSupp" +
+      "orted\022N\n\020acknowledgements\030\013 \003(\0132\".modl.v" +
+      "1.ProcessingAcknowledgementR\020acknowledge" +
+      "ments\022f\n\034acknowledgement_requirements\030\014 " +
+      "\003(\0132#.modl.v1.AcknowledgementRequirement" +
+      "R\033acknowledgementRequirements\032c\n\030AiPunis" +
+      "hmentConfigsEntry\022\020\n\003key\030\001 \001(\tR\003key\0221\n\005v" +
+      "alue\030\002 \001(\0132\033.modl.v1.AIPunishmentConfigR" +
+      "\005value:\0028\001\"y\n\022AIPunishmentConfig\022\016\n\002id\030\001" +
+      " \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022%\n\016ai_descr" +
+      "iption\030\003 \001(\tR\raiDescription\022\030\n\007enabled\030\004" +
+      " \001(\010R\007enabled\"\321\004\n\017WebhookSettings\0221\n\025dis" +
+      "cord_admin_role_id\030\002 \001(\tR\022discordAdminRo" +
+      "leId\022\031\n\010bot_name\030\003 \001(\tR\007botName\022\035\n\navata" +
+      "r_url\030\004 \001(\tR\tavatarUrl\022\030\n\007enabled\030\005 \001(\010R" +
+      "\007enabled\022J\n\rnotifications\030\006 \001(\0132$.modl.v" +
+      "1.WebhookNotificationSettingsR\rnotificat" +
+      "ions\022G\n\017embed_templates\030\007 \001(\0132\036.modl.v1." +
+      "WebhookEmbedTemplatesR\016embedTemplates\022\030\n" +
+      "\007version\030\010 \001(\003R\007version\022<\n\032discord_webho" +
+      "ok_configured\030\t \001(\010R\030discordWebhookConfi" +
+      "gured\022;\n\032discord_webhook_url_suffix\030\n \001(" +
+      "\tR\027discordWebhookUrlSuffix\022X\n\025last_deliv" +
+      "ery_failure\030\013 \001(\0132\037.modl.v1.WebhookDeliv" +
+      "eryFailureH\000R\023lastDeliveryFailure\210\001\001B\030\n\026" +
+      "_last_delivery_failureJ\004\010\001\020\002R\023discord_we" +
+      "bhook_url\"\204\001\n\026WebhookDeliveryFailure\022\033\n\t" +
+      "failed_at\030\001 \001(\003R\010failedAt\022\024\n\005event\030\002 \001(\t" +
+      "R\005event\022\026\n\006reason\030\003 \001(\tR\006reason\022\037\n\013http_" +
+      "status\030\004 \001(\005R\nhttpStatus\"\206\001\n\033WebhookNoti" +
+      "ficationSettings\022\037\n\013new_tickets\030\001 \001(\010R\nn" +
+      "ewTickets\022\'\n\017new_punishments\030\002 \001(\010R\016newP" +
+      "unishments\022\035\n\naudit_logs\030\003 \001(\010R\tauditLog" +
+      "s\"\335\001\n\025WebhookEmbedTemplates\022>\n\013new_ticke" +
+      "ts\030\001 \001(\0132\035.modl.v1.WebhookEmbedTemplateR" +
+      "\nnewTickets\022F\n\017new_punishments\030\002 \001(\0132\035.m" +
+      "odl.v1.WebhookEmbedTemplateR\016newPunishme" +
+      "nts\022<\n\naudit_logs\030\003 \001(\0132\035.modl.v1.Webhoo" +
+      "kEmbedTemplateR\tauditLogs\"\230\001\n\024WebhookEmb" +
+      "edTemplate\022\024\n\005title\030\001 \001(\tR\005title\022 \n\013desc" +
+      "ription\030\002 \001(\tR\013description\022\024\n\005color\030\003 \001(" +
+      "\tR\005color\0222\n\006fields\030\004 \003(\0132\032.modl.v1.Webho" +
+      "okEmbedFieldR\006fields\"U\n\021WebhookEmbedFiel" +
+      "d\022\022\n\004name\030\001 \001(\tR\004name\022\024\n\005value\030\002 \001(\tR\005va" +
+      "lue\022\026\n\006inline\030\003 \001(\010R\006inline\"\245\014\n\016Punishme" +
+      "ntType\022\023\n\002id\030\001 \001(\005H\000R\002id\210\001\001\022\022\n\004name\030\002 \001(" +
+      "\tR\004name\022\032\n\010category\030\003 \001(\tR\010category\022\'\n\014c" +
+      "ustomizable\030\004 \001(\010H\001R\014customizable\210\001\001\022\035\n\007" +
+      "ordinal\030\005 \001(\005H\002R\007ordinal\210\001\001\022:\n\tdurations" +
+      "\030\006 \001(\0132\034.modl.v1.PunishmentDurationsR\tdu" +
+      "rations\022A\n\032single_severity_punishment\030\007 " +
+      "\001(\010H\003R\030singleSeverityPunishment\210\001\001\022Z\n\031si" +
+      "ngle_severity_durations\030\010 \001(\0132\036.modl.v1." +
+      "OffenseLevelDurationsR\027singleSeverityDur" +
+      "ations\0229\n\026single_severity_points\030\t \001(\005H\004" +
+      "R\024singleSeverityPoints\210\001\001\0221\n\006points\030\n \001(" +
+      "\0132\031.modl.v1.PunishmentPointsR\006points\022(\n\r" +
+      "custom_points\030\013 \001(\005H\005R\014customPoints\210\001\001\022+" +
+      "\n\021staff_description\030\014 \001(\tR\020staffDescript" +
+      "ion\022-\n\022player_description\030\r \001(\tR\021playerD" +
+      "escription\0222\n\023can_be_alt_blocking\030\016 \001(\010H" +
+      "\006R\020canBeAltBlocking\210\001\001\0220\n\022can_be_stat_wi" +
+      "ping\030\017 \001(\010H\007R\017canBeStatWiping\210\001\001\022#\n\nappe" +
+      "alable\030\020 \001(\010H\010R\nappealable\210\001\001\0224\n\013appeal_" +
+      "form\030\021 \001(\0132\023.modl.v1.AppealFormR\nappealF" +
+      "orm\022B\n\033permanent_until_skin_change\030\022 \001(\010" +
+      "H\tR\030permanentUntilSkinChange\210\001\001\022J\n\037perma" +
+      "nent_until_username_change\030\023 \001(\010H\nR\034perm" +
+      "anentUntilUsernameChange\210\001\001\0229\n\026accepts_a" +
+      "i_suggestions\030\024 \001(\010H\013R\024acceptsAiSuggesti" +
+      "ons\210\001\001\0224\n\013voice_scope\030\025 \001(\0162\023.modl.v1.Vo" +
+      "iceScopeR\nvoiceScope\0225\n\024voice_toggle_def" +
+      "ault\030\026 \001(\010H\014R\022voiceToggleDefault\210\001\001\022/\n\021s" +
+      "ilent_by_default\030\027 \001(\010H\rR\017silentByDefaul" +
+      "t\210\001\001\0227\n\025silent_toggle_default\030\030 \001(\010H\016R\023s" +
+      "ilentToggleDefault\210\001\001B\005\n\003_idB\017\n\r_customi" +
+      "zableB\n\n\010_ordinalB\035\n\033_single_severity_pu" +
+      "nishmentB\031\n\027_single_severity_pointsB\020\n\016_" +
+      "custom_pointsB\026\n\024_can_be_alt_blockingB\025\n" +
+      "\023_can_be_stat_wipingB\r\n\013_appealableB\036\n\034_" +
+      "permanent_until_skin_changeB\"\n _permanen" +
+      "t_until_username_changeB\031\n\027_accepts_ai_s" +
+      "uggestionsB\027\n\025_voice_toggle_defaultB\024\n\022_" +
+      "silent_by_defaultB\030\n\026_silent_toggle_defa" +
+      "ult\"\271\001\n\023PunishmentDurations\0220\n\003low\030\001 \001(\013" +
+      "2\036.modl.v1.OffenseLevelDurationsR\003low\0228\n" +
+      "\007regular\030\002 \001(\0132\036.modl.v1.OffenseLevelDur" +
+      "ationsR\007regular\0226\n\006severe\030\003 \001(\0132\036.modl.v" +
+      "1.OffenseLevelDurationsR\006severe\"\254\001\n\025Offe" +
+      "nseLevelDurations\022-\n\005first\030\001 \001(\0132\027.modl." +
+      "v1.DurationDetailR\005first\022/\n\006medium\030\002 \001(\013" +
+      "2\027.modl.v1.DurationDetailR\006medium\0223\n\010hab" +
+      "itual\030\003 \001(\0132\027.modl.v1.DurationDetailR\010ha" +
+      "bitual\"\320\001\n\016DurationDetail\022\"\n\005value\030\001 \001(\005" +
+      "B\014\272H\t\032\007\030\200\302\327/(\000R\005value\022S\n\004unit\030\002 \001(\tB?\272H<" +
+      "r:\030\02026^(?i)(seconds?|minutes?|hours?|day" +
+      "s?|weeks?|months?)?$R\004unit\022E\n\004type\030\003 \001(\t" +
+      "B1\272H.r,R\000R\004muteR\003banR\016permanent muteR\rpe" +
+      "rmanent banR\004type\"V\n\020PunishmentPoints\022\020\n" +
+      "\003low\030\001 \001(\005R\003low\022\030\n\007regular\030\002 \001(\005R\007regula" +
+      "r\022\026\n\006severe\030\003 \001(\005R\006severe\"\212\001\n\nAppealForm" +
+      "\022:\n\006fields\030\001 \003(\0132\030.modl.v1.AppealFormFie" +
+      "ldB\010\272H\005\222\001\002\0202R\006fields\022@\n\010sections\030\002 \003(\0132\032" +
+      ".modl.v1.AppealFormSectionB\010\272H\005\222\001\002\020\024R\010se" +
+      "ctions\"\203\004\n\017AppealFormField\022\027\n\002id\030\001 \001(\tB\007" +
+      "\272H\004r\002\030@R\002id\022\033\n\004type\030\002 \001(\tB\007\272H\004r\002\030 R\004type" +
+      "\022\036\n\005label\030\003 \001(\tB\010\272H\005r\003\030\350\007R\005label\022*\n\013desc" +
+      "ription\030\004 \001(\tB\010\272H\005r\003\030\320\017R\013description\022\037\n\010" +
+      "required\030\005 \001(\010H\000R\010required\210\001\001\022\031\n\005order\030\006" +
+      " \001(\005H\001R\005order\210\001\001\022&\n\nsection_id\030\007 \001(\tB\007\272H" +
+      "\004r\002\030@R\tsectionId\022)\n\007options\030\010 \003(\tB\017\272H\014\222\001" +
+      "\t\020d\"\005r\003\030\200\002R\007options\022\177\n\026option_section_ma" +
+      "pping\030\t \003(\01322.modl.v1.AppealFormField.Op" +
+      "tionSectionMappingEntryB\025\272H\022\232\001\017\020d\"\005r\003\030\200\002" +
+      "*\004r\002\030@R\024optionSectionMapping\032G\n\031OptionSe" +
+      "ctionMappingEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005v" +
+      "alue\030\002 \001(\tR\005value:\0028\001B\013\n\t_requiredB\010\n\006_o" +
+      "rder\"\305\001\n\021AppealFormSection\022\027\n\002id\030\001 \001(\tB\007" +
+      "\272H\004r\002\030@R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\002R\005ti" +
+      "tle\022*\n\013description\030\003 \001(\tB\010\272H\005r\003\030\320\017R\013desc" +
+      "ription\022\031\n\005order\030\004 \001(\005H\000R\005order\210\001\001\022&\n\017hi" +
+      "de_by_default\030\005 \001(\010R\rhideByDefaultB\010\n\006_o" +
+      "rder\"c\n\014SettingsMeta\022\030\n\007version\030\001 \001(\003R\007v" +
+      "ersion\0229\n\nupdated_at\030\002 \001(\0132\032.google.prot" +
+      "obuf.TimestampR\tupdatedAt\"s\n\027GeneralSett" +
+      "ingsEnvelope\022,\n\004data\030\001 \001(\0132\030.modl.v1.Gen" +
+      "eralSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl." +
+      "v1.SettingsMetaR\005_meta\"{\n\033TicketLabelSet" +
+      "tingsEnvelope\0220\n\004data\030\001 \001(\0132\034.modl.v1.Ti" +
+      "cketLabelSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025." +
+      "modl.v1.SettingsMetaR\005_meta\"\207\001\n!Offender" +
+      "ThresholdSettingsEnvelope\0226\n\004data\030\001 \001(\0132" +
+      "\".modl.v1.OffenderThresholdSettingsR\004dat" +
+      "a\022*\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005" +
+      "_meta\"\207\001\n!PunishmentDefaultSettingsEnvel" +
+      "ope\0226\n\004data\030\001 \001(\0132\".modl.v1.PunishmentDe" +
+      "faultSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl" +
+      ".v1.SettingsMetaR\005_meta\"y\n\032TicketFormSet",
+      "tingsEnvelope\022/\n\004data\030\001 \001(\0132\033.modl.v1.Ti" +
+      "cketFormSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.m" +
+      "odl.v1.SettingsMetaR\005_meta\"\177\n\035QuickRespo" +
+      "nseSettingsEnvelope\0222\n\004data\030\001 \001(\0132\036.modl" +
+      ".v1.QuickResponseSettingsR\004data\022*\n\004meta\030" +
+      "\002 \001(\0132\025.modl.v1.SettingsMetaR\005_meta\"G\n\027R" +
+      "eplayRetentionSettings\022\030\n\007enabled\030\001 \001(\010R" +
+      "\007enabled\022\022\n\004days\030\002 \001(\005R\004days\"\203\001\n\037ReplayR" +
+      "etentionSettingsEnvelope\0224\n\004data\030\001 \001(\0132 " +
+      ".modl.v1.ReplayRetentionSettingsR\004data\022*" +
+      "\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_me" +
+      "ta\"\257\001\n\025DataRetentionSettings\022\"\n\rchat_log" +
+      "_days\030\001 \001(\005R\013chatLogDays\022$\n\016audit_log_da" +
+      "ys\030\002 \001(\005R\014auditLogDays\022&\n\017voice_clip_day" +
+      "s\030\003 \001(\005R\rvoiceClipDays\022$\n\016voice_log_days" +
+      "\030\004 \001(\005R\014voiceLogDays\"\177\n\035DataRetentionSet" +
+      "tingsEnvelope\0222\n\004data\030\001 \001(\0132\036.modl.v1.Da" +
+      "taRetentionSettingsR\004data\022*\n\004meta\030\002 \001(\0132" +
+      "\025.modl.v1.SettingsMetaR\005_meta\"b\n\034PanelPu" +
+      "nishmentTypesResponse\022B\n\020punishment_type" +
+      "s\030\001 \003(\0132\027.modl.v1.PunishmentTypeR\017punish" +
+      "mentTypes\"\263\001\n\014MailSettings\022\036\n\004host\030\001 \001(\t" +
+      "B\n\272H\007r\005\020\001\030\375\001R\004host\022\037\n\004port\030\002 \001(\005B\013\272H\010\032\006\030" +
+      "\377\377\003(\001R\004port\022$\n\010username\030\003 \001(\tB\010\272H\005r\003\030\376\001R" +
+      "\010username\022 \n\004from\030\004 \001(\tB\014\272H\tr\007\020\001\030\376\001`\001R\004f" +
+      "rom\022\032\n\010starttls\030\005 \001(\010R\010starttls\"\231\001\n\024Mail" +
+      "SettingsResponse\022+\n\006source\030\001 \001(\0162\023.modl." +
+      "v1.MailSourceR\006source\0221\n\010settings\030\002 \001(\0132" +
+      "\025.modl.v1.MailSettingsR\010settings\022!\n\014pass" +
+      "word_set\030\003 \001(\010R\013passwordSet\"\216\001\n\031UpdateMa" +
+      "ilSettingsRequest\0229\n\010settings\030\001 \001(\0132\025.mo" +
+      "dl.v1.MailSettingsB\006\272H\003\310\001\001R\010settings\022)\n\010" +
       "password\030\002 \001(\tB\010\272H\005r\003\030\200\010H\000R\010password\210\001\001B" +
-      "\013\n\t_password\"|\n\020TestMailResponse\0222\n\007outc" +
-      "ome\030\001 \001(\0162\030.modl.v1.MailTestOutcomeR\007out" +
-      "come\022\026\n\006detail\030\002 \001(\tR\006detail\022\034\n\trecipien" +
-      "t\030\003 \001(\tR\trecipient\"\367\002\n\013PublicTheme\022#\n\rpr" +
-      "imary_color\030\001 \001(\tR\014primaryColor\022!\n\014accen" +
-      "t_color\030\002 \001(\tR\013accentColor\022)\n\020background" +
-      "_color\030\003 \001(\tR\017backgroundColor\0220\n\024backgro" +
-      "und_image_url\030\004 \001(\tR\022backgroundImageUrl\022" +
-      "8\n\004font\030\005 \001(\0162\030.modl.v1.PublicThemeFontB" +
-      "\n\272H\007\202\001\004\020\001 \000R\004font\022>\n\006radius\030\006 \001(\0162\032.modl" +
-      ".v1.PublicThemeRadiusB\n\272H\007\202\001\004\020\001 \000R\006radiu" +
-      "s\022I\n\014color_scheme\030\007 \001(\0162\032.modl.v1.Public" +
-      "ColorSchemeB\n\272H\007\202\001\004\020\001 \000R\013colorScheme\"k\n\023" +
-      "PublicThemeEnvelope\022(\n\004data\030\001 \001(\0132\024.modl" +
-      ".v1.PublicThemeR\004data\022*\n\004meta\030\002 \001(\0132\025.mo" +
-      "dl.v1.SettingsMetaR\005_meta\"\202\001\n\030UpdatePubl" +
-      "icThemeRequest\0222\n\020expected_version\030\001 \001(\003" +
-      "B\007\272H\004\"\002(\000R\017expectedVersion\0222\n\005theme\030\002 \001(" +
-      "\0132\024.modl.v1.PublicThemeB\006\272H\003\310\001\001R\005theme\"1" +
-      "\n\035PublicThemeBackgroundResponse\022\020\n\003url\030\001" +
-      " \001(\tR\003url\"=\n\017PublicCustomCss\022\020\n\003css\030\001 \001(" +
-      "\tR\003css\022\030\n\007enabled\030\002 \001(\010R\007enabled\"s\n\027Publ" +
-      "icCustomCssEnvelope\022,\n\004data\030\001 \001(\0132\030.modl" +
-      ".v1.PublicCustomCssR\004data\022*\n\004meta\030\002 \001(\0132" +
-      "\025.modl.v1.SettingsMetaR\005_meta\"\217\001\n\034Update" +
-      "PublicCustomCssRequest\0222\n\020expected_versi" +
-      "on\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\022\020\n\003cs" +
-      "s\030\002 \001(\tR\003css\022\035\n\007enabled\030\003 \001(\010H\000R\007enabled" +
-      "\210\001\001B\n\n\010_enabled\"}\n\022HomepageFooterLink\022\024\n" +
-      "\005label\030\001 \001(\tR\005label\022\020\n\003url\030\002 \001(\tR\003url\022?\n" +
-      "\004kind\030\003 \001(\0162\037.modl.v1.HomepageFooterLink" +
-      "KindB\n\272H\007\202\001\004\020\001 \000R\004kind\"\367\001\n\020HomepageSetti" +
-      "ngs\022\030\n\007tagline\030\001 \001(\tR\007tagline\022%\n\016server_" +
-      "address\030\002 \001(\tR\rserverAddress\022*\n\021show_pla" +
-      "yer_count\030\003 \001(\010R\017showPlayerCount\022>\n\014foot" +
-      "er_links\030\004 \003(\0132\033.modl.v1.HomepageFooterL" +
-      "inkR\013footerLinks\022\035\n\007enabled\030\006 \001(\010H\000R\007ena" +
-      "bled\210\001\001B\n\n\010_enabledJ\004\010\005\020\006R\005cards\"\366\002\n\021Hom" +
-      "epageCardDraft\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030$R\002id\022" +
-      "\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\001R\005title\022*\n\013descr" +
-      "iption\030\003 \001(\tB\010\272H\005r\003\030\364\003R\013description\022\034\n\004i" +
-      "con\030\004 \001(\tB\010\272H\005r\003\030\200\001R\004icon\022L\n\013action_type" +
-      "\030\005 \001(\0162\037.modl.v1.HomepageCardActionTypeB" +
-      "\n\272H\007\202\001\004\020\001 \000R\nactionType\022\'\n\naction_url\030\006 " +
-      "\001(\tB\010\272H\005r\003\030\200\020R\tactionUrl\022(\n\013category_id\030" +
-      "\007 \001(\tB\007\272H\004r\002\030$R\ncategoryId\022\030\n\007enabled\030\010 " +
-      "\001(\010R\007enabled\022#\n\rcategory_name\030\t \001(\tR\014cat" +
-      "egoryName\"\247\001\n\030HomepageSettingsEnvelope\022-" +
-      "\n\004data\030\001 \001(\0132\031.modl.v1.HomepageSettingsR" +
-      "\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMe" +
-      "taR\005_meta\0220\n\005cards\030\003 \003(\0132\032.modl.v1.Homep" +
-      "ageCardDraftR\005cards\"\323\001\n\035UpdateHomepageSe" +
-      "ttingsRequest\0222\n\020expected_version\030\001 \001(\003B" +
-      "\007\272H\004\"\002(\000R\017expectedVersion\022=\n\010settings\030\002 " +
-      "\001(\0132\031.modl.v1.HomepageSettingsB\006\272H\003\310\001\001R\010" +
-      "settings\022?\n\014cards_update\030\003 \001(\0132\034.modl.v1" +
-      ".HomepageCardsUpdateR\013cardsUpdate\"Q\n\023Hom" +
-      "epageCardsUpdate\022:\n\005cards\030\001 \003(\0132\032.modl.v" +
-      "1.HomepageCardDraftB\010\272H\005\222\001\002\0202R\005cards\"\330\001\n" +
-      "\026PublicHomepageResponse\022\030\n\007tagline\030\001 \001(\t" +
-      "R\007tagline\022%\n\016server_address\030\002 \001(\tR\rserve" +
-      "rAddress\022*\n\016online_players\030\003 \001(\005H\000R\ronli" +
-      "nePlayers\210\001\001\022>\n\014footer_links\030\004 \003(\0132\033.mod" +
-      "l.v1.HomepageFooterLinkR\013footerLinksB\021\n\017" +
-      "_online_players\"\204\002\n\031ProcessingAcknowledg" +
-      "ement\022:\n\004kind\030\001 \001(\0162&.modl.v1.Processing" +
-      "AcknowledgementKindR\004kind\022#\n\rtext_revisi" +
-      "on\030\002 \001(\rR\014textRevision\022\'\n\017acknowledged_b" +
-      "y\030\003 \001(\tR\016acknowledgedBy\022C\n\017acknowledged_" +
-      "at\030\004 \001(\0132\032.google.protobuf.TimestampR\016ac" +
-      "knowledgedAt\022\030\n\007subject\030\005 \001(\tR\007subject\"}" +
-      "\n\032AcknowledgementRequirement\022:\n\004kind\030\001 \001" +
-      "(\0162&.modl.v1.ProcessingAcknowledgementKi" +
-      "ndR\004kind\022#\n\rtext_revision\030\002 \001(\rR\014textRev" +
-      "ision\"\272\001\n\036ProcessingAcknowledgementInput" +
-      "\022F\n\004kind\030\001 \001(\0162&.modl.v1.ProcessingAckno" +
-      "wledgementKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022,\n\rtext" +
-      "_revision\030\002 \001(\rB\007\272H\004*\002(\001R\014textRevision\022\"" +
-      "\n\007subject\030\003 \001(\tB\010\272H\005r\003\030\375\001R\007subject*\262\001\n\027R" +
-      "eportTranscriptionMode\022)\n%REPORT_TRANSCR" +
-      "IPTION_MODE_UNSPECIFIED\020\000\022!\n\035REPORT_TRAN" +
-      "SCRIPTION_MODE_OFF\020\001\022%\n!REPORT_TRANSCRIP" +
-      "TION_MODE_ON_OPEN\020\002\022\"\n\036REPORT_TRANSCRIPT" +
-      "ION_MODE_AUTO\020\003*n\n\nMailSource\022\033\n\027MAIL_SO" +
-      "URCE_UNSPECIFIED\020\000\022\024\n\020MAIL_SOURCE_NONE\020\001" +
-      "\022\026\n\022MAIL_SOURCE_CONFIG\020\002\022\025\n\021MAIL_SOURCE_" +
-      "PANEL\020\003*\201\002\n\017MailTestOutcome\022!\n\035MAIL_TEST" +
-      "_OUTCOME_UNSPECIFIED\020\000\022\037\n\033MAIL_TEST_OUTC" +
-      "OME_DELIVERED\020\001\022$\n MAIL_TEST_OUTCOME_CON" +
-      "NECT_FAILED\020\002\022 \n\034MAIL_TEST_OUTCOME_TLS_F" +
-      "AILED\020\003\022!\n\035MAIL_TEST_OUTCOME_AUTH_FAILED" +
-      "\020\004\022\036\n\032MAIL_TEST_OUTCOME_REJECTED\020\005\022\037\n\033MA" +
-      "IL_TEST_OUTCOME_TIMED_OUT\020\006*\316\001\n\017PublicTh" +
-      "emeFont\022!\n\035PUBLIC_THEME_FONT_UNSPECIFIED" +
-      "\020\000\022\034\n\030PUBLIC_THEME_FONT_SYSTEM\020\001\022\033\n\027PUBL" +
-      "IC_THEME_FONT_INTER\020\002\022\034\n\030PUBLIC_THEME_FO" +
-      "NT_NUNITO\020\003\022\032\n\026PUBLIC_THEME_FONT_LORA\020\004\022" +
-      "#\n\037PUBLIC_THEME_FONT_SPACE_GROTESK\020\005*\264\001\n" +
-      "\021PublicThemeRadius\022#\n\037PUBLIC_THEME_RADIU" +
-      "S_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEME_RADIUS_N" +
-      "ONE\020\001\022\035\n\031PUBLIC_THEME_RADIUS_SMALL\020\002\022\036\n\032" +
-      "PUBLIC_THEME_RADIUS_MEDIUM\020\003\022\035\n\031PUBLIC_T" +
-      "HEME_RADIUS_LARGE\020\004*\225\001\n\021PublicColorSchem" +
-      "e\022#\n\037PUBLIC_COLOR_SCHEME_UNSPECIFIED\020\000\022\036" +
-      "\n\032PUBLIC_COLOR_SCHEME_SYSTEM\020\001\022\035\n\031PUBLIC" +
-      "_COLOR_SCHEME_LIGHT\020\002\022\034\n\030PUBLIC_COLOR_SC" +
-      "HEME_DARK\020\003*\377\001\n\026HomepageFooterLinkKind\022)" +
-      "\n%HOMEPAGE_FOOTER_LINK_KIND_UNSPECIFIED\020" +
-      "\000\022%\n!HOMEPAGE_FOOTER_LINK_KIND_DISCORD\020\001" +
-      "\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_STORE\020\002\022%\n" +
-      "!HOMEPAGE_FOOTER_LINK_KIND_WEBSITE\020\003\022\"\n\036" +
-      "HOMEPAGE_FOOTER_LINK_KIND_VOTE\020\004\022#\n\037HOME" +
-      "PAGE_FOOTER_LINK_KIND_OTHER\020\005*\217\001\n\026Homepa" +
-      "geCardActionType\022)\n%HOMEPAGE_CARD_ACTION" +
-      "_TYPE_UNSPECIFIED\020\000\022\"\n\036HOMEPAGE_CARD_ACT" +
-      "ION_TYPE_LINK\020\001\022&\n\"HOMEPAGE_CARD_ACTION_" +
-      "TYPE_CATEGORY\020\002*\343\002\n\035ProcessingAcknowledg" +
-      "ementKind\022/\n+PROCESSING_ACKNOWLEDGEMENT_" +
-      "KIND_UNSPECIFIED\020\000\0222\n.PROCESSING_ACKNOWL" +
-      "EDGEMENT_KIND_VOICE_EVIDENCE\020\001\0228\n4PROCES" +
-      "SING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCR" +
-      "IPTION\020\002\0226\n2PROCESSING_ACKNOWLEDGEMENT_K" +
-      "IND_LIVE_TRANSCRIPTION\020\003\0224\n0PROCESSING_A" +
-      "CKNOWLEDGEMENT_KIND_PUBLIC_SCREENING\020\004\0225" +
-      "\n1PROCESSING_ACKNOWLEDGEMENT_KIND_PROVID" +
-      "ER_TRAINING\020\005Bc\n\025gg.modl.proto.modl.v1B\r" +
-      "SettingsProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V" +
-      "1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006prot" +
-      "o3"
+      "\013\n\t_password\"|\n\017TestMailRequest\0221\n\010setti" +
+      "ngs\030\001 \001(\0132\025.modl.v1.MailSettingsR\010settin" +
+      "gs\022)\n\010password\030\002 \001(\tB\010\272H\005r\003\030\200\010H\000R\010passwo" +
+      "rd\210\001\001B\013\n\t_password\"|\n\020TestMailResponse\0222" +
+      "\n\007outcome\030\001 \001(\0162\030.modl.v1.MailTestOutcom" +
+      "eR\007outcome\022\026\n\006detail\030\002 \001(\tR\006detail\022\034\n\tre" +
+      "cipient\030\003 \001(\tR\trecipient\"\367\002\n\013PublicTheme" +
+      "\022#\n\rprimary_color\030\001 \001(\tR\014primaryColor\022!\n" +
+      "\014accent_color\030\002 \001(\tR\013accentColor\022)\n\020back" +
+      "ground_color\030\003 \001(\tR\017backgroundColor\0220\n\024b" +
+      "ackground_image_url\030\004 \001(\tR\022backgroundIma" +
+      "geUrl\0228\n\004font\030\005 \001(\0162\030.modl.v1.PublicThem" +
+      "eFontB\n\272H\007\202\001\004\020\001 \000R\004font\022>\n\006radius\030\006 \001(\0162" +
+      "\032.modl.v1.PublicThemeRadiusB\n\272H\007\202\001\004\020\001 \000R" +
+      "\006radius\022I\n\014color_scheme\030\007 \001(\0162\032.modl.v1." +
+      "PublicColorSchemeB\n\272H\007\202\001\004\020\001 \000R\013colorSche" +
+      "me\"k\n\023PublicThemeEnvelope\022(\n\004data\030\001 \001(\0132" +
+      "\024.modl.v1.PublicThemeR\004data\022*\n\004meta\030\002 \001(" +
+      "\0132\025.modl.v1.SettingsMetaR\005_meta\"\202\001\n\030Upda" +
+      "tePublicThemeRequest\0222\n\020expected_version" +
+      "\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\0222\n\005them" +
+      "e\030\002 \001(\0132\024.modl.v1.PublicThemeB\006\272H\003\310\001\001R\005t" +
+      "heme\"1\n\035PublicThemeBackgroundResponse\022\020\n" +
+      "\003url\030\001 \001(\tR\003url\"=\n\017PublicCustomCss\022\020\n\003cs" +
+      "s\030\001 \001(\tR\003css\022\030\n\007enabled\030\002 \001(\010R\007enabled\"s" +
+      "\n\027PublicCustomCssEnvelope\022,\n\004data\030\001 \001(\0132" +
+      "\030.modl.v1.PublicCustomCssR\004data\022*\n\004meta\030" +
+      "\002 \001(\0132\025.modl.v1.SettingsMetaR\005_meta\"\217\001\n\034" +
+      "UpdatePublicCustomCssRequest\0222\n\020expected" +
+      "_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion" +
+      "\022\020\n\003css\030\002 \001(\tR\003css\022\035\n\007enabled\030\003 \001(\010H\000R\007e" +
+      "nabled\210\001\001B\n\n\010_enabled\"}\n\022HomepageFooterL" +
+      "ink\022\024\n\005label\030\001 \001(\tR\005label\022\020\n\003url\030\002 \001(\tR\003" +
+      "url\022?\n\004kind\030\003 \001(\0162\037.modl.v1.HomepageFoot" +
+      "erLinkKindB\n\272H\007\202\001\004\020\001 \000R\004kind\"\367\001\n\020Homepag" +
+      "eSettings\022\030\n\007tagline\030\001 \001(\tR\007tagline\022%\n\016s" +
+      "erver_address\030\002 \001(\tR\rserverAddress\022*\n\021sh" +
+      "ow_player_count\030\003 \001(\010R\017showPlayerCount\022>" +
+      "\n\014footer_links\030\004 \003(\0132\033.modl.v1.HomepageF" +
+      "ooterLinkR\013footerLinks\022\035\n\007enabled\030\006 \001(\010H" +
+      "\000R\007enabled\210\001\001B\n\n\010_enabledJ\004\010\005\020\006R\005cards\"\366" +
+      "\002\n\021HomepageCardDraft\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030" +
+      "$R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\001R\005title\022*\n" +
+      "\013description\030\003 \001(\tB\010\272H\005r\003\030\364\003R\013descriptio" +
+      "n\022\034\n\004icon\030\004 \001(\tB\010\272H\005r\003\030\200\001R\004icon\022L\n\013actio" +
+      "n_type\030\005 \001(\0162\037.modl.v1.HomepageCardActio" +
+      "nTypeB\n\272H\007\202\001\004\020\001 \000R\nactionType\022\'\n\naction_" +
+      "url\030\006 \001(\tB\010\272H\005r\003\030\200\020R\tactionUrl\022(\n\013catego" +
+      "ry_id\030\007 \001(\tB\007\272H\004r\002\030$R\ncategoryId\022\030\n\007enab" +
+      "led\030\010 \001(\010R\007enabled\022#\n\rcategory_name\030\t \001(" +
+      "\tR\014categoryName\"\247\001\n\030HomepageSettingsEnve" +
+      "lope\022-\n\004data\030\001 \001(\0132\031.modl.v1.HomepageSet" +
+      "tingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1.Sett" +
+      "ingsMetaR\005_meta\0220\n\005cards\030\003 \003(\0132\032.modl.v1" +
+      ".HomepageCardDraftR\005cards\"\323\001\n\035UpdateHome" +
+      "pageSettingsRequest\0222\n\020expected_version\030" +
+      "\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\022=\n\010setti" +
+      "ngs\030\002 \001(\0132\031.modl.v1.HomepageSettingsB\006\272H" +
+      "\003\310\001\001R\010settings\022?\n\014cards_update\030\003 \001(\0132\034.m" +
+      "odl.v1.HomepageCardsUpdateR\013cardsUpdate\"" +
+      "Q\n\023HomepageCardsUpdate\022:\n\005cards\030\001 \003(\0132\032." +
+      "modl.v1.HomepageCardDraftB\010\272H\005\222\001\002\0202R\005car" +
+      "ds\"\330\001\n\026PublicHomepageResponse\022\030\n\007tagline" +
+      "\030\001 \001(\tR\007tagline\022%\n\016server_address\030\002 \001(\tR" +
+      "\rserverAddress\022*\n\016online_players\030\003 \001(\005H\000" +
+      "R\ronlinePlayers\210\001\001\022>\n\014footer_links\030\004 \003(\013" +
+      "2\033.modl.v1.HomepageFooterLinkR\013footerLin" +
+      "ksB\021\n\017_online_players\"\204\002\n\031ProcessingAckn" +
+      "owledgement\022:\n\004kind\030\001 \001(\0162&.modl.v1.Proc" +
+      "essingAcknowledgementKindR\004kind\022#\n\rtext_" +
+      "revision\030\002 \001(\rR\014textRevision\022\'\n\017acknowle" +
+      "dged_by\030\003 \001(\tR\016acknowledgedBy\022C\n\017acknowl" +
+      "edged_at\030\004 \001(\0132\032.google.protobuf.Timesta" +
+      "mpR\016acknowledgedAt\022\030\n\007subject\030\005 \001(\tR\007sub" +
+      "ject\"}\n\032AcknowledgementRequirement\022:\n\004ki" +
+      "nd\030\001 \001(\0162&.modl.v1.ProcessingAcknowledge" +
+      "mentKindR\004kind\022#\n\rtext_revision\030\002 \001(\rR\014t" +
+      "extRevision\"\272\001\n\036ProcessingAcknowledgemen" +
+      "tInput\022F\n\004kind\030\001 \001(\0162&.modl.v1.Processin" +
+      "gAcknowledgementKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022," +
+      "\n\rtext_revision\030\002 \001(\rB\007\272H\004*\002(\001R\014textRevi" +
+      "sion\022\"\n\007subject\030\003 \001(\tB\010\272H\005r\003\030\375\001R\007subject" +
+      "*\262\001\n\027ReportTranscriptionMode\022)\n%REPORT_T" +
+      "RANSCRIPTION_MODE_UNSPECIFIED\020\000\022!\n\035REPOR" +
+      "T_TRANSCRIPTION_MODE_OFF\020\001\022%\n!REPORT_TRA" +
+      "NSCRIPTION_MODE_ON_OPEN\020\002\022\"\n\036REPORT_TRAN" +
+      "SCRIPTION_MODE_AUTO\020\003*n\n\nMailSource\022\033\n\027M" +
+      "AIL_SOURCE_UNSPECIFIED\020\000\022\024\n\020MAIL_SOURCE_" +
+      "NONE\020\001\022\026\n\022MAIL_SOURCE_CONFIG\020\002\022\025\n\021MAIL_S" +
+      "OURCE_PANEL\020\003*\201\002\n\017MailTestOutcome\022!\n\035MAI" +
+      "L_TEST_OUTCOME_UNSPECIFIED\020\000\022\037\n\033MAIL_TES" +
+      "T_OUTCOME_DELIVERED\020\001\022$\n MAIL_TEST_OUTCO" +
+      "ME_CONNECT_FAILED\020\002\022 \n\034MAIL_TEST_OUTCOME" +
+      "_TLS_FAILED\020\003\022!\n\035MAIL_TEST_OUTCOME_AUTH_" +
+      "FAILED\020\004\022\036\n\032MAIL_TEST_OUTCOME_REJECTED\020\005" +
+      "\022\037\n\033MAIL_TEST_OUTCOME_TIMED_OUT\020\006*\316\001\n\017Pu" +
+      "blicThemeFont\022!\n\035PUBLIC_THEME_FONT_UNSPE" +
+      "CIFIED\020\000\022\034\n\030PUBLIC_THEME_FONT_SYSTEM\020\001\022\033" +
+      "\n\027PUBLIC_THEME_FONT_INTER\020\002\022\034\n\030PUBLIC_TH" +
+      "EME_FONT_NUNITO\020\003\022\032\n\026PUBLIC_THEME_FONT_L" +
+      "ORA\020\004\022#\n\037PUBLIC_THEME_FONT_SPACE_GROTESK" +
+      "\020\005*\264\001\n\021PublicThemeRadius\022#\n\037PUBLIC_THEME" +
+      "_RADIUS_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEME_RA" +
+      "DIUS_NONE\020\001\022\035\n\031PUBLIC_THEME_RADIUS_SMALL" +
+      "\020\002\022\036\n\032PUBLIC_THEME_RADIUS_MEDIUM\020\003\022\035\n\031PU" +
+      "BLIC_THEME_RADIUS_LARGE\020\004*\225\001\n\021PublicColo" +
+      "rScheme\022#\n\037PUBLIC_COLOR_SCHEME_UNSPECIFI" +
+      "ED\020\000\022\036\n\032PUBLIC_COLOR_SCHEME_SYSTEM\020\001\022\035\n\031" +
+      "PUBLIC_COLOR_SCHEME_LIGHT\020\002\022\034\n\030PUBLIC_CO" +
+      "LOR_SCHEME_DARK\020\003*\377\001\n\026HomepageFooterLink" +
+      "Kind\022)\n%HOMEPAGE_FOOTER_LINK_KIND_UNSPEC" +
+      "IFIED\020\000\022%\n!HOMEPAGE_FOOTER_LINK_KIND_DIS" +
+      "CORD\020\001\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_STOR" +
+      "E\020\002\022%\n!HOMEPAGE_FOOTER_LINK_KIND_WEBSITE" +
+      "\020\003\022\"\n\036HOMEPAGE_FOOTER_LINK_KIND_VOTE\020\004\022#" +
+      "\n\037HOMEPAGE_FOOTER_LINK_KIND_OTHER\020\005*\217\001\n\026" +
+      "HomepageCardActionType\022)\n%HOMEPAGE_CARD_" +
+      "ACTION_TYPE_UNSPECIFIED\020\000\022\"\n\036HOMEPAGE_CA" +
+      "RD_ACTION_TYPE_LINK\020\001\022&\n\"HOMEPAGE_CARD_A" +
+      "CTION_TYPE_CATEGORY\020\002*\343\002\n\035ProcessingAckn" +
+      "owledgementKind\022/\n+PROCESSING_ACKNOWLEDG" +
+      "EMENT_KIND_UNSPECIFIED\020\000\0222\n.PROCESSING_A" +
+      "CKNOWLEDGEMENT_KIND_VOICE_EVIDENCE\020\001\0228\n4" +
+      "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_T" +
+      "RANSCRIPTION\020\002\0226\n2PROCESSING_ACKNOWLEDGE" +
+      "MENT_KIND_LIVE_TRANSCRIPTION\020\003\0224\n0PROCES" +
+      "SING_ACKNOWLEDGEMENT_KIND_PUBLIC_SCREENI" +
+      "NG\020\004\0225\n1PROCESSING_ACKNOWLEDGEMENT_KIND_" +
+      "PROVIDER_TRAINING\020\005Bc\n\025gg.modl.proto.mod" +
+      "l.v1B\rSettingsProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007" +
+      "Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1" +
+      "b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

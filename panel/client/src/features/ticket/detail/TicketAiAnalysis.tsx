@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { Section } from '@/components/ui/Section';
 import { severityLabel } from '@/features/punishment/PunishmentLevelBadges';
 import { toast } from '@/components/ui/use-toast';
 import { usePermissions } from '@/app/session/use-permissions';
@@ -110,7 +110,7 @@ function AiVerdict({ analysis, chatMessages }: { analysis: PanelTicketAiAnalysis
         <AiQuote key={quoteKey(quote)} quote={quote} chatMessages={chatMessages} canListen={canListen} />
       ))}
       {analysis.unverified && (
-        <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="ai-unverified">{t('ticket.ai.unverified')}</p>
+        <p className="text-sm text-warning" data-testid="ai-unverified">{t('ticket.ai.unverified')}</p>
       )}
     </div>
   );
@@ -153,34 +153,29 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
   };
 
   return (
-    <Card className="shadow-card" data-testid="ai-analysis">
-      <CardHeader>
-        <CardTitle>{t('ticket.ai.suggestionTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <AiVerdict analysis={analysis} chatMessages={chatMessages} />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-          <div>
-            <p className="text-sm font-medium">
-              {suggestedAction
-                ? t('ticket.ai.suggested', { name: suggestedTypeName, severity: severityLabel(suggestedAction.severity, t) })
-                : t('ticket.ai.noActionRequired')}
-            </p>
-            <p className="text-xs text-muted-foreground">{analyzedOn}</p>
-          </div>
-          {suggestedAction && (
-            <div className="flex gap-2">
-              <Button size="sm" variant="secondary" disabled={busy || !access.apply} onClick={apply}>
-                {t('ticket.ai.apply')}
-              </Button>
-              <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
-                {t('ticket.ai.dismiss')}
-              </Button>
-            </div>
-          )}
+    <Section title={t('ticket.ai.suggestionTitle')} className="space-y-3" data-testid="ai-analysis">
+      <AiVerdict analysis={analysis} chatMessages={chatMessages} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">
+            {suggestedAction
+              ? t('ticket.ai.suggested', { name: suggestedTypeName, severity: severityLabel(suggestedAction.severity, t) })
+              : t('ticket.ai.noActionRequired')}
+          </p>
+          <p className="text-xs text-muted-foreground">{analyzedOn}</p>
         </div>
-      </CardContent>
-    </Card>
+        {suggestedAction && (
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" disabled={busy || !access.apply} onClick={apply}>
+              {t('ticket.ai.apply')}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
+              {t('ticket.ai.dismiss')}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -232,28 +227,23 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
   }
 
   return (
-    <Card className="shadow-card" data-testid="ai-automated-review">
-      <CardHeader>
-        <CardTitle>{t('ticket.ai.appliedAutomatically')}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <AiVerdict analysis={analysis} chatMessages={chatMessages} />
-        {isPending && <LoadingSpinner className="h-5 w-5" />}
-        {isLoadingError && (
-          <LoadFailure message={t('ticket.appeal.loadFailed')} retrying={isFetching} onRetry={() => { void refetch(); }} />
-        )}
-        {punishment?.awaitingConfirmation === true && (
-          <div className="flex justify-end gap-2 border-t pt-3">
-            <Button size="sm" variant="secondary" disabled={busy || !access.confirm} onClick={confirm}>
-              {t('ticket.ai.confirm')}
-            </Button>
-            <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
-              {t('ticket.ai.dismiss')}
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <Section title={t('ticket.ai.appliedAutomatically')} className="space-y-3" data-testid="ai-automated-review">
+      <AiVerdict analysis={analysis} chatMessages={chatMessages} />
+      {isPending && <LoadingSpinner className="h-5 w-5" />}
+      {isLoadingError && (
+        <LoadFailure message={t('ticket.appeal.loadFailed')} retrying={isFetching} onRetry={() => { void refetch(); }} />
+      )}
+      {punishment?.awaitingConfirmation === true && (
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" disabled={busy || !access.confirm} onClick={confirm}>
+            {t('ticket.ai.confirm')}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
+            {t('ticket.ai.dismiss')}
+          </Button>
+        </div>
+      )}
+    </Section>
   );
 }
 

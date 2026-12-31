@@ -4,7 +4,8 @@ import { Captions, Download, Lock, LockOpen, Share2, Trash2 } from 'lucide-react
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { MediaCopyLinkAction } from '@/features/media/MediaCopyLinkAction';
 import { useMediaDialogParam } from '@/features/media/use-media-dialog';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/Dialog';
+import { ViewerHeading } from '@/features/media/ViewerDialog';
+import { Dialog, DialogContent } from '@/components/ui/Dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/DropdownMenu';
 import { IconAction } from '@/components/ui/IconAction';
 import { PERMISSIONS, usePermissions } from '@/app/session/use-permissions';
@@ -254,12 +255,7 @@ function VoiceHeading({ clip }: { readonly clip: VoiceClip | null }) {
   const { t } = useTranslation();
   const details = clip === null ? [] : [clip.createdAt === null ? '' : formatDateWithTime(new Date(clip.createdAt)), clip.serverName]
     .filter((part) => part !== '');
-  return (
-    <div className="flex min-w-0 items-baseline gap-3">
-      <DialogTitle className="truncate text-base">{clip?.targetName || t('voiceClip.title')}</DialogTitle>
-      {details.length > 0 && <p className="hidden truncate text-xs text-muted-foreground sm:block">{details.join(' · ')}</p>}
-    </div>
-  );
+  return <ViewerHeading title={clip?.targetName || t('voiceClip.title')} details={details} />;
 }
 
 interface VoiceDialogProps {

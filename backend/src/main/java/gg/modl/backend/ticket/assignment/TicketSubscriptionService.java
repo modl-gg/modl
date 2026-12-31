@@ -5,6 +5,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.repository.TicketSubscription;
 import gg.modl.backend.staff.service.OwnerStaffRecords;
+import gg.modl.backend.ticket.content.ReplyText;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.SubscriptionUpdateResponse;
 import gg.modl.backend.ticket.repository.ReplyStamp;
@@ -141,7 +142,7 @@ public class TicketSubscriptionService {
             ticket.getId() + UPDATE_ID_SEPARATOR + latestReply.getId(),
             ticket.getId(),
             buildTicketTitle(ticket.getId(), ticket.getSubject()),
-            latestReply.getContent(),
+            ReplyText.orFileNames(latestReply),
             latestReply.getName(),
             latestReply.getCreated(),
             false,

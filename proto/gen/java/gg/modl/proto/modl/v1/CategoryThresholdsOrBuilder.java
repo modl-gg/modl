@@ -11,19 +11,19 @@ public interface CategoryThresholdsOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>int32 medium = 1 [json_name = "medium"];</code>
+   * <code>int32 medium = 1 [json_name = "medium", (.buf.validate.field) = { ... }</code>
    * @return The medium.
    */
   int getMedium();
 
   /**
-   * <code>int32 habitual = 2 [json_name = "habitual"];</code>
+   * <code>int32 habitual = 2 [json_name = "habitual", (.buf.validate.field) = { ... }</code>
    * @return The habitual.
    */
   int getHabitual();
 
   /**
-   * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths"];</code>
+   * <code>int32 point_expiry_months = 3 [json_name = "pointExpiryMonths", (.buf.validate.field) = { ... }</code>
    * @return The pointExpiryMonths.
    */
   int getPointExpiryMonths();

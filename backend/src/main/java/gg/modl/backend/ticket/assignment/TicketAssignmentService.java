@@ -32,6 +32,10 @@ public class TicketAssignmentService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
+    public List<AssignableStaff> assignableStaff(Server server) {
+        return assigneeNames.all(server);
+    }
+
     public List<String> assignSelf(Server server, String ticketId, String staffEmail) {
         return change(server, ticketId, staffEmail, ticketRepository::addAssignee);
     }

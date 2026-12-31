@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { openExternalUrl, safeExternalHref } from '@/lib/utils';
-import { getTrustedEvidenceMediaType, type MediaTrustPolicy } from '@/features/media/evidence-utils';
+import { safeExternalHref } from '@/lib/utils';
+import { AttachmentTile } from '@/features/attachment/AttachmentTile';
+import type { AttachmentFile, AttachmentTarget } from '@/features/attachment/attachment-target';
+import { useAttachmentViewer } from '@/features/attachment/use-attachment-viewer';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-import { useMediaTrustPolicy } from '@/features/media/use-media-upload';
 import { keyByContent } from '@/lib/stable-keys';
 import { useOpenReplay } from '@/features/replay/use-replay-dialog';
 import { replayIdFromLink } from '@/features/replay/replay-reference';
@@ -85,86 +86,38 @@ function ReplayEvidenceLink({ href, replayId, text }: { href: string; replayId: 
   );
 }
 
-function EvidenceListItem({ item, mediaTrustPolicy }: { item: EvidenceValue; mediaTrustPolicy: MediaTrustPolicy }) {
-  const { t } = useTranslation();
-  const { text, issuer, date, type, fileUrl, fileName } = normalizeEvidence(item);
-  const issuerInfo = t('evidence.issuedBy', {
-    issuer: issuer ?? t('evidence.system'),
-    date: date ?? t('common.unknown'),
-  });
+function replayEvidenceOf({ type, text }: NormalizedEvidence): { readonly href: string; readonly replayId: string } | null {
+  const href = type === 'url' ? safeExternalHref(text) : undefined;
+  const replayId = href === undefined ? null : replayIdFromLink(href, window.location.origin);
+  return href === undefined || replayId === null ? null : { href, replayId };
+}
 
-  const detectionUrl = type === 'file' ? fileUrl : text;
-  const mediaType = type === 'url' || type === 'file' ? getTrustedEvidenceMediaType(detectionUrl, mediaTrustPolicy) : 'text';
-  const fileHref = safeExternalHref(fileUrl);
-  const evidenceHref = safeExternalHref(text);
-  const replayId = type === 'url' && evidenceHref !== undefined ? replayIdFromLink(evidenceHref, window.location.origin) : null;
+function attachmentOf({ type, text, fileUrl, fileName }: NormalizedEvidence): AttachmentFile {
+  if (type === 'file') return { url: fileUrl, name: fileName };
+  return { url: type === 'url' ? text : '', name: text };
+}
+
+interface EvidenceListItemProps {
+  item: NormalizedEvidence;
+  target: AttachmentTarget | undefined;
+  onOpen: (target: AttachmentTarget) => void;
+}
+
+function EvidenceListItem({ item, target, onOpen }: EvidenceListItemProps) {
+  const { t } = useTranslation();
+  const { text, issuer, date, type, fileName } = item;
+  const replay = replayEvidenceOf(item);
+  const opens = replay === null && target !== undefined && target.action !== 'none';
 
   return (
-    <li className="text-sm">
-      <div>
-        <div className="min-w-0">
-          {type === 'file' ? (
-            <div className="space-y-2">
-              <a
-                href={fileHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline break-all"
-              >
-                {fileName || t('evidence.unknownFile')}
-              </a>
-              {text && text !== fileName && (
-                <div className="text-muted-foreground">{text}</div>
-              )}
-              {mediaType === 'image' && (
-                <img
-                  src={fileHref}
-                  alt={t('punishment.evidence')}
-                  className="max-w-full max-h-48 rounded border cursor-pointer"
-                  style={{ maxWidth: '300px' }}
-                  onClick={() => openExternalUrl(fileUrl)}
-                />
-              )}
-              {mediaType === 'video' && (
-                <video
-                  src={fileHref}
-                  controls
-                  className="max-w-full max-h-48 rounded border"
-                  style={{ maxWidth: '300px' }}
-                />
-              )}
-            </div>
-          ) : mediaType === 'image' ? (
-            <img
-              src={evidenceHref}
-              alt={t('punishment.evidence')}
-              className="max-w-full max-h-48 rounded border"
-              style={{ maxWidth: '300px' }}
-            />
-          ) : mediaType === 'video' ? (
-            <video
-              src={evidenceHref}
-              controls
-              className="max-w-full max-h-48 rounded border"
-              style={{ maxWidth: '300px' }}
-            />
-          ) : replayId !== null && evidenceHref !== undefined ? (
-            <ReplayEvidenceLink href={evidenceHref} replayId={replayId} text={text} />
-          ) : type === 'url' ? (
-            <a
-              href={evidenceHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline break-all"
-            >
-              {text}
-            </a>
-          ) : (
-            <span className="wrap-anywhere">{text}</span>
-          )}
-          <p className="text-muted-foreground text-xs mt-0.5">{issuerInfo}</p>
-        </div>
-      </div>
+    <li className="space-y-1 text-sm">
+      {replay !== null && <ReplayEvidenceLink {...replay} text={text} />}
+      {opens && <AttachmentTile target={target} onOpen={onOpen} />}
+      {replay === null && text !== '' && text !== fileName && (type !== 'url' || !opens) && <div className="wrap-anywhere">{text}</div>}
+      {!opens && type === 'file' && <div>{fileName || t('evidence.unknownFile')}</div>}
+      <p className="text-xs text-muted-foreground">
+        {t('evidence.issuedBy', { issuer: issuer ?? t('evidence.system'), date: date ?? t('common.unknown') })}
+      </p>
     </li>
   );
 }
@@ -178,20 +131,22 @@ function evidenceContentKey(item: EvidenceValue): string {
 
 export function EvidenceList({ evidence, className }: EvidenceListProps) {
   const { t } = useTranslation();
-  const mediaTrustPolicy = useMediaTrustPolicy();
+  const items = keyByContent(evidence ?? [], evidenceContentKey).map(({ key, item }) => ({ key, item: normalizeEvidence(item) }));
+  const { targets, open, dialog } = useAttachmentViewer(items.map(({ item }) => attachmentOf(item)));
 
   return (
     <div className={className}>
       <p className="mb-1 text-xs font-medium text-muted-foreground">{t('punishment.evidence')}</p>
-      {evidence && evidence.length > 0 ? (
+      {items.length > 0 ? (
         <ul className="space-y-2">
-          {keyByContent(evidence, evidenceContentKey).map(({ key, item }) => (
-            <EvidenceListItem key={key} item={item} mediaTrustPolicy={mediaTrustPolicy} />
+          {items.map(({ key, item }, index) => (
+            <EvidenceListItem key={key} item={item} target={targets[index]} onOpen={open} />
           ))}
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">{t('player.noEvidence')}</p>
       )}
+      {dialog}
     </div>
   );
 }

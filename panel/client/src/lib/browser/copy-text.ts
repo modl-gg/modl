@@ -31,16 +31,22 @@ function copyWithSelection(text: string, origin: Element | null): boolean {
   }
 }
 
-async function copyWithClipboardApi(text: string): Promise<boolean> {
+async function plainTextBlob(text: Promise<string>): Promise<Blob> {
+  return new Blob([await text], { type: 'text/plain' });
+}
+
+async function copyWithClipboardApi(text: string | Promise<string>): Promise<boolean> {
   if (!window.isSecureContext || !('clipboard' in navigator)) return false;
   try {
-    await navigator.clipboard.writeText(text);
+    if (typeof text === 'string') await navigator.clipboard.writeText(text);
+    else await navigator.clipboard.write([new ClipboardItem({ 'text/plain': plainTextBlob(text) })]);
     return true;
   } catch {
     return false;
   }
 }
 
-export async function copyText(text: string, origin: Element | null = null): Promise<boolean> {
-  return (await copyWithClipboardApi(text)) || copyWithSelection(text, origin);
+export async function copyText(text: string | Promise<string>, origin: Element | null = null): Promise<boolean> {
+  if (await copyWithClipboardApi(text)) return true;
+  return copyWithSelection(await text, origin);
 }

@@ -43,7 +43,7 @@ public class TicketMessages {
     }
 
     public TicketReply playerReply(@Nullable String name, String content, @Nullable List<Object> attachments, Instant now) {
-        TicketInputLimits.requirePlayerReply(content);
+        TicketInputLimits.requireMessage("content", content);
         TicketInputLimits.requireAttachments(attachments);
         return TicketReply.builder()
             .id(EntityIds.next())

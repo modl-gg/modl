@@ -44,7 +44,7 @@ interface ChartTooltipProps {
 export function ChartTooltip({ active, payload, label, formatValue, formatName, formatLabel }: ChartTooltipProps) {
   if (active !== true || payload === undefined || payload.length === 0) return null;
   return (
-    <div className="pointer-events-none z-50 rounded-lg border border-border bg-background p-3 shadow-lg">
+    <div className="pointer-events-none z-50 rounded-lg bg-popover p-3 text-popover-foreground">
       {label !== undefined && label !== '' && <p className="mb-2 text-sm font-medium">{formatLabel ? formatLabel(label) : label}</p>}
       {payload.map((entry) => {
         const name = entry.name || entry.dataKey;

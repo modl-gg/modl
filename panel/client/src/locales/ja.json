@@ -1890,9 +1890,6 @@
     "replyFailed": "返信を送信できませんでした。",
     "uploadFailedDesc": "添付ファイルをアップロードできなかったため、返信は送信されませんでした。",
     "uploadingFile": "{{name}}（{{size}} MB）をアップロード中...",
-    "actions": {
-      "comment": "コメント"
-    },
     "ai": {
       "analyzedOn": "{{date}} に分析",
       "apply": "適用",
@@ -1936,12 +1933,9 @@
       "reductionNotShorter": "軽減では処罰の終了を早める必要があります。"
     },
     "assignment": {
-      "assigned": "割り当て済み",
-      "assignMe": "自分に割り当て",
       "label": "担当者",
-      "unassigned": "割り当て解除",
-      "unassignMe": "自分の割り当てを解除",
-      "failed": "割り当てを更新できませんでした。"
+      "failed": "割り当てを更新できませんでした。",
+      "search": "スタッフを検索"
     },
     "avatarAlt": "{{name}} のアバター",
     "badge": {
@@ -1972,12 +1966,10 @@
     "notFoundDesc": "ID \"{{id}}\" のチケットが見つかりませんでした。",
     "pendingFile": "(保留中)",
     "punishment": {
-      "attachmentsNeedReply": "添付ファイルを送信するには返信テキストを入力してください。",
       "attachmentsNotUploaded": "添付ファイルをアップロードできなかったため、何も適用されませんでした。",
-      "description": "この返信の一部として処罰を適用します",
-      "noPlayerUuid": "このチケットのプレイヤーUUIDが見つかりません。ユーザー名のみ利用できます: {{player}}",
       "reportedPlayer": "通報されたプレイヤー",
-      "title": "{{player}} を処罰"
+      "title": "{{player}} を処罰",
+      "andClose": "{{punishment}}・チケットを閉じる"
     },
     "reduce": {
       "invalidDuration": "0より大きい期間を入力してください。"
@@ -2019,7 +2011,6 @@
       "application": "応募"
     },
     "playerLabel": "プレイヤー",
-    "replyAction": "返信の種類",
     "replyLabel": "返信",
     "voice": {
       "title": "ボイスの証拠",
@@ -2043,6 +2034,27 @@
       "selfHarm": "自傷",
       "threats": "脅迫",
       "voiceSegment": "音声区間"
+    },
+    "quickReply": "クイック返信",
+    "noQuickReply": "クイック返信なし",
+    "sendAndClose": "送信して閉じる",
+    "close": "チケットを閉じる",
+    "message": {
+      "menu": "メッセージのオプション",
+      "quote": "引用して返信",
+      "copyText": "テキストをコピー",
+      "copyLink": "リンクをコピー",
+      "copyFailed": "メッセージをコピーできませんでした。"
+    },
+    "noMessages": "まだメッセージはありません",
+    "newMessages": "新着メッセージ",
+    "record": {
+      "label": "処罰",
+      "none": "なし",
+      "active_one": "有効 {{count}} 件",
+      "active_other": "有効 {{count}} 件",
+      "past_one": "過去 {{count}} 件",
+      "past_other": "過去 {{count}} 件"
     }
   },
   "audit": {
@@ -2205,6 +2217,7 @@
     "evidenceLimit": "このアップロードリンクは上限に達しました。新しいリンクを依頼してください。",
     "alreadySubmitted": "このチケットはすでに送信されています。",
     "assigneeNotStaff": "選択した人の中に、スタッフメンバーではなくなった人がいます。もう一度選択してください。",
+    "replyAlreadySent": "以前の内容はすでに送信されています。もう一度送信する前に会話を確認してください。",
     "databaseMoving": "modl は別のデータベースへ移動中です。再起動するまで変更は一時停止されます。",
     "inviteOwner": "このアドレスはオーナーのものです。",
     "inviteAlreadyStaff": "このアドレスはすでにスタッフメンバーのものです。",
@@ -2870,7 +2883,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "はい",
       "vpnNo": "いいえ",
-      "vpnUnknown": "不明",
       "hosting": "ホスティング",
       "seen": "初回 {{first}}、最終 {{last}}、ログイン {{logins}} 回",
       "title": "アドレス"
@@ -2933,7 +2945,6 @@
     "evidence": "証拠",
     "staffNotes": "スタッフメモ（内部用）",
     "applying": "適用中...",
-    "selectOptions": "処罰オプションを選択",
     "missingInfo": "情報が不足しています",
     "selectCategory": "処罰カテゴリを選択してください。",
     "selectSeverityLevel": "重大度レベルを選択してください。",
@@ -2951,12 +2962,8 @@
     "linkedBanSearchPlaceholder": "処罰IDまたはプレイヤー名を入力...",
     "selectedLinkedBan": "選択中: {{id}}",
     "evidencePlaceholder": "証拠の URL または説明...",
-    "applyWithPreview": "適用: {{preview}}",
     "offlineTimerNotice": "プレイヤーはオフラインのため、タイマーは次回ログイン時に開始されます。",
     "preview": {
-      "banUntilNameChange": "{{base}} - ユーザー名変更までBAN",
-      "banUntilSkinChange": "{{base}} - スキン変更までBAN",
-      "banUntilNameOrSkinChange": "{{base}} - ユーザー名またはスキンの変更までBAN",
       "seconds_one": "{{count}} 秒",
       "seconds_other": "{{count}} 秒",
       "minutes_one": "{{count}} 分",
@@ -2968,20 +2975,7 @@
       "weeks_one": "{{count}} 週間",
       "weeks_other": "{{count}} 週間",
       "months_one": "{{count}} か月",
-      "months_other": "{{count}} か月",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "キック",
-      "actionMute": "ミュート",
-      "actionBan": "BAN",
-      "actionBlacklist": "ブラックリスト",
-      "qualified": "{{name}}（{{qualifier}}）",
-      "permanent": "{{base}} - 永久{{action}}",
-      "timed": "{{base}} - {{duration}}の{{action}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - 永久キック",
-      "permanentMute": "{{base}} - 永久ミュート",
-      "permanentBan": "{{base}} - 永久BAN",
-      "permanentBlacklist": "{{base}} - 永久ブラックリスト"
+      "months_other": "{{count}} か月"
     },
     "modificationRecord": {
       "manualPardon": "解除済み",
@@ -3001,6 +2995,21 @@
       "gameplay": "ゲームプレイ",
       "social": "ソーシャル",
       "administrative": "管理アクション"
+    },
+    "type": "種類",
+    "moreOptions": "その他のオプション",
+    "action": {
+      "kick": "キック",
+      "mute": "ミュート",
+      "muteFor": "{{duration}}ミュート",
+      "mutePermanently": "永久ミュート",
+      "ban": "BAN",
+      "banFor": "{{duration}}BAN",
+      "banPermanently": "永久BAN",
+      "blacklist": "ブラックリストに追加",
+      "banUntilNameChange": "ユーザー名変更までBAN",
+      "banUntilSkinChange": "スキン変更までBAN",
+      "banUntilNameOrSkinChange": "ユーザー名またはスキンの変更までBAN"
     }
   },
   "evidence": {
@@ -3038,12 +3047,11 @@
     "uploadFiles": "ファイルをアップロード",
     "attachmentRemoved": "添付ファイルを削除しました",
     "attachmentRemovedDesc": "{{name}} はこのセッションから削除されました。",
-    "attachments": "添付ファイル",
     "removeAttachment": "添付ファイルを外す",
     "maxFilesReached": "ファイル数の上限に達しました",
     "maxFilesReachedDesc_one": "アップロードできるファイルは最大 {{count}} 個です。一部のファイルは追加されませんでした。",
     "maxFilesReachedDesc_other": "アップロードできるファイルは最大 {{count}} 個です。一部のファイルは追加されませんでした。",
-    "unsupportedType": "ファイル形式 {{type}} はサポートされていません。使用できる形式: {{allowed}}",
+    "unsupportedType": "サポートされていないファイル形式です",
     "fileTooLarge": "ファイルサイズが上限の {{limit}} を超えています",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "{{name}} を外す",
@@ -3097,8 +3105,7 @@
     "linkRequiredDesc": "このチケットは非公開です。作成時に受け取ったリンクから開いてください。リンクをなくした場合は、スタッフに再送してもらえます。",
     "submitting": "送信中...",
     "noSubject": "件名なし",
-    "defaultCategory": "サポート",
-    "downloadFile": "{{name}} をダウンロード"
+    "defaultCategory": "サポート"
   },
   "appeals": {
     "validation": {
@@ -3266,13 +3273,12 @@
   },
   "markdown": {
     "unknownTime": "不明な時刻",
-    "media": "メディア",
-    "viewFullSize": "フルサイズで表示",
-    "openInNewTab": "新しいタブで開く",
     "enterContent": "内容を入力...",
     "editorLabel": "Markdown コンテンツエディター",
     "helpExample": "**太字のテキスト**と*斜体のテキスト*\n\n`インラインコード`とコードブロック:\n```\nconsole.log(\"Hello World\");\n```\n\n> これは引用です\n> 複数行にまたがることができます\n\n- 箇条書きリスト\n- に対応しています\n- 複数の項目を使用できます\n\n1. 番号付きリスト\n2. にも対応しています\n3. 番号は自動で振られます\n\n[リンク](https://example.com)も使えます。\n\n---\n\n水平線でコンテンツを区切ります。",
-    "formattingHelp": "フォーマットのヘルプ"
+    "formattingHelp": "フォーマットのヘルプ",
+    "openLink": "このリンクを開きますか？",
+    "openInNewTab": "新しいタブで開く"
   },
   "publicReply": {
     "threadFull": "この会話は上限に達しました。スタッフが引き続き対応します。",
@@ -3346,6 +3352,7 @@
   },
   "replayViewer": {
     "title": "リプレイ",
+    "download": "リプレイをダウンロード",
     "players": "プレイヤー",
     "follow": "{{name}} を追跡",
     "inventoryOf": "{{name}} のインベントリ",
@@ -3643,5 +3650,24 @@
       "liveScreening": "ライブのボイスチャットのテキストは、ルール違反を見つけるため {{provider}} に送信されます。",
       "liveEscalation": "フラグが付いた場面のテキストは分析のために {{provider}} に送信されます。"
     }
+  },
+  "attachment": {
+    "download": "ダウンロード",
+    "downloadTitle": "{{name}}をダウンロードしますか？",
+    "downloadWarning": "このファイルは安全でない可能性があります。",
+    "previousFile": "前のファイル",
+    "nextFile": "次のファイル",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "fit": "ウィンドウに合わせる",
+    "actualSize": "実際のサイズ",
+    "pageNumber": "{{number}}ページ",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "volume": "音量",
+    "unreadable": "このファイルを開けませんでした。",
+    "tooLarge": "このファイルは大きすぎてプレビューできません。",
+    "pageUnreadable": "このページを表示できませんでした。",
+    "truncated": "最初の{{size}}のみ表示しています。"
   }
 }

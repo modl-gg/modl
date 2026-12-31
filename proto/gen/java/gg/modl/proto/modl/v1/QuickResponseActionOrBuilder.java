@@ -35,12 +35,12 @@ public interface QuickResponseActionOrBuilder extends
       getNameBytes();
 
   /**
-   * <code>string message = 3 [json_name = "message"];</code>
+   * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
    * @return The message.
    */
   java.lang.String getMessage();
   /**
-   * <code>string message = 3 [json_name = "message"];</code>
+   * <code>string message = 3 [json_name = "message", (.buf.validate.field) = { ... }</code>
    * @return The bytes for message.
    */
   com.google.protobuf.ByteString

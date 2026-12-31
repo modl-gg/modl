@@ -1890,9 +1890,6 @@
     "replyFailed": "जवाब नहीं भेजा जा सका।",
     "uploadFailedDesc": "संलग्नक अपलोड नहीं हो सके, इसलिए जवाब नहीं भेजा गया।",
     "uploadingFile": "{{name}} ({{size}} MB) अपलोड हो रहा है...",
-    "actions": {
-      "comment": "टिप्पणी"
-    },
     "ai": {
       "analyzedOn": "{{date}} को विश्लेषण किया गया",
       "apply": "लागू करें",
@@ -1936,12 +1933,9 @@
       "reductionNotShorter": "घटाने पर सज़ा पहले समाप्त होनी चाहिए।"
     },
     "assignment": {
-      "assigned": "असाइन किया गया",
-      "assignMe": "मुझे असाइन करें",
       "label": "असाइन किया गया",
-      "unassigned": "असाइनमेंट हटाया गया",
-      "unassignMe": "मेरा असाइनमेंट हटाएँ",
-      "failed": "असाइनमेंट अपडेट नहीं हो सका।"
+      "failed": "असाइनमेंट अपडेट नहीं हो सका।",
+      "search": "स्टाफ खोजें"
     },
     "avatarAlt": "{{name}} का अवतार",
     "badge": {
@@ -1972,12 +1966,10 @@
     "notFoundDesc": "ID \"{{id}}\" वाला टिकट नहीं मिला।",
     "pendingFile": "(लंबित)",
     "punishment": {
-      "attachmentsNeedReply": "संलग्नक भेजने के लिए जवाब का टेक्स्ट जोड़ें।",
       "attachmentsNotUploaded": "संलग्नक अपलोड नहीं हो सके, इसलिए कुछ भी लागू नहीं किया गया।",
-      "description": "इस जवाब के हिस्से के रूप में सज़ा लागू करें",
-      "noPlayerUuid": "इस टिकट के लिए कोई खिलाड़ी UUID नहीं मिला। केवल यूज़रनेम उपलब्ध है: {{player}}",
       "reportedPlayer": "रिपोर्ट किया गया खिलाड़ी",
-      "title": "{{player}} को सज़ा दें"
+      "title": "{{player}} को सज़ा दें",
+      "andClose": "{{punishment}} और टिकट बंद करें"
     },
     "reduce": {
       "invalidDuration": "शून्य से अधिक अवधि दर्ज करें।"
@@ -2019,7 +2011,6 @@
       "application": "आवेदन"
     },
     "playerLabel": "खिलाड़ी",
-    "replyAction": "इस रूप में जवाब दें",
     "replyLabel": "उत्तर",
     "voice": {
       "title": "वॉइस सबूत",
@@ -2043,6 +2034,27 @@
       "selfHarm": "आत्म-हानि",
       "threats": "धमकियाँ",
       "voiceSegment": "वॉइस अंश"
+    },
+    "quickReply": "त्वरित उत्तर",
+    "noQuickReply": "कोई त्वरित उत्तर नहीं",
+    "sendAndClose": "भेजें और बंद करें",
+    "close": "टिकट बंद करें",
+    "message": {
+      "menu": "संदेश विकल्प",
+      "quote": "उद्धरण के साथ जवाब दें",
+      "copyText": "टेक्स्ट कॉपी करें",
+      "copyLink": "लिंक कॉपी करें",
+      "copyFailed": "संदेश कॉपी नहीं हो सका।"
+    },
+    "noMessages": "अभी कोई संदेश नहीं",
+    "newMessages": "नए संदेश",
+    "record": {
+      "label": "सज़ाएँ",
+      "none": "कोई नहीं",
+      "active_one": "{{count}} सक्रिय",
+      "active_other": "{{count}} सक्रिय",
+      "past_one": "{{count}} पिछली",
+      "past_other": "{{count}} पिछली"
     }
   },
   "audit": {
@@ -2205,6 +2217,7 @@
     "evidenceLimit": "यह अपलोड लिंक अपनी सीमा तक पहुँच गया है। नया लिंक माँगें।",
     "alreadySubmitted": "यह टिकट पहले ही सबमिट किया जा चुका है।",
     "assigneeNotStaff": "चुने गए लोगों में से कोई एक अब स्टाफ सदस्य नहीं है। फिर से चुनें।",
+    "replyAlreadySent": "आपका पिछला संस्करण पहले ही भेजा जा चुका है। दोबारा भेजने से पहले बातचीत देखें।",
     "databaseMoving": "modl दूसरे डेटाबेस पर जा रहा है। उसके दोबारा शुरू होने तक बदलाव रुके हुए हैं।",
     "inviteOwner": "यह पता मालिक का है।",
     "inviteAlreadyStaff": "यह पता पहले से किसी स्टाफ सदस्य का है।",
@@ -2870,7 +2883,6 @@
       "vpn": "VPN: {{status}}",
       "vpnYes": "हाँ",
       "vpnNo": "नहीं",
-      "vpnUnknown": "अज्ञात",
       "hosting": "होस्टिंग",
       "seen": "पहली बार {{first}}, आख़िरी बार {{last}}, {{logins}} लॉगिन",
       "title": "पते"
@@ -2933,7 +2945,6 @@
     "evidence": "सबूत",
     "staffNotes": "स्टाफ नोट्स",
     "applying": "लागू किया जा रहा है...",
-    "selectOptions": "सज़ा के विकल्प चुनें",
     "missingInfo": "जानकारी गायब है",
     "selectCategory": "सज़ा की श्रेणी चुनें।",
     "selectSeverityLevel": "गंभीरता का स्तर चुनें।",
@@ -2951,12 +2962,8 @@
     "linkedBanSearchPlaceholder": "सज़ा ID या खिलाड़ी का नाम दर्ज करें...",
     "selectedLinkedBan": "चयनित: {{id}}",
     "evidencePlaceholder": "सबूत URL या विवरण...",
-    "applyWithPreview": "लागू करें: {{preview}}",
     "offlineTimerNotice": "खिलाड़ी ऑफ़लाइन है, इसलिए टाइमर उसके अगले लॉगिन पर शुरू होगा।",
     "preview": {
-      "banUntilNameChange": "{{base}} - उपयोगकर्ता नाम बदलने तक बैन",
-      "banUntilSkinChange": "{{base}} - स्किन बदलने तक बैन",
-      "banUntilNameOrSkinChange": "{{base}} - उपयोगकर्ता नाम या स्किन बदलने तक बैन",
       "seconds_one": "{{count}} सेकंड",
       "seconds_other": "{{count}} सेकंड",
       "minutes_one": "{{count}} मिनट",
@@ -2968,20 +2975,7 @@
       "weeks_one": "{{count}} सप्ताह",
       "weeks_other": "{{count}} सप्ताह",
       "months_one": "{{count}} महीना",
-      "months_other": "{{count}} महीने",
-      "durationWithUnit": "{{value}} {{unit}}",
-      "actionKick": "किक",
-      "actionMute": "म्यूट",
-      "actionBan": "बैन",
-      "actionBlacklist": "ब्लैकलिस्ट",
-      "qualified": "{{name}} ({{qualifier}})",
-      "permanent": "{{base}} - स्थायी {{action}}",
-      "timed": "{{base}} - {{duration}} का {{action}}",
-      "untimed": "{{base}} - {{action}}",
-      "permanentKick": "{{base}} - स्थायी किक",
-      "permanentMute": "{{base}} - स्थायी म्यूट",
-      "permanentBan": "{{base}} - स्थायी बैन",
-      "permanentBlacklist": "{{base}} - स्थायी ब्लैकलिस्ट"
+      "months_other": "{{count}} महीने"
     },
     "modificationRecord": {
       "manualPardon": "माफ़ किया गया",
@@ -3001,6 +2995,21 @@
       "gameplay": "गेमप्ले",
       "social": "सामाजिक",
       "administrative": "प्रशासनिक कार्य"
+    },
+    "type": "प्रकार",
+    "moreOptions": "और विकल्प",
+    "action": {
+      "kick": "किक करें",
+      "mute": "म्यूट करें",
+      "muteFor": "{{duration}} के लिए म्यूट करें",
+      "mutePermanently": "स्थायी रूप से म्यूट करें",
+      "ban": "बैन करें",
+      "banFor": "{{duration}} के लिए बैन करें",
+      "banPermanently": "स्थायी रूप से बैन करें",
+      "blacklist": "ब्लैकलिस्ट करें",
+      "banUntilNameChange": "उपयोगकर्ता नाम बदलने तक बैन करें",
+      "banUntilSkinChange": "स्किन बदलने तक बैन करें",
+      "banUntilNameOrSkinChange": "उपयोगकर्ता नाम या स्किन बदलने तक बैन करें"
     }
   },
   "evidence": {
@@ -3038,12 +3047,11 @@
     "uploadFiles": "फ़ाइलें अपलोड करें",
     "attachmentRemoved": "संलग्नक हटा दिया गया",
     "attachmentRemovedDesc": "{{name}} को इस सत्र से हटा दिया गया है।",
-    "attachments": "संलग्नक",
     "removeAttachment": "संलग्नक निकालें",
     "maxFilesReached": "फ़ाइलों की अधिकतम संख्या पूरी हो गई",
     "maxFilesReachedDesc_one": "आप अधिकतम {{count}} फ़ाइल अपलोड कर सकते हैं। कुछ फ़ाइलें नहीं जोड़ी गईं।",
     "maxFilesReachedDesc_other": "आप अधिकतम {{count}} फ़ाइलें अपलोड कर सकते हैं। कुछ फ़ाइलें नहीं जोड़ी गईं।",
-    "unsupportedType": "फ़ाइल प्रकार {{type}} समर्थित नहीं है। अनुमत प्रकार: {{allowed}}",
+    "unsupportedType": "असमर्थित फ़ाइल प्रकार",
     "fileTooLarge": "फ़ाइल का आकार {{limit}} की सीमा से अधिक है",
     "namedError": "{{name}}: {{error}}",
     "removeNamed": "{{name}} निकालें",
@@ -3097,8 +3105,7 @@
     "linkRequiredDesc": "यह टिकट निजी है। इसे उस लिंक से खोलें जो आपको इसे बनाते समय मिला था। यदि आपका लिंक खो गया है, तो स्टाफ आपको लिंक फिर से भेज सकता है।",
     "submitting": "सबमिट किया जा रहा है...",
     "noSubject": "कोई विषय नहीं",
-    "defaultCategory": "सहायता",
-    "downloadFile": "{{name}} डाउनलोड करें"
+    "defaultCategory": "सहायता"
   },
   "appeals": {
     "validation": {
@@ -3266,13 +3273,12 @@
   },
   "markdown": {
     "unknownTime": "अज्ञात समय",
-    "media": "मीडिया",
-    "viewFullSize": "पूरे आकार में देखें",
-    "openInNewTab": "नए टैब में खोलें",
     "enterContent": "सामग्री दर्ज करें...",
     "editorLabel": "Markdown सामग्री संपादक",
     "helpExample": "**बोल्ड टेक्स्ट** और *इटैलिक टेक्स्ट*\n\n`इनलाइन कोड` और कोड ब्लॉक:\n```\nconsole.log(\"Hello World\");\n```\n\n> यह एक उद्धरण है\n> यह कई पंक्तियों में हो सकता है\n\n- बुलेट वाली सूचियाँ\n- समर्थित हैं\n- कई आइटम के साथ\n\n1. क्रमांकित सूचियाँ\n2. भी समर्थित हैं\n3. और अपने आप क्रमांकित होती हैं\n\n[लिंक](https://example.com) भी काम करते हैं.\n\n---\n\nक्षैतिज रेखाएँ सामग्री को अलग करती हैं।",
-    "formattingHelp": "फ़ॉर्मेटिंग सहायता"
+    "formattingHelp": "फ़ॉर्मेटिंग सहायता",
+    "openLink": "यह लिंक खोलें?",
+    "openInNewTab": "नए टैब में खोलें"
   },
   "publicReply": {
     "threadFull": "यह बातचीत भर गई है। स्टाफ इसे आपके साथ आगे बढ़ाएगा।",
@@ -3346,6 +3352,7 @@
   },
   "replayViewer": {
     "title": "रीप्ले",
+    "download": "रीप्ले डाउनलोड करें",
     "players": "खिलाड़ी",
     "follow": "{{name}} को फ़ॉलो करें",
     "inventoryOf": "{{name}} की इन्वेंटरी",
@@ -3643,5 +3650,24 @@
       "liveScreening": "नियम उल्लंघन खोजने के लिए लाइव वॉइस चैट का टेक्स्ट {{provider}} को भेजा जाता है।",
       "liveEscalation": "चिह्नित पलों का टेक्स्ट विश्लेषण के लिए {{provider}} को भेजा जाता है।"
     }
+  },
+  "attachment": {
+    "download": "डाउनलोड करें",
+    "downloadTitle": "{{name}} डाउनलोड करें?",
+    "downloadWarning": "यह फ़ाइल असुरक्षित हो सकती है।",
+    "previousFile": "पिछली फ़ाइल",
+    "nextFile": "अगली फ़ाइल",
+    "zoomIn": "ज़ूम इन करें",
+    "zoomOut": "ज़ूम आउट करें",
+    "fit": "विंडो में फ़िट करें",
+    "actualSize": "वास्तविक आकार",
+    "pageNumber": "पेज {{number}}",
+    "mute": "म्यूट करें",
+    "unmute": "अनम्यूट करें",
+    "volume": "वॉल्यूम",
+    "unreadable": "यह फ़ाइल नहीं खोली जा सकी।",
+    "tooLarge": "यह फ़ाइल पूर्वावलोकन के लिए बहुत बड़ी है।",
+    "pageUnreadable": "यह पेज नहीं दिखाया जा सका।",
+    "truncated": "केवल पहले {{size}} दिखाए गए हैं।"
   }
 }
