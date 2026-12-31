@@ -4,7 +4,6 @@ import { Loader2, RotateCcw, Upload, X } from 'lucide-react';
 import { usePermissions } from '@/app/session/use-permissions';
 import { Field } from '@/components/ui/Field';
 import { IconAction } from '@/components/ui/IconAction';
-import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { TrashSolid } from '@/components/ui/solid-icons';
 import { useConfirmation } from '@/components/ui/use-confirmation';
@@ -26,6 +25,7 @@ import {
 } from '@/features/public-theme/public-theme';
 import { sameValue } from '@/features/settings/save/settings-save-model';
 import { OpenPublicSiteButton } from './OpenPublicPageButton';
+import { ColorInputs } from '../layout/ColorInputs';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../layout/SettingsPageFrame';
 import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../layout/SettingsSections';
 import { SettingsTabs } from '../layout/SettingsTabs';
@@ -101,23 +101,14 @@ function ColorField({ label, value, fallback, disabled, onChange }: ColorFieldPr
           {value !== '' && !disabled && (
             <IconAction icon={X} label={t('settings.theme.useDefault')} onClick={() => { onChange(''); }} />
           )}
-          <input
-            type="color"
-            aria-label={label}
-            value={isHexColor(value.trim()) ? value.trim().toLowerCase() : fallback}
-            disabled={disabled}
-            onChange={(event) => { onChange(event.target.value); }}
-            className="h-10 w-12 shrink-0 cursor-pointer rounded-md bg-field p-1 disabled:cursor-not-allowed disabled:opacity-50"
-          />
-          <Input
-            {...control}
+          <ColorInputs
+            control={control}
+            label={label}
             value={value}
+            swatch={isHexColor(value.trim()) ? value.trim().toLowerCase() : fallback}
             placeholder={fallback}
-            spellCheck={false}
-            maxLength={7}
             disabled={disabled}
-            onChange={(event) => { onChange(event.target.value); }}
-            className="w-28 font-mono"
+            onChange={onChange}
           />
         </div>
       )}

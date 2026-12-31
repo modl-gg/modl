@@ -50,7 +50,7 @@ export function ListGroup({ ref, title, count, column, meta, description, action
 }
 
 export function ListRows({ ref, children }: { ref?: Ref<HTMLDivElement>; children: ReactNode }) {
-  return <div ref={ref} className="divide-y">{children}</div>;
+  return <div ref={ref} role="list" className="divide-y">{children}</div>;
 }
 
 export function ListColumns({ children }: { children: ReactNode }) {
@@ -84,6 +84,7 @@ export function ListRow({ ref, number, title, description, href, onOpen, column,
   return (
     <div
       ref={ref}
+      role="listitem"
       className={cn(
         'group/row relative isolate flex min-h-13 items-center gap-3 py-2',
         interactive && 'before:absolute before:-inset-x-3 before:-inset-y-px before:-z-10 before:rounded-lg',

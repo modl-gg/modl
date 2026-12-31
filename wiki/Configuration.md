@@ -8,7 +8,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | Cloudflare Tunnel | `embedded.tunnel` | `MODL_TUNNEL`, `MODL_TUNNEL_TOKEN` | |
 | Server name | | `MODL_SERVER_NAME` | Settings > General > Panel |
 | Owner email | `embedded.admin-email` | `MODL_ADMIN_EMAIL` | |
-| API key | | `MODL_API_KEY` | Settings > General > Minecraft servers |
+| API key | | `MODL_API_KEY` | Settings > General > Panel |
 | Email | `embedded.smtp` | `MODL_SMTP_*` | Settings > General > Email |
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
 | Transcription | `embedded.transcription` | `MODL_TRANSCRIPTION_*` | Settings > Moderation > Transcription |

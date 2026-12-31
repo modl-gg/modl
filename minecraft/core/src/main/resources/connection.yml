@@ -45,4 +45,4 @@ embedded:
 
 remote:
   url: "http://localhost:8080"   # address of the panel
-  api-key: ""                    # from Panel > Settings > General > Minecraft servers; behind-proxy needs a "Behind a proxy" key
+  api-key: ""                    # from Panel > Settings > General > Panel; behind-proxy needs a "Behind a proxy" key from Minecraft servers there

@@ -1,9 +1,10 @@
-import { useId, useRef } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Trash2, Upload } from 'lucide-react';
+import { Loader2, Upload } from 'lucide-react';
 import { Field } from '@/components/ui/Field';
 import { IconAction } from '@/components/ui/IconAction';
 import { Input } from '@/components/ui/Input';
+import { TrashSolid } from '@/components/ui/solid-icons';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import type { ServerIconKind } from '@/features/settings/general/panel/general-settings';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
@@ -24,6 +25,7 @@ export function ServerNameField({ value, onChange, managed, error }: ServerNameF
 
   return (
     <Field
+      layout="wide"
       label={t('settings.general.serverDisplayName')}
       error={error}
       managed={managed ? t('settings.general.serverNameManagedDesc') : null}
@@ -36,7 +38,6 @@ export function ServerNameField({ value, onChange, managed, error }: ServerNameF
           maxLength={SERVER_NAME_MAX_LENGTH}
           onChange={(event) => { onChange(event.target.value); }}
           readOnly={managed}
-          className="max-w-md"
         />
       )}
     </Field>
@@ -52,10 +53,10 @@ export function DefaultLanguageField({ value, onChange }: DefaultLanguageFieldPr
   const { t } = useTranslation();
 
   return (
-    <Field label={t('settings.general.defaultLanguage')}>
+    <Field layout="wide" label={t('settings.general.defaultLanguage')}>
       {(control) => (
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger {...control} className="max-w-xs">
+          <SelectTrigger {...control}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -93,7 +94,6 @@ function ServerIconField({ kind, url, uploading, onUpload, onRemove }: ServerIco
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const confirmation = useConfirmation();
-  const labelId = useId();
   const label = t(SERVER_ICON_LABEL_KEYS[kind]);
 
   const confirmRemove = async () => {
@@ -107,56 +107,53 @@ function ServerIconField({ kind, url, uploading, onUpload, onRemove }: ServerIco
   };
 
   return (
-    <div role="group" aria-labelledby={labelId} className="space-y-2">
-      <p id={labelId} className="text-sm font-medium leading-none">{label}</p>
-      <div className="flex items-center gap-3">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          aria-label={label}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) onUpload(kind, file);
-          }}
-        />
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-surface-2">
-          {url && <img src={url} alt={label} className="h-full w-full object-cover" />}
-          {uploading && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/55">
-              <Loader2 className="h-5 w-5 animate-spin text-white" aria-hidden="true" />
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
+    <Field layout="wide" label={label}>
+      {(control) => (
+        <div className="flex items-center gap-2">
+          <input
+            {...control}
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={uploading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) onUpload(kind, file);
+            }}
+          />
+          <div className="mr-1 h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-field">
+            {url && <img src={url} alt={label} className="h-full w-full object-cover" />}
+          </div>
           <IconAction
-            icon={Upload}
+            icon={uploading ? Loader2 : Upload}
+            iconClassName={uploading ? 'animate-spin' : undefined}
             variant="secondary"
             label={t('settings.general.uploadIcon', { icon: label })}
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
           />
-          <IconAction
-            icon={Trash2}
-            variant="secondary"
-            destructive
-            label={t('settings.general.removeIcon', { icon: label })}
-            disabled={uploading}
-            lockedReason={url ? undefined : t('settings.needs.noIcon')}
-            onClick={() => { void confirmRemove(); }}
-          />
+          {url && (
+            <IconAction
+              icon={TrashSolid}
+              variant="secondary"
+              destructive
+              label={t('settings.general.removeIcon', { icon: label })}
+              disabled={uploading}
+              onClick={() => { void confirmRemove(); }}
+            />
+          )}
+          {confirmation.dialog}
         </div>
-      </div>
-      {confirmation.dialog}
-    </div>
+      )}
+    </Field>
   );
 }
 
 export function ServerIconsField({ iconUrls, isUploading, onUpload, onRemove }: ServerIconsFieldProps) {
   return (
-    <div className="flex flex-wrap gap-10">
+    <>
       {SERVER_ICON_KINDS.map((kind) => (
         <ServerIconField
           key={kind}
@@ -167,6 +164,6 @@ export function ServerIconsField({ iconUrls, isUploading, onUpload, onRemove }: 
           onRemove={onRemove}
         />
       ))}
-    </div>
+    </>
   );
 }

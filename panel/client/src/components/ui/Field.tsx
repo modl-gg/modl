@@ -12,6 +12,7 @@ export interface FieldControlProps {
 const LAYOUT_CLASSES = {
   stacked: 'space-y-2',
   row: 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 *:[label]:text-sm *:[label]:leading-snug *:[p]:col-span-2 *:[p]:text-right',
+  wide: 'max-sm:space-y-2 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] sm:items-center sm:gap-x-4 sm:gap-y-1 *:[label]:text-sm *:[label]:leading-snug sm:*:[p]:col-start-2',
 } as const;
 
 export type FieldLayout = keyof typeof LAYOUT_CLASSES;

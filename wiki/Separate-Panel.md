@@ -59,7 +59,7 @@ WantedBy=multi-user.target
 
 On each standalone server or proxy:
 
-1. In Settings > General > Minecraft servers > Add server, choose Standalone or proxy and download `connection.yml`. The instance API key on the same page also works.
+1. In Settings > General > Minecraft servers > Add server, choose Standalone or proxy and download `connection.yml`. The instance API key in Settings > General > Panel also works.
 2. Save it as `plugins/modl/connection.yml` and restart:
    ```yaml
    mode: remote

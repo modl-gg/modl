@@ -1777,7 +1777,6 @@ settings.needs.liveModel 2bda36c2cc5843af
 settings.needs.moreTypes 265244b46d66cf2d
 settings.needs.newOption 178876f0155fccba
 settings.needs.noComma 4fb6a47eabde7b7a
-settings.needs.noIcon c3c8017bbbdb57c1
 settings.needs.oldCopies 2b5c66c324058b61
 settings.needs.oldCopiesByOwner 88d908680790c56e
 settings.needs.ownPermission 843fde55a8dcb283
@@ -2125,6 +2124,7 @@ settings.screening.removeTitle 2bd09a469b0243a8
 settings.screening.saveFailed a5991cd1bb06a28c
 settings.servers.addServer 1099b2a9965f4c54
 settings.servers.addServerTitle 8667e211a74781a8
+settings.servers.address 56ef8f20955f2564
 settings.servers.allowProxyCommands cb007ed1d7461062
 settings.servers.allowProxyCommandsHint 6aadd2ecf0d60c60
 settings.servers.compatibilityPluginOlder 43c25b3ef46cf65c
@@ -2137,11 +2137,12 @@ settings.servers.create b6cde9030cefae03
 settings.servers.createFailed 632ed81222f9f549
 settings.servers.downloadConnectionYml 9ebb537d3d5a691e
 settings.servers.installHint 3d7f121e77d48838
-settings.servers.keyLastSeen 98779c25b9ba82d0
+settings.servers.lastUsed 830ec7f812f9d862
 settings.servers.limitReached b527139a983a6e7e
 settings.servers.listTitle 68d7beb6df59ee85
 settings.servers.loadFailed 59f7b01cfe24cb39
 settings.servers.loopbackWarning bb7c1398e7b57731
+settings.servers.modlVersion fe4423950e5b7682
 settings.servers.nameHint ee9eeee18c382c9b
 settings.servers.nameLabel dcd1d5223f73b3a9
 settings.servers.nameTaken c133bb3a8ed65bba
@@ -2154,7 +2155,6 @@ settings.servers.platformNeoForge 3803dc90d9f8578d
 settings.servers.platformPaper 35045eff549e30b5
 settings.servers.platformVelocity 8965cdc71634bfb3
 settings.servers.playersOnline 503a1882a3af31f0
-settings.servers.pluginVersionValue 64f8601f323872d1
 settings.servers.proxyCommandsFailed a388d94ab19ef627
 settings.servers.proxyServersNeedKeys 7a09702971b57d6b
 settings.servers.refused 66b873543aebf01b
@@ -2166,6 +2166,8 @@ settings.servers.roleCore b87cfeb59169a2f9
 settings.servers.roleLabel be3457e18244c70a
 settings.servers.sameMachineHint 379ab5e274bb3245
 settings.servers.secretShownOnce d5e6442e5caf0963
+settings.servers.status 920e413c7d411b61
+settings.servers.type baaddf70fb5d432b
 settings.servers.unnamed df581d642591f720
 settings.servers.voicePlugin.plasmoVoice 98bee5b7199e1ad8
 settings.servers.voicePlugin.simpleVoiceChat 30954b65193678f7
@@ -2608,7 +2610,6 @@ settings.webhook.addField 5f42d901b61b789b
 settings.webhook.adminRoleId ca95747c1f2a3114
 settings.webhook.adminRoleIdInvalid f54b86f7b50ef1f2
 settings.webhook.avatarUrl 18a20f99701c5c7a
-settings.webhook.basicSettings 2f77668a9dfbf8d5
 settings.webhook.botName 718ce8b847b8223d
 settings.webhook.editMessage 9757ccd5ef123556
 settings.webhook.embedColor 6b73191a0a4b6742
@@ -2629,7 +2630,6 @@ settings.webhook.failureReasons.INVALID_URL 03eaefd6d88a7f86
 settings.webhook.failureReasons.RATE_LIMITED b805733598e1bc01
 settings.webhook.failureReasons.REJECTED a60e5251f119ae2b
 settings.webhook.failureReasons.UNREACHABLE 9454377184e2eb30
-settings.webhook.fieldN 29817a0ffb48beca
 settings.webhook.fieldName dcd1d5223f73b3a9
 settings.webhook.fieldNamePlaceholder c92dcc28618dada0
 settings.webhook.fieldNameRequired 099f9079ba79b851
@@ -2640,7 +2640,6 @@ settings.webhook.hideUrl ce5d6b04fb1425ba
 settings.webhook.inline 99ed40acbd94bb1f
 settings.webhook.lastFailure e3c19fd25e647e0b
 settings.webhook.loadFailed 9b471ecf091ed05d
-settings.webhook.noFieldsConfigured 22691b87abdad347
 settings.webhook.notificationTypes 8d14f6e72de8f18a
 settings.webhook.notifyAuditLogs 57188f855a816e69
 settings.webhook.notifyNewPunishments 86ab2991c4289ec1
@@ -2658,12 +2657,10 @@ settings.webhook.sample.ticketType be91940b79f46910
 settings.webhook.showUrl 5d06c75e811282fc
 settings.webhook.test 22d7b11d40c98b51
 settings.webhook.testFailedDesc 4b1caafa509b51e7
-settings.webhook.useColor 877a16c5027f2d1c
 settings.webhook.variables 02db55bac5e3f7ce
 settings.webhook.webhookUrl 84805a7574a82052
-settings.webhook.webhookUrlConfigured 085cb9e12e3e8c7a
 settings.webhook.webhookUrlRemoved 44fbae69afca9fa8
-settings.webhook.webhookUrlReplaced 580f1278d5b4b78c
+settings.webhook.webhookUrlSaved f296c92b8ccf25f4
 status.active 92340695899bd2d8
 status.closed c21ead0614e7e1b7
 status.error 54a0e8c17ebb21a1

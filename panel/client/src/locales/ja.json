@@ -598,9 +598,7 @@
       "enableWebhook": "Discord Webhook",
       "test": "テストを送信",
       "webhookUrl": "Webhook URL",
-      "webhookUrlConfigured": "Webhook URLが保存されています（末尾 {{suffix}}）。再表示されることはありません。置き換えるには新しいURLを入力してください。",
       "webhookUrlRemoved": "保存されたWebhook URLは削除されます。",
-      "webhookUrlReplaced": "新しいWebhook URLが保存済みのURLを置き換えます。",
       "removeWebhookUrl": "URLを削除",
       "adminRoleId": "管理者ロール ID",
       "adminRoleIdInvalid": "ロール ID は数字のみで、最大 20 桁です。",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "監査ログイベント",
       "variables": "変数",
       "example": "例: {{value}}",
-      "basicSettings": "メッセージ",
       "fields": "フィールド",
       "preview": "プレビュー",
       "embedTitle": "埋め込みタイトル",
@@ -620,8 +617,6 @@
       "embedColor": "埋め込みカラー",
       "embedColorInvalid": "#3498db のような 6 桁の 16 進数の色を入力してください。",
       "addField": "フィールドを追加",
-      "noFieldsConfigured": "フィールドはありません。",
-      "fieldN": "フィールド {{n}}",
       "inline": "インライン",
       "fieldName": "フィールド名",
       "fieldValue": "フィールド値",
@@ -649,7 +644,6 @@
       "showUrl": "Webhook URL を表示",
       "hideUrl": "Webhook URL を隠す",
       "removeField": "フィールドを削除",
-      "useColor": "色 {{color}}",
       "sample": {
         "ticketTitle": "ログインの問題",
         "ticketType": "サポート",
@@ -658,7 +652,8 @@
         "auditAction": "{{player}} に {{type}} を適用"
       },
       "removeWebhookUrlTitle": "Webhook URL を削除しますか？",
-      "removeWebhookUrlDesc": "保存すると Discord へのメッセージ送信が停止します。"
+      "removeWebhookUrlDesc": "保存すると Discord へのメッセージ送信が停止します。",
+      "webhookUrlSaved": "保存済み、末尾は {{suffix}}"
     },
     "dataRetention": {
       "description": "削除された記録は復元できません。",
@@ -913,7 +908,6 @@
       "sameMachineHint": "サーバーがパネルと同じマシンで動作する場合は、remote.url に {{url}} を使用できます。",
       "loopbackWarning": "このアドレスはパネルを実行しているマシンでのみ機能します。他のマシンを接続するには公開 URL を設定してください。",
       "plainHttpWarning": "このアドレスは暗号化されない HTTP のため、通信中にキーを読み取られる可能性があります。HTTPS を使用してください。",
-      "keyLastSeen": "最終使用: {{time}}",
       "revoke": "失効させる",
       "revokeConfirm": "{{name}} のキーを失効させると、そのサーバーはすぐに切断されます。",
       "revokeFailed": "サーバーキーを失効させられませんでした。",
@@ -926,13 +920,17 @@
       "listTitle": "サーバー",
       "notConnected": "未接続",
       "playersOnline": "{{number}} 人オンライン",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "プロキシがこれらのサーバーを見つけました。それぞれのキーを作成し、そのサーバーにインストールしてください。",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "種類",
+      "address": "アドレス",
+      "status": "状態",
+      "lastUsed": "最終使用",
+      "modlVersion": "modl のバージョン"
     },
     "displayNamePlaceholder": "表示名を入力",
     "emailCodePlaceholder": "コードを入力",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "すでにデフォルトのテーマです。",
       "fields": "先に項目を入力してください。",
       "turnOn": "先に「{{name}}」をオンにしてください。",
-      "noIcon": "削除するアイコンがありません。",
       "newOption": "先に新しい選択肢を入力してください。",
       "noComma": "チェックボックスの選択肢にカンマは使えません。"
     }

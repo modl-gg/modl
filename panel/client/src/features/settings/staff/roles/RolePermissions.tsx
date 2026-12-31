@@ -38,7 +38,7 @@ function PermissionGroup({ entry: { category, permissions }, matches, searching,
     const text = permissionText(permission, t);
     const description = permission.id.startsWith(PUNISHMENT_APPLY_PREFIX) ? undefined : text.description;
     return (
-      <div className="grid min-h-11 items-center">
+      <div role="listitem" className="grid min-h-11 items-center">
         <SwitchRow
           id={`${id}-${permission.id}`}
           label={text.name}

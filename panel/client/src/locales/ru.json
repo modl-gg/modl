@@ -602,9 +602,7 @@
       "enableWebhook": "Вебхук Discord",
       "test": "Проверить вебхук",
       "webhookUrl": "URL вебхука",
-      "webhookUrlConfigured": "URL вебхука сохранён (заканчивается на {{suffix}}). Он больше никогда не показывается; введите новый URL, чтобы заменить его.",
       "webhookUrlRemoved": "Сохранённый URL вебхука будет удалён.",
-      "webhookUrlReplaced": "Новый URL вебхука заменит сохранённый.",
       "removeWebhookUrl": "Удалить URL",
       "adminRoleId": "ID роли администратора",
       "adminRoleIdInvalid": "ID роли состоит только из цифр, не более 20.",
@@ -616,7 +614,6 @@
       "notifyAuditLogs": "События журнала аудита",
       "variables": "Переменные",
       "example": "Пример: {{value}}",
-      "basicSettings": "Сообщение",
       "fields": "Поля",
       "preview": "Предпросмотр",
       "embedTitle": "Заголовок Embed",
@@ -624,8 +621,6 @@
       "embedColor": "Цвет Embed",
       "embedColorInvalid": "Введите цвет из шести шестнадцатеричных цифр, например #3498db.",
       "addField": "Добавить поле",
-      "noFieldsConfigured": "Нет полей.",
-      "fieldN": "Поле {{n}}",
       "inline": "В одну строку",
       "fieldName": "Имя поля",
       "fieldValue": "Значение поля",
@@ -653,7 +648,6 @@
       "showUrl": "Показать URL вебхука",
       "hideUrl": "Скрыть URL вебхука",
       "removeField": "Удалить поле",
-      "useColor": "Цвет {{color}}",
       "sample": {
         "ticketTitle": "Проблемы со входом",
         "ticketType": "Поддержка",
@@ -662,7 +656,8 @@
         "auditAction": "Выдано наказание {{type}} игроку {{player}}"
       },
       "removeWebhookUrlTitle": "Удалить URL вебхука?",
-      "removeWebhookUrlDesc": "После сохранения сообщения в Discord отправляться не будут."
+      "removeWebhookUrlDesc": "После сохранения сообщения в Discord отправляться не будут.",
+      "webhookUrlSaved": "Сохранён, оканчивается на {{suffix}}"
     },
     "dataRetention": {
       "description": "Удалённые записи нельзя восстановить.",
@@ -917,7 +912,6 @@
       "sameMachineHint": "Если сервер работает на одной машине с панелью, можно указать {{url}} как remote.url.",
       "loopbackWarning": "Этот адрес работает только на машине с панелью. Задайте публичный URL, чтобы подключать другие машины.",
       "plainHttpWarning": "Этот адрес использует незашифрованный HTTP, ключ можно перехватить. Используйте HTTPS.",
-      "keyLastSeen": "Последнее использование: {{time}}",
       "revoke": "Отозвать",
       "revokeConfirm": "Отзыв ключа {{name}} сразу отключает этот сервер.",
       "revokeFailed": "Не удалось отозвать ключ сервера.",
@@ -930,13 +924,17 @@
       "listTitle": "Серверы",
       "notConnected": "Не подключён",
       "playersOnline": "{{number}} онлайн",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "Ваш прокси нашёл эти серверы. Создайте ключ для каждого и установите его на этот сервер.",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "Тип",
+      "address": "Адрес",
+      "status": "Состояние",
+      "lastUsed": "Последнее использование",
+      "modlVersion": "Версия modl"
     },
     "displayNamePlaceholder": "Введите отображаемое имя",
     "emailCodePlaceholder": "Введите код",
@@ -1814,7 +1812,6 @@
       "defaultTheme": "Это уже тема по умолчанию.",
       "fields": "Сначала заполните поля.",
       "turnOn": "Сначала включите «{{name}}».",
-      "noIcon": "Нет значка для удаления.",
       "newOption": "Сначала введите новый вариант.",
       "noComma": "Варианты для флажков не могут содержать запятую."
     }

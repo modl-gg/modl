@@ -27,7 +27,7 @@ const LABELS = {
   save: { page: "Proxy-Network", text: "save the file as plugins/modl/connection.yml" },
   serverName: { page: "Proxy-Network", text: "set server-name to the same name" },
   startServer: { page: "Proxy-Network", text: "Start the server" },
-  connected: { page: "Proxy-Network", text: "Behind a proxy and Connected" },
+  connected: { page: "Proxy-Network", text: "shows as Connected" },
 } as const satisfies Record<string, StepLabel>;
 
 const SPEECH = {
@@ -44,7 +44,7 @@ const SPEECH = {
   serverName: "In server-features.yml, set server-name to the same name.",
   startServer: "Now start the server.",
   connectedLine: "When the console says it is connected to the modl network, the link is working.",
-  connected: "Back in the panel, the server shows as Behind a proxy and Connected. Repeat these steps for each backend server.",
+  connected: "Back in the panel, the server shows as Connected. Repeat these steps for each backend server.",
 } as const;
 
 const FILE_LINES = { mode: 0, url: 3, apiKey: 4, serverName: 5 } as const;

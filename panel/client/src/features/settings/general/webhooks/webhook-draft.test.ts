@@ -5,6 +5,7 @@ import { sameValue } from '@/features/settings/save/settings-save-model';
 import {
   embedColorHex,
   embedTemplateProblems,
+  isEmbedTemplateType,
   isValidRoleId,
   isValidWebhookDraft,
   webhookConfigurationOfDraft,
@@ -105,4 +106,9 @@ await test('a role id has at most twenty digits', () => {
     assert.ok(!isValidRoleId(roleId), roleId);
     assert.ok(!isValidWebhookDraft({ ...webhookDraftOf(STORED), discordAdminRoleId: roleId }), roleId);
   }
+});
+
+void test('only the webhook messages themselves are message names', () => {
+  assert.ok(isEmbedTemplateType('newTickets'));
+  for (const name of ['constructor', 'toString', '']) assert.ok(!isEmbedTemplateType(name), name);
 });

@@ -7,7 +7,7 @@ import gg.modl.minecraft.core.connection.PanelLocations;
 import gg.modl.minecraft.core.util.StringUtil;
 
 public final class ConnectionConfigValidator {
-    private static final String API_KEY_SOURCE = PanelLocations.MINECRAFT_SERVERS;
+    private static final String API_KEY_SOURCE = PanelLocations.PANEL_SETTINGS;
     private static final String SERVER_KEY_SOURCE = PanelLocations.ADD_SERVER;
 
     private ConnectionConfigValidator() {

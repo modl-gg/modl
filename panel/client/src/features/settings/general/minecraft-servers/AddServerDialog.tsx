@@ -3,8 +3,8 @@ import { useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
+import { SwitchRow } from '../../layout/SettingFields';
 import { SettingsPageActionButton } from '../../layout/SettingsPageFrame';
-import { Checkbox } from '@/components/ui/Checkbox';
 import {
   Dialog,
   DialogFooter,
@@ -50,7 +50,7 @@ function NewServerForm({ createKey, onIssued }: NewServerFormProps) {
   const errorKey = createKeyErrorKey(createKey.error);
 
   return (
-    <form className="space-y-4" onSubmit={submit}>
+    <form className="space-y-6" onSubmit={submit}>
       <div className="space-y-2">
         <Label htmlFor="server-key-name">{t('settings.servers.nameLabel')}</Label>
         <Input
@@ -77,21 +77,13 @@ function NewServerForm({ createKey, onIssued }: NewServerFormProps) {
         </RadioGroup>
       </fieldset>
       {role === 'behind-proxy' && (
-        <div className="flex items-start gap-3">
-          <Checkbox
-            className="mt-0.5"
-            id="server-key-proxy-commands"
-            checked={allowProxyCommands}
-            aria-describedby="server-key-proxy-commands-hint"
-            onCheckedChange={(checked) => { setAllowProxyCommands(checked === true); }}
-          />
-          <div className="space-y-1">
-            <Label htmlFor="server-key-proxy-commands">{t('settings.servers.allowProxyCommands')}</Label>
-            <p id="server-key-proxy-commands-hint" className="text-xs text-muted-foreground">
-              {t('settings.servers.allowProxyCommandsHint')}
-            </p>
-          </div>
-        </div>
+        <SwitchRow
+          id="server-key-proxy-commands"
+          label={t('settings.servers.allowProxyCommands')}
+          hint={t('settings.servers.allowProxyCommandsHint')}
+          checked={allowProxyCommands}
+          onChange={setAllowProxyCommands}
+        />
       )}
       {createKey.isError && <Notice variant="error" announce>{t(errorKey)}</Notice>}
       <DialogFooter>

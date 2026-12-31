@@ -32,6 +32,8 @@ export interface EmbedTemplateProblems {
 
 export const DEFAULT_BOT_NAME = 'modl Panel';
 
+export const DEFAULT_EMBED_COLOR = '#3498db';
+
 const ROLE_ID_PATTERN = /^[0-9]{0,20}$/;
 
 const EMBED_COLOR_PATTERN = /^#?([0-9a-fA-F]{6})$/;
@@ -106,6 +108,10 @@ export function embedTemplateProblems(template: EditableEmbedTemplate): EmbedTem
     return problems.name || problems.value ? [[field.key, problems]] : [];
   }));
   return color || fields.size > 0 ? { color, fields } : null;
+}
+
+export function isEmbedTemplateType(value: string): value is EmbedTemplateType {
+  return Object.hasOwn(EMPTY_WEBHOOK_EMBED_TEMPLATES, value);
 }
 
 export function isValidRoleId(value: string): boolean {

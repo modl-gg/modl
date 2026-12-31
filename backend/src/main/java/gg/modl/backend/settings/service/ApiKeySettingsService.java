@@ -83,7 +83,7 @@ public class ApiKeySettingsService {
 
     private void generateAndAnnounce() {
         instanceService.changeApiKey(generateSecureApiKey());
-        operatorNotice.publish("API key generated. View it in " + PanelLocations.MINECRAFT_SERVERS + ".");
+        operatorNotice.publish("API key generated. View it in " + PanelLocations.PANEL_SETTINGS + ".");
     }
 
     private void storeIfChanged(Server server, String apiKey) {

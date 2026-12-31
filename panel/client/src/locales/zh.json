@@ -598,9 +598,7 @@
       "enableWebhook": "Discord Webhook",
       "test": "发送测试",
       "webhookUrl": "Webhook URL",
-      "webhookUrlConfigured": "已保存一个 Webhook URL（结尾为 {{suffix}}）。它不会再次显示；输入新的 URL 即可替换。",
       "webhookUrlRemoved": "已保存的 Webhook URL 将被删除。",
-      "webhookUrlReplaced": "新的 Webhook URL 将替换已保存的 URL。",
       "removeWebhookUrl": "删除 URL",
       "adminRoleId": "管理员身份组 ID",
       "adminRoleIdInvalid": "身份组 ID 只能包含数字，最多 20 位。",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "审计日志事件",
       "variables": "变量",
       "example": "示例：{{value}}",
-      "basicSettings": "消息",
       "fields": "字段",
       "preview": "预览",
       "embedTitle": "嵌入标题",
@@ -620,8 +617,6 @@
       "embedColor": "嵌入颜色",
       "embedColorInvalid": "请输入六位十六进制颜色，例如 #3498db。",
       "addField": "添加字段",
-      "noFieldsConfigured": "没有字段。",
-      "fieldN": "字段 {{n}}",
       "inline": "行内显示",
       "fieldName": "字段名称",
       "fieldValue": "字段值",
@@ -649,7 +644,6 @@
       "showUrl": "显示 Webhook URL",
       "hideUrl": "隐藏 Webhook URL",
       "removeField": "删除字段",
-      "useColor": "颜色 {{color}}",
       "sample": {
         "ticketTitle": "登录问题",
         "ticketType": "支持",
@@ -658,7 +652,8 @@
         "auditAction": "已对 {{player}} 执行 {{type}}"
       },
       "removeWebhookUrlTitle": "移除 Webhook URL？",
-      "removeWebhookUrlDesc": "保存后将停止发送 Discord 消息。"
+      "removeWebhookUrlDesc": "保存后将停止发送 Discord 消息。",
+      "webhookUrlSaved": "已保存，结尾为 {{suffix}}"
     },
     "dataRetention": {
       "description": "已删除的记录无法恢复。",
@@ -913,7 +908,6 @@
       "sameMachineHint": "如果服务器与面板在同一台机器上运行，可以将 {{url}} 用作 remote.url。",
       "loopbackWarning": "此地址仅在运行面板的机器上有效。请设置公共 URL 以连接其他机器。",
       "plainHttpWarning": "此地址使用未加密的 HTTP，密钥可能在传输中被读取。请使用 HTTPS。",
-      "keyLastSeen": "上次使用：{{time}}",
       "revoke": "吊销",
       "revokeConfirm": "吊销 {{name}} 的密钥会立即断开该服务器。",
       "revokeFailed": "无法吊销服务器密钥。",
@@ -926,13 +920,17 @@
       "listTitle": "服务器",
       "notConnected": "未连接",
       "playersOnline": "{{number}} 人在线",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "你的代理发现了这些服务器。为每个服务器创建一个密钥，然后将其安装到该服务器上。",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "类型",
+      "address": "地址",
+      "status": "状态",
+      "lastUsed": "上次使用",
+      "modlVersion": "modl 版本"
     },
     "displayNamePlaceholder": "输入显示名称",
     "emailCodePlaceholder": "输入验证码",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "当前已是默认主题。",
       "fields": "请先填写各字段。",
       "turnOn": "请先开启“{{name}}”。",
-      "noIcon": "没有可移除的图标。",
       "newOption": "请先输入新选项。",
       "noComma": "复选框的选项不能包含逗号。"
     }

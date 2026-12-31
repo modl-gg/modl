@@ -598,9 +598,7 @@
       "enableWebhook": "Discord-webhook",
       "test": "Test versturen",
       "webhookUrl": "Webhook-URL",
-      "webhookUrlConfigured": "Er is een webhook-URL opgeslagen (eindigt op {{suffix}}). Deze wordt nooit meer getoond; voer een nieuwe URL in om hem te vervangen.",
       "webhookUrlRemoved": "De opgeslagen webhook-URL wordt verwijderd.",
-      "webhookUrlReplaced": "De nieuwe webhook-URL vervangt de opgeslagen URL.",
       "removeWebhookUrl": "URL verwijderen",
       "adminRoleId": "Beheerdersrol-ID",
       "adminRoleIdInvalid": "Een rol-ID bestaat alleen uit cijfers, hoogstens 20.",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "Auditloggebeurtenissen",
       "variables": "Variabelen",
       "example": "Voorbeeld: {{value}}",
-      "basicSettings": "Bericht",
       "fields": "Velden",
       "preview": "Voorbeeld",
       "embedTitle": "Titel",
@@ -620,8 +617,6 @@
       "embedColor": "Kleur",
       "embedColorInvalid": "Voer een kleur van zes hexadecimale cijfers in, zoals #3498db.",
       "addField": "Veld toevoegen",
-      "noFieldsConfigured": "Geen velden.",
-      "fieldN": "Veld {{n}}",
       "inline": "Inline",
       "fieldName": "Naam",
       "fieldValue": "Waarde",
@@ -649,7 +644,6 @@
       "showUrl": "Webhook-URL tonen",
       "hideUrl": "Webhook-URL verbergen",
       "removeField": "Veld verwijderen",
-      "useColor": "Kleur {{color}}",
       "sample": {
         "ticketTitle": "Inlogproblemen",
         "ticketType": "Ondersteuning",
@@ -658,7 +652,8 @@
         "auditAction": "{{type}} gegeven aan {{player}}"
       },
       "removeWebhookUrlTitle": "Webhook-URL verwijderen?",
-      "removeWebhookUrlDesc": "Na het opslaan worden er geen Discord-berichten meer verstuurd."
+      "removeWebhookUrlDesc": "Na het opslaan worden er geen Discord-berichten meer verstuurd.",
+      "webhookUrlSaved": "Opgeslagen, eindigt op {{suffix}}"
     },
     "dataRetention": {
       "description": "Verwijderde gegevens kunnen niet worden hersteld.",
@@ -913,7 +908,6 @@
       "sameMachineHint": "Als de server op dezelfde machine als het panel draait, kun je {{url}} als remote.url gebruiken.",
       "loopbackWarning": "Dit adres werkt alleen op de machine waarop het panel draait. Stel een openbare URL in om andere machines te verbinden.",
       "plainHttpWarning": "Dit adres gebruikt onversleuteld HTTP, waardoor de sleutel onderweg leesbaar is. Gebruik HTTPS.",
-      "keyLastSeen": "Laatst gebruikt: {{time}}",
       "revoke": "Intrekken",
       "revokeConfirm": "Het intrekken van de sleutel van {{name}} verbreekt die server direct.",
       "revokeFailed": "Kon de serversleutel niet intrekken.",
@@ -926,13 +920,17 @@
       "listTitle": "Servers",
       "notConnected": "Niet verbonden",
       "playersOnline": "{{number}} online",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "Je proxy heeft deze servers gevonden. Maak voor elke server een sleutel en installeer die daarna op die server.",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "Type",
+      "address": "Adres",
+      "status": "Status",
+      "lastUsed": "Laatst gebruikt",
+      "modlVersion": "modl-versie"
     },
     "displayNamePlaceholder": "Voer een weergavenaam in",
     "emailCodePlaceholder": "Voer de code in",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "Dit is al het standaardthema.",
       "fields": "Vul eerst de velden in.",
       "turnOn": "Zet eerst ‘{{name}}’ aan.",
-      "noIcon": "Er is geen pictogram om te verwijderen.",
       "newOption": "Typ eerst een nieuwe optie.",
       "noComma": "Opties voor selectievakjes mogen geen komma bevatten."
     }

@@ -48,7 +48,7 @@ For a separately hosted panel, set `mode: remote` on the proxy with a "Standalon
    ```
 4. Put PacketEvents and `modl-<version>.jar` in the server's `plugins/`, and save the file as `plugins/modl/connection.yml`. A server with forwarding on that starts without it creates the file with `mode: behind-proxy` and an empty key, lets players join and waits; paste the key into `remote.api-key` and run `/modlserver reload`.
 5. In `plugins/modl/server-features.yml` set `server-name` to the same name. Start the server.
-6. The console prints `[network] Connected to the modl network at https://panel.example.com as survival.` and the server shows as Behind a proxy and Connected under Settings > General > Minecraft servers.
+6. The console prints `[network] Connected to the modl network at https://panel.example.com as survival.` and the server shows as Connected under Settings > General > Minecraft servers.
 
 `remote.url` must be reachable from the backend server. With the built-in Cloudflare Tunnel, use its `https://` address. With an embedded panel on the proxy and no domain, use the proxy's private address, such as `http://10.0.0.5:8080`. Use HTTPS when the traffic leaves your private network. A reverse proxy in front of the panel must pass websocket upgrades on `/v1/realtime/ws`.
 
@@ -56,7 +56,7 @@ While the panel is unreachable or the key is rejected, players can still join a 
 
 ## Options
 
-- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you allow it in the key list. Commands that need the proxy's own console (`/modl status` and `/modl import`) are refused. The backend console shows whether the proxy ran or refused the command; over RCON that answer appears in the backend server's console. The command's own output appears in the proxy console. It works while exactly one proxy is connected to the panel; with several, run the command in the proxy's own console.
+- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you click the server in Settings > General > Minecraft servers and allow it. Commands that need the proxy's own console (`/modl status` and `/modl import`) are refused. The backend console shows whether the proxy ran or refused the command; over RCON that answer appears in the backend server's console. The command's own output appears in the proxy console. It works while exactly one proxy is connected to the panel; with several, run the command in the proxy's own console.
 - Revoking a key disconnects that server at once.
 - Give every server its own key. The network knows a backend server by its key's name, so two servers with the same key displace each other: each prints `Another server connected to the modl network` and reconnects after 60 seconds.
 - More than one proxy: host the panel apart and run every proxy in `remote` with its own "Standalone or proxy" key.

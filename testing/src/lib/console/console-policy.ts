@@ -159,7 +159,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "voice-clips-removed-early", pattern: ConsolePatterns.voiceClipsRemovedEarly },
   { id: "setup-code", pattern: ConsolePatterns.setupCode },
   { id: "setup-code-file", pattern: new RegExp(`${ConsolePatterns.setupCodeFile.source}|${ConsolePatterns.setupConfigFallback.source}`) },
-  { id: "api-key-generated", pattern: /API key generated\. View it in Panel > Settings > General > Minecraft servers\./ },
+  { id: "api-key-generated", pattern: /API key generated\. View it in Panel > Settings > General > Panel\./ },
   { id: "panel-url-unset", pattern: /The Panel URL is not set, so in-game and email links point to \S+\. / },
   { id: "console-email", pattern: /(?:Login code|Email change code|Email change approval code|Sign-in method confirmation code|Staff invitation) for \S+: / },
   { id: "login-code-lockout", pattern: /Codes are not sent to \S+ for the next \d+ (?:second|minute|hour)s?: too many incorrect codes were entered for this address\./ },

@@ -57,7 +57,7 @@ class ApiKeySettingsServiceTest {
         service(null).ensureInstanceKey(kit.server());
 
         assertThat(storedKey()).isEqualTo("modl_generated");
-        verify(operatorNotice).publish("API key generated. View it in Panel > Settings > General > Minecraft servers.");
+        verify(operatorNotice).publish("API key generated. View it in Panel > Settings > General > Panel.");
     }
 
     @Test

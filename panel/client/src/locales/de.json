@@ -598,9 +598,7 @@
       "enableWebhook": "Discord-Webhook",
       "test": "Test senden",
       "webhookUrl": "Webhook-URL",
-      "webhookUrlConfigured": "Eine Webhook-URL ist gespeichert (endet auf {{suffix}}). Sie wird nie wieder angezeigt; gib eine neue URL ein, um sie zu ersetzen.",
       "webhookUrlRemoved": "Die gespeicherte Webhook-URL wird entfernt.",
-      "webhookUrlReplaced": "Die neue Webhook-URL ersetzt die gespeicherte.",
       "removeWebhookUrl": "URL entfernen",
       "adminRoleId": "Admin-Rollen-ID",
       "adminRoleIdInvalid": "Eine Rollen-ID besteht nur aus Ziffern, höchstens 20.",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "Audit-Protokoll-Ereignisse",
       "variables": "Variablen",
       "example": "Beispiel: {{value}}",
-      "basicSettings": "Nachricht",
       "fields": "Felder",
       "preview": "Vorschau",
       "embedTitle": "Titel",
@@ -620,8 +617,6 @@
       "embedColor": "Farbe",
       "embedColorInvalid": "Gib eine Farbe mit sechs Hex-Ziffern ein, zum Beispiel #3498db.",
       "addField": "Feld hinzufügen",
-      "noFieldsConfigured": "Keine Felder.",
-      "fieldN": "Feld {{n}}",
       "inline": "Inline",
       "fieldName": "Name",
       "fieldValue": "Wert",
@@ -649,7 +644,6 @@
       "showUrl": "Webhook-URL anzeigen",
       "hideUrl": "Webhook-URL ausblenden",
       "removeField": "Feld entfernen",
-      "useColor": "Farbe {{color}}",
       "sample": {
         "ticketTitle": "Anmeldeprobleme",
         "ticketType": "Support",
@@ -658,7 +652,8 @@
         "auditAction": "{{type}} für {{player}} verhängt"
       },
       "removeWebhookUrlTitle": "Webhook-URL entfernen?",
-      "removeWebhookUrlDesc": "Nach dem Speichern werden keine Discord-Nachrichten mehr gesendet."
+      "removeWebhookUrlDesc": "Nach dem Speichern werden keine Discord-Nachrichten mehr gesendet.",
+      "webhookUrlSaved": "Gespeichert, endet auf {{suffix}}"
     },
     "dataRetention": {
       "description": "Gelöschte Einträge können nicht wiederhergestellt werden.",
@@ -913,7 +908,6 @@
       "sameMachineHint": "Wenn der Server auf demselben Rechner wie das Panel läuft, kannst du {{url}} als remote.url verwenden.",
       "loopbackWarning": "Diese Adresse funktioniert nur auf dem Rechner, auf dem das Panel läuft. Lege eine öffentliche URL fest, um andere Rechner zu verbinden.",
       "plainHttpWarning": "Diese Adresse nutzt unverschlüsseltes HTTP, der Schlüssel kann unterwegs mitgelesen werden. Verwende HTTPS.",
-      "keyLastSeen": "Zuletzt verwendet: {{time}}",
       "revoke": "Widerrufen",
       "revokeConfirm": "Das Widerrufen des Schlüssels von {{name}} trennt diesen Server sofort.",
       "revokeFailed": "Der Serverschlüssel konnte nicht widerrufen werden.",
@@ -926,13 +920,17 @@
       "listTitle": "Server",
       "notConnected": "Nicht verbunden",
       "playersOnline": "{{number}} online",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "Dein Proxy hat diese Server gefunden. Erstelle für jeden einen Schlüssel und installiere ihn dann auf diesem Server.",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "Art",
+      "address": "Adresse",
+      "status": "Status",
+      "lastUsed": "Zuletzt genutzt",
+      "modlVersion": "modl-Version"
     },
     "displayNamePlaceholder": "Anzeigenamen eingeben",
     "emailCodePlaceholder": "Code eingeben",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "Das ist bereits das Standarddesign.",
       "fields": "Fülle zuerst die Felder aus.",
       "turnOn": "Schalte zuerst „{{name}}“ ein.",
-      "noIcon": "Es gibt kein Symbol zum Entfernen.",
       "newOption": "Gib zuerst eine neue Option ein.",
       "noComma": "Optionen für Kontrollkästchen dürfen kein Komma enthalten."
     }

@@ -435,6 +435,7 @@ type SettingsEdit =
 export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
+  { page: "webhooks", item: "newTickets", role: "textbox", label: "settings.webhook.embedTitle", value: "Flow ticket" },
   { page: "roles", item: "moderator", role: "textbox", label: "settings.tickets.descriptionOptional", value: "Flow role description" },
   { page: "punishment-types", item: "6", role: "textbox", label: "settings.page.staffDescription", value: "Flow staff description" },
   { page: "punishment-types", role: "cell", tab: "settings.groups.general", label: "settings.punishment.pointExpiry", value: "7" },

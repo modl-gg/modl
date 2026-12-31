@@ -598,9 +598,7 @@
       "enableWebhook": "Discord webhook",
       "test": "Send test",
       "webhookUrl": "Webhook URL",
-      "webhookUrlConfigured": "A webhook URL is saved (ends in {{suffix}}). It is never shown again; enter a new URL to replace it.",
       "webhookUrlRemoved": "The saved webhook URL will be removed.",
-      "webhookUrlReplaced": "The new webhook URL replaces the saved one.",
       "removeWebhookUrl": "Remove URL",
       "adminRoleId": "Admin role ID",
       "adminRoleIdInvalid": "A role ID has only digits, at most 20.",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "Audit log events",
       "variables": "Variables",
       "example": "Example: {{value}}",
-      "basicSettings": "Message",
       "fields": "Fields",
       "preview": "Preview",
       "embedTitle": "Title",
@@ -620,8 +617,6 @@
       "embedColor": "Color",
       "embedColorInvalid": "Enter a color of six hex digits, such as #3498db.",
       "addField": "Add field",
-      "noFieldsConfigured": "No fields.",
-      "fieldN": "Field {{n}}",
       "inline": "Inline",
       "fieldName": "Name",
       "fieldValue": "Value",
@@ -649,7 +644,6 @@
       "showUrl": "Show webhook URL",
       "hideUrl": "Hide webhook URL",
       "removeField": "Remove field",
-      "useColor": "Color {{color}}",
       "sample": {
         "ticketTitle": "Login issues",
         "ticketType": "Support",
@@ -658,7 +652,8 @@
         "auditAction": "{{type}} issued for {{player}}"
       },
       "removeWebhookUrlTitle": "Remove the webhook URL?",
-      "removeWebhookUrlDesc": "Discord messages stop once you save."
+      "removeWebhookUrlDesc": "Discord messages stop once you save.",
+      "webhookUrlSaved": "Saved, ends in {{suffix}}"
     },
     "dataRetention": {
       "description": "Deleted records cannot be recovered.",
@@ -913,7 +908,6 @@
       "sameMachineHint": "If the server runs on the same machine as the panel, you can use {{url}} as remote.url.",
       "loopbackWarning": "This address only works on the machine that runs the panel. Set a public URL to connect other machines.",
       "plainHttpWarning": "This address uses plain HTTP, so the key can be read on the way. Use HTTPS.",
-      "keyLastSeen": "Last used: {{time}}",
       "revoke": "Revoke",
       "revokeConfirm": "Revoking the key of {{name}} disconnects that server right away.",
       "revokeFailed": "Could not revoke the server key.",
@@ -926,13 +920,17 @@
       "listTitle": "Servers",
       "notConnected": "Not connected",
       "playersOnline": "{{number}} online",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "Your proxy found these servers. Create a key for each one, then install it on that server.",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "Type",
+      "address": "Address",
+      "status": "Status",
+      "lastUsed": "Last used",
+      "modlVersion": "modl version"
     },
     "displayNamePlaceholder": "Enter display name",
     "emailCodePlaceholder": "Enter code",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "This is already the default theme.",
       "fields": "Fill in the fields first.",
       "turnOn": "Turn on “{{name}}” first.",
-      "noIcon": "There is no icon to remove.",
       "newOption": "Type a new option first.",
       "noComma": "Options for checkboxes can't contain a comma."
     }

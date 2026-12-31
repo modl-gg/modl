@@ -15,7 +15,7 @@ Voice chat integration: Simple Voice Chat 2.6.27 (mutes, evidence)
 
 `evidence` appears on servers that can save voice clips: Paper, Folia, and mod servers, not proxies.
 
-Settings > General > Minecraft servers shows the voice chat plugin of each connected server, and Settings > System > Status lists them under Voice chat.
+Settings > General > Minecraft servers shows the voice chat plugin of a connected server when you click it, and Settings > System > Status lists them under Voice chat.
 
 ## Voice mutes
 

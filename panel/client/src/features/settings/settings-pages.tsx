@@ -2,12 +2,12 @@ import { lazy, type ComponentType } from 'react';
 import type { SettingsPageId } from '@/features/settings/settings-access';
 
 const DatabaseSettings = lazy(async () => import('./system/DatabaseSettings'));
+const EmailSettings = lazy(async () => import('./general/email/EmailSettings'));
 const DataRetentionSettings = lazy(async () => import('./system/DataRetentionSettings'));
 const ArticleEditor = lazy(async () => import('./public-site/ArticleEditor'));
 const HomepageSettingsPage = lazy(async () => import('./public-site/HomepageSettingsPage'));
 const LiveModerationSettings = lazy(async () => import('./moderation/live-moderation/LiveModerationSettings'));
 const KnowledgebaseSettings = lazy(async () => import('./public-site/KnowledgebaseSettings'));
-const MailSettingsCard = lazy(async () => import('./general/email/MailSettingsCard'));
 const MinecraftServersSettings = lazy(async () => import('./general/minecraft-servers/MinecraftServersSettings'));
 const PanelSettings = lazy(async () => import('./general/panel/PanelSettings'));
 const PlayerAddressSettings = lazy(async () => import('./moderation/player-addresses/PlayerAddressSettings'));
@@ -30,6 +30,7 @@ const TicketFormsSettings = lazy(async () => import('./tickets/TicketSettings').
 const TicketLabelsSettings = lazy(async () => import('./tickets/TicketSettings').then((module) => ({ default: module.TicketLabelsSettings })));
 const UpdatesSettings = lazy(async () => import('./system/UpdatesSettings'));
 const VoiceChatSettings = lazy(async () => import('./moderation/voice-chat/VoiceChatSettings'));
+const WebhookMessageEditor = lazy(async () => import('./general/webhooks/WebhookMessageEditor'));
 const WebhookSettings = lazy(async () => import('./general/webhooks/WebhookSettings'));
 
 export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
@@ -37,7 +38,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   security: SecuritySettings,
   panel: PanelSettings,
   'minecraft-servers': MinecraftServersSettings,
-  email: MailSettingsCard,
+  email: EmailSettings,
   webhooks: WebhookSettings,
   members: MembersSettings,
   roles: RolesSettings,
@@ -71,4 +72,5 @@ export const SETTINGS_ITEM_VIEWS: Partial<Record<SettingsPageId, ComponentType<S
   knowledgebase: ArticleEditor,
   'punishment-types': PunishmentTypeEditor,
   roles: RoleEditor,
+  webhooks: WebhookMessageEditor,
 };

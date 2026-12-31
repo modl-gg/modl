@@ -1,18 +1,16 @@
 import type { ComponentProps } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { LOCKED_CLASSES, lockedProps } from '@/components/ui/locked-action';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
-import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 
 type IconActionVariant = 'ghost' | 'secondary';
 
 const VARIANT_CLASSES: Record<IconActionVariant, string> = {
-  ghost: 'h-8 w-8 text-muted-foreground hover:text-foreground',
-  secondary: 'h-9 w-9',
+  ghost: 'h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground',
+  secondary: 'h-9 w-9 shrink-0',
 };
-
-const LOCKED_CLASSES = 'cursor-default text-muted-foreground/50 hover:text-muted-foreground/50';
 
 interface IconActionProps extends Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'children' | 'asChild'> {
   icon: LucideIcon;
@@ -21,19 +19,6 @@ interface IconActionProps extends Omit<ComponentProps<typeof Button>, 'variant' 
   destructive?: boolean;
   iconClassName?: string | undefined;
   lockedReason?: string | undefined;
-}
-
-function lockedProps(reason: string): Pick<ComponentProps<typeof Button>, 'type' | 'aria-disabled' | 'onClick' | 'onPointerDown' | 'onKeyDown'> {
-  return {
-    'type': 'button',
-    'aria-disabled': true,
-    'onClick': (event) => {
-      event.preventDefault();
-      toast({ title: reason });
-    },
-    'onPointerDown': undefined,
-    'onKeyDown': undefined,
-  };
 }
 
 export function IconAction({ icon: Icon, label, variant = 'ghost', destructive = false, className, iconClassName, lockedReason, ...props }: IconActionProps) {

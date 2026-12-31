@@ -12,7 +12,7 @@ There is no separate public API. Scripts and bots use the plugin's Minecraft API
 
 ## Keys
 
-The owner creates keys in Panel > Settings > General > Minecraft servers.
+The owner finds the instance API key in Panel > Settings > General > Panel and creates server keys in Panel > Settings > General > Minecraft servers.
 
 | Key | Made by | Can |
 |---|---|---|

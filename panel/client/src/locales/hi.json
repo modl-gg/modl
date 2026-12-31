@@ -598,9 +598,7 @@
       "enableWebhook": "Discord वेबहुक",
       "test": "वेबहुक का परीक्षण करें",
       "webhookUrl": "वेबहुक URL",
-      "webhookUrlConfigured": "एक वेबहुक URL सहेजा गया है ({{suffix}} पर समाप्त)। यह फिर कभी नहीं दिखाया जाता; इसे बदलने के लिए नया URL दर्ज करें।",
       "webhookUrlRemoved": "सहेजा गया वेबहुक URL हटा दिया जाएगा।",
-      "webhookUrlReplaced": "नया वेबहुक URL सहेजे गए URL की जगह लेगा।",
       "removeWebhookUrl": "URL हटाएं",
       "adminRoleId": "एडमिन रोल ID",
       "adminRoleIdInvalid": "रोल ID में केवल अंक होते हैं, अधिकतम 20।",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "ऑडिट लॉग घटनाएं",
       "variables": "चर",
       "example": "उदाहरण: {{value}}",
-      "basicSettings": "संदेश",
       "fields": "फ़ील्ड",
       "preview": "पूर्वावलोकन",
       "embedTitle": "एम्बेड शीर्षक",
@@ -620,8 +617,6 @@
       "embedColor": "एम्बेड रंग",
       "embedColorInvalid": "छह हेक्स अंकों वाला रंग दर्ज करें, जैसे #3498db।",
       "addField": "फ़ील्ड जोड़ें",
-      "noFieldsConfigured": "कोई फ़ील्ड नहीं।",
-      "fieldN": "फ़ील्ड {{n}}",
       "inline": "इनलाइन",
       "fieldName": "फ़ील्ड नाम",
       "fieldValue": "फ़ील्ड मान",
@@ -649,7 +644,6 @@
       "showUrl": "वेबहुक URL दिखाएं",
       "hideUrl": "वेबहुक URL छिपाएं",
       "removeField": "फ़ील्ड हटाएं",
-      "useColor": "रंग {{color}}",
       "sample": {
         "ticketTitle": "लॉगिन समस्याएँ",
         "ticketType": "सहायता",
@@ -658,7 +652,8 @@
         "auditAction": "{{player}} पर {{type}} लगाया गया"
       },
       "removeWebhookUrlTitle": "वेबहुक URL निकालें?",
-      "removeWebhookUrlDesc": "सहेजने के बाद Discord संदेश भेजना बंद हो जाएगा।"
+      "removeWebhookUrlDesc": "सहेजने के बाद Discord संदेश भेजना बंद हो जाएगा।",
+      "webhookUrlSaved": "सहेजा गया, {{suffix}} पर खत्म"
     },
     "dataRetention": {
       "description": "हटाए गए रिकॉर्ड वापस नहीं लाए जा सकते।",
@@ -913,7 +908,6 @@
       "sameMachineHint": "यदि सर्वर पैनल वाली मशीन पर ही चलता है, तो remote.url के रूप में {{url}} इस्तेमाल कर सकते हैं।",
       "loopbackWarning": "यह पता केवल पैनल चलाने वाली मशीन पर काम करता है। अन्य मशीनें जोड़ने के लिए सार्वजनिक URL सेट करें।",
       "plainHttpWarning": "यह पता सादा HTTP इस्तेमाल करता है, इसलिए कुंजी रास्ते में पढ़ी जा सकती है। HTTPS इस्तेमाल करें।",
-      "keyLastSeen": "अंतिम उपयोग: {{time}}",
       "revoke": "निरस्त करें",
       "revokeConfirm": "{{name}} की कुंजी निरस्त करने से वह सर्वर तुरंत डिस्कनेक्ट हो जाता है।",
       "revokeFailed": "सर्वर कुंजी निरस्त नहीं की जा सकी।",
@@ -926,13 +920,17 @@
       "listTitle": "सर्वर",
       "notConnected": "कनेक्ट नहीं है",
       "playersOnline": "{{number}} ऑनलाइन",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "आपके प्रॉक्सी ने ये सर्वर ढूंढे हैं। हर एक के लिए एक कुंजी बनाएं, फिर उसे उस सर्वर पर इंस्टॉल करें।",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "प्रकार",
+      "address": "पता",
+      "status": "स्थिति",
+      "lastUsed": "पिछली बार इस्तेमाल",
+      "modlVersion": "modl संस्करण"
     },
     "displayNamePlaceholder": "प्रदर्शन नाम दर्ज करें",
     "emailCodePlaceholder": "कोड दर्ज करें",
@@ -1792,7 +1790,6 @@
       "defaultTheme": "यह पहले से डिफ़ॉल्ट थीम है।",
       "fields": "पहले फ़ील्ड भरें।",
       "turnOn": "पहले “{{name}}” चालू करें।",
-      "noIcon": "हटाने के लिए कोई आइकन नहीं है।",
       "newOption": "पहले नया विकल्प लिखें।",
       "noComma": "चेकबॉक्स के विकल्पों में कॉमा नहीं हो सकता।"
     }

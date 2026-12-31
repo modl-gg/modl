@@ -598,9 +598,7 @@
       "enableWebhook": "Webhook Discord",
       "test": "Invia prova",
       "webhookUrl": "URL webhook",
-      "webhookUrlConfigured": "Un URL del webhook è salvato (termina con {{suffix}}). Non viene più mostrato; inserisci un nuovo URL per sostituirlo.",
       "webhookUrlRemoved": "L'URL del webhook salvato verrà rimosso.",
-      "webhookUrlReplaced": "Il nuovo URL del webhook sostituisce quello salvato.",
       "removeWebhookUrl": "Rimuovi URL",
       "adminRoleId": "ID ruolo amministratore",
       "adminRoleIdInvalid": "Un ID ruolo contiene solo cifre, al massimo 20.",
@@ -612,7 +610,6 @@
       "notifyAuditLogs": "Eventi del registro di audit",
       "variables": "Variabili",
       "example": "Esempio: {{value}}",
-      "basicSettings": "Messaggio",
       "fields": "Campi",
       "preview": "Anteprima",
       "embedTitle": "Titolo",
@@ -620,8 +617,6 @@
       "embedColor": "Colore",
       "embedColorInvalid": "Inserisci un colore di sei cifre esadecimali, per esempio #3498db.",
       "addField": "Aggiungi campo",
-      "noFieldsConfigured": "Nessun campo.",
-      "fieldN": "Campo {{n}}",
       "inline": "In linea",
       "fieldName": "Nome",
       "fieldValue": "Valore",
@@ -649,7 +644,6 @@
       "showUrl": "Mostra URL del webhook",
       "hideUrl": "Nascondi URL del webhook",
       "removeField": "Rimuovi campo",
-      "useColor": "Colore {{color}}",
       "sample": {
         "ticketTitle": "Problemi di accesso",
         "ticketType": "Supporto",
@@ -658,7 +652,8 @@
         "auditAction": "{{type}} applicato a {{player}}"
       },
       "removeWebhookUrlTitle": "Rimuovere l'URL del webhook?",
-      "removeWebhookUrlDesc": "I messaggi Discord si interrompono dopo il salvataggio."
+      "removeWebhookUrlDesc": "I messaggi Discord si interrompono dopo il salvataggio.",
+      "webhookUrlSaved": "Salvato, termina con {{suffix}}"
     },
     "dataRetention": {
       "description": "I record eliminati non possono essere recuperati.",
@@ -913,7 +908,6 @@
       "sameMachineHint": "Se il server è sulla stessa macchina del pannello, puoi usare {{url}} come remote.url.",
       "loopbackWarning": "Questo indirizzo funziona solo sulla macchina che esegue il pannello. Imposta un URL pubblico per collegare altre macchine.",
       "plainHttpWarning": "Questo indirizzo usa HTTP non cifrato, quindi la chiave può essere letta in transito. Usa HTTPS.",
-      "keyLastSeen": "Ultimo utilizzo: {{time}}",
       "revoke": "Revoca",
       "revokeConfirm": "Revocare la chiave di {{name}} disconnette subito quel server.",
       "revokeFailed": "Impossibile revocare la chiave del server.",
@@ -926,13 +920,17 @@
       "listTitle": "Server",
       "notConnected": "Non connesso",
       "playersOnline": "{{number}} online",
-      "pluginVersionValue": "modl {{version}}",
       "proxyServersNeedKeys": "Il tuo proxy ha trovato questi server. Crea una chiave per ciascuno, poi installala su quel server.",
       "voicePlugin": {
         "simpleVoiceChat": "Simple Voice Chat",
         "plasmoVoice": "Plasmo Voice"
       },
-      "voicePluginVersion": "{{name}} {{version}}"
+      "voicePluginVersion": "{{name}} {{version}}",
+      "type": "Tipo",
+      "address": "Indirizzo",
+      "status": "Stato",
+      "lastUsed": "Ultimo utilizzo",
+      "modlVersion": "Versione di modl"
     },
     "displayNamePlaceholder": "Inserisci il nome visualizzato",
     "emailCodePlaceholder": "Inserisci il codice",
@@ -1793,7 +1791,6 @@
       "defaultTheme": "Questo è già il tema predefinito.",
       "fields": "Compila prima i campi.",
       "turnOn": "Attiva prima «{{name}}».",
-      "noIcon": "Non c'è nessuna icona da rimuovere.",
       "newOption": "Scrivi prima una nuova opzione.",
       "noComma": "Le opzioni delle caselle non possono contenere una virgola."
     }

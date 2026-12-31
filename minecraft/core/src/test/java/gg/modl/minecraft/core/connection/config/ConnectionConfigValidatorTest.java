@@ -108,7 +108,7 @@ class ConnectionConfigValidatorTest {
                         .remote(RemoteSettings.builder().url("https://modl.example.com").apiKey("").build()).build(),
                         PlatformType.VELOCITY));
 
-        assertEquals("connection.yml: remote.api-key is empty. Copy the API key from Panel > Settings > General > Minecraft servers into it.",
+        assertEquals("connection.yml: remote.api-key is empty. Copy the API key from Panel > Settings > General > Panel into it.",
                 refused.getMessage());
     }
 
