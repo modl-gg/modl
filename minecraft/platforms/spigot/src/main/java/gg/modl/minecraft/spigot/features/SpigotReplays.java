@@ -75,6 +75,7 @@ final class SpigotReplays implements ReplayService, Listener {
     private final InventoryReads<ItemStack> inventories;
     private final ArmorPoints armor = ArmorPoints.ofServer();
     private final ChunkRefreshes refreshes;
+    private final SwingReads swings;
 
     private SpigotReplays(JavaPlugin plugin, FeatureSettings settings, FeatureScheduler scheduler, PluginLogger logger,
                           Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion, LocalReplayFiles files,
@@ -100,6 +101,7 @@ final class SpigotReplays implements ReplayService, Listener {
                 recorder::inventory);
         this.refreshes = new ChunkRefreshes(scheduler, recorder, ranges, ChunkRegions.ofServer(),
                 () -> RadiusChunks.of(this.settings.getRadiusBlocks()), System::nanoTime);
+        this.swings = new SwingReads(scheduler, recorder);
     }
 
     static boolean packetEventsReady() {
@@ -137,6 +139,7 @@ final class SpigotReplays implements ReplayService, Listener {
         HandlerList.unregisterAll(inventories);
         inventories.clear();
         refreshes.clear();
+        swings.clear();
         recorder.detach();
     }
 
@@ -210,6 +213,7 @@ final class SpigotReplays implements ReplayService, Listener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
         RecordingSeed seed = recorder.start(uuid, player.getName(), RecordingCause.AUTO_RECORD, placement(player));
+        if (recorder.isRecording(uuid)) swings.start(player);
         if (seed == null) return;
         scheduler.runForPlayerLater(uuid, () -> {
             Player joined = Bukkit.getPlayer(uuid);
@@ -225,6 +229,7 @@ final class SpigotReplays implements ReplayService, Listener {
     private void stopRecording(UUID uuid) {
         recorder.stop(uuid);
         refreshes.forget(uuid);
+        swings.forget(uuid);
     }
 
     private CompletableFuture<ReplayRecordingResult> onPlayerThread(UUID uuid, Supplier<ReplayRecordingResult> task) {
@@ -282,6 +287,7 @@ final class SpigotReplays implements ReplayService, Listener {
         seedProfile(seed, player);
         nearby.seed(seed, player, settings.getRadiusBlocks());
         refreshes.start(player);
+        swings.start(player);
         return ReplayRecordingOutcome.OK;
     }
 

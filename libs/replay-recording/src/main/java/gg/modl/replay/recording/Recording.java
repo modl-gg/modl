@@ -1,6 +1,7 @@
 package gg.modl.replay.recording;
 
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
+import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionType;
 import com.github.retrooper.packetevents.util.mappings.IRegistryHolder;
 import gg.modl.evidence.budget.EvidenceShare;
@@ -51,6 +52,7 @@ final class Recording {
     private int nextSegment;
     private volatile int targetEntityId;
     private volatile boolean hardcore;
+    private volatile boolean serverSwings;
     private volatile int targetChunkX;
     private volatile int targetChunkZ;
     private volatile boolean closed;
@@ -244,6 +246,22 @@ final class Recording {
     void inventorySent(boolean replaceAll, List<SlotItem> slots, long time) {
         readInventory.set(null);
         append(RecordEncoder.targetInventory(time, replaceAll, slots), time);
+    }
+
+    void serverSwings(boolean readable) {
+        serverSwings = readable;
+    }
+
+    void serverSwing(InteractionHand hand) {
+        swing(targetEntityId, hand, now());
+    }
+
+    void packetSwing(int entityId, InteractionHand hand, long time) {
+        if (!serverSwings || entityId != targetEntityId) swing(entityId, hand, time);
+    }
+
+    private void swing(int entityId, InteractionHand hand, long time) {
+        append(RecordEncoder.entityAnimation(time, entityId, EntityPackets.swingOf(hand)), time);
     }
 
     boolean enterWorld(String key, String worldName, int minY, int height, boolean skyLight,

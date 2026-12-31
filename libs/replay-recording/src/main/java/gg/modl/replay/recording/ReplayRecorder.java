@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
+import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.player.User;
 import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.replay.format.ReplayFileFormat;
@@ -160,6 +161,16 @@ public final class ReplayRecorder implements AutoCloseable {
     public void inventory(UUID target, Map<Integer, ItemStack> menuSlots) {
         Recording recording = recordings.get(target);
         if (recording != null) recording.inventoryRead(context.inventory(menuSlots));
+    }
+
+    public void serverSwings(UUID target, boolean readable) {
+        Recording recording = recordings.get(target);
+        if (recording != null) recording.serverSwings(readable);
+    }
+
+    public void serverSwing(UUID target, InteractionHand hand) {
+        Recording recording = recordings.get(target);
+        if (recording != null) recording.serverSwing(hand);
     }
 
     public void expectRefresh(UUID target, int chunkX, int chunkZ) {

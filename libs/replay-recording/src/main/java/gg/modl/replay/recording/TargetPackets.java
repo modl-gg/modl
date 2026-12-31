@@ -2,13 +2,16 @@ package gg.modl.replay.recording;
 
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.world.Location;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientTeleportConfirm;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientVehicleMove;
@@ -57,7 +60,9 @@ final class TargetPackets {
         handlers.onReceive(PacketType.Play.Client.TELEPORT_CONFIRM, this::confirmTeleport);
         handlers.onReceive(PacketType.Play.Client.VEHICLE_MOVE, this::vehicleMove);
         handlers.onReceive(PacketType.Play.Client.HELD_ITEM_CHANGE, this::selectSlot);
-        handlers.onReceive(PacketType.Play.Client.ANIMATION, this::swing);
+        handlers.onReceive(PacketType.Play.Client.ANIMATION, this::animation);
+        handlers.onReceive(PacketType.Play.Client.PUNCH, this::punch);
+        handlers.onReceive(PacketType.Play.Client.PLAYER_DIGGING, this::stab);
     }
 
     private void health(PacketSendEvent event, Recording recording, long time) {
@@ -199,9 +204,17 @@ final class TargetPackets {
         recording.append(RecordEncoder.targetSlot(time, slot), time);
     }
 
-    private void swing(PacketReceiveEvent event, Recording recording, long time) {
-        WrapperPlayClientAnimation packet = new WrapperPlayClientAnimation(event);
-        int animation = packet.getHand() == InteractionHand.OFF_HAND ? EntityPackets.ANIMATION_SWING_OFF_HAND : EntityPackets.ANIMATION_SWING_MAIN_HAND;
-        recording.append(RecordEncoder.entityAnimation(time, recording.targetEntityId(), animation), time);
+    private void animation(PacketReceiveEvent event, Recording recording, long time) {
+        recording.packetSwing(recording.targetEntityId(), new WrapperPlayClientAnimation(event).getHand(), time);
+    }
+
+    private void punch(PacketReceiveEvent event, Recording recording, long time) {
+        recording.packetSwing(recording.targetEntityId(), InteractionHand.MAIN_HAND, time);
+    }
+
+    private void stab(PacketReceiveEvent event, Recording recording, long time) {
+        if (context.getServerVersion().isOlderThan(ServerVersion.V_26_3)) return;
+        if (new WrapperPlayClientPlayerDigging(event).getAction() != DiggingAction.STAB) return;
+        recording.packetSwing(recording.targetEntityId(), InteractionHand.MAIN_HAND, time);
     }
 }

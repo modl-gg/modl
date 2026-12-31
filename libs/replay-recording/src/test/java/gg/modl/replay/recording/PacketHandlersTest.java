@@ -10,6 +10,7 @@ import com.github.retrooper.packetevents.protocol.chat.filter.FilterMask;
 import com.github.retrooper.packetevents.protocol.chat.message.ChatMessageLegacy;
 import com.github.retrooper.packetevents.protocol.chat.message.ChatMessage_v1_16;
 import com.github.retrooper.packetevents.protocol.chat.message.ChatMessage_v1_19_3;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemSwingAnimation;
 import com.github.retrooper.packetevents.protocol.entity.EntityPositionData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
@@ -19,12 +20,14 @@ import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
+import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
 import com.github.retrooper.packetevents.protocol.player.GameMode;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
 import com.github.retrooper.packetevents.protocol.potion.PotionTypes;
+import com.github.retrooper.packetevents.protocol.world.BlockFace;
 import com.github.retrooper.packetevents.protocol.world.Difficulty;
 import com.github.retrooper.packetevents.protocol.world.Direction;
 import com.github.retrooper.packetevents.protocol.world.Location;
@@ -38,7 +41,9 @@ import com.github.retrooper.packetevents.util.adventure.AdventureSerializer;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAnimation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPunch;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientTeleportConfirm;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientVehicleMove;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerActionBar;
@@ -81,6 +86,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnPainting;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnPlayer;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSwingAnimation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTimeUpdate;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUnloadChunk;
@@ -97,6 +103,7 @@ import java.nio.ByteBuffer;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -121,6 +128,7 @@ class PacketHandlersTest {
     private static final Set<ServerVersion> ONLY_MODERN = EnumSet.of(MODERN);
     private static final Set<ServerVersion> BEFORE_MODERN = EnumSet.of(LEGACY, MIDDLE);
     private static final Set<ServerVersion> SINCE_MIDDLE = EnumSet.of(MIDDLE, MODERN);
+    private static final Set<ServerVersion> SWING_PACKETS = EnumSet.of(ServerVersion.V_26_3, ServerVersion.V_26_4);
 
     private static final int TARGET = TappedRecording.TARGET_ENTITY;
     private static final int ENTITY = 7;
@@ -234,6 +242,17 @@ class PacketHandlersTest {
                 sent(PacketType.Play.Server.ENTITY_ANIMATION, EVERY,
                         version -> new WrapperPlayServerEntityAnimation(ENTITY, WrapperPlayServerEntityAnimation.EntityAnimationType.SWING_MAIN_ARM),
                         tapped -> one("entityAnimation", ENTITY, EntityPackets.ANIMATION_SWING_MAIN_HAND)),
+                sent(PacketType.Play.Server.ENTITY_ANIMATION, SWING_PACKETS,
+                        version -> new WrapperPlayServerEntityAnimation(ENTITY, WrapperPlayServerEntityAnimation.EntityAnimationType.CRITICAL_HIT),
+                        tapped -> one("entityAnimation", ENTITY, EntityPackets.ANIMATION_CRITICAL_HIT)),
+                sent(PacketType.Play.Server.SWING_ANIMATION, SWING_PACKETS,
+                        version -> swung(InteractionHand.MAIN_HAND, ItemSwingAnimation.Type.STAB),
+                        tapped -> one("entityAnimation", ENTITY, EntityPackets.ANIMATION_SWING_MAIN_HAND)),
+                sent(PacketType.Play.Server.SWING_ANIMATION, SWING_PACKETS,
+                        version -> swung(InteractionHand.OFF_HAND, ItemSwingAnimation.Type.WHACK),
+                        tapped -> one("entityAnimation", ENTITY, EntityPackets.ANIMATION_SWING_OFF_HAND)),
+                sent(PacketType.Play.Server.SWING_ANIMATION, SWING_PACKETS,
+                        version -> swung(InteractionHand.MAIN_HAND, ItemSwingAnimation.Type.NONE), tapped -> List.of()),
                 sent(PacketType.Play.Server.DAMAGE_EVENT, ONLY_MODERN, version -> new WrapperPlayServerDamageEvent(ENTITY, DamageTypes.FALL, 0, 0, null),
                         tapped -> one("entityHurt", ENTITY, null)),
                 sent(PacketType.Play.Server.ENTITY_STATUS, BEFORE_MODERN, version -> new WrapperPlayServerEntityStatus(ENTITY, 2),
@@ -346,7 +365,12 @@ class PacketHandlersTest {
                 received(PacketType.Play.Client.ANIMATION, ONLY_LEGACY, version -> new WrapperPlayClientAnimation(InteractionHand.MAIN_HAND),
                         tapped -> one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND)),
                 received(PacketType.Play.Client.ANIMATION, SINCE_MIDDLE, version -> new WrapperPlayClientAnimation(InteractionHand.OFF_HAND),
-                        tapped -> one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_OFF_HAND)))
+                        tapped -> one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_OFF_HAND)),
+                received(PacketType.Play.Client.PUNCH, SWING_PACKETS, version -> new WrapperPlayClientPunch(),
+                        tapped -> one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND)),
+                received(PacketType.Play.Client.PLAYER_DIGGING, SWING_PACKETS, version -> digging(DiggingAction.START_DIGGING), tapped -> List.of()),
+                received(PacketType.Play.Client.PLAYER_DIGGING, SWING_PACKETS, version -> digging(DiggingAction.STAB),
+                        tapped -> one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND)))
                 .flatMap(Function.identity());
     }
 
@@ -390,6 +414,74 @@ class PacketHandlersTest {
                 sent(PacketType.Play.Server.UNLOAD_CHUNK, SINCE_MIDDLE, version -> new WrapperPlayServerUnloadChunk(3, -2),
                         tapped -> List.of(LOADED_CHUNK + " unloaded")))
                 .flatMap(Function.identity());
+    }
+
+    @Test
+    void theBytesOfASwingOnTheWireBecomeOneSwing() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(ServerVersion.V_26_3);
+
+        tapped.send(PacketType.Play.Server.SWING_ANIMATION, Unpooled.wrappedBuffer(new byte[]{ENTITY, 1, 1, 6}));
+
+        assertEquals(List.of(), tapped.failures());
+        assertEquals(one("entityAnimation", ENTITY, EntityPackets.ANIMATION_SWING_OFF_HAND), tapped.newRecords());
+    }
+
+    @Test
+    void aStabBeforeStabsHadTheirOwnSwingIsLeftToTheAnimation() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(ServerVersion.V_26_2);
+
+        tapped.receive(PacketType.Play.Client.PLAYER_DIGGING, digging(DiggingAction.STAB));
+        assertEquals(List.of(), tapped.newRecords());
+
+        tapped.receive(PacketType.Play.Client.ANIMATION, new WrapperPlayClientAnimation(InteractionHand.MAIN_HAND));
+        assertEquals(one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND), tapped.newRecords());
+    }
+
+    @Test
+    void aSwingReadFromTheServerIsRecordedWithItsHand() {
+        TappedRecording tapped = new TappedRecording(ServerVersion.V_26_3);
+        tapped.recording().serverSwings(true);
+
+        tapped.recording().serverSwing(InteractionHand.MAIN_HAND);
+        assertEquals(one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND), tapped.newRecords());
+
+        tapped.recording().serverSwing(InteractionHand.OFF_HAND);
+        assertEquals(one("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_OFF_HAND), tapped.newRecords());
+    }
+
+    @Test
+    void packetsShowTheSwingsOfTheTargetOnlyWhileTheServerCannotBeRead() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(ServerVersion.V_26_3);
+        List<String> fromPackets = Collections.nCopies(3,
+                TappedRecording.record("entityAnimation", TARGET, EntityPackets.ANIMATION_SWING_MAIN_HAND));
+
+        swingInEveryPacket(tapped);
+        assertEquals(fromPackets, tapped.newRecords());
+
+        tapped.recording().serverSwings(true);
+        swingInEveryPacket(tapped);
+        assertEquals(List.of(), tapped.newRecords());
+
+        tapped.recording().serverSwings(false);
+        swingInEveryPacket(tapped);
+        assertEquals(fromPackets, tapped.newRecords());
+    }
+
+    @Test
+    void otherPlayersSwingFromPacketsWhileTheServerIsRead() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(ServerVersion.V_26_3);
+        tapped.recording().serverSwings(true);
+
+        tapped.send(PacketType.Play.Server.SWING_ANIMATION, swung(InteractionHand.MAIN_HAND, ItemSwingAnimation.Type.WHACK));
+
+        assertEquals(one("entityAnimation", ENTITY, EntityPackets.ANIMATION_SWING_MAIN_HAND), tapped.newRecords());
+    }
+
+    private static void swingInEveryPacket(TappedRecording tapped) throws PacketProcessException {
+        tapped.receive(PacketType.Play.Client.PUNCH, new WrapperPlayClientPunch());
+        tapped.receive(PacketType.Play.Client.PLAYER_DIGGING, digging(DiggingAction.STAB));
+        tapped.send(PacketType.Play.Server.SWING_ANIMATION, new WrapperPlayServerSwingAnimation(TARGET, InteractionHand.MAIN_HAND,
+                new ItemSwingAnimation(ItemSwingAnimation.Type.WHACK, 6)));
     }
 
     @ParameterizedTest
@@ -635,6 +727,14 @@ class PacketHandlersTest {
     private static List<String> painting(TappedRecording tapped, UUID uuid) {
         return one("entitySpawn", ENTITY, tapped.context().typeName(EntityTypes.PAINTING), uuid, Fixed.of(4.5), Fixed.of(65), Fixed.of(-2.5),
                 90F, 0F, 90F, 0);
+    }
+
+    private static WrapperPlayServerSwingAnimation swung(InteractionHand hand, ItemSwingAnimation.Type type) {
+        return new WrapperPlayServerSwingAnimation(ENTITY, hand, new ItemSwingAnimation(type, 6));
+    }
+
+    private static WrapperPlayClientPlayerDigging digging(DiggingAction action) {
+        return new WrapperPlayClientPlayerDigging(action, new Vector3i(0, 0, 0), BlockFace.DOWN, 0);
     }
 
     private static List<EntityData<?>> sneaking() {

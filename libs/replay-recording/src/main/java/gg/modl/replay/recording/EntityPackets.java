@@ -2,6 +2,7 @@ package gg.modl.replay.recording;
 
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemSwingAnimation;
 import com.github.retrooper.packetevents.protocol.entity.EntityPositionData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
@@ -9,6 +10,7 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
+import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3i;
@@ -35,6 +37,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnPainting;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnPlayer;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSwingAnimation;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -75,6 +78,7 @@ final class EntityPackets {
         handlers.onSend(PacketType.Play.Server.ENTITY_METADATA, this::metadata);
         handlers.onSend(PacketType.Play.Server.ENTITY_EQUIPMENT, this::equipment);
         handlers.onSend(PacketType.Play.Server.ENTITY_ANIMATION, this::animation);
+        handlers.onSend(PacketType.Play.Server.SWING_ANIMATION, this::swing);
         handlers.onSend(PacketType.Play.Server.DAMAGE_EVENT, this::damage);
         handlers.onSend(PacketType.Play.Server.ENTITY_STATUS, this::status);
         handlers.onSend(PacketType.Play.Server.ENTITY_EFFECT, this::effect);
@@ -243,6 +247,16 @@ final class EntityPackets {
                 return;
             default:
         }
+    }
+
+    private void swing(PacketSendEvent event, Recording recording, long time) {
+        WrapperPlayServerSwingAnimation packet = new WrapperPlayServerSwingAnimation(event);
+        if (packet.getAnimation().getType() == ItemSwingAnimation.Type.NONE) return;
+        recording.packetSwing(packet.getEntityId(), packet.getHand(), time);
+    }
+
+    static int swingOf(InteractionHand hand) {
+        return hand == InteractionHand.OFF_HAND ? ANIMATION_SWING_OFF_HAND : ANIMATION_SWING_MAIN_HAND;
     }
 
     private void damage(PacketSendEvent event, Recording recording, long time) {
