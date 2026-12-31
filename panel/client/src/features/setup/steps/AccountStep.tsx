@@ -20,7 +20,7 @@ import { useCredentialProof } from '@/features/auth/second-factor/use-credential
 import { passwordOperation, proofKindFor } from '@/features/auth/second-factor/reauthentication';
 import { ownerPasswordMissingFor } from '@/features/settings/staff/sign-in/sign-in-policy';
 import { useNewPassword } from '@/features/auth/password/use-new-password';
-import { SignInMethodField } from '@/features/settings/staff/sign-in/SignInMethodField';
+import { SignInMethodField } from './SignInMethodField';
 import { StepLoadState } from './StepLoadState';
 
 function SignInChoice({ email, security, settings }: { email: string | undefined; security: AccountSecurity; settings: SignInSettings }) {
@@ -51,7 +51,7 @@ function SignInChoice({ email, security, settings }: { email: string | undefined
 
   return (
     <PageForm className="max-w-md space-y-6">
-      <SignInMethodField value={method} disabled={savePassword.isPending || saveMethod.isPending} described onChange={setMethod} />
+      <SignInMethodField value={method} disabled={savePassword.isPending || saveMethod.isPending} onChange={setMethod} />
       {needsNewPassword && (
         <NewPasswordFields control={newPassword.fields} account={email} />
       )}

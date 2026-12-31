@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field, type FieldLayout } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
@@ -25,6 +25,25 @@ export function SwitchRow({ id, label, hint, checked, disabled = false, onChange
         {hint !== undefined && <p id={`${id}-hint`} className="text-label text-muted-foreground">{hint}</p>}
       </div>
       <Switch id={id} aria-describedby={hint === undefined ? undefined : `${id}-hint`} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
+interface SettingRowProps {
+  readonly label: string;
+  readonly hint?: ReactNode;
+  readonly children: ReactNode;
+}
+
+export function SettingRow({ label, hint, children }: SettingRowProps) {
+  const labelId = useId();
+  return (
+    <div role="group" aria-labelledby={labelId} className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+      <div className="min-w-0 space-y-0.5">
+        <p id={labelId} className="text-sm font-medium">{label}</p>
+        {hint !== undefined && <p className="text-label text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }

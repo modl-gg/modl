@@ -1,13 +1,16 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '@/api/http-error';
+import { usePermissions } from '@/app/session/use-permissions';
 import { Button } from '@/components/ui/Button';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/Dialog';
 import { Label } from '@/components/ui/Label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { toast } from '@/components/ui/use-toast';
+import { MemberSecurity } from './MemberSecurity';
 import { isOpenPlayerSearch, MinecraftPlayerField } from './MinecraftPlayerField';
 import { assignedPlayerOf, changesOf, hasChanges, type MemberEdit } from './member-edit';
+import { useCreatePasswordResetLink, useResetSecondFactor } from './staff-security';
 import { useAssignMinecraftPlayer, useChangeStaffRole, type StaffListing, type StaffMember } from './staff';
 
 interface MemberDialogProps {
@@ -18,13 +21,17 @@ interface MemberDialogProps {
 
 export function MemberDialog({ member, listing, onClose }: MemberDialogProps) {
   const { t } = useTranslation();
+  const { isSuperAdmin } = usePermissions();
   const roleId = useId();
   const changeRole = useChangeStaffRole();
   const assignPlayer = useAssignMinecraftPlayer();
+  const createLink = useCreatePasswordResetLink();
+  const resetFactor = useResetSecondFactor();
   const [edit, setEdit] = useState<MemberEdit>({});
   const changes = changesOf(member, edit);
   const role = changes.role ?? member.role;
   const [saving, setSaving] = useState(false);
+  const busy = saving || createLink.isPending || resetFactor.isPending;
 
   const attempt = async (send: () => Promise<unknown>, failure: string): Promise<boolean> => {
     try {
@@ -53,7 +60,7 @@ export function MemberDialog({ member, listing, onClose }: MemberDialogProps) {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+    <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
       <EditorDialogContent
         className="max-w-md"
         aria-describedby={undefined}
@@ -84,10 +91,11 @@ export function MemberDialog({ member, listing, onClose }: MemberDialogProps) {
               onChange={(to) => { setEdit((current) => ({ ...current, player: { from: member.assignedMinecraftUuid, to } })); }}
             />
           )}
+          {isSuperAdmin && <MemberSecurity staffId={member.id} createLink={createLink} resetFactor={resetFactor} />}
         </div>
         <DialogFooter className="mt-4">
-          <Button variant="secondary" disabled={saving} onClick={onClose}>{t('common.cancel')}</Button>
-          <Button disabled={saving || !hasChanges(changes)} onClick={() => { void save(); }}>{t('common.save')}</Button>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button disabled={busy || !hasChanges(changes)} onClick={() => { void save(); }}>{t('common.save')}</Button>
         </DialogFooter>
       </EditorDialogContent>
     </Dialog>

@@ -28,7 +28,7 @@ Adding a sign-in method (passkey, password, authenticator app, or linked Minecra
 - Anyone can add an authenticator app (TOTP) in Settings > Account > Security and gets 10 single-use recovery codes.
 - With TOTP set up, every sign-in except a passkey asks for a code.
 - The owner can require two-factor (authenticator or passkey) for all staff in Settings > Staff > Sign-in; staff without one must add it at their next sign-in.
-- The owner can create a 1-hour password reset link for a staff member and reset a staff member's second factor. Using the link or resetting the second factor signs that member out everywhere and unlinks their Minecraft account. Neither works on the owner's own account.
+- In Settings > Staff > Members, the owner can open a staff member to create a 1-hour password reset link (with password sign-in) or reset their two-factor authentication. Using the link or resetting two-factor signs that member out everywhere and unlinks their Minecraft account. Neither works on the owner's own account.
 
 ## Owner locked out
 

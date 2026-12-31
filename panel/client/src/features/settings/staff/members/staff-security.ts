@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PasswordResetLinkResponseSchema, StaffSecurityListResponseSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { protoFetch, sendWithoutBody } from '@/api/proto-fetch';
 import { SIGN_IN_SETTINGS_QUERY_KEY } from '@/features/auth/sign-in';
+import { STAFF_QUERY_KEY } from './staff';
 
 const STAFF_SECURITY_PATH = '/v1/panel/staff-security';
 const STAFF_SECURITY_QUERY_KEY = [STAFF_SECURITY_PATH] as const;
@@ -53,6 +54,7 @@ export function useResetSecondFactor() {
     },
     onSuccess: async () => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: STAFF_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: STAFF_SECURITY_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: SIGN_IN_SETTINGS_QUERY_KEY }),
       ]);

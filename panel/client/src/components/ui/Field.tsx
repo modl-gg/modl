@@ -48,3 +48,18 @@ export function Field({ label, hint, error, managed, layout = 'stacked', classNa
     </div>
   );
 }
+
+interface FieldGroupProps {
+  label: string;
+  children: ReactNode;
+}
+
+export function FieldGroup({ label, children }: FieldGroupProps) {
+  const labelId = useId();
+  return (
+    <div role="group" aria-labelledby={labelId} className={LAYOUT_CLASSES.wide}>
+      <span id={labelId} className="block text-sm font-medium leading-snug">{label}</span>
+      {children}
+    </div>
+  );
+}

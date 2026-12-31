@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Plus, Trash2, Loader2 } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ActionForm } from '@/components/ui/ActionForm';
 import { IconAction } from '@/components/ui/IconAction';
 import { Input } from '@/components/ui/Input';
-import { LoadFailure } from '@/components/ui/LoadFailure';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
+import { useConfirmation } from '@/components/ui/use-confirmation';
 import { toast } from '@/components/ui/use-toast';
 import {
   Dialog,
@@ -14,22 +16,12 @@ import {
   DialogTitle,
   EditorDialogContent,
 } from '@/components/ui/Dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/AlertDialog';
 import { usePasskeysAvailable } from '@/app/use-public-settings';
 import { CredentialProofDialog } from '@/features/auth/second-factor/CredentialProofDialog';
 import { useCredentialProof } from '@/features/auth/second-factor/use-credential-proof';
 import { proofKindFor, type ProofFactors } from '@/features/auth/second-factor/reauthentication';
 import { authFailureKey } from '@/features/auth/auth-errors';
-import { apiErrorCode, describeError } from '@/api/http-error';
+import { apiErrorCode } from '@/api/http-error';
 import { PASSKEY_NAME_MAX_LENGTH } from '@/features/settings/limits';
 import {
   classifyPasskeyRegistrationError,
@@ -40,6 +32,7 @@ import {
   type PasskeyCredential,
 } from '@/features/auth/second-factor/use-passkeys';
 import { formatDateOnly } from '@/lib/time/date-utils';
+import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 
 interface PasskeySettingsProps {
   readonly security: ProofFactors;
@@ -163,100 +156,68 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
   const { t } = useTranslation();
   const credentials = usePasskeyCredentials();
   const deletePasskey = useDeletePasskey();
+  const confirmation = useConfirmation();
   const [adding, setAdding] = useState(false);
   const [renameTarget, setRenameTarget] = useState<PasskeyCredential | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<PasskeyCredential | null>(null);
 
   const { run: runRemoval, request: removalProofRequest } = useCredentialProof((error) => {
     const key = authFailureKey(apiErrorCode(error), 'settings.passkey.removeFailed');
     toast({ title: t('toast.error'), description: t(key), variant: 'destructive' });
   });
 
-  const handleDelete = () => {
-    if (!deleteTarget) return;
-
-    const credentialId = deleteTarget.id;
-    setDeleteDialogOpen(false);
-    setDeleteTarget(null);
-    void runRemoval(proofKindFor('remove-credential', security), async (proof) => {
+  const remove = async ({ id: credentialId, name }: PasskeyCredential) => {
+    const confirmed = await confirmation.confirm({
+      title: t('settings.passkey.removePasskey'),
+      description: t('settings.passkey.removePasskeyConfirm', { name }),
+      action: t('common.remove'),
+      destructive: true,
+    });
+    if (!confirmed) return;
+    await runRemoval(proofKindFor('remove-credential', security), async (proof) => {
       await deletePasskey.mutateAsync({ credentialId, proof });
     });
   };
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return t('settings.passkey.never');
-    return formatDateOnly(dateStr);
-  };
+  const formatDate = (date: string | null) => (date === null || date === '' ? t('settings.passkey.never') : formatDateOnly(date));
 
   const renderCredentials = () => {
-    if (credentials.isLoadingError) {
-      return (
-        <LoadFailure
-          message={describeError(credentials.error, t('common.unknownError'))}
-          retrying={credentials.isFetching}
-          onRetry={() => { void credentials.refetch(); }}
-        />
-      );
-    }
-    if (credentials.data === undefined) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />;
-    if (credentials.data.length === 0) return <p className="text-sm text-muted-foreground">{t('settings.passkey.noPasskeys')}</p>;
+    if (credentials.data === undefined) return <div className="py-4"><SettingsLoadPlaceholder loads={[credentials]} /></div>;
+    if (credentials.data.length === 0) return <p className="py-4 text-sm text-muted-foreground">{t('settings.passkey.noPasskeys')}</p>;
     return (
-      <div className="space-y-2">
-        {credentials.data.map((cred) => (
-          <div key={cred.id} className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
-            <div className="min-w-0">
-              <p className="text-sm font-medium truncate">{cred.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {t('settings.passkey.addedDate', { date: formatDate(cred.createdAt) })} · {t('settings.passkey.lastUsed', { date: formatDate(cred.lastUsedAt) })}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <IconAction icon={Pencil} label={t('settings.passkey.renamePasskey')} onClick={() => { setRenameTarget(cred); }} />
-              <IconAction
-                icon={Trash2}
-                label={t('settings.passkey.removePasskey')}
-                destructive
-                onClick={() => {
-                  setDeleteTarget(cred);
-                  setDeleteDialogOpen(true);
-                }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+      <ListRows>
+        {credentials.data.map((credential) => {
+          const rename = () => { setRenameTarget(credential); };
+          return (
+            <ListRow
+              key={credential.id}
+              title={credential.name}
+              description={`${t('settings.passkey.addedDate', { date: formatDate(credential.createdAt) })} · ${t('settings.passkey.lastUsed', { date: formatDate(credential.lastUsedAt) })}`}
+              onOpen={rename}
+              actions={(
+                <>
+                  <IconAction variant="secondary" icon={PencilSolid} label={t('settings.passkey.renamePasskey')} onClick={rename} />
+                  <IconAction variant="secondary" icon={TrashSolid} label={t('settings.passkey.removePasskey')} destructive onClick={() => { void remove(credential); }} />
+                </>
+              )}
+            />
+          );
+        })}
+      </ListRows>
     );
   };
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="text-label font-semibold">{t('settings.passkey.passkeys')}</h3>
-        <IconAction icon={Plus} label={t('settings.passkey.addPasskey')} onClick={() => { setAdding(true); }} />
-      </div>
-
+    <ListGroup
+      title={t('settings.passkey.passkeys')}
+      count={credentials.data?.length}
+      actions={<IconAction variant="secondary" icon={Plus} label={t('settings.passkey.addPasskey')} onClick={() => { setAdding(true); }} />}
+    >
       {renderCredentials()}
-
       {adding && <AddPasskeyDialog security={security} onClose={() => { setAdding(false); }} />}
       {renameTarget !== null && <RenamePasskeyDialog credential={renameTarget} onClose={() => { setRenameTarget(null); }} />}
-
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.passkey.removePasskey')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('settings.passkey.removePasskeyConfirm', { name: deleteTarget?.name })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t('common.remove')}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmation.dialog}
       <CredentialProofDialog request={removalProofRequest} />
-    </section>
+    </ListGroup>
   );
 };
 

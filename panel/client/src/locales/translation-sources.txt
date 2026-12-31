@@ -1758,7 +1758,7 @@ settings.minecraftAccount.copyFailed a451ed7ab2757fc2
 settings.minecraftAccount.createCodeFailed a25246f98f549ccf
 settings.minecraftAccount.description 5fc42c35ba08bfc4
 settings.minecraftAccount.link 040ec364eebaaaf1
-settings.minecraftAccount.runCommand 8844c7ee19bc3bff
+settings.minecraftAccount.runCommand e19e87565510e9c7
 settings.minecraftAccount.title e1f293b72f3dd983
 settings.minecraftAccount.unlink b90108da0bd2b120
 settings.minecraftAccount.unlinkDesc 697836d0dc0fa492
@@ -2239,15 +2239,15 @@ settings.staff.roleRequired d25dd275c276a42b
 settings.staff.searchByUsernameOrUuid 6a861e96960bfead
 settings.staff.security.copy dbf362d4f210c780
 settings.staff.security.copyFailed 37a5dedf3db43812
-settings.staff.security.createResetLink e77f17357823cddf
+settings.staff.security.createResetLink 9aa4e568321caad7
 settings.staff.security.linkDesc b3ed202faa304fb1
 settings.staff.security.linkTitle 549aa0fd1205d433
 settings.staff.security.noPassword 56b9e00d72e779e6
+settings.staff.security.noTwoFactor 94b768af74236a67
 settings.staff.security.password e7cf3ef4f17c3999
 settings.staff.security.resetFactor db5140e7e14b107e
 settings.staff.security.resetFactorDesc 1d574b948cb626f9
-settings.staff.security.title e93e38d0dda8c99b
-settings.staff.security.twoFactor 8ce118ca3cab9c89
+settings.staff.security.twoFactor b6824cc8a91e3b51
 settings.staff.selectRole 977844fd4358f110
 settings.staff.sendInvitation dba4038b651b7bf1
 settings.staff.sendInvitationFailed 4d3102a0b5d92ba4

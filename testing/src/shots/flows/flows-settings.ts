@@ -91,7 +91,8 @@ export const PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD: Flow = {
     expect(jsonField(security.json, "hasPassword") !== true, "the seeded owner already has a password");
     const page = await context.page(true);
     await context.open(page, "/panel/settings/sign-in");
-    await page.getByRole("radio", { name: context.t("settings.signIn.password"), exact: true }).click();
+    await page.getByRole("combobox", { name: context.t("settings.signIn.title"), exact: true }).click();
+    await page.getByRole("option", { name: context.t("settings.signIn.password"), exact: true }).click();
     await visible(page.getByText(context.t("settings.signIn.ownerPasswordRequired"), { exact: true }));
     const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
     await visible(save);

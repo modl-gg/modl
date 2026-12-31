@@ -470,11 +470,11 @@
       "invalidEmail": "有効なメールアドレスを入力してください。",
       "roleRequired": "ロールを選択してください。",
       "security": {
-        "title": "スタッフのサインインセキュリティ",
         "password": "パスワード",
         "noPassword": "パスワード未設定",
-        "twoFactor": "2FA",
-        "createResetLink": "パスワードリセットリンクを作成",
+        "twoFactor": "二要素認証",
+        "noTwoFactor": "未設定",
+        "createResetLink": "リセットリンクを作成",
         "linkTitle": "パスワードリセットリンク",
         "linkDesc": "有効期間は1時間、1回限りです。{{email}} にのみ送信してください。表示されるのは今だけです。",
         "copy": "リンクをコピー",
@@ -719,7 +719,7 @@
       "title": "Minecraftアカウント",
       "description": "リンクすると、ゲーム内で /modl panel を使ってサインインできます。",
       "link": "アカウントを連携",
-      "runCommand": "Minecraftアカウントでログインした状態で、ゲーム内で次のコマンドを実行してください:",
+      "runCommand": "Minecraftアカウントでログインした状態で、ゲーム内でこのコマンドを実行してください。",
       "copyCommand": "コマンドをコピー",
       "copyFailed": "コマンドをコピーできませんでした。",
       "waiting": "コマンドの実行を待っています（残り {{time}}）",
@@ -3265,12 +3265,12 @@
     "playersOnline_other": "{{count}} 人がオンライン"
   },
   "ticketClaim": {
-    "runCommand": "Minecraftアカウントと連携するには、ゲーム内で次のコマンドを実行してください:",
+    "runCommand": "Minecraftアカウントと連携するには、ゲーム内でこのコマンドを実行してください:",
     "staffTitle": "未連携のアカウント",
     "copyCommand": "コマンドをコピー",
     "copyFailed": "コマンドをコピーできませんでした。",
     "openFromLink": "Minecraftアカウントと連携するコマンドを表示するには、このチケットをリンクから開いてください。",
-    "staffCommandIntro": "プレイヤーはゲーム内で次のコマンドを実行して連携できます:"
+    "staffCommandIntro": "プレイヤーはゲーム内でこのコマンドを実行して連携できます:"
   },
   "ui": {
     "dismiss": "閉じる"

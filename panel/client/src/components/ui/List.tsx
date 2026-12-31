@@ -15,7 +15,7 @@ function gripClasses(activity: SortActivity, revealed: string): string {
 interface ListGroupProps {
   ref?: Ref<HTMLElement>;
   title: string;
-  count?: number;
+  count?: number | undefined;
   column?: ReactNode;
   meta?: ReactNode;
   description?: string | undefined;

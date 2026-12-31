@@ -1,14 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Label } from '@/components/ui/Label';
+import { Field } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
-import { Switch } from '@/components/ui/Switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAccountSecurity, useSignInSettings, useUpdateSignInSettings, type SignInMethodId, type SignInSettings } from '@/features/auth/sign-in';
 import { useAuthFailureMessage } from '@/features/auth/use-auth-failure-message';
 import { useEmailDelivery } from '@/app/use-public-settings';
-import { ownerPasswordMissingFor } from '@/features/settings/staff/sign-in/sign-in-policy';
-import { SignInMethodField } from './SignInMethodField';
-import { StaffSecurityList } from './StaffSecurityList';
-import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { ownerPasswordMissingFor, SIGN_IN_METHODS, SIGN_IN_METHOD_LABEL_KEYS, signInMethodOf } from '@/features/settings/staff/sign-in/sign-in-policy';
+import { SwitchRow } from '../../layout/SettingFields';
+import { SettingsLoadPlaceholder, SettingsSection } from '../../layout/SettingsSections';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
@@ -55,34 +54,37 @@ export function SignInSettingsCard() {
 
   if (settings === undefined || securityQuery.data === undefined) return <SettingsLoadPlaceholder loads={[settingsQuery, securityQuery]} />;
 
+  const selectMethod = (selected: string) => {
+    const method = signInMethodOf(selected);
+    if (method !== undefined) draft.update((current) => ({ ...current, method }));
+  };
+
   return (
-    <SettingsSections>
-      <SettingsSection title={t('settings.signIn.title')}>
-        <SignInMethodField
-          value={draft.value.method}
-          onChange={(method) => { draft.update((current) => ({ ...current, method })); }}
-        />
-        {ownerPasswordMissingFor(draft.value.method, ownerHasPassword) && (
-          <p className="text-sm text-destructive-text">{t('settings.signIn.ownerPasswordRequired')}</p>
+    <SettingsSection>
+      <Field
+        layout="wide"
+        label={t('settings.signIn.title')}
+        hint={emailDelivery ? undefined : t('settings.signIn.switchEmailDesc')}
+        error={ownerPasswordMissingFor(draft.value.method, ownerHasPassword) ? t('settings.signIn.ownerPasswordRequired') : undefined}
+      >
+        {(control) => (
+          <Select value={draft.value.method} onValueChange={selectMethod}>
+            <SelectTrigger {...control}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {SIGN_IN_METHODS.map((method) => <SelectItem key={method} value={method}>{t(SIGN_IN_METHOD_LABEL_KEYS[method])}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
-        {!emailDelivery && <p className="text-xs text-muted-foreground">{t('settings.signIn.switchEmailDesc')}</p>}
-      </SettingsSection>
-      <SettingsSection>
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <Label htmlFor="require-second-factor">{t('settings.signIn.requireTitle')}</Label>
-            <p className="text-xs text-muted-foreground">{t('settings.signIn.requireDesc', { number: settings.withoutSecondFactorCount })}</p>
-          </div>
-          <Switch
-            id="require-second-factor"
-            checked={draft.value.secondFactorRequired}
-            onCheckedChange={(secondFactorRequired) => { draft.update((current) => ({ ...current, secondFactorRequired })); }}
-          />
-        </div>
-        <Notice variant="warning">{t('settings.signIn.noRecovery')}</Notice>
-      </SettingsSection>
-      <StaffSecurityList />
+      </Field>
+      <SwitchRow
+        id="require-second-factor"
+        label={t('settings.signIn.requireTitle')}
+        hint={t('settings.signIn.requireDesc', { number: settings.withoutSecondFactorCount })}
+        checked={draft.value.secondFactorRequired}
+        onChange={(secondFactorRequired) => { draft.update((current) => ({ ...current, secondFactorRequired })); }}
+      />
+      <Notice variant="warning">{t('settings.signIn.noRecovery')}</Notice>
       {confirmation.dialog}
-    </SettingsSections>
+    </SettingsSection>
   );
 }

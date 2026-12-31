@@ -122,7 +122,7 @@ export interface PermissionsResult {
   categories: Record<string, string>;
 }
 
-const STAFF_QUERY_KEY = ['/v1/panel/staff'] as const;
+export const STAFF_QUERY_KEY = ['/v1/panel/staff'] as const;
 const ROLES_PATH = '/v1/panel/roles';
 const ROLES_QUERY_KEY = [ROLES_PATH] as const;
 const ROLE_DEPENDENT_QUERY_KEYS = [ROLES_QUERY_KEY, STAFF_QUERY_KEY] as const;

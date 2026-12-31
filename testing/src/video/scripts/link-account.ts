@@ -82,7 +82,7 @@ async function record(context: VideoContext): Promise<Segment[]> {
   await panel.page.getByText(game.username, { exact: true }).waitFor({ timeout: 15_000 });
   await panelPointer.label(null);
   await panelPointer.hide();
-  await revealBottomOf(panel.page.getByRole("button", { name: "Sign out", exact: true }));
+  await revealBottomOf(panel.page.getByRole("button", { name: "Unlink", exact: true }));
   const linkedTake = browser.retake(panel.page, "linked");
   await linkedTake.start();
   await linkedTake.say(context.speech(SPEECH.linked));

@@ -18,7 +18,7 @@ export function MinecraftAccountStep({ done }: SetupStepProps) {
   return (
     <div className="space-y-6">
       <StepChoice options={OPTIONS} {...choice} />
-      {choice.value === 'link' && <MinecraftAccountSettings />}
+      {choice.value === 'link' && <div className="space-y-2"><MinecraftAccountSettings /></div>}
     </div>
   );
 }
