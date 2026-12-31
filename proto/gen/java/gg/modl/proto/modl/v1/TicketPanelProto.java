@@ -467,157 +467,158 @@ public final class TicketPanelProto extends com.google.protobuf.GeneratedFile {
       "AutomodEvidence\0222\n\004chat\030\001 \001(\0132\034.modl.v1." +
       "AutomodChatEvidenceH\000R\004chat\0223\n\005voice\030\002 \001" +
       "(\0132\033.modl.v1.VoiceEvidenceQuoteH\000R\005voice" +
-      "B\010\n\006source\"\276\001\n\023AutomodChatEvidence\022\036\n\013ch" +
+      "B\010\n\006source\"\354\001\n\023AutomodChatEvidence\022\036\n\013ch" +
       "at_log_id\030\001 \001(\tR\tchatLogId\022\022\n\004text\030\002 \001(\t" +
       "R\004text\0223\n\007sent_at\030\003 \001(\0132\032.google.protobu" +
       "f.TimestampR\006sentAt\022\037\n\013server_name\030\004 \001(\t" +
       "R\nserverName\022\035\n\nby_subject\030\005 \001(\010R\tbySubj" +
-      "ect\"\361\003\n\016AutomodEpisode\022\016\n\002id\030\001 \001(\tR\002id\0227" +
-      "\n\topened_at\030\002 \001(\0132\032.google.protobuf.Time" +
-      "stampR\010openedAt\0225\n\006source\030\003 \001(\0162\035.modl.v" +
-      "1.AutomodEpisodeSourceR\006source\022%\n\016outcom" +
-      "e_target\030\004 \001(\tR\routcomeTarget\022;\n\010decisio" +
-      "n\030\005 \001(\0162\037.modl.v1.AutomodEpisodeDecision" +
-      "R\010decision\0224\n\010evidence\030\006 \003(\0132\030.modl.v1.A" +
-      "utomodEvidenceR\010evidence\0228\n\007verdict\030\007 \001(" +
-      "\0132\031.modl.v1.AIAnalysisResultH\000R\007verdict\210" +
-      "\001\001\022\"\n\ndecided_by\030\010 \001(\tH\001R\tdecidedBy\210\001\001\022(" +
-      "\n\rpunishment_id\030\n \001(\tH\002R\014punishmentId\210\001\001" +
-      "B\n\n\010_verdictB\r\n\013_decided_byB\020\n\016_punishme" +
-      "nt_idJ\004\010\t\020\nR\ndecided_at\"y\n\027AutomodEpisod" +
-      "esResponse\0223\n\010episodes\030\001 \003(\0132\027.modl.v1.A" +
-      "utomodEpisodeR\010episodes\022)\n\020dropped_episo" +
-      "des\030\002 \001(\005R\017droppedEpisodes\"\244\003\n\026TicketLis" +
-      "tItemResponse\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007subject" +
-      "\030\002 \001(\tR\007subject\022\026\n\006status\030\003 \001(\tR\006status\022" +
-      "\037\n\013reported_by\030\004 \001(\tR\nreportedBy\022(\n\020repo" +
-      "rted_by_name\030\005 \001(\tR\016reportedByName\022\022\n\004da" +
-      "te\030\006 \001(\003R\004date\022\032\n\010category\030\007 \001(\tR\010catego" +
-      "ry\022\026\n\006locked\030\010 \001(\010R\006locked\022\022\n\004type\030\t \001(\t" +
-      "R\004type\0223\n\nlast_reply\030\n \001(\0132\024.modl.v1.Tic" +
-      "ketReplyR\tlastReply\022\037\n\013reply_count\030\013 \001(\005" +
-      "R\nreplyCount\022\022\n\004tags\030\014 \003(\tR\004tags\022\037\n\013assi" +
-      "gned_to\030\r \003(\tR\nassignedTo\022\026\n\006hidden\030\016 \001(" +
-      "\010R\006hidden\"\345\004\n\030PaginatedTicketsResponse\0229" +
-      "\n\007tickets\030\001 \003(\0132\037.modl.v1.TicketListItem" +
-      "ResponseR\007tickets\022`\n\npagination\030\002 \001(\0132@." +
-      "modl.v1.PaginatedTicketsResponse.Paginat" +
-      "edTicketsPaginationInfoR\npagination\022W\n\007f" +
-      "ilters\030\003 \001(\0132=.modl.v1.PaginatedTicketsR" +
-      "esponse.PaginatedTicketsFiltersInfoR\007fil" +
-      "ters\022\022\n\004open\030\004 \001(\003R\004open\022\026\n\006closed\030\005 \001(\003" +
-      "R\006closed\032\301\001\n\036PaginatedTicketsPaginationI" +
-      "nfo\022\030\n\007current\030\001 \001(\005R\007current\022\024\n\005total\030\002" +
-      " \001(\005R\005total\022\024\n\005limit\030\003 \001(\005R\005limit\022#\n\rtot" +
-      "al_tickets\030\004 \001(\003R\014totalTickets\022\031\n\010has_ne" +
-      "xt\030\005 \001(\010R\007hasNext\022\031\n\010has_prev\030\006 \001(\010R\007has" +
-      "Prev\032c\n\033PaginatedTicketsFiltersInfo\022\026\n\006s" +
-      "earch\030\001 \001(\tR\006search\022\026\n\006status\030\002 \001(\tR\006sta" +
-      "tus\022\024\n\005types\030\003 \003(\tR\005types\"N\n\030BulkTicketU" +
-      "pdateResponse\022\030\n\007updated\030\001 \001(\005R\007updated\022" +
-      "\030\n\007message\030\002 \001(\tR\007message\"\273\001\n\027Assignable" +
-      "StaffResponse\022L\n\005staff\030\001 \003(\01326.modl.v1.A" +
-      "ssignableStaffResponse.AssignableStaffMe" +
-      "mberR\005staff\032R\n\025AssignableStaffMember\022\022\n\004" +
-      "name\030\001 \001(\tR\004name\022%\n\016minecraft_uuid\030\002 \001(\t" +
-      "R\rminecraftUuid\"(\n\022TicketTagsResponse\022\022\n" +
-      "\004tags\030\001 \003(\tR\004tags\"\200\004\n\020PlayerTicketItem\022\016" +
-      "\n\002id\030\001 \001(\tR\002id\022\035\n\007subject\030\002 \001(\tH\000R\007subje" +
-      "ct\210\001\001\022\026\n\006status\030\003 \001(\tR\006status\022\022\n\004type\030\004 " +
-      "\001(\tR\004type\0224\n\007created\030\005 \001(\0132\032.google.prot" +
-      "obuf.TimestampR\007created\022&\n\014creator_name\030" +
-      "\006 \001(\tH\001R\013creatorName\210\001\001\022&\n\014creator_uuid\030" +
-      "\007 \001(\tH\002R\013creatorUuid\210\001\001\022,\n\017reported_play" +
-      "er\030\010 \001(\tH\003R\016reportedPlayer\210\001\001\0225\n\024reporte" +
-      "d_player_uuid\030\t \001(\tH\004R\022reportedPlayerUui" +
-      "d\210\001\001\022\026\n\006locked\030\n \001(\010R\006locked\022\022\n\004tags\030\013 \003" +
-      "(\tR\004tags\022\037\n\013assigned_to\030\014 \003(\tR\nassignedT" +
-      "oB\n\n\010_subjectB\017\n\r_creator_nameB\017\n\r_creat" +
-      "or_uuidB\022\n\020_reported_playerB\027\n\025_reported" +
-      "_player_uuid\"L\n\025PlayerTicketsResponse\0223\n" +
-      "\007tickets\030\001 \003(\0132\031.modl.v1.PlayerTicketIte" +
-      "mR\007tickets\"\315\003\n\024CreateTicketResponse\022 \n\tt" +
-      "icket_id\030\001 \001(\tH\000R\010ticketId\210\001\001\022\035\n\007message" +
-      "\030\002 \001(\tH\001R\007message\210\001\001\022K\n\006ticket\030\003 \001(\0132..m" +
-      "odl.v1.CreateTicketResponse.CreateTicket" +
-      "InfoH\002R\006ticket\210\001\001\022\030\n\007success\030\004 \001(\010R\007succ" +
-      "ess\022\"\n\npublic_url\030\005 \001(\tH\003R\tpublicUrl\210\001\001\032" +
-      "\264\001\n\020CreateTicketInfo\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004" +
-      "type\030\002 \001(\tR\004type\022\035\n\007subject\030\003 \001(\tH\000R\007sub" +
-      "ject\210\001\001\022\033\n\006status\030\004 \001(\tH\001R\006status\210\001\001\022\035\n\007" +
-      "created\030\005 \001(\tH\002R\007created\210\001\001B\n\n\010_subjectB" +
-      "\t\n\007_statusB\n\n\010_createdB\014\n\n_ticket_idB\n\n\010" +
-      "_messageB\t\n\007_ticketB\r\n\013_public_url\"\231\007\n\024P" +
-      "ublicTicketResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004t" +
-      "ype\030\003 \001(\tR\004type\022\030\n\007subject\030\004 \001(\tR\007subjec" +
-      "t\022\026\n\006status\030\005 \001(\tR\006status\022!\n\014creator_nam" +
-      "e\030\006 \001(\tR\013creatorName\022\037\n\013reported_by\030\t \001(" +
-      "\tR\nreportedBy\0224\n\007created\030\n \001(\0132\032.google." +
-      "protobuf.TimestampR\007created\022\032\n\010category\030" +
-      "\014 \001(\tR\010category\022\026\n\006locked\030\r \001(\010R\006locked\022" +
-      "4\n\007replies\030\016 \003(\0132\032.modl.v1.PublicTicketR" +
-      "eplyR\007replies\022+\n\004data\030\022 \001(\0132\027.google.pro" +
-      "tobuf.StructR\004data\0224\n\tform_data\030\023 \001(\0132\027." +
-      "google.protobuf.StructR\010formData\022\'\n\017repo" +
-      "rted_player\030\024 \001(\tR\016reportedPlayer\022Z\n\rcha" +
-      "t_messages\030\026 \003(\01325.modl.v1.PublicTicketR" +
-      "esponse.PublicTicketChatMessageR\014chatMes" +
-      "sages\022,\n\022email_auth_enabled\030\027 \001(\010R\020email" +
-      "AuthEnabled\022%\n\016creator_linked\030\030 \001(\010R\rcre" +
-      "atorLinked\032\205\001\n\027PublicTicketChatMessage\022\030" +
-      "\n\007content\030\001 \001(\tR\007content\0228\n\ttimestamp\030\002 " +
-      "\001(\0132\032.google.protobuf.TimestampR\ttimesta" +
-      "mp\022\026\n\006sender\030\003 \001(\tR\006senderJ\004\010\002\020\003J\004\010\007\020\010J\004" +
-      "\010\010\020\tJ\004\010\013\020\014J\004\010\017\020\020J\004\010\020\020\021J\004\010\021\020\022J\004\010\025\020\026R\010id_a" +
-      "liasR\007creatorR\014creator_uuidR\004dateR\010messa" +
-      "gesR\005notesR\004tagsR\024reported_player_uuid\"\361" +
-      "\001\n\"TicketVerificationRequiredResponse\0223\n" +
-      "\025requires_verification\030\001 \001(\010R\024requiresVe" +
-      "rification\022\035\n\nemail_hint\030\002 \001(\tR\temailHin" +
-      "t\022\033\n\tticket_id\030\003 \001(\tR\010ticketId\022\030\n\007messag" +
-      "e\030\004 \001(\tR\007message\022\026\n\006status\030\005 \001(\005R\006status" +
-      "\022\024\n\005error\030\006 \001(\tR\005error\022\022\n\004code\030\007 \001(\tR\004co" +
-      "de\"~\n\026AddTicketReplyResponse\022\030\n\007success\030" +
-      "\001 \001(\010R\007success\022\030\n\007message\030\002 \001(\tR\007message" +
-      "\0220\n\005reply\030\003 \001(\0132\032.modl.v1.PublicTicketRe" +
-      "plyR\005reply\"\200\002\n\032SubmitPublicTicketRespons" +
-      "e\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007message\030\002" +
-      " \001(\tR\007message\022R\n\006ticket\030\003 \001(\0132:.modl.v1." +
-      "SubmitPublicTicketResponse.SubmitPublicT" +
-      "icketInfoR\006ticket\032Z\n\026SubmitPublicTicketI" +
-      "nfo\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007subject\030\002 \001(\tR\007su" +
-      "bject\022\026\n\006status\030\003 \001(\tR\006status\"\262\001\n\'Public" +
-      "TicketVerificationRequestResponse\022\030\n\007suc" +
-      "cess\030\001 \001(\010R\007success\022\030\n\007message\030\002 \001(\tR\007me" +
-      "ssage\022\035\n\nemail_hint\030\003 \001(\tR\temailHint\022$\n\013" +
-      "code_length\030\004 \001(\005H\000R\ncodeLength\210\001\001B\016\n\014_c" +
-      "ode_length\"l\n PublicTicketVerificationRe" +
-      "sponse\022\030\n\007success\030\001 \001(\010R\007success\022\024\n\005toke" +
-      "n\030\002 \001(\tR\005token\022\030\n\007message\030\003 \001(\tR\007message" +
-      "\"\273\002\n\032SubscriptionUpdateResponse\022\016\n\002id\030\001 " +
-      "\001(\tR\002id\022\033\n\tticket_id\030\002 \001(\tR\010ticketId\022!\n\014" +
-      "ticket_title\030\003 \001(\tR\013ticketTitle\022#\n\rreply" +
-      "_content\030\004 \001(\tR\014replyContent\022\031\n\010reply_by" +
-      "\030\005 \001(\tR\007replyBy\022\031\n\010reply_at\030\006 \001(\003R\007reply" +
-      "At\022\027\n\007is_read\030\010 \001(\010R\006isRead\022.\n\020additiona" +
-      "l_count\030\t \001(\005H\000R\017additionalCount\210\001\001B\023\n\021_" +
-      "additional_countJ\004\010\007\020\010R\016is_staff_reply\"\\" +
-      "\n\033SubscriptionUpdatesResponse\022=\n\007updates" +
-      "\030\001 \003(\0132#.modl.v1.SubscriptionUpdateRespo" +
-      "nseR\007updates\">\n\"MarkTicketSubscriptionRe" +
-      "adResponse\022\030\n\007message\030\001 \001(\tR\007message*\201\001\n" +
-      "\024AutomodEpisodeSource\022&\n\"AUTOMOD_EPISODE" +
-      "_SOURCE_UNSPECIFIED\020\000\022\037\n\033AUTOMOD_EPISODE" +
-      "_SOURCE_CHAT\020\001\022 \n\034AUTOMOD_EPISODE_SOURCE" +
-      "_VOICE\020\002*\336\001\n\026AutomodEpisodeDecision\022(\n$A" +
-      "UTOMOD_EPISODE_DECISION_UNSPECIFIED\020\000\022$\n" +
-      " AUTOMOD_EPISODE_DECISION_PENDING\020\001\022#\n\037A" +
-      "UTOMOD_EPISODE_DECISION_AGREED\020\002\022&\n\"AUTO" +
-      "MOD_EPISODE_DECISION_DISAGREED\020\003\022\'\n#AUTO" +
-      "MOD_EPISODE_DECISION_UNREVIEWED\020\004Bf\n\025gg." +
-      "modl.proto.modl.v1B\020TicketPanelProtoP\001\242\002" +
-      "\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMe" +
-      "tadata\352\002\010Modl::V1b\006proto3"
+      "ect\022\037\n\010username\030\006 \001(\tH\000R\010username\210\001\001B\013\n\t" +
+      "_username\"\361\003\n\016AutomodEpisode\022\016\n\002id\030\001 \001(\t" +
+      "R\002id\0227\n\topened_at\030\002 \001(\0132\032.google.protobu" +
+      "f.TimestampR\010openedAt\0225\n\006source\030\003 \001(\0162\035." +
+      "modl.v1.AutomodEpisodeSourceR\006source\022%\n\016" +
+      "outcome_target\030\004 \001(\tR\routcomeTarget\022;\n\010d" +
+      "ecision\030\005 \001(\0162\037.modl.v1.AutomodEpisodeDe" +
+      "cisionR\010decision\0224\n\010evidence\030\006 \003(\0132\030.mod" +
+      "l.v1.AutomodEvidenceR\010evidence\0228\n\007verdic" +
+      "t\030\007 \001(\0132\031.modl.v1.AIAnalysisResultH\000R\007ve" +
+      "rdict\210\001\001\022\"\n\ndecided_by\030\010 \001(\tH\001R\tdecidedB" +
+      "y\210\001\001\022(\n\rpunishment_id\030\n \001(\tH\002R\014punishmen" +
+      "tId\210\001\001B\n\n\010_verdictB\r\n\013_decided_byB\020\n\016_pu" +
+      "nishment_idJ\004\010\t\020\nR\ndecided_at\"y\n\027Automod" +
+      "EpisodesResponse\0223\n\010episodes\030\001 \003(\0132\027.mod" +
+      "l.v1.AutomodEpisodeR\010episodes\022)\n\020dropped" +
+      "_episodes\030\002 \001(\005R\017droppedEpisodes\"\244\003\n\026Tic" +
+      "ketListItemResponse\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007s" +
+      "ubject\030\002 \001(\tR\007subject\022\026\n\006status\030\003 \001(\tR\006s" +
+      "tatus\022\037\n\013reported_by\030\004 \001(\tR\nreportedBy\022(" +
+      "\n\020reported_by_name\030\005 \001(\tR\016reportedByName" +
+      "\022\022\n\004date\030\006 \001(\003R\004date\022\032\n\010category\030\007 \001(\tR\010" +
+      "category\022\026\n\006locked\030\010 \001(\010R\006locked\022\022\n\004type" +
+      "\030\t \001(\tR\004type\0223\n\nlast_reply\030\n \001(\0132\024.modl." +
+      "v1.TicketReplyR\tlastReply\022\037\n\013reply_count" +
+      "\030\013 \001(\005R\nreplyCount\022\022\n\004tags\030\014 \003(\tR\004tags\022\037" +
+      "\n\013assigned_to\030\r \003(\tR\nassignedTo\022\026\n\006hidde" +
+      "n\030\016 \001(\010R\006hidden\"\345\004\n\030PaginatedTicketsResp" +
+      "onse\0229\n\007tickets\030\001 \003(\0132\037.modl.v1.TicketLi" +
+      "stItemResponseR\007tickets\022`\n\npagination\030\002 " +
+      "\001(\0132@.modl.v1.PaginatedTicketsResponse.P" +
+      "aginatedTicketsPaginationInfoR\npaginatio" +
+      "n\022W\n\007filters\030\003 \001(\0132=.modl.v1.PaginatedTi" +
+      "cketsResponse.PaginatedTicketsFiltersInf" +
+      "oR\007filters\022\022\n\004open\030\004 \001(\003R\004open\022\026\n\006closed" +
+      "\030\005 \001(\003R\006closed\032\301\001\n\036PaginatedTicketsPagin" +
+      "ationInfo\022\030\n\007current\030\001 \001(\005R\007current\022\024\n\005t" +
+      "otal\030\002 \001(\005R\005total\022\024\n\005limit\030\003 \001(\005R\005limit\022" +
+      "#\n\rtotal_tickets\030\004 \001(\003R\014totalTickets\022\031\n\010" +
+      "has_next\030\005 \001(\010R\007hasNext\022\031\n\010has_prev\030\006 \001(" +
+      "\010R\007hasPrev\032c\n\033PaginatedTicketsFiltersInf" +
+      "o\022\026\n\006search\030\001 \001(\tR\006search\022\026\n\006status\030\002 \001(" +
+      "\tR\006status\022\024\n\005types\030\003 \003(\tR\005types\"N\n\030BulkT" +
+      "icketUpdateResponse\022\030\n\007updated\030\001 \001(\005R\007up" +
+      "dated\022\030\n\007message\030\002 \001(\tR\007message\"\273\001\n\027Assi" +
+      "gnableStaffResponse\022L\n\005staff\030\001 \003(\01326.mod" +
+      "l.v1.AssignableStaffResponse.AssignableS" +
+      "taffMemberR\005staff\032R\n\025AssignableStaffMemb" +
+      "er\022\022\n\004name\030\001 \001(\tR\004name\022%\n\016minecraft_uuid" +
+      "\030\002 \001(\tR\rminecraftUuid\"(\n\022TicketTagsRespo" +
+      "nse\022\022\n\004tags\030\001 \003(\tR\004tags\"\200\004\n\020PlayerTicket" +
+      "Item\022\016\n\002id\030\001 \001(\tR\002id\022\035\n\007subject\030\002 \001(\tH\000R" +
+      "\007subject\210\001\001\022\026\n\006status\030\003 \001(\tR\006status\022\022\n\004t" +
+      "ype\030\004 \001(\tR\004type\0224\n\007created\030\005 \001(\0132\032.googl" +
+      "e.protobuf.TimestampR\007created\022&\n\014creator" +
+      "_name\030\006 \001(\tH\001R\013creatorName\210\001\001\022&\n\014creator" +
+      "_uuid\030\007 \001(\tH\002R\013creatorUuid\210\001\001\022,\n\017reporte" +
+      "d_player\030\010 \001(\tH\003R\016reportedPlayer\210\001\001\0225\n\024r" +
+      "eported_player_uuid\030\t \001(\tH\004R\022reportedPla" +
+      "yerUuid\210\001\001\022\026\n\006locked\030\n \001(\010R\006locked\022\022\n\004ta" +
+      "gs\030\013 \003(\tR\004tags\022\037\n\013assigned_to\030\014 \003(\tR\nass" +
+      "ignedToB\n\n\010_subjectB\017\n\r_creator_nameB\017\n\r" +
+      "_creator_uuidB\022\n\020_reported_playerB\027\n\025_re" +
+      "ported_player_uuid\"L\n\025PlayerTicketsRespo" +
+      "nse\0223\n\007tickets\030\001 \003(\0132\031.modl.v1.PlayerTic" +
+      "ketItemR\007tickets\"\315\003\n\024CreateTicketRespons" +
+      "e\022 \n\tticket_id\030\001 \001(\tH\000R\010ticketId\210\001\001\022\035\n\007m" +
+      "essage\030\002 \001(\tH\001R\007message\210\001\001\022K\n\006ticket\030\003 \001" +
+      "(\0132..modl.v1.CreateTicketResponse.Create" +
+      "TicketInfoH\002R\006ticket\210\001\001\022\030\n\007success\030\004 \001(\010" +
+      "R\007success\022\"\n\npublic_url\030\005 \001(\tH\003R\tpublicU" +
+      "rl\210\001\001\032\264\001\n\020CreateTicketInfo\022\016\n\002id\030\001 \001(\tR\002" +
+      "id\022\022\n\004type\030\002 \001(\tR\004type\022\035\n\007subject\030\003 \001(\tH" +
+      "\000R\007subject\210\001\001\022\033\n\006status\030\004 \001(\tH\001R\006status\210" +
+      "\001\001\022\035\n\007created\030\005 \001(\tH\002R\007created\210\001\001B\n\n\010_su" +
+      "bjectB\t\n\007_statusB\n\n\010_createdB\014\n\n_ticket_" +
+      "idB\n\n\010_messageB\t\n\007_ticketB\r\n\013_public_url" +
+      "\"\231\007\n\024PublicTicketResponse\022\016\n\002id\030\001 \001(\tR\002i" +
+      "d\022\022\n\004type\030\003 \001(\tR\004type\022\030\n\007subject\030\004 \001(\tR\007" +
+      "subject\022\026\n\006status\030\005 \001(\tR\006status\022!\n\014creat" +
+      "or_name\030\006 \001(\tR\013creatorName\022\037\n\013reported_b" +
+      "y\030\t \001(\tR\nreportedBy\0224\n\007created\030\n \001(\0132\032.g" +
+      "oogle.protobuf.TimestampR\007created\022\032\n\010cat" +
+      "egory\030\014 \001(\tR\010category\022\026\n\006locked\030\r \001(\010R\006l" +
+      "ocked\0224\n\007replies\030\016 \003(\0132\032.modl.v1.PublicT" +
+      "icketReplyR\007replies\022+\n\004data\030\022 \001(\0132\027.goog" +
+      "le.protobuf.StructR\004data\0224\n\tform_data\030\023 " +
+      "\001(\0132\027.google.protobuf.StructR\010formData\022\'" +
+      "\n\017reported_player\030\024 \001(\tR\016reportedPlayer\022" +
+      "Z\n\rchat_messages\030\026 \003(\01325.modl.v1.PublicT" +
+      "icketResponse.PublicTicketChatMessageR\014c" +
+      "hatMessages\022,\n\022email_auth_enabled\030\027 \001(\010R" +
+      "\020emailAuthEnabled\022%\n\016creator_linked\030\030 \001(" +
+      "\010R\rcreatorLinked\032\205\001\n\027PublicTicketChatMes" +
+      "sage\022\030\n\007content\030\001 \001(\tR\007content\0228\n\ttimest" +
+      "amp\030\002 \001(\0132\032.google.protobuf.TimestampR\tt" +
+      "imestamp\022\026\n\006sender\030\003 \001(\tR\006senderJ\004\010\002\020\003J\004" +
+      "\010\007\020\010J\004\010\010\020\tJ\004\010\013\020\014J\004\010\017\020\020J\004\010\020\020\021J\004\010\021\020\022J\004\010\025\020\026" +
+      "R\010id_aliasR\007creatorR\014creator_uuidR\004dateR" +
+      "\010messagesR\005notesR\004tagsR\024reported_player_" +
+      "uuid\"\361\001\n\"TicketVerificationRequiredRespo" +
+      "nse\0223\n\025requires_verification\030\001 \001(\010R\024requ" +
+      "iresVerification\022\035\n\nemail_hint\030\002 \001(\tR\tem" +
+      "ailHint\022\033\n\tticket_id\030\003 \001(\tR\010ticketId\022\030\n\007" +
+      "message\030\004 \001(\tR\007message\022\026\n\006status\030\005 \001(\005R\006" +
+      "status\022\024\n\005error\030\006 \001(\tR\005error\022\022\n\004code\030\007 \001" +
+      "(\tR\004code\"~\n\026AddTicketReplyResponse\022\030\n\007su" +
+      "ccess\030\001 \001(\010R\007success\022\030\n\007message\030\002 \001(\tR\007m" +
+      "essage\0220\n\005reply\030\003 \001(\0132\032.modl.v1.PublicTi" +
+      "cketReplyR\005reply\"\200\002\n\032SubmitPublicTicketR" +
+      "esponse\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007mes" +
+      "sage\030\002 \001(\tR\007message\022R\n\006ticket\030\003 \001(\0132:.mo" +
+      "dl.v1.SubmitPublicTicketResponse.SubmitP" +
+      "ublicTicketInfoR\006ticket\032Z\n\026SubmitPublicT" +
+      "icketInfo\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007subject\030\002 \001" +
+      "(\tR\007subject\022\026\n\006status\030\003 \001(\tR\006status\"\262\001\n\'" +
+      "PublicTicketVerificationRequestResponse\022" +
+      "\030\n\007success\030\001 \001(\010R\007success\022\030\n\007message\030\002 \001" +
+      "(\tR\007message\022\035\n\nemail_hint\030\003 \001(\tR\temailHi" +
+      "nt\022$\n\013code_length\030\004 \001(\005H\000R\ncodeLength\210\001\001" +
+      "B\016\n\014_code_length\"l\n PublicTicketVerifica" +
+      "tionResponse\022\030\n\007success\030\001 \001(\010R\007success\022\024" +
+      "\n\005token\030\002 \001(\tR\005token\022\030\n\007message\030\003 \001(\tR\007m" +
+      "essage\"\273\002\n\032SubscriptionUpdateResponse\022\016\n" +
+      "\002id\030\001 \001(\tR\002id\022\033\n\tticket_id\030\002 \001(\tR\010ticket" +
+      "Id\022!\n\014ticket_title\030\003 \001(\tR\013ticketTitle\022#\n" +
+      "\rreply_content\030\004 \001(\tR\014replyContent\022\031\n\010re" +
+      "ply_by\030\005 \001(\tR\007replyBy\022\031\n\010reply_at\030\006 \001(\003R" +
+      "\007replyAt\022\027\n\007is_read\030\010 \001(\010R\006isRead\022.\n\020add" +
+      "itional_count\030\t \001(\005H\000R\017additionalCount\210\001" +
+      "\001B\023\n\021_additional_countJ\004\010\007\020\010R\016is_staff_r" +
+      "eply\"\\\n\033SubscriptionUpdatesResponse\022=\n\007u" +
+      "pdates\030\001 \003(\0132#.modl.v1.SubscriptionUpdat" +
+      "eResponseR\007updates\">\n\"MarkTicketSubscrip" +
+      "tionReadResponse\022\030\n\007message\030\001 \001(\tR\007messa" +
+      "ge*\201\001\n\024AutomodEpisodeSource\022&\n\"AUTOMOD_E" +
+      "PISODE_SOURCE_UNSPECIFIED\020\000\022\037\n\033AUTOMOD_E" +
+      "PISODE_SOURCE_CHAT\020\001\022 \n\034AUTOMOD_EPISODE_" +
+      "SOURCE_VOICE\020\002*\336\001\n\026AutomodEpisodeDecisio" +
+      "n\022(\n$AUTOMOD_EPISODE_DECISION_UNSPECIFIE" +
+      "D\020\000\022$\n AUTOMOD_EPISODE_DECISION_PENDING\020" +
+      "\001\022#\n\037AUTOMOD_EPISODE_DECISION_AGREED\020\002\022&" +
+      "\n\"AUTOMOD_EPISODE_DECISION_DISAGREED\020\003\022\'" +
+      "\n#AUTOMOD_EPISODE_DECISION_UNREVIEWED\020\004B" +
+      "f\n\025gg.modl.proto.modl.v1B\020TicketPanelPro" +
+      "toP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1" +
+      "\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -788,7 +789,7 @@ public final class TicketPanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_AutomodChatEvidence_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AutomodChatEvidence_descriptor,
-        new java.lang.String[] { "ChatLogId", "Text", "SentAt", "ServerName", "BySubject", });
+        new java.lang.String[] { "ChatLogId", "Text", "SentAt", "ServerName", "BySubject", "Username", });
     internal_static_modl_v1_AutomodEpisode_descriptor =
       getDescriptor().getMessageType(23);
     internal_static_modl_v1_AutomodEpisode_fieldAccessorTable = new

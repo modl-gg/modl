@@ -2,13 +2,18 @@ package gg.modl.minecraft.core.punishment;
 
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class PunishmentMessageService {
     private final LocaleManager localeManager;
@@ -25,6 +30,19 @@ public final class PunishmentMessageService {
 
     public ChatText formatBanMessage(SimplePunishment ban, PunishmentMessageContext context) {
         return punishmentNotice(ban, context);
+    }
+
+    public ChatText withAppealCodes(ChatText refusal, List<WaitingAppealCode> codes) {
+        if (codes.isEmpty()) return refusal;
+        List<ChatText> lines = new ArrayList<>();
+        lines.add(refusal);
+        lines.add(ChatText.empty());
+        for (WaitingAppealCode code : codes) lines.add(appealCode(code));
+        return ChatText.joinLines(lines);
+    }
+
+    public ChatText appealCode(WaitingAppealCode code) {
+        return localeManager.text("punishments.appeal_code", mapOf("id", code.getPunishmentId(), "code", code.getCode()));
     }
 
     public ChatText getMuteMessage(@Nullable SimplePunishment mute) {

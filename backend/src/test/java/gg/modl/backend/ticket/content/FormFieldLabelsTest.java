@@ -20,7 +20,7 @@ class FormFieldLabelsTest {
 
     @Test
     void anUnlabelledKeyIsTitleCased() {
-        assertThat(FormFieldLabels.resolve("stepsToReproduce", null)).isEqualTo("Steps To Reproduce");
+        assertThat(FormFieldLabels.resolve("stepsToReproduce", Map.of())).isEqualTo("Steps To Reproduce");
         assertThat(FormFieldLabels.resolve("field", Map.of("field", "How can we help?"))).isEqualTo("How can we help?");
         assertThat(FormFieldLabels.resolve("bugReport", Map.of("bugReport", " "))).isEqualTo("Bug Report");
     }

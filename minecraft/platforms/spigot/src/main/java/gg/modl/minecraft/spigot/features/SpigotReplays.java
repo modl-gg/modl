@@ -204,6 +204,11 @@ final class SpigotReplays implements ReplayService, Listener {
     }
 
     @Override
+    public void keepOutOfReplays(String chatText) {
+        recorder.keepOutOfChat(chatText);
+    }
+
+    @Override
     public void onPlayerDisconnect(UUID playerUuid) {
         stopRecording(playerUuid);
     }

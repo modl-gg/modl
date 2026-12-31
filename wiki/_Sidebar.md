@@ -16,6 +16,7 @@
 - [Plugin Files](Plugin-Files)
 - [Email and Sign-in](Email-and-Sign-in)
 - [Database and Storage](Database-and-Storage)
+- [Appeals](Appeals)
 - [AI Moderation](AI-Moderation)
 - [Live Moderation](Live-Moderation)
 - [Transcription](Transcription)

@@ -109,6 +109,7 @@ public final class BackendServices {
                 .chatInputManager(core.getPluginServices().getChatInputManager())
                 .reachability(linkWatch)
                 .targetCommand(core.targetCommand())
+                .replays(core.getPluginServices()::getReplayService)
                 .build());
         teardown.push("stop the sync service", syncService::stop);
 

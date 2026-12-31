@@ -412,6 +412,17 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.VpnStatus.UNRECOGNIZED : result;
   }
 
+  public static final int CROWDED_FIELD_NUMBER = 12;
+  private boolean crowded_ = false;
+  /**
+   * <code>bool crowded = 12 [json_name = "crowded"];</code>
+   * @return The crowded.
+   */
+  @java.lang.Override
+  public boolean getCrowded() {
+    return crowded_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -459,6 +470,9 @@ private static final long serialVersionUID = 0L;
     if (vpnStatus_ != gg.modl.proto.modl.v1.VpnStatus.VPN_STATUS_UNSPECIFIED.getNumber()) {
       output.writeEnum(11, vpnStatus_);
     }
+    if (crowded_ != false) {
+      output.writeBool(12, crowded_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -504,6 +518,10 @@ private static final long serialVersionUID = 0L;
     if (vpnStatus_ != gg.modl.proto.modl.v1.VpnStatus.VPN_STATUS_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(11, vpnStatus_);
+    }
+    if (crowded_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(12, crowded_);
     }
     return size;
   }
@@ -562,6 +580,8 @@ private static final long serialVersionUID = 0L;
     if (getLoginCount()
         != other.getLoginCount()) return false;
     if (vpnStatus_ != other.vpnStatus_) return false;
+    if (getCrowded()
+        != other.getCrowded()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -608,6 +628,9 @@ private static final long serialVersionUID = 0L;
         getLoginCount());
     hash = (37 * hash) + VPN_STATUS_FIELD_NUMBER;
     hash = (53 * hash) + vpnStatus_;
+    hash = (37 * hash) + CROWDED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getCrowded());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -751,6 +774,7 @@ private static final long serialVersionUID = 0L;
       lastLogin_ = "";
       loginCount_ = 0L;
       vpnStatus_ = 0;
+      crowded_ = false;
       return this;
     }
 
@@ -823,6 +847,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.vpnStatus_ = vpnStatus_;
       }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.crowded_ = crowded_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -889,6 +916,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.vpnStatus_ != 0) {
         setVpnStatusValue(other.getVpnStatusValue());
+      }
+      if (other.getCrowded() != false) {
+        setCrowded(other.getCrowded());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -969,6 +999,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 88
+            case 96: {
+              crowded_ = input.readBool();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 96
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1701,6 +1736,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearVpnStatus() {
       bitField0_ = (bitField0_ & ~0x00000400);
       vpnStatus_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean crowded_ ;
+    /**
+     * <code>bool crowded = 12 [json_name = "crowded"];</code>
+     * @return The crowded.
+     */
+    @java.lang.Override
+    public boolean getCrowded() {
+      return crowded_;
+    }
+    /**
+     * <code>bool crowded = 12 [json_name = "crowded"];</code>
+     * @param value The crowded to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCrowded(boolean value) {
+
+      crowded_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool crowded = 12 [json_name = "crowded"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCrowded() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      crowded_ = false;
       onChanged();
       return this;
     }

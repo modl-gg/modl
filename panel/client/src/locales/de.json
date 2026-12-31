@@ -630,7 +630,7 @@
         "newTickets": "neues Ticket",
         "newPunishments": "neue Strafe",
         "auditLogs": "Audit-Protokoll",
-        "automod": "Automod-Alarm",
+        "automod": "AutoMod-Alarm",
         "test": "Testnachricht"
       },
       "failureReasons": {
@@ -675,7 +675,11 @@
       "loadFailed": "Die Einstellungen zur Datenaufbewahrung konnten nicht geladen werden.",
       "replaysKeep": "Löschen nach",
       "voiceClips": "Sprachclips",
-      "voiceLogs": "Sprachaktivitätsprotokolle"
+      "voiceLogs": "Sprachaktivitätsprotokolle",
+      "files": "Ticket-, Einspruchs- und Beweisdateien",
+      "filesEnabled": "Alte Dateien automatisch löschen",
+      "filesExemption": "Dateien an offenen Tickets und Einsprüchen sowie an Strafen, die gelten oder noch nicht begonnen haben, bleiben erhalten. Die Tage zählen ab deren Ende.",
+      "filesDisabledWarning": "Dateien bleiben für immer erhalten und können so den Speicher füllen."
     },
     "page": {
       "title": "Einstellungen",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "Du hast keine Berechtigung, diese Einstellungen zu ändern.",
       "createPunishmentTypeFailed": "Straftyp konnte nicht erstellt werden",
       "deletePunishmentTypeFailed": "Straftyp konnte nicht gelöscht werden",
-      "lowSeverity": "Niedriger Schweregrad",
-      "regularSeverity": "Normaler Schweregrad",
-      "severeSeverity": "Hoher Schweregrad",
       "silentByDefaultHint": "Wird nicht im Chat angekündigt.",
       "canBeAltBlockingHint": "Teammitglieder können auch die anderen Accounts des Spielers sperren.",
       "canBeStatWipingHint": "Teammitglieder können die Statistiken des Spielers zurücksetzen lassen, wenn sie endet.",
@@ -1088,7 +1089,7 @@
       "forwardingTitle": "Echte Spieler-IPs werden nicht weitergeleitet",
       "forwardingNonPublic": "Spieler verbinden sich von privaten oder lokalen Adressen (zuerst auf {{server}} gesehen), daher verknüpft modl Konten nicht über diese Adressen.",
       "forwardingNonPublicUnknown": "Spieler verbinden sich von privaten oder lokalen Adressen, daher verknüpft modl Konten nicht über diese Adressen.",
-      "forwardingShared": "Eine Adresse wird von mehr Konten genutzt, als das Limit für geteilte Adressen erlaubt, daher ist das Verknüpfen darüber pausiert. Meist verbirgt ein Proxy, Tunnel oder DDoS-Schutz die echten Spieler-IPs.",
+      "forwardingShared": "Fast alle Spieler der letzten Tage kommen über wenige geteilte Adressen, daher verknüpft modl darüber keine Konten. Meist verbirgt ein Proxy, Tunnel oder DDoS-Schutz die echten Spieler-IPs.",
       "forwardingFix": "Aktiviere die Weiterleitung der echten IP (PROXY-Protokoll oder IP-Weiterleitung) in deinem Proxy, Tunnel oder DDoS-Schutz.",
       "openSettings": "Einstellungen für Spieleradressen öffnen",
       "choiceTitle": "VPN-Abfragen",
@@ -1288,6 +1289,9 @@
         },
         "backupHour": {
           "label": "Stunde des nächtlichen Backups"
+        },
+        "maxVisitorGb": {
+          "label": "Dateien von Besuchern"
         }
       },
       "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
@@ -1409,7 +1413,8 @@
       "replays": "Replays",
       "transcription": "Transkription",
       "voiceChat": "Sprachchat",
-      "liveModeration": "Live-Moderation"
+      "liveModeration": "Live-Moderation",
+      "appeals": "Einsprüche"
     },
     "saveBar": {
       "unsaved": "Ungespeicherte Änderungen",
@@ -1496,7 +1501,6 @@
       "stateOn": "an",
       "stateOff": "aus",
       "loadFailed": "Die Replay-Einstellungen konnten nicht geladen werden.",
-      "retention": "Aufbewahrung",
       "recording": "Aufnahme"
     },
     "transcription": {
@@ -1601,8 +1605,8 @@
         "screened": "{{share}} der Zeilen in der letzten Stunde geprüft.",
         "dropped_one": "{{count}} Zeile in der letzten Stunde verworfen.",
         "dropped_other": "{{count}} Zeilen in der letzten Stunde verworfen.",
-        "tickets_one": "{{count}} Automod-Ticket heute.",
-        "tickets_other": "{{count}} Automod-Tickets heute.",
+        "tickets_one": "{{count}} AutoMod-Ticket heute.",
+        "tickets_other": "{{count}} AutoMod-Tickets heute.",
         "projection": "Etwa {{escalations}} Eskalationen und {{lines}} geprüfte Zeilen pro Tag.",
         "tokens": "Etwa {{screening}} Prüf-Tokens und {{escalation}} Eskalations-Tokens pro Tag.",
         "cost": "Etwa {{cost}} pro Tag zu den eingegebenen Preisen.",
@@ -1710,10 +1714,10 @@
         "notTicketed_other": "{{count}} Markierungen ohne Ticket in den letzten 24 Stunden",
         "alertSelfHarm": "Bei Selbstverletzung alarmieren",
         "alertThreats": "Bei Drohungen alarmieren",
-        "ticketsPerDay": "Automod-Tickets pro Tag",
+        "ticketsPerDay": "AutoMod-Tickets pro Tag",
         "ticketWithoutEscalation": "Tickets ohne Eskalation eröffnen",
         "ticketScore": "Prüfwert",
-        "webhook": "Automod-Tickets an Webhooks senden",
+        "webhook": "AutoMod-Tickets an Webhooks senden",
         "staffAgreed": "Zustimmung"
       },
       "raid": {
@@ -1781,6 +1785,12 @@
       "newOption": "Gib zuerst eine neue Option ein.",
       "noComma": "Optionen für Kontrollkästchen dürfen kein Komma enthalten.",
       "duplicateOption": "Diese Option steht schon in der Liste."
+    },
+    "appeals": {
+      "codeRequired": "Einspruchscode aus dem Spiel",
+      "codeRequiredHint": "Spieler treten dem Server bei, um einen Code zu bekommen, bevor sie Einspruch einlegen können.",
+      "unlimited": "Unbegrenzte Einsprüche",
+      "perPunishment": "Einsprüche pro Strafe"
     }
   },
   "dashboard": {
@@ -1863,7 +1873,7 @@
       "voice": "Sprachclip"
     },
     "source": "Quelle",
-    "automod": "Automod"
+    "automod": "AutoMod"
   },
   "ticket": {
     "backToTickets": "Zurück zu Tickets",
@@ -2019,8 +2029,7 @@
       "tracks_other": "{{count}} Spuren"
     },
     "automod": {
-      "title_one": "{{count}} Automod-Episode",
-      "title_other": "{{count}} Automod-Episoden",
+      "title": "AutoMod-Vorschlag",
       "agreed": "Bestätigt",
       "disagreed": "Abgelehnt",
       "unreviewed": "Nicht geprüft",
@@ -2222,7 +2231,9 @@
     "inviteOwner": "Diese Adresse gehört dem Besitzer.",
     "inviteAlreadyStaff": "Diese Adresse gehört bereits zu einem Teammitglied.",
     "invitePending": "Für diese Adresse steht bereits eine Einladung aus.",
-    "inviteNoneSent": "Es wurde keine Einladung gesendet."
+    "inviteNoneSent": "Es wurde keine Einladung gesendet.",
+    "formChanged": "Dieses Formular wurde geändert. Prüfe \"{{label}}\" und sende es erneut ab.",
+    "visitorStorageFull": "Gerade können keine Dateien angehängt werden, weil der Platz dafür voll ist. Du kannst deine Nachricht trotzdem ohne Dateien senden."
   },
   "search": {
     "searchPlayers": "Spieler suchen...",
@@ -2884,8 +2895,12 @@
       "vpnYes": "Ja",
       "vpnNo": "Nein",
       "hosting": "Hosting",
+      "crowded": "Von vielen genutzt, nicht verknüpft",
       "seen": "Zuerst gesehen {{first}} · zuletzt gesehen {{last}} · Anmeldungen: {{logins}}",
-      "title": "Adressen"
+      "title": "Adressen",
+      "firstSeen": "Zuerst gesehen",
+      "lastSeen": "Zuletzt gesehen",
+      "logins": "Logins"
     },
     "location": "Standort",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2913,7 +2928,8 @@
     "linkedAccounts": "Verknüpfte Konten",
     "previousNames": "Frühere Namen",
     "noRecentHistory": "Kein aktueller Verlauf",
-    "showAllHistory": "Alle anzeigen"
+    "showAllHistory": "Alle anzeigen",
+    "noRecentTickets": "Keine aktuellen Tickets"
   },
   "punishment": {
     "applied": "Strafe angewendet",
@@ -3095,7 +3111,7 @@
     "completeChatReport": "Chat-Meldung vervollständigen",
     "completeSupportRequest": "Support-Anfrage vervollständigen",
     "completeTicket": "{{type}}-Ticket vervollständigen",
-    "reportedBy": "Gemeldet von {{name}}",
+    "openedBy": "Eröffnet von {{name}}",
     "linkMinecraftAccount": "Minecraft-Konto verknüpfen",
     "staffBadge": "Team",
     "systemBadge": "System",
@@ -3168,6 +3184,16 @@
       "approved": "Angenommen",
       "rejected": "Abgelehnt",
       "closed": "Geschlossen"
+    },
+    "alreadyAppealed": "Gegen diese Strafe wurde bereits Einspruch eingelegt.",
+    "code": {
+      "onBanScreen": "Tritt dem Server bei, um deinen Code zu bekommen. Er steht auf dem Bann-Bildschirm.",
+      "inChat": "Tritt dem Server bei, um deinen Code zu sehen. Schon online? Sieh in den Chat.",
+      "afterRejoin": "Tritt dem Server erneut bei, um deinen Code im Chat zu sehen.",
+      "label": "Code",
+      "wrong": "Dieser Code ist falsch.",
+      "expired": "Der Code ist abgelaufen.",
+      "renew": "Neuen Code holen"
     }
   },
   "submitTicket": {
@@ -3668,6 +3694,7 @@
     "unreadable": "Diese Datei konnte nicht geöffnet werden.",
     "tooLarge": "Diese Datei ist zu groß für die Vorschau.",
     "pageUnreadable": "Diese Seite konnte nicht angezeigt werden.",
-    "truncated": "Es werden nur die ersten {{size}} angezeigt."
+    "truncated": "Es werden nur die ersten {{size}} angezeigt.",
+    "missing": "Diese Datei existiert nicht mehr."
   }
 }

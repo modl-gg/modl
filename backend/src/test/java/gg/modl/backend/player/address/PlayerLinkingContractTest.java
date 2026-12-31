@@ -142,6 +142,21 @@ class PlayerLinkingContractTest {
     }
 
     @SqlContractTest
+    void recentPlayersAreCountedByTheAddressTheyUsedLast(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            login(players, "long-gone", HOME, NOW.minusSeconds(3600));
+            login(players, "at-home", HOME, NOW);
+            login(players, "sibling", HOME, NOW);
+            login(players, "moved-on", HOME, NOW);
+            login(players, "moved-on", OFFICE, NOW.plusSeconds(1));
+
+            assertThat(players.recentAddresses(NOW, 3)).isEqualTo(new RecentAddresses(3, 2));
+            assertThat(players.recentAddresses(NOW, 4)).isEqualTo(new RecentAddresses(3, 0));
+        }
+    }
+
+    @SqlContractTest
     void aLinkedBanAppliesUpToTheLimitOfTheSharedAddress(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepositories repositories = PlayerRepositories.on(database);

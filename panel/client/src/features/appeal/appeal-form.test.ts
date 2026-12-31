@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import type { AppealFormField, AppealFormSettings } from '@/features/form/forms.ts';
 import {
   FALLBACK_REASON_FIELD_ID,
+  MAX_FILES_PER_APPEAL,
+  MAX_FILES_PER_FIELD,
   appealFieldSchemas,
   parseAppealFormSettings,
   appealFieldText,
   appealSubmission,
+  carriedAppealAnswers,
+  fileSlotsOfField,
   visibleAppealFields,
   visibleAppealSections,
   type AppealFieldSchema,
@@ -65,29 +69,27 @@ await test('a checkbox about why and an evidence upload are submitted as labelle
     sections: [],
   };
 
-  const submission = appealSubmission(form, values({ understood: true, screenshots: [upload], story: 'I was not cheating at all.' }), 'Reason');
+  const submission = appealSubmission(form, values({ understood: true, screenshots: [upload], story: 'I was not cheating at all.' }));
 
   assert.equal('reason' in submission, false);
   assert.equal('evidence' in submission, false);
   assert.deepEqual(submission.additionalData, { understood: true, story: 'I was not cheating at all.' });
-  assert.deepEqual(submission.fieldLabels, { understood: 'I understand why I was banned', story: 'Your reason' });
-  assert.deepEqual(submission.attachments, [{ url: upload.url, fileName: 'a.png', fileType: 'image/png', fileSize: 12 }]);
+  assert.deepEqual(submission.attachments, [{ url: upload.url, fileName: 'a.png', fileType: 'image/png', fileSize: 12, fieldId: 'screenshots', fieldLabel: 'Evidence' }]);
   assert.equal(isJsonValue(submission), true);
 });
 
 await test('system values never become answers', () => {
   const form: AppealFormSettings = { fields: [field('email', 'text'), field('story', 'text')], sections: [] };
 
-  const submission = appealSubmission(form, values({ story: 'Hello' }), 'Reason');
+  const submission = appealSubmission(form, values({ story: 'Hello' }));
 
   assert.deepEqual(submission.additionalData, { story: 'Hello' });
 });
 
-await test('the fallback reason is labelled', () => {
-  const submission = appealSubmission({ fields: [], sections: [] }, values({ [FALLBACK_REASON_FIELD_ID]: 'Please lift my ban, it was a mistake.' }), 'Appeal reason');
+await test('the fallback reason is submitted', () => {
+  const submission = appealSubmission({ fields: [], sections: [] }, values({ [FALLBACK_REASON_FIELD_ID]: 'Please lift my ban, it was a mistake.' }));
 
   assert.deepEqual(submission.additionalData, { [FALLBACK_REASON_FIELD_ID]: 'Please lift my ban, it was a mistake.' });
-  assert.deepEqual(submission.fieldLabels, { [FALLBACK_REASON_FIELD_ID]: 'Appeal reason' });
 });
 
 await test('a required field in a section the chosen option hides is neither required nor submitted', () => {
@@ -100,7 +102,7 @@ await test('a required field in a section the chosen option hides is neither req
   assert.equal(muteStory.safeParse('').success, true);
   assert.equal(muteStory.safeParse(undefined).success, true);
   assert.equal(schemas['banStory']?.safeParse('').success, false);
-  const submission = appealSubmission(branchingForm, answers, 'Reason');
+  const submission = appealSubmission(branchingForm, answers);
   assert.deepEqual(submission.additionalData, { kind: 'Ban', banStory: 'I was falsely accused of flying.' });
 });
 
@@ -199,4 +201,37 @@ await test('an appeal form keeps every appeal field type and drops ticket-only a
     parseAppealFormSettings(received).fields.map((parsed) => parsed.type),
     ['text', 'textarea', 'dropdown', 'multiple_choice', 'checkbox', 'checkboxes', 'file_upload'],
   );
+});
+
+await test('answers move to an edited form as far as it still takes them', () => {
+  const edited = [
+    field('kind', 'dropdown', { options: ['Ban'] }),
+    field('causes', 'checkboxes', { options: ['Lag', 'Ping'] }),
+    field('agree', 'checkbox'),
+    field('story', 'textarea'),
+    field('proof', 'file_upload'),
+  ];
+
+  const carried = carriedAppealAnswers(edited, values({
+    kind: 'Mute', causes: ['Lag', 'Skill'], agree: 'yes', story: 'It was not me', proof: [upload], removed: 'old answer',
+  }));
+
+  assert.deepEqual(carried, values({ kind: '', causes: ['Lag'], agree: false, story: 'It was not me', proof: [upload] }));
+});
+
+await test('the files of all fields together stay within what the server takes', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  const form: AppealFormSettings = { fields: ids.map((id) => field(id, 'file_upload')), sections: [] };
+  const files = (count: number) => Array.from({ length: count }, (_, index) => ({
+    id: String(index), url: `/media/${String(index)}.png`, key: String(index), fileName: 'a.png', fileType: 'image/png', fileSize: 1,
+  }));
+  const idle = new Set<string>();
+  const full = values(Object.fromEntries(ids.slice(0, 4).map((id) => [id, files(MAX_FILES_PER_FIELD)])));
+
+  assert.equal(MAX_FILES_PER_APPEAL, 20);
+  assert.equal(fileSlotsOfField(form, values({}), idle, 'e'), MAX_FILES_PER_FIELD);
+  assert.equal(fileSlotsOfField(form, full, idle, 'e'), 0);
+  assert.equal(fileSlotsOfField(form, full, idle, 'a'), MAX_FILES_PER_FIELD);
+  assert.equal(fileSlotsOfField(form, { ...full, d: files(2) }, idle, 'e'), 3);
+  assert.equal(fileSlotsOfField(form, { ...full, d: files(2) }, new Set(['d']), 'e'), 0);
 });

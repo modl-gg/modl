@@ -43,6 +43,18 @@ public final class UnitFrame {
         return deadlineNanos;
     }
 
+    public static void duringMigration(Runnable work) {
+        if (CURRENT.get() != null) {
+            throw new IllegalStateException("A migration cannot run inside a unit");
+        }
+        enter(UnitScope.WRITE, 0);
+        try {
+            work.run();
+        } finally {
+            exit();
+        }
+    }
+
     static UnitFrame enter(UnitScope scope, long deadlineNanos) {
         UnitFrame frame = new UnitFrame(scope, deadlineNanos);
         CURRENT.set(frame);

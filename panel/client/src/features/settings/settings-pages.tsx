@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import type { SettingsPageId } from '@/features/settings/settings-access';
 
+const AppealSettingsPage = lazy(async () => import('./tickets/AppealSettingsPage'));
 const EmailSettings = lazy(async () => import('./general/email/EmailSettings'));
 const ArticleEditor = lazy(async () => import('./public-site/ArticleEditor'));
 const HomepageSettingsPage = lazy(async () => import('./public-site/HomepageSettingsPage'));
@@ -48,6 +49,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   'voice-chat': VoiceChatSettings,
   'live-moderation': LiveModerationSettings,
   forms: TicketFormsSettings,
+  appeals: AppealSettingsPage,
   labels: TicketLabelsSettings,
   'quick-replies': QuickRepliesSettings,
   'ai-moderation': TicketAiModerationSettings,

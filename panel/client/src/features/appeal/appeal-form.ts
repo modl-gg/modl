@@ -2,8 +2,10 @@ import { z } from '@/lib/zod.ts';
 import type { JsonObject, JsonValue } from '@bufbuild/protobuf';
 import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '@/features/form/forms.ts';
 import { appealFormFieldSchema, appealFormSectionSchema, validEntries } from '@/features/form/form-definition.ts';
-import { CHECKED_VALUE, chosenValues } from '@/features/form/form-field-editing.ts';
-import { joinedCheckboxValues, visibleFormFields, visibleFormSections } from '@/features/form/form-visibility.ts';
+import { CreateAppealRequestSchema } from '@proto/modl/v1/appeal_pb.ts';
+import { maxItemsOf } from '@/api/proto-bounds.ts';
+import { CHECKED_VALUE, chosenValues, offeredChoices } from '@/features/form/form-field-editing.ts';
+import { joinedCheckboxValues, UNCHECKED_VALUE, visibleFormFields, visibleFormSections } from '@/features/form/form-visibility.ts';
 
 const appealFieldFileSchema = z.object({
   id: z.string(),
@@ -49,8 +51,9 @@ export function parseAppealFormSettings(received: unknown): AppealFormSettings {
 
 export const FALLBACK_REASON_FIELD_ID = 'reason';
 export const OCTET_STREAM = 'application/octet-stream';
+export const MAX_FILES_PER_FIELD = 5;
+export const MAX_FILES_PER_APPEAL = maxItemsOf(CreateAppealRequestSchema.field.attachments);
 
-const UNCHECKED_VALUE = 'false';
 const APPEAL_SYSTEM_FIELD_IDS: ReadonlySet<string> = new Set(['banId', 'email']);
 
 export type AppealAnswers = Readonly<Record<string, unknown>>;
@@ -58,7 +61,6 @@ export type AppealAnswers = Readonly<Record<string, unknown>>;
 export interface AppealSubmission {
   additionalData: JsonObject;
   attachments: JsonObject[];
-  fieldLabels: Record<string, string>;
 }
 
 const TEXTAREA_MIN_LENGTH = 10;
@@ -186,24 +188,20 @@ function answerJson(value: AppealFieldValue | undefined): JsonValue | undefined 
   return options.length > 0 ? options : undefined;
 }
 
-function fallbackReasonField(label: string): AppealFormField {
-  return { id: FALLBACK_REASON_FIELD_ID, type: 'textarea', label, required: true, order: 0 };
-}
+const FALLBACK_REASON_FIELD: AppealFormField = { id: FALLBACK_REASON_FIELD_ID, type: 'textarea', label: '', required: true, order: 0 };
 
-export function appealSubmission(form: AppealFormSettings, values: AppealFormValues, fallbackReasonLabel: string): AppealSubmission {
-  const submission: AppealSubmission = { additionalData: {}, attachments: [], fieldLabels: {} };
-  const fields = form.fields.length === 0 ? [fallbackReasonField(fallbackReasonLabel)] : visibleAppealFields(form, values);
+export function appealSubmission(form: AppealFormSettings, values: AppealFormValues): AppealSubmission {
+  const submission: AppealSubmission = { additionalData: {}, attachments: [] };
+  const fields = form.fields.length === 0 ? [FALLBACK_REASON_FIELD] : visibleAppealFields(form, values);
   for (const field of fields) {
     if (APPEAL_SYSTEM_FIELD_IDS.has(field.id)) continue;
     const value = values[field.id];
     if (field.type === 'file_upload') {
-      submission.attachments.push(...fileFieldAttachments(value));
+      submission.attachments.push(...fileFieldAttachments(value).map((file) => ({ ...file, fieldId: field.id, fieldLabel: field.label })));
       continue;
     }
     const answer = answerJson(value);
-    if (answer === undefined) continue;
-    submission.additionalData[field.id] = answer;
-    if (field.label !== '') submission.fieldLabels[field.id] = field.label;
+    if (answer !== undefined) submission.additionalData[field.id] = answer;
   }
   return submission;
 }
@@ -213,6 +211,32 @@ export function appealFieldDefaults(fields: readonly AppealFormField[]): Record<
     return { [FALLBACK_REASON_FIELD_ID]: '' };
   }
   return Object.fromEntries(fields.map((field) => [field.id, appealFieldDefault(field)]));
+}
+
+function carriedAnswer(field: AppealFormField, value: AppealFieldValue | undefined): AppealFieldValue {
+  switch (field.type) {
+    case 'text':
+    case 'textarea':
+      return textValue(value);
+    case 'dropdown':
+    case 'multiple_choice':
+      return offeredChoices(field.options, [textValue(value)]).join('');
+    case 'checkbox':
+      return value === true;
+    case 'checkboxes':
+      return offeredChoices(field.options, selectedOptions(value));
+    case 'file_upload': {
+      const files = uploadedFiles(value);
+      return files.length > 0 ? files : appealFieldDefault(field);
+    }
+  }
+}
+
+export function carriedAppealAnswers(fields: readonly AppealFormField[], values: AppealFormValues): AppealFormValues {
+  const answers = fields.length === 0
+    ? { [FALLBACK_REASON_FIELD_ID]: textValue(values[FALLBACK_REASON_FIELD_ID]) }
+    : Object.fromEntries(fields.map((field) => [field.id, carriedAnswer(field, values[field.id])]));
+  return { ...answers, banId: values.banId, email: values.email };
 }
 
 export function textValue(value: AppealFieldValue | undefined): string {
@@ -225,4 +249,20 @@ export function selectedOptions(value: AppealFieldValue | undefined): string[] {
 
 export function uploadedFiles(value: AppealFieldValue | undefined): AppealFieldFile[] {
   return Array.isArray(value) ? value.filter((file): file is AppealFieldFile => typeof file !== 'string') : [];
+}
+
+export function fileSlotsOfField(
+  form: AppealFormSettings,
+  values: AppealAnswers,
+  uploadingFields: ReadonlySet<string>,
+  fieldId: string,
+): number {
+  const takenElsewhere = form.fields
+    .filter((field) => field.type === 'file_upload' && field.id !== fieldId)
+    .reduce((count, field) => {
+      const files = values[field.id];
+      const attached = Array.isArray(files) ? files.length : 0;
+      return count + (uploadingFields.has(field.id) ? MAX_FILES_PER_FIELD : attached);
+    }, 0);
+  return Math.max(0, Math.min(MAX_FILES_PER_FIELD, MAX_FILES_PER_APPEAL - takenElsewhere));
 }

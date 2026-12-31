@@ -340,6 +340,7 @@ final class PanelPlayerProtoMapper {
             .setProxy(ip.isProxy())
             .setVpnStatus(toProto(ip.getVpnStatus()))
             .setHosting(ip.isHosting())
+            .setCrowded(ip.isCrowded())
             .setFirstLogin(ip.getFirstLogin() != null ? epochString(ip.getFirstLogin()) : "");
         if (ip.getIpAddress() != null) {
             builder.setIpAddress(addressValue(ip.getIpAddress()));

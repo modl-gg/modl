@@ -6,6 +6,8 @@ Optional. Without it, login codes, email change and approval codes, sign-in meth
 
 Set it in Panel > Settings > General > Email, which checks the connection and login before saving and can send a test email. Or set `embedded.smtp` (plugin) or `MODL_SMTP_*` ([Configuration](Configuration)); the panel then shows it read-only. Port 465 uses implicit TLS; other ports use STARTTLS unless `starttls` is false. A failed send of the codes and links above falls back to the console; ticket and appeal verification codes for players are only emailed.
 
+Players who left an email address get staff replies by email, and the whole conversation when their ticket or appeal is closed. One that no staff member replied to closes without an email, unless it is an appeal that was approved or rejected. One network can have 50 ticket and appeal verification codes sent in 24 hours, with higher shared limits for the wider IPv6 ranges around it (250 per /48, 5,000 per /32).
+
 ## Sign-in methods
 
 | Method | Notes |
@@ -15,7 +17,7 @@ Set it in Panel > Settings > General > Email, which checks the connection and lo
 | Passkey | Needs HTTPS or `localhost`, and a Panel URL with a domain name (not an IP address); offered only when the panel is opened at its Panel URL, whose domain it is bound to. Sign-in picks the passkey from your device, no email needed. Up to 20 per account. |
 | `/modl panel` in game | One-time link, 2 minutes, for a Minecraft account you linked yourself with `/modl link` or that the owner assigned to you. Refused on offline-mode servers without proxy forwarding unless `panel_login.allow_offline_mode: true`. |
 
-The limits per network do not apply behind a reverse proxy on a local or private address while `trust-proxy-headers` is off, because every visitor then shares the proxy's address.
+The limits per network, also the one for ticket and appeal codes, do not apply behind a reverse proxy on a local or private address while `trust-proxy-headers` is off, because every visitor then shares the proxy's address. A proxy on a public address without trusted headers counts as one network, so its visitors share those limits.
 
 The owner picks email code or password for everyone in Settings > Staff > Sign-in (password only once the owner has set one in Settings > Account > Security); passkeys and `/modl panel` work with either. Sessions last 14 days and can be signed out in Settings > Account > Security.
 

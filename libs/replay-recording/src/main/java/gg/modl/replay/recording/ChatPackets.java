@@ -18,6 +18,9 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSy
 import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +29,19 @@ final class ChatPackets {
     static final int PLAYER = 2;
     static final int ACTION_BAR = 3;
 
+    static final int MOST_KEPT_OUT = 64;
+
     private static final UUID NO_SENDER = new UUID(0, 0);
+
+    private volatile List<String> keptOut = Collections.emptyList();
+
+    synchronized void keepOut(String text) {
+        List<String> next = new ArrayList<>(keptOut);
+        next.remove(text);
+        next.add(text);
+        if (next.size() > MOST_KEPT_OUT) next.remove(0);
+        keptOut = next;
+    }
 
     void register(PacketHandlers handlers) {
         handlers.onSend(PacketType.Play.Server.CHAT_MESSAGE, this::chat);
@@ -79,10 +94,17 @@ final class ChatPackets {
         return decoration == null ? content : decoration.decorate(content, bound);
     }
 
-    private static void write(Recording recording, long time, int kind, @Nullable Component component, @Nullable UUID sender) {
+    private void write(Recording recording, long time, int kind, @Nullable Component component, @Nullable UUID sender) {
         if (component == null) return;
         String json = AdventureSerializer.serializer().asJson(component);
-        if (json.isEmpty() || !RecordWriter.fits(json)) return;
+        if (json.isEmpty() || !RecordWriter.fits(json) || isKeptOut(json)) return;
         recording.append(RecordEncoder.chat(time, kind, json, sender), time);
+    }
+
+    private boolean isKeptOut(String json) {
+        for (String text : keptOut) {
+            if (json.contains(text)) return true;
+        }
+        return false;
     }
 }

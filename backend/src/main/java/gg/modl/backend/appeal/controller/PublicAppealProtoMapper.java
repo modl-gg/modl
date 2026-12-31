@@ -6,6 +6,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.structToMa
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.valuesToObjects;
 
+import gg.modl.backend.appeal.data.AppealCodeOffer;
 import gg.modl.backend.appeal.dto.request.CreateAppealRequest;
 import gg.modl.backend.infrastructure.proto.PublicDataRedactor;
 import gg.modl.backend.ticket.controller.PanelTicketProtoMapper;
@@ -15,6 +16,7 @@ import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
 import gg.modl.proto.modl.v1.CreatePublicAppealResponse;
 import gg.modl.proto.modl.v1.PublicAppealResponse;
+import gg.modl.proto.modl.v1.RequestAppealCodeResponse;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
@@ -49,9 +51,16 @@ final class PublicAppealProtoMapper {
             request.hasReason() ? request.getReason() : null,
             request.hasEvidence() ? request.getEvidence() : null,
             request.hasAdditionalData() ? structToMap(request.getAdditionalData()) : null,
-            valuesToObjects(request.getAttachmentsList()),
-            request.getFieldLabelsMap().isEmpty() ? null : Map.copyOf(request.getFieldLabelsMap())
+            valuesToObjects(request.getAttachmentsList())
         );
+    }
+
+    static RequestAppealCodeResponse toCodeResponse(AppealCodeOffer offer) {
+        return RequestAppealCodeResponse.newBuilder()
+            .setValidForSeconds(offer.validFor().toSeconds())
+            .setShownInChat(offer.shownInChat())
+            .setRejoinNeeded(offer.rejoinNeeded())
+            .build();
     }
 
     static CreatePublicAppealResponse toCreateAppealResponse(TicketResponse appeal) {

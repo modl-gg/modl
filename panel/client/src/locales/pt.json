@@ -675,7 +675,11 @@
       "loadFailed": "Não foi possível carregar as configurações de retenção de dados.",
       "replaysKeep": "Excluir após",
       "voiceClips": "Clipes de voz",
-      "voiceLogs": "Registros de atividade de voz"
+      "voiceLogs": "Registros de atividade de voz",
+      "files": "Arquivos de tickets, apelações e provas",
+      "filesEnabled": "Excluir arquivos antigos automaticamente",
+      "filesExemption": "Arquivos de tickets e apelações abertos, e de punições em vigor ou que ainda não começaram, são mantidos. Os dias contam a partir do fim deles.",
+      "filesDisabledWarning": "Os arquivos são mantidos para sempre, então podem encher o disco."
     },
     "page": {
       "title": "Configurações",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "Você não tem permissão para modificar estas configurações.",
       "createPunishmentTypeFailed": "Não foi possível criar o tipo de punição",
       "deletePunishmentTypeFailed": "Não foi possível excluir o tipo de punição",
-      "lowSeverity": "Gravidade baixa",
-      "regularSeverity": "Gravidade normal",
-      "severeSeverity": "Gravidade alta",
       "silentByDefaultHint": "Não é anunciada no chat.",
       "canBeAltBlockingHint": "A equipe também pode bloquear as outras contas do jogador.",
       "canBeStatWipingHint": "A equipe pode limpar as estatísticas do jogador quando ela terminar.",
@@ -1089,7 +1090,7 @@
       "forwardingTitle": "Os IPs reais dos jogadores não estão sendo encaminhados",
       "forwardingNonPublic": "Jogadores estão se conectando de endereços privados ou locais (vistos primeiro em {{server}}), então o modl não vincula contas por esses endereços.",
       "forwardingNonPublicUnknown": "Jogadores estão se conectando de endereços privados ou locais, então o modl não vincula contas por esses endereços.",
-      "forwardingShared": "Um endereço é usado por mais contas do que o limite, então vincular por ele está pausado. Geralmente um proxy, túnel ou proteção DDoS esconde os IPs reais.",
+      "forwardingShared": "Quase todos os jogadores recentes vêm de poucos endereços compartilhados, então o modl não vincula contas por eles. Geralmente um proxy, túnel ou proteção DDoS esconde os IPs reais.",
       "forwardingFix": "Ative o encaminhamento do IP real (protocolo PROXY ou encaminhamento de IP) no seu proxy, túnel ou proteção DDoS.",
       "openSettings": "Abrir configurações de endereços dos jogadores",
       "choiceTitle": "Consultas de VPN",
@@ -1289,6 +1290,9 @@
         },
         "backupHour": {
           "label": "Hora do backup noturno"
+        },
+        "maxVisitorGb": {
+          "label": "Arquivos de visitantes"
         }
       },
       "saveFailed": "Não foi possível salvar a alteração.",
@@ -1410,7 +1414,8 @@
       "replays": "Replays",
       "transcription": "Transcrição",
       "voiceChat": "Chat de voz",
-      "liveModeration": "Moderação ao vivo"
+      "liveModeration": "Moderação ao vivo",
+      "appeals": "Apelações"
     },
     "saveBar": {
       "unsaved": "Alterações não salvas",
@@ -1497,7 +1502,6 @@
       "stateOn": "ligado",
       "stateOff": "desligado",
       "loadFailed": "Não foi possível carregar as configurações de replays.",
-      "retention": "Retenção",
       "recording": "Gravação"
     },
     "transcription": {
@@ -1782,6 +1786,12 @@
       "newOption": "Digite uma nova opção primeiro.",
       "noComma": "As opções das caixas de seleção não podem conter vírgula.",
       "duplicateOption": "Esta opção já está na lista."
+    },
+    "appeals": {
+      "codeRequired": "Código de apelação do jogo",
+      "codeRequiredHint": "Os jogadores entram no servidor para receber um código antes de poderem apelar.",
+      "unlimited": "Apelações ilimitadas",
+      "perPunishment": "Apelações por punição"
     }
   },
   "dashboard": {
@@ -2020,8 +2030,7 @@
       "tracks_other": "{{count}} faixas"
     },
     "automod": {
-      "title_one": "{{count}} episódio de automoderação",
-      "title_other": "{{count}} episódios de automoderação",
+      "title": "Sugestão do AutoMod",
       "agreed": "Confirmado",
       "disagreed": "Rejeitado",
       "unreviewed": "Não revisado",
@@ -2230,7 +2239,9 @@
     "inviteOwner": "Este endereço pertence ao proprietário.",
     "inviteAlreadyStaff": "Este endereço já pertence a um membro da equipe.",
     "invitePending": "Já há um convite pendente para este endereço.",
-    "inviteNoneSent": "Nenhum convite foi enviado."
+    "inviteNoneSent": "Nenhum convite foi enviado.",
+    "formChanged": "Este formulário mudou. Verifique \"{{label}}\" e envie-o novamente.",
+    "visitorStorageFull": "Não é possível anexar arquivos agora porque o espaço para eles está cheio. Você ainda pode enviar sua mensagem sem arquivos."
   },
   "search": {
     "searchPlayers": "Buscar jogadores...",
@@ -2892,8 +2903,12 @@
       "vpnYes": "Sim",
       "vpnNo": "Não",
       "hosting": "Hospedagem",
+      "crowded": "Compartilhado por muitos, não vinculado",
       "seen": "Visto pela primeira vez {{first}}, pela última vez {{last}}, {{logins}} logins",
-      "title": "Endereços"
+      "title": "Endereços",
+      "firstSeen": "Primeira vez",
+      "lastSeen": "Última vez",
+      "logins": "Logins"
     },
     "location": "Localização",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2921,7 +2936,8 @@
     "linkedAccounts": "Contas vinculadas",
     "previousNames": "Nomes anteriores",
     "noRecentHistory": "Sem histórico recente",
-    "showAllHistory": "Mostrar tudo"
+    "showAllHistory": "Mostrar tudo",
+    "noRecentTickets": "Sem tickets recentes"
   },
   "punishment": {
     "applied": "Punição aplicada",
@@ -3103,7 +3119,7 @@
     "completeChatReport": "Preencher denúncia de chat",
     "completeSupportRequest": "Preencher solicitação de suporte",
     "completeTicket": "Preencher seu ticket de {{type}}",
-    "reportedBy": "Denunciado por {{name}}",
+    "openedBy": "Aberto por {{name}}",
     "linkMinecraftAccount": "Vincular sua conta Minecraft",
     "staffBadge": "Equipe",
     "systemBadge": "Sistema",
@@ -3176,6 +3192,16 @@
       "approved": "Aprovada",
       "rejected": "Rejeitada",
       "closed": "Fechada"
+    },
+    "alreadyAppealed": "Esta punição já foi apelada.",
+    "code": {
+      "onBanScreen": "Entre no servidor para receber seu código. Ele aparece na tela de banimento.",
+      "inChat": "Entre no servidor para ver seu código. Já está online? Veja o chat.",
+      "afterRejoin": "Entre novamente no servidor para ver seu código no chat.",
+      "label": "Código",
+      "wrong": "Este código está incorreto.",
+      "expired": "O código expirou.",
+      "renew": "Obter um novo código"
     }
   },
   "submitTicket": {
@@ -3676,6 +3702,7 @@
     "unreadable": "Não foi possível abrir este arquivo.",
     "tooLarge": "Este arquivo é grande demais para a prévia.",
     "pageUnreadable": "Não foi possível mostrar esta página.",
-    "truncated": "Apenas os primeiros {{size}} são mostrados."
+    "truncated": "Apenas os primeiros {{size}} são mostrados.",
+    "missing": "Este arquivo não existe mais."
   }
 }

@@ -233,6 +233,7 @@ punishments:
     kick_default: "&c{target} is van de server gekickt."
     default: "&c{target} is bestraft."
   mute_fallback: "&cJe bent gedempt."
+  appeal_code: "&7Beroepscode voor &f#{id}&7: &f{code}"
   player_notification:
     ban_default: "&cJe {tense} verbannen (#{id})."
     mute_default: "&cJe {tense} gedempt {channels} (#{id})."

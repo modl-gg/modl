@@ -13,6 +13,9 @@ import {
 } from '@proto/modl/v1/storage_pb.ts';
 import { protoFetch, protoSend } from '@/api/proto-fetch';
 import { toNum } from '@/api/proto-ui';
+import { apiErrorCode } from '@/api/http-error';
+import { PUBLIC_SETTINGS_QUERY_KEY } from '@/api/public-queries';
+import { queryClient } from '@/api/query-client';
 import { uploadObject, type UploadProgress } from '@/features/media/object-upload';
 import { createMediaTrustPolicy, type MediaTrustPolicy } from '@/features/media/evidence-utils';
 import { isPublicPage } from '@/app/routes/routes';
@@ -127,13 +130,24 @@ async function confirmUpload(key: string, metadata: UploadMetadata): Promise<Upl
   return protoSend('POST', `${getEndpointPrefix()}/confirm`, ConfirmUploadRequestSchema, request, UploadResponseSchema);
 }
 
+const VISITOR_SPACE_REFUSALS: ReadonlySet<string | null> = new Set(['UPLOAD_VISITOR_STORAGE_FULL', 'UPLOAD_TEMPORARY_LIMIT']);
+
+function refreshVisitorSpace(error: unknown): void {
+  if (VISITOR_SPACE_REFUSALS.has(apiErrorCode(error))) {
+    void queryClient.invalidateQueries({ queryKey: PUBLIC_SETTINGS_QUERY_KEY });
+  }
+}
+
 export async function uploadMedia(
   file: File,
   uploadType: MediaUploadType,
   metadata: UploadMetadata = {},
   onProgress?: (progress: UploadProgress) => void,
 ): Promise<{ url: string; key: string }> {
-  const presign = await getPresignedUrl(file, uploadType, metadata);
+  const presign = await getPresignedUrl(file, uploadType, metadata).catch((error: unknown) => {
+    refreshVisitorSpace(error);
+    throw error;
+  });
 
   await uploadObject(
     { url: presign.presignedUrl, method: presign.method, headers: presign.requiredHeaders },

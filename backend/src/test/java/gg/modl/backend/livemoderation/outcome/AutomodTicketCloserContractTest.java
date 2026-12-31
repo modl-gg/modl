@@ -147,6 +147,6 @@ class AutomodTicketCloserContractTest {
 
     private static AutomodEpisodeRow episode(String id, String punishmentId) {
         return new AutomodEpisodeRow(id, "CHAT-1", "p1", "4", EpisodeSource.CHAT, NOW,
-            List.of(EpisodeEvidence.chat(7, "line", NOW, "lobby", true)), null, EpisodeDecision.PENDING, null, null, punishmentId, "f1");
+            List.of(EpisodeEvidence.chat(7, "Steve", "line", NOW, "lobby", true)), null, EpisodeDecision.PENDING, null, null, punishmentId, "f1");
     }
 }

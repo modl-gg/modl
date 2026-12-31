@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import static gg.modl.backend.database.jooq.Tables.APPEAL_CODES;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
@@ -15,6 +16,12 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.appeal.data.AppealCode;
+import gg.modl.backend.appeal.repository.AppealCodeRepository;
+import gg.modl.backend.appeal.repository.JooqAppealCodeRepository;
+import gg.modl.backend.appeal.service.AppealServices;
+import gg.modl.backend.appeal.service.WaitingAppealCodes;
+import gg.modl.backend.appeal.settings.AppealSettings;
 import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.unit.WriteAttemptHook;
@@ -88,6 +95,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
@@ -143,6 +151,45 @@ class PlayerLoginServiceContractTest {
             assertThat(logins.check("Steve", HOME).activePunishments()).isEmpty();
             assertThat(commits).hasValue(0);
             assertThat(statements.get()).isPositive().isLessThanOrEqualTo(CHECK_STATEMENT_GUARD);
+        }
+    }
+
+    @SqlContractTest
+    void theCheckCarriesTheWaitingAppealCodesOfABannedPlayer(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Logins logins = logins(database);
+            logins.join("Steve", HOME);
+            Punishment ban = altBlockingBan(database, "Steve");
+            AppealCodeRepository codes =
+                new JooqAppealCodeRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent());
+            Instant expiry = database.clock().instant().plus(Duration.ofMinutes(15));
+            AppealCode banCode = new AppealCode(ban.getId(), uuid("Steve").toString(), "K7M2QX", expiry);
+            AppealCode muteCode = new AppealCode("ZMUTE001", uuid("Steve").toString(), "W9T4RZ", expiry.plusSeconds(1));
+            codes.replace(banCode);
+            codes.replace(muteCode);
+            codes.replace(new AppealCode("OTHERBAN", uuid("Alex").toString(), "H3N8YD", expiry));
+
+            LoginCheckResult refused = logins.check("Steve", HOME);
+
+            assertThat(DeliveredPunishments.refusal(refused.activePunishments())).isPresent();
+            assertThat(refused.appealCodes()).containsExactly(banCode, muteCode);
+            assertThat(refused.toString()).doesNotContain("K7M2QX", "W9T4RZ");
+        }
+    }
+
+    @SqlContractTest
+    void aFailingCodeLookupDoesNotFailTheLogin(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Logins logins = logins(database);
+            logins.join("Steve", HOME);
+            database.unitOfWork().write(() -> {
+                database.dsl().dropTable(APPEAL_CODES).execute();
+            });
+
+            LoginCheckResult admitted = logins.check("Steve", HOME);
+
+            assertThat(admitted.activePunishments()).isEmpty();
+            assertThat(admitted.appealCodes()).isEmpty();
         }
     }
 
@@ -664,7 +711,9 @@ class PlayerLoginServiceContractTest {
             enforcement,
             lifecycle,
             presence,
-            notificationLinks);
+            notificationLinks,
+            new WaitingAppealCodes(AppealServices.rules(calculator, types, mock(TicketRepository.class), AppealSettings.defaults()),
+                new JooqAppealCodeRepository(counted, database.unitOfWork(), database.insertIfAbsent()), database.clock()));
         MinecraftPlayerService players = new MinecraftPlayerService(
             mock(PlayerService.class),
             repositories.players(),

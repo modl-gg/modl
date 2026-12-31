@@ -200,6 +200,8 @@ class PanelAuthorizationMatrixTest {
         Row.permission("GET", "/v1/panel/settings/ticket-labels", "appeal.modify"),
         Row.permissionPrefix("GET", "/v1/panel/settings/ticket-labels", "ticket."),
         Row.permission("PATCH", "/v1/panel/settings/ticket-labels", "admin.settings.modify"),
+        Row.permission("GET", "/v1/panel/settings/appeals", "admin.settings.view"),
+        Row.permission("PATCH", "/v1/panel/settings/appeals", "admin.settings.modify"),
         Row.permission("GET", "/v1/panel/settings/status-thresholds", "admin.settings.view.punishments"),
         Row.permission("PATCH", "/v1/panel/settings/status-thresholds", "admin.settings.modify.punishments"),
         Row.permission("GET", "/v1/panel/settings/data-retention", "admin.settings.view"),

@@ -9,6 +9,7 @@ import gg.modl.backend.ai.settings.AIModerationSettings;
 import gg.modl.backend.ai.settings.AiModerationSettingsChange;
 import gg.modl.backend.ai.settings.ReportTranscriptionMode;
 import gg.modl.backend.ai.settings.VoiceReportReadiness;
+import gg.modl.backend.appeal.settings.AppealSettings;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.punishment.enforcement.OffenderThresholdSettings;
 import gg.modl.backend.punishment.type.AppealForm;
@@ -35,6 +36,7 @@ import gg.modl.backend.webhook.settings.WebhookSettingsChange;
 import gg.modl.proto.modl.v1.ApiKeyExistsResponse;
 import gg.modl.proto.modl.v1.ApiKeyGenerateResponse;
 import gg.modl.proto.modl.v1.ApiKeyRevealResponse;
+import gg.modl.proto.modl.v1.AppealSettingsEnvelope;
 import gg.modl.proto.modl.v1.DataRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.GeneralSettingsEnvelope;
 import gg.modl.proto.modl.v1.OffenderThresholdSettingsEnvelope;
@@ -91,6 +93,15 @@ final class PanelSettingsProtoMapper {
             .build();
     }
 
+    static AppealSettingsEnvelope toAppealSettingsEnvelope(VersionedSettings<AppealSettings> settings) {
+        return AppealSettingsEnvelope.newBuilder()
+            .setData(gg.modl.proto.modl.v1.AppealSettings.newBuilder()
+                .setCodeRequired(settings.data().isCodeRequired())
+                .setAppealsPerPunishment(settings.data().getAppealsPerPunishment()))
+            .setMeta(toSettingsMeta(settings))
+            .build();
+    }
+
     static ReplayRetentionSettingsEnvelope toReplayRetentionSettingsEnvelope(
         VersionedSettings<ReplayRetentionSettings> settings) {
         return ReplayRetentionSettingsEnvelope.newBuilder()
@@ -106,7 +117,9 @@ final class PanelSettingsProtoMapper {
                 .setChatLogDays(data.getChatLogDays())
                 .setAuditLogDays(data.getAuditLogDays())
                 .setVoiceClipDays(data.getVoiceClipDays())
-                .setVoiceLogDays(data.getVoiceLogDays()))
+                .setVoiceLogDays(data.getVoiceLogDays())
+                .setAttachedFilesExpire(data.isAttachedFilesExpire())
+                .setAttachedFileDays(data.getAttachedFileDays()))
             .setMeta(toSettingsMeta(settings))
             .build();
     }

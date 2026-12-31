@@ -16,7 +16,6 @@ public final class TicketInputLimits {
     public static final int MAX_TEXT_BYTES = 256 * 1024;
     public static final int MAX_LINE_BYTES = 4 * 1024;
     public static final int MAX_FORM_BYTES = 512 * 1024;
-    public static final int MAX_LABEL_BYTES = 128 * 1024;
     public static final int MAX_FORM_ENTRIES = 120;
     public static final int MAX_ATTACHMENTS = 20;
     public static final int MAX_MESSAGE_CHARACTERS =
@@ -60,9 +59,11 @@ public final class TicketInputLimits {
     public static void requireAnswers(@Nullable Map<String, ?> form) {
         if (form != null) {
             form.forEach((field, answer) -> {
-                if (answer instanceof String text) {
-                    requireMessage(field, text);
+                requireLine("field", field);
+                if (!FormAnswerText.isPlain(answer)) {
+                    throw new ValidationException(field + " has the wrong kind of answer", INVALID_ARGUMENT);
                 }
+                requireMessage(field, FormAnswerText.asSubmitted(answer));
             });
         }
     }
@@ -75,17 +76,9 @@ public final class TicketInputLimits {
     }
 
     public static void requireForm(String field, @Nullable Map<String, ?> form) {
-        requireEntries(field, form, MAX_FORM_BYTES);
-    }
-
-    public static void requireLabels(String field, @Nullable Map<String, String> labels) {
-        requireEntries(field, labels, MAX_LABEL_BYTES);
-    }
-
-    private static void requireEntries(String field, @Nullable Map<String, ?> entries, int maxBytes) {
-        if (entries != null) {
-            requireCount(field, entries.size(), MAX_FORM_ENTRIES);
-            requireBytes(field, entries.toString(), maxBytes);
+        if (form != null) {
+            requireCount(field, form.size(), MAX_FORM_ENTRIES);
+            requireBytes(field, form.toString(), MAX_FORM_BYTES);
         }
     }
 

@@ -3,6 +3,7 @@ package gg.modl.backend.knowledgebase.service;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.repository.AttachedFileRepository;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
@@ -22,6 +23,7 @@ public class ArticleMedia {
     private final StoredObjectUrlResolver urls;
     private final UploadAttachments attachments;
     private final KnowledgebaseArticleRepository articles;
+    private final AttachedFileRepository attachedFiles;
 
     Set<String> keysIn(@Nullable String text) {
         if (text == null) {
@@ -35,6 +37,9 @@ public class ArticleMedia {
     }
 
     void attach(@Nullable String text) {
+        if (text != null) {
+            attachedFiles.lockMentioned(text);
+        }
         attachments.attach(keysIn(text));
     }
 

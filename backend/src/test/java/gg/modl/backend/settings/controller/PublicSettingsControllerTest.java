@@ -15,6 +15,7 @@ import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.theme.data.CustomStylesheet;
 import gg.modl.backend.theme.data.PublicSiteTheme;
 import gg.modl.backend.theme.service.CustomCssService;
@@ -31,6 +32,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 class PublicSettingsControllerTest {
     private final HomepageSettingsService homepage = mock(HomepageSettingsService.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/public/settings");
+    private final StorageLimitPolicy storageLimits = mock(StorageLimitPolicy.class);
     private PublicSettingsController controller;
 
     @BeforeEach
@@ -48,7 +50,7 @@ class PublicSettingsControllerTest {
         when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet("", true), "0123456789abcdef"));
         when(passkeys.relyingPartyId()).thenReturn(Optional.empty());
         EmailCapability email = () -> false;
-        controller = new PublicSettingsController(general, forms, email, signIn, themes, stylesheets, passkeys, homepage);
+        controller = new PublicSettingsController(general, forms, email, signIn, themes, stylesheets, passkeys, homepage, storageLimits);
         request.setAttribute(RequestAttribute.SERVER, TestServers.server("Block Party", "owner@example.com"));
     }
 
@@ -57,6 +59,15 @@ class PublicSettingsControllerTest {
         when(homepage.current()).thenReturn(HomepageLayout.DEFAULT);
 
         assertThat(controller.getPublicSettings(request).getHomepageEnabled()).isTrue();
+    }
+
+    @Test
+    void thePagesLearnWhenVisitorFilesNoLongerFit() {
+        when(homepage.current()).thenReturn(HomepageLayout.DEFAULT);
+
+        assertThat(controller.getPublicSettings(request).getVisitorStorageFull()).isTrue();
+        when(storageLimits.acceptsVisitorFiles()).thenReturn(true);
+        assertThat(controller.getPublicSettings(request).getVisitorStorageFull()).isFalse();
     }
 
     @Test

@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.content;
 
-import org.jspecify.annotations.Nullable;
 import java.util.Locale;
 import java.util.Map;
 
@@ -17,8 +16,8 @@ final class FormFieldLabels {
         return closed ? trimmed : trimmed + HEADING_SEPARATOR;
     }
 
-    static String resolve(String key, @Nullable Map<String, String> fieldLabels) {
-        String label = fieldLabels == null ? null : fieldLabels.get(key);
+    static String resolve(String key, Map<String, String> fieldLabels) {
+        String label = fieldLabels.get(key);
         return label != null && !label.isBlank() ? label : format(key);
     }
 

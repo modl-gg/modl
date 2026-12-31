@@ -25,6 +25,7 @@ message IPEntry {
   string last_login = 9 [json_name = "lastLogin"];
   int64 login_count = 10 [json_name = "loginCount"];
   VpnStatus vpn_status = 11 [json_name = "vpnStatus"];
+  bool crowded = 12;
 }
 
 enum VpnStatus {
@@ -54,6 +55,12 @@ message Account {
 
   reserved 7, 9;
   reserved "pending_notifications", "player_notifications";
+}
+
+message SyncAppealCode {
+  string minecraft_uuid = 1 [json_name = "minecraftUuid"];
+  string punishment_id = 2 [json_name = "punishmentId"];
+  string code = 3;
 }
 
 message SyncPlayerNotification {
@@ -233,6 +240,7 @@ message PlayerLoginCheckResponse {
   reserved "voice_exempt";
   repeated PendingStatWipe pending_stat_wipes = 2 [json_name = "pendingStatWipes"];
   optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];
+  repeated SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];
 }
 
 message PlayerJoinResponse {

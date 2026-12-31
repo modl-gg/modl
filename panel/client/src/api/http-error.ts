@@ -76,7 +76,7 @@ export async function httpErrorOf(response: Response, bodyText?: string): Promis
 
 const errorBodyText = z.string().min(1).optional().catch(undefined);
 
-const fieldViolationSchema = z.object({ field: z.string(), message: z.string() });
+const fieldViolationSchema = z.object({ field: z.string(), message: z.string(), code: errorBodyText });
 
 const apiErrorBodySchema = z.object({
   code: errorBodyText,

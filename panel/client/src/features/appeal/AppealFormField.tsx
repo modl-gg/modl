@@ -1,9 +1,11 @@
 import type { UseFormReturn } from 'react-hook-form';
 import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import { useTranslation } from 'react-i18next';
+import { useVisitorStorageFull } from '@/app/use-public-settings';
+import { ChosenFiles } from '@/features/media/ChosenFiles';
 import MediaUpload from '@/features/media/MediaUpload';
+import { VisitorStorageNotice } from '@/features/media/VisitorStorageNotice';
 import { RequiredMarker } from '@/components/ui/RequiredMarker';
-import { TicketFileIcon } from '@/features/ticket/messages/TicketFileIcon';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
@@ -22,11 +24,10 @@ import {
 } from '@/features/appeal/appeal-form';
 import type { AppealFormField as AppealFormFieldDefinition } from '@/features/form/forms';
 
-const MAX_FILES_PER_FIELD = 5;
-
 interface AppealFormFieldProps {
   readonly form: UseFormReturn<AppealFormValues, unknown>;
   readonly field: AppealFormFieldDefinition;
+  readonly fileSlots: number;
   readonly onUploadingChange: (fieldId: string, uploading: boolean) => void;
 }
 
@@ -45,15 +46,17 @@ function FieldDescription({ field }: { field: AppealFormFieldDefinition }) {
 
 interface UploadedFilesProps {
   readonly fieldId: string;
+  readonly fileSlots: number;
   readonly value: AppealFieldValue | undefined;
   readonly latestFiles: () => readonly AppealFieldFile[];
   readonly onChange: (files: AppealFieldFile[]) => void;
   readonly onUploadingChange: (uploading: boolean) => void;
 }
 
-function UploadedFiles({ fieldId, value, latestFiles, onChange, onUploadingChange }: UploadedFilesProps) {
+function UploadedFiles({ fieldId, fileSlots, value, latestFiles, onChange, onUploadingChange }: UploadedFilesProps) {
   const { t } = useTranslation();
   const files = uploadedFiles(value);
+  const visitorStorageFull = useVisitorStorageFull();
 
   const add = (result: { url: string; key: string }, file?: File) => {
     onChange([...latestFiles(), {
@@ -75,34 +78,26 @@ function UploadedFiles({ fieldId, value, latestFiles, onChange, onUploadingChang
         onUploadingChange={onUploadingChange}
         metadata={{ entityId: 'new', fieldId }}
         variant="compact"
-        maxFiles={MAX_FILES_PER_FIELD}
+        maxFiles={fileSlots}
+        disabled={visitorStorageFull}
       />
+      <VisitorStorageNotice />
+      {fileSlots === 0 && <p className="text-sm text-muted-foreground">{t('upload.maxFilesReached')}</p>}
 
       {files.length > 0 && (
         <div className="mt-2 space-y-1">
           <div className="text-sm font-medium text-muted-foreground">{t('appeals.uploadedFiles')}</div>
-          {files.map((file) => (
-            <div key={file.id} className="flex items-center justify-between p-2 bg-muted/50 rounded border">
-              <div className="flex items-center gap-2">
-                <TicketFileIcon fileType={file.fileType} />
-                <span className="text-sm">{file.fileName}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => { onChange(latestFiles().filter(({ id }) => id !== file.id)); }}
-                className="text-destructive-text hover:text-destructive-text/80 text-sm"
-              >
-                {t('appeals.remove')}
-              </button>
-            </div>
-          ))}
+          <ChosenFiles
+            files={files.map(({ id, fileType, fileName }) => ({ id, fileType, label: fileName }))}
+            onRemove={(removed) => { onChange(latestFiles().filter(({ id }) => id !== removed)); }}
+          />
         </div>
       )}
     </>
   );
 }
 
-export function AppealFormField({ form, field, onUploadingChange }: AppealFormFieldProps) {
+export function AppealFormField({ form, field, fileSlots, onUploadingChange }: AppealFormFieldProps) {
   const { t } = useTranslation();
 
   switch (field.type) {
@@ -261,6 +256,7 @@ export function AppealFormField({ form, field, onUploadingChange }: AppealFormFi
                 <div role="group" aria-label={field.label} className="space-y-2">
                   <UploadedFiles
                     fieldId={field.id}
+                    fileSlots={fileSlots}
                     value={input.value}
                     latestFiles={() => uploadedFiles(form.getValues(field.id))}
                     onChange={input.onChange}

@@ -12,17 +12,30 @@ final class FormAnswerText {
     }
 
     static String of(@Nullable Object answer) {
-        if (answer == null) {
-            return "";
-        }
         if (answer instanceof Collection<?> choices) {
             return choices.stream()
                 .filter(Objects::nonNull)
-                .map(FormAnswerText::of)
+                .map(Object::toString)
                 .map(String::strip)
                 .filter(choice -> !choice.isEmpty())
                 .collect(Collectors.joining(CHOICE_SEPARATOR));
         }
-        return answer.toString();
+        return asSubmitted(answer);
+    }
+
+    static String asSubmitted(@Nullable Object answer) {
+        if (answer instanceof Collection<?> choices) {
+            return choices.stream().map(String::valueOf).collect(Collectors.joining(CHOICE_SEPARATOR));
+        }
+        return Objects.toString(answer, "");
+    }
+
+    static boolean isPlain(@Nullable Object answer) {
+        return answer == null || isSingle(answer)
+            || (answer instanceof Collection<?> choices && choices.stream().allMatch(FormAnswerText::isSingle));
+    }
+
+    private static boolean isSingle(@Nullable Object value) {
+        return value instanceof String || value instanceof Number || value instanceof Boolean;
     }
 }

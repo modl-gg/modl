@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { fromJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
+import { create, fromJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
 import { z } from '@/lib/zod';
 import { protoFetchOrNull, protoSend } from '@/api/proto-fetch';
 import { apiErrorCode } from '@/api/http-error';
@@ -7,7 +7,12 @@ import { parseAppealFormSettings } from '@/features/appeal/appeal-form';
 import type { AppealFormSettings } from '@/features/form/forms';
 import { PublicPunishmentAppealInfoResponseSchema, type PublicPunishmentAppealInfoResponse } from '@proto/modl/v1/punishment_panel_pb.ts';
 import { definedJsonFields, toNum } from '@/api/proto-ui';
-import { CreateAppealRequestSchema, CreatePublicAppealResponseSchema } from '@proto/modl/v1/appeal_pb.ts';
+import {
+  CreateAppealRequestSchema,
+  CreatePublicAppealResponseSchema,
+  RequestAppealCodeRequestSchema,
+  RequestAppealCodeResponseSchema,
+} from '@proto/modl/v1/appeal_pb.ts';
 
 const existingAppealSchema = z.object({
   id: z.string(),
@@ -26,6 +31,8 @@ export interface PublicPunishmentAppealInfo {
   expires: Date | null;
   active: boolean;
   appealable: boolean;
+  canAppeal: boolean;
+  codeRequired: boolean;
   playerUuid: string;
   existingAppeal: ExistingAppealSummary | null;
   appealForm: AppealFormSettings | null;
@@ -48,6 +55,8 @@ function mapPunishmentAppealInfo(info: PublicPunishmentAppealInfoResponse): Publ
     expires: epochMillisToDate(info.expires),
     active: info.active,
     appealable: info.appealable,
+    canAppeal: info.canAppeal,
+    codeRequired: info.codeRequired,
     playerUuid: info.playerUuid,
     existingAppeal: existingAppealSchema.safeParse(info.existingAppeal).data ?? null,
     appealForm: info.appealForm === undefined ? null : parseAppealFormSettings(info.appealForm),
@@ -56,6 +65,9 @@ function mapPunishmentAppealInfo(info: PublicPunishmentAppealInfoResponse): Publ
 
 const PUNISHMENT_NOT_STARTED_CODE = 'PUNISHMENT_NOT_STARTED';
 const PUNISHMENT_NOT_ACTIVE_CODE = 'PUNISHMENT_NOT_ACTIVE';
+const APPEAL_CODE_REQUIRED_CODE = 'APPEAL_CODE_REQUIRED';
+const APPEAL_CODE_EXPIRED_CODE = 'APPEAL_CODE_EXPIRED';
+const APPEAL_CODE_NOT_NEEDED_CODE = 'APPEAL_CODE_NOT_NEEDED';
 
 function isPunishmentNotStartedError(error: unknown): boolean {
   return apiErrorCode(error) === PUNISHMENT_NOT_STARTED_CODE;
@@ -63,6 +75,18 @@ function isPunishmentNotStartedError(error: unknown): boolean {
 
 export function isPunishmentNotActiveError(error: unknown): boolean {
   return apiErrorCode(error) === PUNISHMENT_NOT_ACTIVE_CODE;
+}
+
+export function isAppealCodeRequiredError(error: unknown): boolean {
+  return apiErrorCode(error) === APPEAL_CODE_REQUIRED_CODE;
+}
+
+export function isAppealCodeExpiredError(error: unknown): boolean {
+  return apiErrorCode(error) === APPEAL_CODE_EXPIRED_CODE;
+}
+
+export function isAppealCodeNotNeededError(error: unknown): boolean {
+  return apiErrorCode(error) === APPEAL_CODE_NOT_NEEDED_CODE;
 }
 
 export async function fetchPunishmentAppealInfo(punishmentId: string): Promise<PunishmentAppealLookup> {
@@ -78,13 +102,13 @@ export async function fetchPunishmentAppealInfo(punishmentId: string): Promise<P
   }
 }
 
-interface CreateAppealInput {
-  punishmentId: JsonValue;
+export interface CreateAppealInput {
+  punishmentId: string;
   playerUuid: JsonValue;
   email: string;
+  code?: string;
   attachments?: JsonValue;
   additionalData?: JsonValue;
-  fieldLabels?: JsonValue;
 }
 
 export function useCreateAppeal() {
@@ -96,8 +120,8 @@ export function useCreateAppeal() {
         attachments: appealData.attachments ?? [],
         ...definedJsonFields({
           email: appealData.email || undefined,
+          code: appealData.code,
           additionalData: appealData.additionalData,
-          fieldLabels: appealData.fieldLabels,
         }),
       };
 
@@ -108,6 +132,27 @@ export function useCreateAppeal() {
         fromJson(CreateAppealRequestSchema, json, { ignoreUnknownFields: true }),
         CreatePublicAppealResponseSchema,
       );
+    },
+  });
+}
+
+export interface AppealCodeOffer {
+  validForSeconds: number;
+  shownInChat: boolean;
+  rejoinNeeded: boolean;
+}
+
+export function useRequestAppealCode() {
+  return useMutation({
+    mutationFn: async (punishmentId: string): Promise<AppealCodeOffer> => {
+      const { validForSeconds, shownInChat, rejoinNeeded } = await protoSend(
+        'POST',
+        '/v1/public/appeals/codes',
+        RequestAppealCodeRequestSchema,
+        create(RequestAppealCodeRequestSchema, { punishmentId }),
+        RequestAppealCodeResponseSchema,
+      );
+      return { validForSeconds: toNum(validForSeconds), shownInChat, rejoinNeeded };
     },
   });
 }

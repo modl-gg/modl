@@ -33,6 +33,7 @@ final class TappedRecording {
     private final TranslationContext context;
     private final Recording recording;
     private final PacketHandlers handlers = new PacketHandlers();
+    private final ChatPackets chat = new ChatPackets();
     private final PacketTap tap;
     private final User user;
     private final List<String> failures = new ArrayList<>();
@@ -60,7 +61,7 @@ final class TappedRecording {
         new WorldPackets(context, chunks).register(handlers);
         new TargetPackets(context).register(handlers);
         new PlayerInfoPackets().register(handlers);
-        new ChatPackets().register(handlers);
+        chat.register(handlers);
         this.tap = new PacketTap(Collections.singletonMap(TARGET, recording), handlers, decodeFailures, (uuid, channel) -> { },
                 joining -> recording);
         this.user = new User(new EmbeddedChannel(new ChannelInboundHandlerAdapter()), ConnectionState.PLAY, version.toClientVersion(),
@@ -74,6 +75,10 @@ final class TappedRecording {
 
     Recording recording() {
         return recording;
+    }
+
+    ChatPackets chat() {
+        return chat;
     }
 
     PacketHandlers handlers() {

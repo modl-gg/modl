@@ -6,6 +6,7 @@ import type { LimitsDraft } from './use-limits-draft';
 const LIMIT_TEXTS: Readonly<Record<OperatorLimitId, { readonly label: string; readonly unit: string | null; readonly hint?: string }>> = {
   maxUploadMb: { label: 'settings.storage.limits.maxUploadMb.label', unit: 'settings.replays.megabytes' },
   maxStorageGb: { label: 'settings.storage.limits.maxStorageGb.label', unit: 'settings.storage.gigabytes', hint: 'settings.storage.zeroIsUnlimited' },
+  maxVisitorGb: { label: 'settings.storage.limits.maxVisitorGb.label', unit: 'settings.storage.gigabytes', hint: 'settings.storage.zeroIsUnlimited' },
   backupKeep: { label: 'settings.storage.limits.backupKeep.label', unit: null },
   backupHour: { label: 'settings.storage.limits.backupHour.label', unit: null },
   ipHistoryDays: { label: 'settings.dataRetention.limits.ipHistoryDays.label', unit: 'settings.dataRetention.days' },

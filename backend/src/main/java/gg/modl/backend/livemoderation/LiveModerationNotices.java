@@ -18,7 +18,7 @@ public class LiveModerationNotices {
     static final String PAUSED = "Live moderation paused escalations: budget used up until {}. Flags are counted, not ticketed.";
     static final String DROPPED = "Live moderation dropped {} chat lines in the last minute: the queue is full.";
     static final String SCREENING_LIMITED = "Live moderation screening is at its daily limit until {}. Only rules apply.";
-    static final String TICKET_LIMIT = "Live moderation reached its daily automod ticket limit ({}).";
+    static final String TICKET_LIMIT = "Live moderation reached its daily AutoMod ticket limit ({}).";
     static final String DEMOTED = "Live moderation demoted {} to flag: {}.";
     static final String VOICE_BEHIND = "Live voice moderation fell back to watched players: transcription is behind.";
     static final String LOW_AGREEMENT = "agreement fell below 90%";

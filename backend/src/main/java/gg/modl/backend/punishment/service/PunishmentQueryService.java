@@ -1,5 +1,6 @@
 package gg.modl.backend.punishment.service;
 
+import gg.modl.backend.appeal.service.AppealRules;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.punishment.data.Punishment;
@@ -82,6 +83,7 @@ public class PunishmentQueryService {
     private final StoredMediaLinks mediaLinks;
     private final MinecraftPunishmentViews punishmentViews;
     private final MuteChannelRules muteChannelRules;
+    private final AppealRules appealRules;
 
     public List<PunishmentResponse> getPlayerPunishmentResponses(Server server, Player player) {
         return toPunishmentResponses(server, player.getPunishments());
@@ -394,7 +396,9 @@ public class PunishmentQueryService {
         }
 
         PunishmentResponse punishment = toPunishmentResponseWithPlayer(server, found);
-        Map<String, Object> existingAppeal = ticketRepository.findAppealSummariesByPunishmentId(punishment.id()).stream()
+        List<TicketSummary> appeals = ticketRepository.findAppealSummariesByPunishmentId(punishment.id());
+        Map<String, Object> existingAppeal = appeals.stream()
+            .filter(appeal -> !appeal.isHidden())
             .max(Comparator.comparing(TicketSummary::getCreatedAt))
             .map(PunishmentQueryService::describeAppeal)
             .orElse(null);
@@ -414,7 +418,9 @@ public class PunishmentQueryService {
             punishment.isAppealable(),
             found.playerMinecraftUuid(),
             existingAppeal,
-            appealForm
+            appealForm,
+            punishment.active() && punishment.isAppealable() && appealRules.allowsAnotherAppeal(server, appeals),
+            appealRules.codeRequired(server)
         )));
     }
 

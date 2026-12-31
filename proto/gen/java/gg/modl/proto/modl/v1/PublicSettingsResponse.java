@@ -382,6 +382,17 @@ private static final long serialVersionUID = 0L;
     return homepageEnabled_;
   }
 
+  public static final int VISITOR_STORAGE_FULL_FIELD_NUMBER = 17;
+  private boolean visitorStorageFull_ = false;
+  /**
+   * <code>bool visitor_storage_full = 17 [json_name = "visitorStorageFull"];</code>
+   * @return The visitorStorageFull.
+   */
+  @java.lang.Override
+  public boolean getVisitorStorageFull() {
+    return visitorStorageFull_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -429,6 +440,9 @@ private static final long serialVersionUID = 0L;
     if (homepageEnabled_ != false) {
       output.writeBool(16, homepageEnabled_);
     }
+    if (visitorStorageFull_ != false) {
+      output.writeBool(17, visitorStorageFull_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -470,6 +484,10 @@ private static final long serialVersionUID = 0L;
     if (homepageEnabled_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(16, homepageEnabled_);
+    }
+    if (visitorStorageFull_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(17, visitorStorageFull_);
     }
     return size;
   }
@@ -522,6 +540,8 @@ private static final long serialVersionUID = 0L;
     }
     if (getHomepageEnabled()
         != other.getHomepageEnabled()) return false;
+    if (getVisitorStorageFull()
+        != other.getVisitorStorageFull()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -561,6 +581,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + HOMEPAGE_ENABLED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getHomepageEnabled());
+    hash = (37 * hash) + VISITOR_STORAGE_FULL_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVisitorStorageFull());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -718,6 +741,7 @@ private static final long serialVersionUID = 0L;
         ticketFormSettingsBuilder_ = null;
       }
       homepageEnabled_ = false;
+      visitorStorageFull_ = false;
       return this;
     }
 
@@ -791,6 +815,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.homepageEnabled_ = homepageEnabled_;
       }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.visitorStorageFull_ = visitorStorageFull_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -850,6 +877,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getHomepageEnabled() != false) {
         setHomepageEnabled(other.getHomepageEnabled());
+      }
+      if (other.getVisitorStorageFull() != false) {
+        setVisitorStorageFull(other.getVisitorStorageFull());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -934,6 +964,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 128
+            case 136: {
+              visitorStorageFull_ = input.readBool();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 136
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1733,6 +1768,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearHomepageEnabled() {
       bitField0_ = (bitField0_ & ~0x00000400);
       homepageEnabled_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean visitorStorageFull_ ;
+    /**
+     * <code>bool visitor_storage_full = 17 [json_name = "visitorStorageFull"];</code>
+     * @return The visitorStorageFull.
+     */
+    @java.lang.Override
+    public boolean getVisitorStorageFull() {
+      return visitorStorageFull_;
+    }
+    /**
+     * <code>bool visitor_storage_full = 17 [json_name = "visitorStorageFull"];</code>
+     * @param value The visitorStorageFull to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVisitorStorageFull(boolean value) {
+
+      visitorStorageFull_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool visitor_storage_full = 17 [json_name = "visitorStorageFull"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVisitorStorageFull() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      visitorStorageFull_ = false;
       onChanged();
       return this;
     }

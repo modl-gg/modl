@@ -37,6 +37,7 @@ const TRANSFER_REFRESH_MS = 3_000;
 export type OperatorLimitId =
   | 'maxUploadMb'
   | 'maxStorageGb'
+  | 'maxVisitorGb'
   | 'backupKeep'
   | 'backupHour'
   | 'ipHistoryDays'
@@ -365,6 +366,7 @@ function toLimit(limit: OperatorLimit): OperatorLimitSetting[] {
 const LIMIT_KEYS = {
   maxUploadMb: OperatorLimitKey.MAX_UPLOAD_MB,
   maxStorageGb: OperatorLimitKey.MAX_STORAGE_GB,
+  maxVisitorGb: OperatorLimitKey.MAX_VISITOR_GB,
   backupKeep: OperatorLimitKey.BACKUP_KEEP,
   backupHour: OperatorLimitKey.BACKUP_HOUR,
   ipHistoryDays: OperatorLimitKey.IP_HISTORY_DAYS,
@@ -385,6 +387,8 @@ function fromLimitKey(key: OperatorLimitKey): OperatorLimitId | null {
       return 'maxUploadMb';
     case OperatorLimitKey.MAX_STORAGE_GB:
       return 'maxStorageGb';
+    case OperatorLimitKey.MAX_VISITOR_GB:
+      return 'maxVisitorGb';
     case OperatorLimitKey.BACKUP_KEEP:
       return 'backupKeep';
     case OperatorLimitKey.BACKUP_HOUR:

@@ -30,6 +30,7 @@ private static final long serialVersionUID = 0L;
   private PlayerLoginCheckResponse() {
     activePunishments_ = java.util.Collections.emptyList();
     pendingStatWipes_ = java.util.Collections.emptyList();
+    appealCodes_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -152,6 +153,47 @@ private static final long serialVersionUID = 0L;
     return firstSeenAt_;
   }
 
+  public static final int APPEAL_CODES_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.SyncAppealCode> appealCodes_;
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.SyncAppealCode> getAppealCodesList() {
+    return appealCodes_;
+  }
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder> 
+      getAppealCodesOrBuilderList() {
+    return appealCodes_;
+  }
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  @java.lang.Override
+  public int getAppealCodesCount() {
+    return appealCodes_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncAppealCode getAppealCodes(int index) {
+    return appealCodes_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder getAppealCodesOrBuilder(
+      int index) {
+    return appealCodes_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -174,6 +216,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeInt64(4, firstSeenAt_);
+    }
+    for (int i = 0; i < appealCodes_.size(); i++) {
+      output.writeMessage(5, appealCodes_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -201,6 +246,15 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(4, firstSeenAt_);
     }
+
+        {
+          final int count = appealCodes_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(appealCodes_.get(i));
+          }
+          size += 1 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -234,6 +288,8 @@ private static final long serialVersionUID = 0L;
       if (getFirstSeenAt()
           != other.getFirstSeenAt()) return false;
     }
+    if (!getAppealCodesList()
+        .equals(other.getAppealCodesList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -257,6 +313,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + FIRST_SEEN_AT_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getFirstSeenAt());
+    }
+    if (getAppealCodesCount() > 0) {
+      hash = (37 * hash) + APPEAL_CODES_FIELD_NUMBER;
+      hash = (53 * hash) + getAppealCodesList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -404,6 +464,13 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000002);
       firstSeenAt_ = 0L;
+      if (appealCodesBuilder_ == null) {
+        appealCodes_ = java.util.Collections.emptyList();
+      } else {
+        appealCodes_ = null;
+        appealCodesBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000008);
       return this;
     }
 
@@ -454,6 +521,15 @@ private static final long serialVersionUID = 0L;
         result.pendingStatWipes_ = pendingStatWipes_;
       } else {
         result.pendingStatWipes_ = pendingStatWipesBuilder_.build();
+      }
+      if (appealCodesBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0)) {
+          appealCodes_ = java.util.Collections.unmodifiableList(appealCodes_);
+          bitField0_ = (bitField0_ & ~0x00000008);
+        }
+        result.appealCodes_ = appealCodes_;
+      } else {
+        result.appealCodes_ = appealCodesBuilder_.build();
       }
     }
 
@@ -534,6 +610,32 @@ private static final long serialVersionUID = 0L;
       if (other.hasFirstSeenAt()) {
         setFirstSeenAt(other.getFirstSeenAt());
       }
+      if (appealCodesBuilder_ == null) {
+        if (!other.appealCodes_.isEmpty()) {
+          if (appealCodes_.isEmpty()) {
+            appealCodes_ = other.appealCodes_;
+            bitField0_ = (bitField0_ & ~0x00000008);
+          } else {
+            ensureAppealCodesIsMutable();
+            appealCodes_.addAll(other.appealCodes_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.appealCodes_.isEmpty()) {
+          if (appealCodesBuilder_.isEmpty()) {
+            appealCodesBuilder_.dispose();
+            appealCodesBuilder_ = null;
+            appealCodes_ = other.appealCodes_;
+            bitField0_ = (bitField0_ & ~0x00000008);
+            appealCodesBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetAppealCodesFieldBuilder() : null;
+          } else {
+            appealCodesBuilder_.addAllMessages(other.appealCodes_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -589,6 +691,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 32
+            case 42: {
+              gg.modl.proto.modl.v1.SyncAppealCode m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.SyncAppealCode.parser(),
+                      extensionRegistry);
+              if (appealCodesBuilder_ == null) {
+                ensureAppealCodesIsMutable();
+                appealCodes_.add(m);
+              } else {
+                appealCodesBuilder_.addMessage(m);
+              }
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1112,6 +1227,240 @@ private static final long serialVersionUID = 0L;
       firstSeenAt_ = 0L;
       onChanged();
       return this;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.SyncAppealCode> appealCodes_ =
+      java.util.Collections.emptyList();
+    private void ensureAppealCodesIsMutable() {
+      if (!((bitField0_ & 0x00000008) != 0)) {
+        appealCodes_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncAppealCode>(appealCodes_);
+        bitField0_ |= 0x00000008;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncAppealCode, gg.modl.proto.modl.v1.SyncAppealCode.Builder, gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder> appealCodesBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncAppealCode> getAppealCodesList() {
+      if (appealCodesBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(appealCodes_);
+      } else {
+        return appealCodesBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public int getAppealCodesCount() {
+      if (appealCodesBuilder_ == null) {
+        return appealCodes_.size();
+      } else {
+        return appealCodesBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncAppealCode getAppealCodes(int index) {
+      if (appealCodesBuilder_ == null) {
+        return appealCodes_.get(index);
+      } else {
+        return appealCodesBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder setAppealCodes(
+        int index, gg.modl.proto.modl.v1.SyncAppealCode value) {
+      if (appealCodesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAppealCodesIsMutable();
+        appealCodes_.set(index, value);
+        onChanged();
+      } else {
+        appealCodesBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder setAppealCodes(
+        int index, gg.modl.proto.modl.v1.SyncAppealCode.Builder builderForValue) {
+      if (appealCodesBuilder_ == null) {
+        ensureAppealCodesIsMutable();
+        appealCodes_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        appealCodesBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder addAppealCodes(gg.modl.proto.modl.v1.SyncAppealCode value) {
+      if (appealCodesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAppealCodesIsMutable();
+        appealCodes_.add(value);
+        onChanged();
+      } else {
+        appealCodesBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder addAppealCodes(
+        int index, gg.modl.proto.modl.v1.SyncAppealCode value) {
+      if (appealCodesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAppealCodesIsMutable();
+        appealCodes_.add(index, value);
+        onChanged();
+      } else {
+        appealCodesBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder addAppealCodes(
+        gg.modl.proto.modl.v1.SyncAppealCode.Builder builderForValue) {
+      if (appealCodesBuilder_ == null) {
+        ensureAppealCodesIsMutable();
+        appealCodes_.add(builderForValue.build());
+        onChanged();
+      } else {
+        appealCodesBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder addAppealCodes(
+        int index, gg.modl.proto.modl.v1.SyncAppealCode.Builder builderForValue) {
+      if (appealCodesBuilder_ == null) {
+        ensureAppealCodesIsMutable();
+        appealCodes_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        appealCodesBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder addAllAppealCodes(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncAppealCode> values) {
+      if (appealCodesBuilder_ == null) {
+        ensureAppealCodesIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, appealCodes_);
+        onChanged();
+      } else {
+        appealCodesBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder clearAppealCodes() {
+      if (appealCodesBuilder_ == null) {
+        appealCodes_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000008);
+        onChanged();
+      } else {
+        appealCodesBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public Builder removeAppealCodes(int index) {
+      if (appealCodesBuilder_ == null) {
+        ensureAppealCodesIsMutable();
+        appealCodes_.remove(index);
+        onChanged();
+      } else {
+        appealCodesBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncAppealCode.Builder getAppealCodesBuilder(
+        int index) {
+      return internalGetAppealCodesFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder getAppealCodesOrBuilder(
+        int index) {
+      if (appealCodesBuilder_ == null) {
+        return appealCodes_.get(index);  } else {
+        return appealCodesBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder> 
+         getAppealCodesOrBuilderList() {
+      if (appealCodesBuilder_ != null) {
+        return appealCodesBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(appealCodes_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncAppealCode.Builder addAppealCodesBuilder() {
+      return internalGetAppealCodesFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.SyncAppealCode.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncAppealCode.Builder addAppealCodesBuilder(
+        int index) {
+      return internalGetAppealCodesFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.SyncAppealCode.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncAppealCode.Builder> 
+         getAppealCodesBuilderList() {
+      return internalGetAppealCodesFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncAppealCode, gg.modl.proto.modl.v1.SyncAppealCode.Builder, gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder> 
+        internalGetAppealCodesFieldBuilder() {
+      if (appealCodesBuilder_ == null) {
+        appealCodesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.SyncAppealCode, gg.modl.proto.modl.v1.SyncAppealCode.Builder, gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder>(
+                appealCodes_,
+                ((bitField0_ & 0x00000008) != 0),
+                getParentForChildren(),
+                isClean());
+        appealCodes_ = null;
+      }
+      return appealCodesBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PlayerLoginCheckResponse)

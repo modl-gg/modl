@@ -155,4 +155,10 @@ public interface IPEntryOrBuilder extends
    * @return The vpnStatus.
    */
   gg.modl.proto.modl.v1.VpnStatus getVpnStatus();
+
+  /**
+   * <code>bool crowded = 12 [json_name = "crowded"];</code>
+   * @return The crowded.
+   */
+  boolean getCrowded();
 }

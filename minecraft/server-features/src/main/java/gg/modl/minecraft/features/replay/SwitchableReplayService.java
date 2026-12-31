@@ -67,6 +67,12 @@ public final class SwitchableReplayService implements ReplayService {
     }
 
     @Override
+    public void keepOutOfReplays(String chatText) {
+        ReplayService recorder = current;
+        if (recorder != null) recorder.keepOutOfReplays(chatText);
+    }
+
+    @Override
     public void onPlayerDisconnect(UUID playerUuid) {
         ReplayService recorder = current;
         if (recorder != null) recorder.onPlayerDisconnect(playerUuid);

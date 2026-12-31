@@ -59,4 +59,26 @@ public interface PatchDataRetentionSettingsRequestOrBuilder extends
    * @return The voiceLogDays.
    */
   int getVoiceLogDays();
+
+  /**
+   * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+   * @return Whether the attachedFilesExpire field is set.
+   */
+  boolean hasAttachedFilesExpire();
+  /**
+   * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+   * @return The attachedFilesExpire.
+   */
+  boolean getAttachedFilesExpire();
+
+  /**
+   * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the attachedFileDays field is set.
+   */
+  boolean hasAttachedFileDays();
+  /**
+   * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+   * @return The attachedFileDays.
+   */
+  int getAttachedFileDays();
 }

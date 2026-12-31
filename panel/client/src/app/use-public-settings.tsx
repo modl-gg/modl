@@ -21,6 +21,7 @@ export interface PublicSettingsData {
   customCssRevision: string;
   passkeyRpId: string;
   homepageEnabled: boolean;
+  visitorStorageFull: boolean;
 }
 
 export function usePublicSettings() {
@@ -40,6 +41,7 @@ export function usePublicSettings() {
         customCssRevision: settings.customCssRevision,
         passkeyRpId: settings.passkeyRpId,
         homepageEnabled: settings.homepageEnabled,
+        visitorStorageFull: settings.visitorStorageFull,
       };
     },
     staleTime: 1000 * 30,
@@ -63,6 +65,11 @@ export function useSignInMethod(): SignInMethodId {
 export function useEmailDelivery(): boolean {
   const { data } = usePublicSettings();
   return data?.emailDelivery === true;
+}
+
+export function useVisitorStorageFull(): boolean {
+  const { data } = usePublicSettings();
+  return data?.visitorStorageFull === true;
 }
 
 export function usePasskeysAvailable(): boolean {

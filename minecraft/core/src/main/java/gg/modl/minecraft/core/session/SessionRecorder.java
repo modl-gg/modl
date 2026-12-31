@@ -6,6 +6,7 @@ import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
@@ -150,7 +151,7 @@ public final class SessionRecorder {
             SimplePunishment ban = response.getActivePunishments().ban();
             ChatText refusal = ban == null ? messages.unverifiable()
                     : punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN);
-            platform.kick(joining.connection, refusal);
+            platform.kick(joining.connection, punishmentMessages.withAppealCodes(refusal, joining.appealCodes));
             return;
         }
         joining.profile.mutes().reconcile(joining.admittedMutes, response.getActivePunishments().mutes());
@@ -169,5 +170,6 @@ public final class SessionRecorder {
         CachedProfile profile;
         PlayerLoginRequest request;
         MuteLedger.Snapshot admittedMutes;
+        List<WaitingAppealCode> appealCodes;
     }
 }

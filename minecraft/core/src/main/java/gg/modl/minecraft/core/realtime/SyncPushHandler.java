@@ -1,21 +1,25 @@
 package gg.modl.minecraft.core.realtime;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.sync.MuteChannelChange;
 import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.proto.modl.v1.PlayerNotificationPushEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;
 import gg.modl.proto.modl.v1.StaffNotificationPushEvent;
+import gg.modl.proto.modl.v1.SyncAppealCode;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 public final class SyncPushHandler implements RealtimeInbound, ConnectionListener {
@@ -122,6 +126,12 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
         SyncResponse.SyncData data = RealtimeEventMappers.fromPlayerNotificationPush(event);
         for (SyncResponse.PlayerNotification notification : data.getPlayerNotifications()) {
             syncService.applyPlayerNotification(notification);
+        }
+        for (SyncAppealCode code : event.getAppealCodesList()) {
+            UUID player = Uuids.parse(code.getMinecraftUuid());
+            if (player != null) {
+                syncService.applyAppealCode(player, new WaitingAppealCode(code.getPunishmentId(), code.getCode()));
+            }
         }
     }
 

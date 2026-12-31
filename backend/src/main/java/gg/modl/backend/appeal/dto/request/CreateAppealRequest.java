@@ -11,7 +11,6 @@ public record CreateAppealRequest(
     @Nullable String reason,
     @Nullable String evidence,
     @Nullable Map<String, Object> additionalData,
-    @Nullable List<Object> attachments,
-    @Nullable Map<String, String> fieldLabels
+    @Nullable List<Object> attachments
 ) {
 }

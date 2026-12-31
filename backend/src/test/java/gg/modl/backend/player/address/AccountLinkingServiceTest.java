@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -107,7 +108,7 @@ class AccountLinkingServiceTest {
         assertEquals(0, accountLinkingService.linkNewMatches("player-1", NOW));
 
         verify(playerRepository, never()).findLinkCandidates(anyString(), any(), anyInt());
-        verify(forwardingMonitor, never()).sharedAddressPaused();
+        verify(forwardingMonitor, never()).nearlyEveryoneSharesAddresses();
     }
 
     @Test
@@ -121,17 +122,40 @@ class AccountLinkingServiceTest {
     }
 
     @Test
-    void anAddressSharedByMoreAccountsThanTheLimitIsPausedAndTheOwnerIsTold() {
+    void theOwnerIsToldWhenNearlyEveryoneComesFromCrowdedAddresses() {
         sharedAccountLimit(3);
         when(playerRepository.addressShares("player-1", 3)).thenReturn(List.of(
             new AddressShare(HOME, true, VpnStatus.NO),
             new AddressShare(OFFICE, false, VpnStatus.NO)));
         when(playerRepository.findLinkCandidates("player-1", List.of(OFFICE), 1000)).thenReturn(List.of());
 
+        when(playerRepository.recentAddresses(NOW.minus(AccountLinkingService.RECENT_PLAYERS), 3)).thenReturn(new RecentAddresses(20, 18));
+
         accountLinkingService.linkNewMatches("player-1", NOW);
 
         verify(playerRepository).findLinkCandidates("player-1", List.of(OFFICE), 1000);
-        verify(forwardingMonitor).sharedAddressPaused();
+        verify(forwardingMonitor).nearlyEveryoneSharesAddresses();
+    }
+
+    @Test
+    void aSchoolOrDormAmongOtherPlayersPausesLinkingWithoutTellingTheOwner() {
+        sharedAccountLimit(3);
+        when(playerRepository.addressShares("player-1", 3)).thenReturn(List.of(new AddressShare(HOME, true, VpnStatus.NO)));
+        when(playerRepository.recentAddresses(any(), anyInt())).thenReturn(new RecentAddresses(40, 30));
+
+        accountLinkingService.linkNewMatches("player-1", NOW);
+        accountLinkingService.linkNewMatches("player-1", NOW.plusSeconds(60));
+
+        verify(forwardingMonitor, never()).nearlyEveryoneSharesAddresses();
+        verify(playerRepository, never()).findLinkCandidates(anyString(), any(), anyInt());
+        verify(playerRepository, times(1)).recentAddresses(any(), anyInt());
+    }
+
+    @Test
+    void aHandfulOfPlayersIsNoEvidence() {
+        assertFalse(new RecentAddresses(19, 19).hidePlayers());
+        assertFalse(new RecentAddresses(20, 17).hidePlayers());
+        assertTrue(new RecentAddresses(20, 18).hidePlayers());
     }
 
     @Test
@@ -146,7 +170,7 @@ class AccountLinkingServiceTest {
 
         assertEquals(List.of(OFFICE), accountLinkingService.linkableAddresses("player-1"));
 
-        verify(forwardingMonitor, never()).sharedAddressPaused();
+        verify(forwardingMonitor, never()).nearlyEveryoneSharesAddresses();
         verify(playerRepository, never()).findLinkCandidates(anyString(), any(), anyInt());
     }
 

@@ -1,5 +1,6 @@
 package gg.modl.backend.database.expiry;
 
+import static gg.modl.backend.database.jooq.Tables.APPEAL_CODES;
 import static gg.modl.backend.database.jooq.Tables.AUTH_CODES;
 import static gg.modl.backend.database.jooq.Tables.EVIDENCE_UPLOAD_TOKENS;
 import static gg.modl.backend.database.jooq.Tables.INVITATIONS;
@@ -22,7 +23,8 @@ public final class ShortLivedCredentials {
         new ExpiringRows(AUTH_CODES, AUTH_CODES.EXPIRES_AT),
         new ExpiringRows(PANEL_LOGIN_TOKENS, PANEL_LOGIN_TOKENS.EXPIRES_AT),
         new ExpiringRows(MINECRAFT_LINK_CODES, MINECRAFT_LINK_CODES.EXPIRES_AT),
-        new ExpiringRows(EVIDENCE_UPLOAD_TOKENS, EVIDENCE_UPLOAD_TOKENS.EXPIRES_AT));
+        new ExpiringRows(EVIDENCE_UPLOAD_TOKENS, EVIDENCE_UPLOAD_TOKENS.EXPIRES_AT),
+        new ExpiringRows(APPEAL_CODES, APPEAL_CODES.EXPIRES_AT));
 
     private ShortLivedCredentials() {
     }

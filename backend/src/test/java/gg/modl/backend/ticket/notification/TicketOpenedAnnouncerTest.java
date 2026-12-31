@@ -85,7 +85,7 @@ class TicketOpenedAnnouncerTest {
             verifyNoInteractions(harness.webhooks(), harness.realtime());
 
             harness.ticketService().submitTicketForm(server, unfinished.getId(), new SubmitTicketFormRequest(
-                "Lost items", null, Map.of("details", "my chest is gone"), List.of(), null, null, null), false);
+                "Lost items", null, Map.of("details", "my chest is gone"), List.of(), null, null), false);
 
             verify(harness.webhooks(), times(1)).publish(eq(WebhookEvent.NEW_TICKETS), any());
             SyncStaffNotification notice = pushedNotice(harness);
@@ -114,7 +114,7 @@ class TicketOpenedAnnouncerTest {
                 .status(TicketStatus.UNFINISHED));
 
             harness.ticketService().submitTicketForm(server, "STAFF-1", new SubmitTicketFormRequest(
-                "Application", null, Map.of(), List.of(), null, null, null), false);
+                "Application", null, Map.of(), List.of(), null, null), false);
 
             verify(harness.webhooks(), times(1)).publish(eq(WebhookEvent.NEW_TICKETS), any());
             verify(harness.realtime(), never()).pushStaffNotifications(any(), any());
@@ -132,7 +132,7 @@ class TicketOpenedAnnouncerTest {
             verify(harness.realtime(), never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, unfinished);
 
             harness.ticketService().submitTicketForm(server, unfinished, new SubmitTicketFormRequest(
-                "Lost items", null, Map.of("details", "my chest is gone"), List.of(), null, null, null), false);
+                "Lost items", null, Map.of("details", "my chest is gone"), List.of(), null, null), false);
 
             for (String id : List.of(inGame, fromPanel, unfinished)) {
                 verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
@@ -155,7 +155,7 @@ class TicketOpenedAnnouncerTest {
 
     private static CreateTicketRequest panelTicket(String subject) {
         return new CreateTicketRequest("support", subject, "body", null, "Player", null, null, null, null, null,
-            null, null, null, null, null);
+            null, null, null, null);
     }
 
     private TicketHarness start(DialectTarget target) {

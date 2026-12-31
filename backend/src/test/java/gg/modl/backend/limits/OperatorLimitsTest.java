@@ -57,6 +57,8 @@ class OperatorLimitsTest {
 
         assertThat(limits.maxUploadBytes()).isEqualTo(100L * 1024 * 1024);
         assertThat(limits.limitsTotalStorage()).isFalse();
+        assertThat(limits.maxVisitorBytes()).isEqualTo(10L * 1024 * 1024 * 1024);
+        assertThat(limits.limitsVisitorStorage()).isTrue();
         assertThat(limits.keep()).isEqualTo(7);
         assertThat(limits.hour()).isEqualTo(4);
         assertThat(limits.ipHistoryDays()).isEqualTo(365);
@@ -93,7 +95,7 @@ class OperatorLimitsTest {
 
     @Test
     void anEnvironmentVariableWinsAndLocksTheField() {
-        OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, 3, null, null, null));
+        OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, null, 3, null, null, null));
         limits(OperatorLimitsEnvironment.NONE).change(kit.server(), OWNER, 0, OperatorLimit.ALL, Map.of(OperatorLimit.BACKUP_KEEP, 9));
 
         assertThat(limits.keep()).isEqualTo(3);
@@ -104,7 +106,7 @@ class OperatorLimitsTest {
 
     @Test
     void resendingALockedValueUnchangedIsAccepted() {
-        OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, 3, null, null, null));
+        OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, null, 3, null, null, null));
 
         limits.change(kit.server(), OWNER, 0, OperatorLimit.ALL, Map.of(OperatorLimit.BACKUP_KEEP, 3, OperatorLimit.BACKUP_HOUR, 2));
 
@@ -132,15 +134,15 @@ class OperatorLimitsTest {
 
         assertThat(limits.maxUploadBytes()).isEqualTo(100L * 1024 * 1024);
         assertThat(limits.all(OperatorLimit.UPLOADS)).extracting(EffectiveLimit::limit)
-            .containsExactly(OperatorLimit.MAX_UPLOAD_MB, OperatorLimit.MAX_STORAGE_GB);
+            .containsExactly(OperatorLimit.MAX_UPLOAD_MB, OperatorLimit.MAX_STORAGE_GB, OperatorLimit.MAX_VISITOR_GB);
         assertThat(limits.all(OperatorLimit.ALL)).extracting(EffectiveLimit::limit).containsExactly(OperatorLimit.values());
     }
 
     @Test
     void anInvalidEnvironmentValueStopsTheStartWithTheVariableName() {
-        assertThatThrownBy(() -> new OperatorLimitsEnvironment(null, null, 0, null, null, null))
+        assertThatThrownBy(() -> new OperatorLimitsEnvironment(null, null, null, 0, null, null, null))
             .hasMessageContaining("MODL_BACKUP_KEEP");
-        assertThatThrownBy(() -> new OperatorLimitsEnvironment(null, null, null, null, 0, null))
+        assertThatThrownBy(() -> new OperatorLimitsEnvironment(null, null, null, null, null, 0, null))
             .hasMessageContaining("MODL_IP_HISTORY_DAYS");
     }
 

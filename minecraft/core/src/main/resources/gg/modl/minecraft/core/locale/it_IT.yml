@@ -233,6 +233,7 @@ punishments:
     kick_default: "&c{target} è stato kickato."
     default: "&c{target} è stato punito."
   mute_fallback: "&cSei mutato."
+  appeal_code: "&7Codice per il ricorso su &f#{id}&7: &f{code}"
   player_notification:
     ban_default: "&c{tense} bannato (#{id})."
     mute_default: "&c{tense} mutato {channels} (#{id})."

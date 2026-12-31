@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.replay.ReplayService;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -30,6 +31,7 @@ class SwitchableReplayServiceTest {
         assertEquals(ReplayCaptureStatus.NO_ACTIVE_RECORDING, replays.captureReplayResult(PLAYER, "Target").join().getStatus());
         assertFalse(replays.offersCapture(PLAYER, "Target").join());
         replays.recordOnSuspicion(PLAYER);
+        replays.keepOutOfReplays("K7M2QX");
     }
 
     @Test
@@ -39,6 +41,8 @@ class SwitchableReplayServiceTest {
 
         replays.use(recorder);
         replays.recordOnSuspicion(PLAYER);
+        replays.keepOutOfReplays("K7M2QX");
+        assertEquals(Collections.singletonList("K7M2QX"), recorder.keptOut);
         assertTrue(replays.isActive());
         assertEquals(ReplayCaptureStatus.OK, replays.getReplayStatus(PLAYER));
         assertTrue(replays.offersCapture(PLAYER, "Target").join());
@@ -55,6 +59,7 @@ class SwitchableReplayServiceTest {
 
     private static final class Recorder implements ReplayService {
         private final List<UUID> suspicions = new ArrayList<>();
+        private final List<String> keptOut = new ArrayList<>();
         private boolean offered = true;
 
         @Override
@@ -85,6 +90,11 @@ class SwitchableReplayServiceTest {
         @Override
         public ReplayCaptureStatus getReplayStatus(UUID playerUuid) {
             return ReplayCaptureStatus.OK;
+        }
+
+        @Override
+        public void keepOutOfReplays(String chatText) {
+            keptOut.add(chatText);
         }
 
         @Override

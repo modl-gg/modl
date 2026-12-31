@@ -6,6 +6,8 @@ public record DataRetentionChange(
     @Nullable Integer chatLogDays,
     @Nullable Integer auditLogDays,
     @Nullable Integer voiceClipDays,
-    @Nullable Integer voiceLogDays
+    @Nullable Integer voiceLogDays,
+    @Nullable Boolean attachedFilesExpire,
+    @Nullable Integer attachedFileDays
 ) {
 }

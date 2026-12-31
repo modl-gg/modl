@@ -1,5 +1,6 @@
 package gg.modl.backend.replay.service;
 
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.retention.ExpiringMedia;
 import gg.modl.backend.media.retention.MediaCursor;
@@ -23,6 +24,7 @@ public class ReplayRetentionTask implements RetentionTask {
     private final ReplayRetentionSettingsService replayRetentionSettingsService;
     private final ReplayRepository replayRepository;
     private final MediaRetentionSweep sweep;
+    private final RestoredDatabaseMarker restoredDatabase;
 
     @Override
     public String subject() {
@@ -31,7 +33,7 @@ public class ReplayRetentionTask implements RetentionTask {
 
     @Override
     public long purge(Server server, Instant now) {
-        ExpiringReplays replays = new ExpiringReplays(replayRepository);
+        ExpiringReplays replays = new ExpiringReplays(replayRepository, new MediaCursor(restoredDatabase.protectedBefore(now), ""));
         long unusable = sweep.removeUnusable(server, replays, now);
         ReplayRetentionSettings settings = replayRetentionSettingsService.getReplayRetentionSettings(server);
         if (!settings.isEnabled()) {
@@ -40,7 +42,7 @@ public class ReplayRetentionTask implements RetentionTask {
         return unusable + sweep.removeExpired(server, replays, now.minus(Duration.ofDays(settings.getDays())));
     }
 
-    private record ExpiringReplays(ReplayRepository replays) implements ExpiringMedia<ReplayDocument> {
+    private record ExpiringReplays(ReplayRepository replays, MediaCursor start) implements ExpiringMedia<ReplayDocument> {
         @Override
         public MediaKind kind() {
             return MediaKind.REPLAY;
@@ -48,17 +50,21 @@ public class ReplayRetentionTask implements RetentionTask {
 
         @Override
         public List<ReplayDocument> unusable(Instant cutoff, @Nullable MediaCursor after, int limit) {
-            return replays.findUnusable(cutoff, after, limit);
+            return replays.findUnusable(cutoff, laterOf(after), limit);
         }
 
         @Override
         public List<ReplayDocument> completed(Instant cutoff, @Nullable MediaCursor after, int limit) {
-            return replays.findCompletedBefore(cutoff, after, limit);
+            return replays.findCompletedBefore(cutoff, laterOf(after), limit);
         }
 
         @Override
         public MediaCursor cursorOf(ReplayDocument replay) {
             return new MediaCursor(replay.getCreatedAt(), replay.getId());
+        }
+
+        private MediaCursor laterOf(@Nullable MediaCursor after) {
+            return after == null || after.createdAt().isBefore(start.createdAt()) ? start : after;
         }
     }
 }

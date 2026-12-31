@@ -16,6 +16,8 @@ final class PublicPunishmentProtoMapper {
             .setType(ProtoMapperSupport.stringValue(appealInfo.type()))
             .setActive(appealInfo.active())
             .setAppealable(appealInfo.appealable())
+            .setCanAppeal(appealInfo.canAppeal())
+            .setCodeRequired(appealInfo.codeRequired())
             .setPlayerUuid(ProtoMapperSupport.stringValue(appealInfo.playerUuid()));
 
         Instant issued = appealInfo.issued();

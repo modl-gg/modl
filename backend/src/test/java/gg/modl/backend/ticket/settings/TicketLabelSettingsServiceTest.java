@@ -43,7 +43,7 @@ class TicketLabelSettingsServiceTest {
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         SqlTestDatabase database = kit.database();
-        tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.childRows(),
+        tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(), database.childRows(),
             database.jsonColumns());
         realtime = mock(RealtimeEventPublisher.class);
         audits = CommittedAudits.in(kit.unitOfWork());

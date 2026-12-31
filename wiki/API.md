@@ -115,7 +115,7 @@ Success bodies carry `"status": 200` and the data. Errors (those with 401, 413, 
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED`, `PLUGIN_VERSION_REQUIRED` | Bad input; an invalid body lists its fields in `fieldViolations`. `PLUGIN_VERSION_REQUIRED` only on `/v2` and `/v3` |
+| 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED`, `PLUGIN_VERSION_REQUIRED` | Bad input; an invalid body lists its fields in `fieldViolations`, and so does a ticket or appeal whose answers do not fit its form. `PLUGIN_VERSION_REQUIRED` only on `/v2` and `/v3` |
 | 401 | `UNAUTHENTICATED` | Missing, wrong, or revoked key |
 | 403 | `PERMISSION_DENIED`, `SERVER_KEY_SCOPE`, `RECORD_VERIFICATION_REQUIRED` | Issuer lacks the permission, key scope, or (public ticket routes) the visitor has not confirmed their email |
 | 404 | `NOT_FOUND` | Player, record, or endpoint not found |
@@ -141,7 +141,7 @@ Minecraft routes count per key, so a script with its own key has its own budget.
 
 ## Realtime
 
-The websocket at `/v1/realtime/ws` is for the plugin and the panel only. For notifications use Discord webhooks (Settings > General > Webhooks).
+The websocket at `/v1/realtime/ws` is for the plugin and the panel only, and refuses browsers on any other website with 403. For notifications use Discord webhooks (Settings > General > Webhooks).
 
 ## Stability
 

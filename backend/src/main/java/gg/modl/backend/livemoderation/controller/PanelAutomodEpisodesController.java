@@ -66,12 +66,17 @@ public class PanelAutomodEpisodesController {
                 .setSpeakerUuid(spoken.speakerUuid())
                 .setLineKey(spoken.lineKey())).build();
         }
-        return AutomodEvidence.newBuilder().setChat(AutomodChatEvidence.newBuilder()
+        AutomodChatEvidence.Builder chat = AutomodChatEvidence.newBuilder()
             .setChatLogId(Long.toString(line.chatLogId()))
             .setText(line.text())
             .setSentAt(toTimestamp(line.sentAt()))
             .setServerName(line.serverName())
-            .setBySubject(line.bySubject())).build();
+            .setBySubject(line.bySubject());
+        String username = line.username();
+        if (username != null) {
+            chat.setUsername(username);
+        }
+        return AutomodEvidence.newBuilder().setChat(chat).build();
     }
 
     private static AutomodEpisode toProto(AutomodEpisodeRow episode) {

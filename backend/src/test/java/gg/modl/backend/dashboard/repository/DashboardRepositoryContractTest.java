@@ -106,6 +106,7 @@ class DashboardRepositoryContractTest {
 
     private static JooqDashboardRepository repository(SqlTestDatabase database) {
         return new JooqDashboardRepository(database.dsl(), database.unitOfWork(), new JooqTicketRepository(
-            database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.childRows(), database.jsonColumns()));
+            database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(), database.childRows(),
+            database.jsonColumns()));
     }
 }

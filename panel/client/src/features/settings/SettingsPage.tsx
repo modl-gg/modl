@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Redirect, useParams } from 'wouter';
 import { ChevronLeft } from 'lucide-react';
+import { FadingScroll } from '@/components/ui/FadingScroll';
 import PageContainer from '@/components/ui/PageContainer';
 import { SETTINGS_ITEM_VIEWS, SETTINGS_PAGE_VIEWS } from '@/features/settings/settings-pages';
 import { SettingsLoading } from '@/features/settings/layout/SettingsSections';
@@ -59,6 +60,7 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   'voice-chat': 'settings.pages.voiceChat',
   'live-moderation': 'settings.pages.liveModeration',
   forms: 'settings.pages.forms',
+  appeals: 'settings.pages.appeals',
   labels: 'settings.pages.labels',
   'quick-replies': 'settings.pages.quickReplies',
   'ai-moderation': 'settings.pages.aiModeration',
@@ -179,8 +181,12 @@ const Settings = () => {
     <PageContainer>
       <div className={stacked ? 'flex items-start' : 'grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(13rem,1fr)_minmax(0,58rem)_minmax(0,1fr)] xl:gap-10 xl:pr-24'}>
         {!stacked && (
-          <aside className="sticky top-14 max-h-[calc(100dvh-7rem)] w-52 shrink-0 justify-self-end overflow-y-auto">
-            <SettingsNav groups={groups} activePage={activePage} touch={false} />
+          <aside className="sticky top-14 -mb-14 w-52 shrink-0 justify-self-end">
+            <FadingScroll className="-mx-1 max-h-[calc(100dvh-3.5rem)] px-1">
+              <div className="pb-6">
+                <SettingsNav groups={groups} activePage={activePage} touch={false} />
+              </div>
+            </FadingScroll>
           </aside>
         )}
         {activePage === null && (

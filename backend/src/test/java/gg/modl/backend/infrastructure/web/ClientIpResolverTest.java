@@ -47,6 +47,17 @@ class ClientIpResolverTest {
         assertEquals(ClientNetwork.identifiedBy("20010db800010002::/64"), networks(UNTRUSTED).network(request));
     }
 
+    @Test
+    void onlyAPublicAddressStandsForOneVisitor() {
+        MockHttpServletRequest tunnelled = new MockHttpServletRequest();
+        tunnelled.setRemoteAddr("172.17.0.1");
+        MockHttpServletRequest direct = new MockHttpServletRequest();
+        direct.setRemoteAddr("198.51.101.10");
+
+        assertEquals(ClientNetwork.unidentifiedBehind("172.17.0.1"), networks(UNTRUSTED).publicNetwork(tunnelled));
+        assertEquals(ClientNetwork.identifiedBy("198.51.101.10"), networks(UNTRUSTED).publicNetwork(direct));
+    }
+
     private static ClientNetworkResolver networks(InstanceProperties properties) {
         return new ClientNetworkResolver(new ClientIpResolver(), properties);
     }

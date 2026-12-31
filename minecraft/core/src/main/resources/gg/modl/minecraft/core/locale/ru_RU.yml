@@ -233,6 +233,7 @@ punishments:
     kick_default: "&cИгрок {target} кикнут."
     default: "&cИгрок {target} наказан."
   mute_fallback: "&cВы замучены."
+  appeal_code: "&7Код апелляции для &f#{id}&7: &f{code}"
   player_notification:
     ban_default: "&cВы {tense} забанены (#{id})."
     mute_default: "&cВы {tense} замучены {channels} (#{id})."

@@ -30,7 +30,7 @@ Built to sanction players fairly and consistently while keeping moderator discre
 - **Stat-wiping** bans that run a command on your server when they expire (not when pardoned)
 - Change durations and pardon (removing the points) without leaving the page
 - **Evidence** uploads and links (YouTube, Imgur, and others) on every punishment
-- 8-character punishment IDs for appeals, with an appeal form per punishment type
+- 8-character punishment IDs for appeals, with an appeal form per punishment type, and a code from the game that stops fake appeals
 - Bans on offline players start counting down at their next login
 - Several bans or mutes run **one after another**, each starting when the previous one ends
 - Classic manual punishments too: ban, tempban, mute, tempmute, kick, and blacklist

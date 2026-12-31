@@ -10,6 +10,7 @@ import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.settings.service.VersionedSettingsSupport;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,8 @@ public class DataRetentionSettingsService {
     private static final String AUDIT_LOG_DAYS = "auditLogDays";
     private static final String VOICE_CLIP_DAYS = "voiceClipDays";
     private static final String VOICE_LOG_DAYS = "voiceLogDays";
+    private static final String ATTACHED_FILES_EXPIRE = "attachedFilesExpire";
+    private static final String ATTACHED_FILE_DAYS = "attachedFileDays";
     private static final SettingsCodec<DataRetentionSettings> CODEC =
         SettingsCodec.withDefaults(DataRetentionSettings.class, DataRetentionSettings::defaults);
 
@@ -53,13 +56,18 @@ public class DataRetentionSettingsService {
                     + change(before.getChatLogDays(), after.getChatLogDays()) + ", audit log "
                     + change(before.getAuditLogDays(), after.getAuditLogDays()) + ", voice clips "
                     + change(before.getVoiceClipDays(), after.getVoiceClipDays()) + ", voice logs "
-                    + change(before.getVoiceLogDays(), after.getVoiceLogDays()));
+                    + change(before.getVoiceLogDays(), after.getVoiceLogDays()) + ", ticket, appeal, and evidence files "
+                    + describeAttachedFiles(before) + " to " + describeAttachedFiles(after));
             }
         }).after();
     }
 
     private static String change(int beforeDays, int afterDays) {
         return CountedUnits.days(beforeDays) + " to " + CountedUnits.days(afterDays);
+    }
+
+    private static String describeAttachedFiles(DataRetentionSettings settings) {
+        return settings.isAttachedFilesExpire() ? CountedUnits.days(settings.getAttachedFileDays()) : "kept until deleted";
     }
 
     private static Map<String, Object> patched(Map<String, Object> data, DataRetentionChange change) {
@@ -72,6 +80,9 @@ public class DataRetentionSettingsService {
             DataRetentionSettings.VOICE_CLIP_PERIOD, "Voice clip retention"));
         data.put(VOICE_LOG_DAYS, requireWithin(change.voiceLogDays(), stored.getVoiceLogDays(),
             DataRetentionSettings.VOICE_LOG_PERIOD, "Voice log retention"));
+        data.put(ATTACHED_FILES_EXPIRE, Objects.requireNonNullElse(change.attachedFilesExpire(), stored.isAttachedFilesExpire()));
+        data.put(ATTACHED_FILE_DAYS, requireWithin(change.attachedFileDays(), stored.getAttachedFileDays(),
+            DataRetentionSettings.ATTACHED_FILE_PERIOD, "Ticket, appeal, and evidence file retention"));
         return data;
     }
 
@@ -84,6 +95,7 @@ public class DataRetentionSettingsService {
         decoded.setAuditLogDays(DataRetentionSettings.AUDIT_LOG_PERIOD.clamp(decoded.getAuditLogDays()));
         decoded.setVoiceClipDays(DataRetentionSettings.VOICE_CLIP_PERIOD.clamp(decoded.getVoiceClipDays()));
         decoded.setVoiceLogDays(DataRetentionSettings.VOICE_LOG_PERIOD.clamp(decoded.getVoiceLogDays()));
+        decoded.setAttachedFileDays(DataRetentionSettings.ATTACHED_FILE_PERIOD.clamp(decoded.getAttachedFileDays()));
         return decoded;
     }
 

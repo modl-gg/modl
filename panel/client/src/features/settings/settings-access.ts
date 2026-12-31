@@ -40,6 +40,7 @@ export const SETTINGS_PAGE_IDS = [
   'voice-chat',
   'live-moderation',
   'forms',
+  'appeals',
   'labels',
   'quick-replies',
   'ai-moderation',
@@ -108,6 +109,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
     id: 'tickets',
     pages: [
       { id: 'forms', canAccess: settingsViewers, canModify: settingsEditors },
+      { id: 'appeals', canAccess: settingsViewers, canModify: settingsEditors },
       { id: 'labels', canAccess: settingsViewers, canModify: settingsEditors },
       { id: 'quick-replies', canAccess: settingsViewers, canModify: settingsEditors },
       { id: 'ai-moderation', canAccess: settingsViewers, canModify: settingsEditors },

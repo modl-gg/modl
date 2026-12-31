@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.connection.BackendReachability;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
+import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.staff.Staff2faService;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
@@ -16,6 +17,8 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
+
+import java.util.function.Supplier;
 
 @Value
 @Builder
@@ -35,5 +38,6 @@ public class SyncServiceContext {
     StaffPermissionService staffPermissionService;
     StaffAudiences staffAudiences;
     ChatInputManager chatInputManager;
+    @Builder.Default Supplier<@Nullable ReplayService> replays = () -> null;
     @Builder.Default BackendReachability reachability = BackendReachability.UNOBSERVED;
 }

@@ -8,7 +8,10 @@ import { Label } from '@/components/ui/Label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/RadioGroup';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useVisitorStorageFull } from '@/app/use-public-settings';
+import { ChosenFiles } from '@/features/media/ChosenFiles';
 import MediaUpload from '@/features/media/MediaUpload';
+import { VisitorStorageNotice } from '@/features/media/VisitorStorageNotice';
 import { RequiredMarker } from '@/components/ui/RequiredMarker';
 import { byOrder } from '@/features/form/form-definition';
 import { joinedCheckboxValues, selectedCheckboxValues } from '@/features/form/form-visibility';
@@ -30,6 +33,7 @@ interface TicketFieldProps {
   onFieldChange: (fieldId: string, value: string) => void;
   pendingFiles: TicketPendingFiles;
   onFileSelected: (fieldId: string, file: File) => void;
+  onFileRemoved: (fieldId: string) => void;
   uploadMetadata: Readonly<Record<string, unknown>>;
   isApplication: boolean;
 }
@@ -40,7 +44,38 @@ function fieldTitleId(field: TicketFormField): string {
   return `${field.id}-title`;
 }
 
-const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFileSelected, uploadMetadata, isApplication }: TicketFieldProps) => {
+const TicketFileInput = ({ field, pendingFiles, onFileSelected, onFileRemoved, uploadMetadata }: TicketFieldProps) => {
+  const { t } = useTranslation();
+  const visitorStorageFull = useVisitorStorageFull();
+  const pendingFile = pendingFiles[field.id]?.[0];
+  return (
+    <div role="group" aria-labelledby={fieldTitleId(field)} className="space-y-2">
+      <MediaUpload
+        uploadType="ticket"
+        attachedCount={0}
+        autoUpload={false}
+        disabled={visitorStorageFull}
+        onFilesSelected={(files) => {
+          const chosen = files[0];
+          if (chosen) onFileSelected(field.id, chosen);
+        }}
+        metadata={{ ...uploadMetadata, fieldId: field.id }}
+        variant="compact"
+        maxFiles={1}
+      />
+      <VisitorStorageNotice />
+      {pendingFile ? (
+        <ChosenFiles
+          files={[{ id: field.id, fileType: pendingFile.type, label: t('playerTicket.selectedFile', { name: pendingFile.name }) }]}
+          onRemove={onFileRemoved}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+const TicketFieldInput = (props: TicketFieldProps) => {
+  const { field, formData, onFieldChange, isApplication } = props;
   const { t } = useTranslation();
   const value = formData[field.id] ?? '';
 
@@ -130,30 +165,8 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
         </div>
       );
     }
-    case 'file_upload': {
-      const pendingFile = pendingFiles[field.id]?.[0];
-      return (
-        <div role="group" aria-labelledby={fieldTitleId(field)} className="space-y-2">
-          <MediaUpload
-            uploadType="ticket"
-            attachedCount={0}
-            autoUpload={false}
-            onFilesSelected={(files) => {
-              const chosen = files[0];
-              if (chosen) onFileSelected(field.id, chosen);
-            }}
-            metadata={{ ...uploadMetadata, fieldId: field.id }}
-            variant="compact"
-            maxFiles={1}
-          />
-          {pendingFile ? (
-            <div className="text-sm text-muted-foreground">
-              {t('playerTicket.selectedFile', { name: pendingFile.name })}
-            </div>
-          ) : null}
-        </div>
-      );
-    }
+    case 'file_upload':
+      return <TicketFileInput {...props} />;
     case 'text':
     case 'description':
       return (
@@ -217,6 +230,7 @@ interface TicketFormBodyProps {
   onFieldChange: (fieldId: string, value: string) => void;
   pendingFiles: TicketPendingFiles;
   onFileSelected: (fieldId: string, file: File) => void;
+  onFileRemoved: (fieldId: string) => void;
   uploadMetadata: Readonly<Record<string, unknown>>;
   isApplication: boolean;
   emailAuthOptional: boolean;
@@ -231,6 +245,7 @@ export function TicketFormBody({
   onFieldChange,
   pendingFiles,
   onFileSelected,
+  onFileRemoved,
   uploadMetadata,
   isApplication,
   emailAuthOptional,
@@ -240,7 +255,7 @@ export function TicketFormBody({
 }: TicketFormBodyProps) {
   const { t } = useTranslation();
   const visibleSections = visibleTicketSections(form, formData);
-  const fieldProps = { formData, onFieldChange, pendingFiles, onFileSelected, uploadMetadata, isApplication };
+  const fieldProps = { formData, onFieldChange, pendingFiles, onFileSelected, onFileRemoved, uploadMetadata, isApplication };
   const unsectionedFields = byOrder(form.fields.filter((field) => !field.sectionId));
 
   return (

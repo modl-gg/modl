@@ -15,7 +15,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.sql.DataSource;
+import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
+import org.sqlite.SQLiteDataSource;
 
 public final class MigrationSteps {
     private final DatabaseDialect dialect;
@@ -36,6 +38,12 @@ public final class MigrationSteps {
         Path databaseDirectory = Files.createDirectories(dataDirectory.database());
         return new MigrationSteps(target.dialect(),
             SqliteDatabaseConnections.prepare(databaseDirectory, temporary, temporary, tracker, new OperatorNotice()).migration());
+    }
+
+    public static String newestVersion() {
+        MigrationInfo[] migrations = DatabaseMigration.configure(DatabaseDialect.SQLITE, new SQLiteDataSource(),
+            MigrationSteps.class.getClassLoader()).load().info().all();
+        return migrations[migrations.length - 1].getVersion().getVersion();
     }
 
     public DataSource connections() {

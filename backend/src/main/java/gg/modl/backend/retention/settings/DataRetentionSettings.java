@@ -14,11 +14,14 @@ public class DataRetentionSettings {
     public static final RetentionPeriod AUDIT_LOG_PERIOD = new RetentionPeriod(30, 3650);
     public static final RetentionPeriod VOICE_CLIP_PERIOD = new RetentionPeriod(1, 365);
     public static final RetentionPeriod VOICE_LOG_PERIOD = new RetentionPeriod(1, 90);
+    public static final RetentionPeriod ATTACHED_FILE_PERIOD = new RetentionPeriod(1, 365);
 
     private int chatLogDays;
     private int auditLogDays;
     private int voiceClipDays;
     private int voiceLogDays;
+    private boolean attachedFilesExpire;
+    private int attachedFileDays;
 
     public static DataRetentionSettings defaults() {
         return DataRetentionSettings.builder()
@@ -26,6 +29,8 @@ public class DataRetentionSettings {
             .auditLogDays(365)
             .voiceClipDays(10)
             .voiceLogDays(7)
+            .attachedFilesExpire(true)
+            .attachedFileDays(90)
             .build();
     }
 }

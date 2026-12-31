@@ -10,4 +10,5 @@ public class LoginCheckResponse {
     ActivePunishments activePunishments;
     List<SyncResponse.PendingStatWipe> pendingStatWipes;
     @Nullable Long firstSeenAt;
+    List<WaitingAppealCode> appealCodes;
 }

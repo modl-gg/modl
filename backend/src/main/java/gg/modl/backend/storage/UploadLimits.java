@@ -8,11 +8,17 @@ public interface UploadLimits {
 
     long maxStorageBytes();
 
+    long maxVisitorBytes();
+
     default boolean limitsTotalStorage() {
         return maxStorageBytes() > 0;
     }
 
-    static UploadLimits of(long maxUploadMb, long maxStorageGb) {
+    default boolean limitsVisitorStorage() {
+        return maxVisitorBytes() > 0;
+    }
+
+    static UploadLimits of(long maxUploadMb, long maxStorageGb, long maxVisitorGb) {
         return new UploadLimits() {
             @Override
             public long maxUploadBytes() {
@@ -22,6 +28,11 @@ public interface UploadLimits {
             @Override
             public long maxStorageBytes() {
                 return maxStorageGb * BYTES_PER_GB;
+            }
+
+            @Override
+            public long maxVisitorBytes() {
+                return maxVisitorGb * BYTES_PER_GB;
             }
         };
     }

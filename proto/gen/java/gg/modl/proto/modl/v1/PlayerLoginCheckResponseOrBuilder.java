@@ -68,4 +68,28 @@ public interface PlayerLoginCheckResponseOrBuilder extends
    * @return The firstSeenAt.
    */
   long getFirstSeenAt();
+
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SyncAppealCode> 
+      getAppealCodesList();
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncAppealCode getAppealCodes(int index);
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  int getAppealCodesCount();
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder> 
+      getAppealCodesOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SyncAppealCode appeal_codes = 5 [json_name = "appealCodes"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncAppealCodeOrBuilder getAppealCodesOrBuilder(
+      int index);
 }

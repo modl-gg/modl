@@ -50,7 +50,7 @@ import {
   fieldsWithEmail,
   prepareTicketSubmission,
   ticketEmailField,
-  ticketFormFor,
+  offeredTicketForm,
   validateTicketForm,
 } from '@/features/ticket/public/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/features/ticket/public/use-ticket-form-draft';
@@ -122,8 +122,8 @@ const PlayerTicket = () => {
   const [newReply, setNewReply] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubject, setFormSubject] = useState('');
-  const { formData, pendingFiles, setField, selectFile } = useTicketFormDraft();
-  const { reportValidationProblem, reportHiddenFiles } = useTicketFormNotices();
+  const { formData, currentFormData, pendingFiles, setField, selectFile, removeFile } = useTicketFormDraft();
+  const { reportValidationProblem, reportRefusedAnswers, reportHiddenFiles } = useTicketFormNotices();
   const [replyAttachments, setReplyAttachments] = useState<UploadedTicketAttachment[]>([]);
   const [isUploadingReplyFile, setIsUploadingReplyFile] = useState(false);
   const formUploads = useTicketFormUploads();
@@ -148,10 +148,11 @@ const PlayerTicket = () => {
   const loadedTicketDetails = useMemo(() => (loadedTicket ? toTicketDetails(loadedTicket) : null), [loadedTicket]);
 
   const ticketForms = publicSettings?.ticketForms;
+  const visitorStorageFull = publicSettings?.visitorStorageFull === true;
   const ticketType = loadedTicketDetails?.type;
   const formConfig = useMemo(
-    () => (ticketType === undefined ? null : ticketFormFor(ticketForms, ticketType)),
-    [ticketForms, ticketType],
+    () => (ticketType === undefined ? null : offeredTicketForm(ticketForms, ticketType, visitorStorageFull)),
+    [ticketForms, ticketType, visitorStorageFull],
   );
 
   if (ticketQuery.isPending || !accessKeyAdopted) {
@@ -324,7 +325,6 @@ const PlayerTicket = () => {
         ...optionalField('creatorEmail', email ?? undefined),
         emailAuthEnabled: emailAuthSelected,
         formData: prepared.formData,
-        fieldLabels: prepared.fieldLabels,
         attachments: prepared.attachments,
       }
     });
@@ -361,6 +361,7 @@ const PlayerTicket = () => {
     try {
       await completeTicket(config, finalSubject, validation.visibleSections, validation.email, validation.emailAuthSelected);
     } catch (error) {
+      if (await reportRefusedAnswers(error, ticketDetails.type, currentFormData)) return;
       toastFailure(error, {
         title: t('playerTicket.submissionFailed'),
         description: refusalText(error, t, t('playerTicket.submissionFailedDesc')),
@@ -410,6 +411,7 @@ const PlayerTicket = () => {
         onFieldChange={setField}
         pendingFiles={pendingFiles}
         onFileSelected={selectFile}
+        onFileRemoved={removeFile}
         uploadMetadata={{ ticketId: ticketDetails.id, ticketType: ticketDetails.type }}
         isApplication={isApplication}
         emailAuthOptional={renderEmailPolicy.emailAuthOptional}
@@ -453,7 +455,7 @@ const PlayerTicket = () => {
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {t('playerTicket.reportedBy', { name: ticketDetails.creatorName || t('common.unknown') })} · {formatDate(ticketDetails.date)}
+                  {t('playerTicket.openedBy', { name: ticketDetails.creatorName || t('common.unknown') })} · {formatDate(ticketDetails.date)}
                 </p>
 
                 {!ticketData.creatorLinked && (
@@ -475,7 +477,7 @@ const PlayerTicket = () => {
                         sender={message.sender}
                         senderType={message.senderType}
                         staff={message.staff}
-                        userAvatarUrl=""
+                        userAvatarUrl={message.avatar}
                         staffAvatarUrl={message.avatar}
                       />
                       <div className="flex-1 min-w-0">

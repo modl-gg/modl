@@ -64,6 +64,7 @@ public final class ReplayRecorder implements AutoCloseable {
     private final ThreadPoolExecutor ingest;
     private final ThreadPoolExecutor writer;
     private final ScheduledExecutorService maintenance;
+    private final ChatPackets chat = new ChatPackets();
     private final PacketTap tap;
     private final ChunkIngest chunks;
     private final boolean refreshesArePartial;
@@ -99,8 +100,12 @@ public final class ReplayRecorder implements AutoCloseable {
         new WorldPackets(context, chunks).register(handlers);
         new TargetPackets(context).register(handlers);
         new PlayerInfoPackets().register(handlers);
-        new ChatPackets().register(handlers);
+        chat.register(handlers);
         this.tap = new PacketTap(recordings, handlers, failures, this::disconnected, this::joining);
+    }
+
+    public void keepOutOfChat(String text) {
+        chat.keepOut(text);
     }
 
     PacketTap tap() {

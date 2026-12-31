@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,7 +14,9 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.log.service.AuditActor;
+import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.player.data.NoteEntry;
+import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -58,6 +61,9 @@ class PlayerServicePersistenceTest {
     private PlayerStatusCalculator statusCalculator;
 
     @Mock
+    private AccountLinkingService accountLinking;
+
+    @Mock
     private RealtimeEventPublisher realtimePublisher;
 
     @Mock
@@ -75,7 +81,27 @@ class PlayerServicePersistenceTest {
     void setUp() {
         playerService = new PlayerService(playerRepository, statusCalculator,
             new PlayerNotes(playerRepository, new ImmediateUnitOfWork(), realtimePublisher), punishmentQueryService,
-            new IssuerNameResolver(staffRepository), new MutableClock(NOW));
+            new IssuerNameResolver(staffRepository), accountLinking, new MutableClock(NOW));
+    }
+
+    @Test
+    void playerDetailsMarkCrowdedAddressesWithoutShowingThem() {
+        Player player = Player.builder()
+            .id("player-id")
+            .minecraftUuid(PLAYER_UUID)
+            .ipAddresses(List.of(
+                IPEntry.builder().ipAddress("203.0.113.7").firstLogin(NOW).build(),
+                IPEntry.builder().ipAddress("203.0.113.8").firstLogin(NOW).build()))
+            .build();
+        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values())).thenReturn(Optional.of(player));
+        when(accountLinking.crowdedAddresses("player-id")).thenReturn(Set.of("203.0.113.8"));
+        when(statusCalculator.calculateStatus(server, player.getPunishments()))
+            .thenReturn(new PlayerStatusCalculator.PlayerStatus(OffenderLevel.FIRST, OffenderLevel.FIRST, 0, 0));
+
+        List<IPEntry> addresses = playerService.getPlayerDetails(server, PLAYER_UUID).ipAddresses();
+
+        assertThat(addresses).extracting(IPEntry::isCrowded).containsExactly(false, true);
+        assertThat(addresses).extracting(IPEntry::getIpAddress).containsOnlyNulls();
     }
 
     @Test

@@ -11,6 +11,7 @@ import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDatabase;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,6 +19,11 @@ import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class PublicTicketApiTest {
+
+    private static final Map<String, String> BUG_ANSWERS = Map.of(
+        "1753243804677", "The lever is stuck",
+        "1753243846548", "1.21 on survival",
+        "1753243865490", "Pull the lever");
 
     static ApiClient api;
 
@@ -37,7 +43,7 @@ class PublicTicketApiTest {
             "subject", "Public API Test Ticket",
             "description", "Created by automated public API test",
             "creatorName", "PublicUser",
-            "creatorUuid", testUuid
+            "formData", BUG_ANSWERS
         ));
         JsonHelper.assertStatus(createResponse, 201);
 
@@ -87,7 +93,8 @@ class PublicTicketApiTest {
         var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "subject", "Public API Test - reply",
-            "creatorUuid", testUuid
+            "creatorName", "PublicUser",
+            "formData", BUG_ANSWERS
         ));
         JsonHelper.assertSuccess(createResponse);
         var created = JsonHelper.parseObject(createResponse.body());
@@ -114,7 +121,7 @@ class PublicTicketApiTest {
 
         var response = api.recordPost("/v1/public/tickets/" + ticketId + "/submit", accessKey(created), Map.of(
             "subject", "Submitted form test",
-            "description", "Test submission"
+            "formData", BUG_ANSWERS
         ));
         JsonHelper.assertStatus(response, 200);
 
@@ -126,7 +133,8 @@ class PublicTicketApiTest {
         var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "subject", "Public API Test - verify",
-            "creatorUuid", testUuid,
+            "creatorName", "PublicUser",
+            "formData", BUG_ANSWERS,
             "emailAuthEnabled", true,
             "creatorEmail", "test@example.com"
         ));
@@ -170,14 +178,62 @@ class PublicTicketApiTest {
         var created = JsonHelper.parseObject(createResponse.body());
         String ticketId = created.get("ticketId").getAsString();
 
-        var response = api.recordPost("/v1/public/tickets/" + ticketId + "/submit", accessKey(created), Map.of(
+        Map<String, Object> submission = Map.of(
             "subject", "Invalid email submit test",
             "creatorEmail", "asfas",
-            "formData", Map.of("description", "Test submission")
+            "formData", Map.of("description", "Test submission"));
+        String submitPath = "/v1/public/tickets/" + ticketId + "/submit";
+
+        requireEmailForBugReports(true);
+        try {
+            var response = api.recordPost(submitPath, accessKey(created), submission);
+            JsonHelper.assertStatus(response, 400);
+            assertEquals(List.of("email"), refusedFields(response));
+        } finally {
+            requireEmailForBugReports(false);
+        }
+
+        var withoutEmailField = api.recordPost(submitPath, accessKey(created), submission);
+        JsonHelper.assertStatus(withoutEmailField, 400);
+        assertFalse(refusedFields(withoutEmailField).contains("email"));
+        close(ticketId);
+    }
+
+    private static void requireEmailForBugReports(boolean required) throws Exception {
+        JsonObject state = JsonHelper.parseObject(api.panelGet("/v1/panel/settings/ticket-forms").body());
+        JsonObject forms = state.getAsJsonObject("data");
+        forms.getAsJsonObject("bug").addProperty("requireEmail", required);
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/settings/ticket-forms", Map.of(
+            "expectedVersion", state.getAsJsonObject("_meta").get("version").getAsLong(),
+            "settings", forms)), 200);
+    }
+
+    @Test
+    void aSubmittedTicketNamesTheAnswersItMisses() throws Exception {
+        var response = api.publicPost("/v1/public/tickets", Map.of(
+            "type", "bug_report",
+            "subject", "Public API Test - empty",
+            "creatorName", "PublicUser",
+            "formData", Map.of("1753243804677", "The lever is stuck")
         ));
 
         JsonHelper.assertStatus(response, 400);
-        close(ticketId);
+        assertEquals(List.of("1753243846548", "1753243865490"), refusedFields(response));
+    }
+
+    @Test
+    void aReportCannotBeOpenedFromTheWebsite() throws Exception {
+        var response = api.publicPost("/v1/public/tickets", Map.of(
+            "type", "player", "subject", "Fake report", "creatorName", "PublicUser"));
+
+        JsonHelper.assertStatus(response, 400);
+        assertEquals("REPORT_NEEDS_GAME", JsonHelper.parseObject(response.body()).get("code").getAsString());
+    }
+
+    private static List<String> refusedFields(HttpResponse<String> response) {
+        return JsonHelper.parseObject(response.body()).getAsJsonArray("fieldViolations").asList().stream()
+            .map(violation -> violation.getAsJsonObject().get("field").getAsString())
+            .toList();
     }
 
     private static void close(String ticketId) throws Exception {

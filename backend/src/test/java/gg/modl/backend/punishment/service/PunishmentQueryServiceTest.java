@@ -10,14 +10,17 @@ import static gg.modl.backend.punishment.service.PunishmentTypesFixture.CONFIGUR
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.appeal.settings.AppealSettings;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.PunishmentData;
 import gg.modl.backend.punishment.data.PunishmentEvidence;
 import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.punishment.data.PunishmentStatus;
 import gg.modl.backend.punishment.dto.response.AppealEligibility;
+import gg.modl.backend.punishment.dto.response.AppealInfoView;
 import gg.modl.backend.punishment.dto.response.PunishmentPreviewView;
 import gg.modl.backend.punishment.dto.response.PunishmentResponse;
 import gg.modl.backend.punishment.dto.response.PunishmentView;
@@ -66,6 +69,48 @@ class PunishmentQueryServiceTest {
                 "appealWorkflowStatus", "rejected",
                 "locked", false));
         });
+    }
+
+    @Test
+    void theServerDecidesWhetherAnotherAppealIsPossible() {
+        harness.store(ban("PUNISH01", NOW.minusSeconds(60)));
+        when(harness.types.types().isAppealable(server, BAN)).thenReturn(true);
+        assertThat(appealInfo().canAppeal()).isTrue();
+        assertThat(appealInfo().codeRequired()).isTrue();
+
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISH01"))
+            .thenReturn(List.of(appeal("APPEAL-111111", NOW.minusSeconds(40), AppealWorkflowStatus.REJECTED)));
+        assertThat(appealInfo().canAppeal()).isFalse();
+        queries.appealSettings.setAppealsPerPunishment(2);
+        assertThat(appealInfo().canAppeal()).isTrue();
+        assertThat(appealInfo().existingAppeal()).containsEntry("id", "APPEAL-111111");
+
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISH01"))
+            .thenReturn(List.of(appeal("APPEAL-111111", NOW.minusSeconds(40), AppealWorkflowStatus.OPEN)));
+        queries.appealSettings.setAppealsPerPunishment(AppealSettings.UNLIMITED);
+        assertThat(appealInfo().canAppeal()).isFalse();
+
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISH01")).thenReturn(List.of());
+        when(harness.types.types().isAppealable(server, BAN)).thenReturn(false);
+        assertThat(appealInfo().canAppeal()).isFalse();
+    }
+
+    @Test
+    void aHiddenAppealCountsButIsNotHandedOut() {
+        harness.store(ban("PUNISH01", NOW.minusSeconds(60)));
+        when(harness.types.types().isAppealable(server, BAN)).thenReturn(true);
+        TicketSummary hidden = mock(TicketSummary.class);
+        when(hidden.isHidden()).thenReturn(true);
+        when(hidden.getAppealWorkflowStatus()).thenReturn(AppealWorkflowStatus.CLOSED);
+        when(queries.tickets.findAppealSummariesByPunishmentId("PUNISH01")).thenReturn(List.of(hidden));
+
+        assertThat(appealInfo().canAppeal()).isFalse();
+        assertThat(appealInfo().existingAppeal()).isNull();
+    }
+
+    private AppealInfoView appealInfo() {
+        AppealEligibility result = service.getPublicPunishmentWithAppealEligibility(server, "PUNISH01").orElseThrow();
+        return ((AppealEligibility.Eligible) result).info();
     }
 
     @Test

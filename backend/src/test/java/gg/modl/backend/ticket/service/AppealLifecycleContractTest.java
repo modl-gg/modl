@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.service;
 
+import static gg.modl.backend.appeal.service.AppealServices.NO_CODE;
 import static gg.modl.backend.ticket.TicketHarness.NOW;
 import static gg.modl.backend.ticket.TicketHarness.reply;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
@@ -15,11 +16,10 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.appeal.dto.request.CreateAppealRequest;
 import gg.modl.backend.appeal.service.AppealService;
+import gg.modl.backend.appeal.service.AppealServices;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.punishment.data.Punishment;
-import gg.modl.backend.punishment.enforcement.OffenderThresholdSettingsService;
-import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
 import gg.modl.backend.punishment.repository.PunishmentRecord;
 import gg.modl.backend.punishment.repository.PunishmentRepository;
 import gg.modl.backend.punishment.service.PunishmentMutationService;
@@ -30,7 +30,6 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
-import gg.modl.backend.ticket.access.ContactEmailPolicy;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
@@ -75,7 +74,7 @@ class AppealLifecycleContractTest {
             harness.ticketService().updateTicket(server, APPEAL, update("closed", true), "mod@example.com");
 
             assertThat(harness.stored(APPEAL).getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.CLOSED);
-            appeals(harness).createAppeal(server, appealRequest());
+            appeals(harness).createAppeal(server, appealRequest(), NO_CODE);
             assertThat(harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT)).hasSize(2);
         }
     }
@@ -86,7 +85,7 @@ class AppealLifecycleContractTest {
             appealablePunishment(true);
             harness.insert(appeal(AppealWorkflowStatus.OPEN));
             harness.ticketService().updateTicket(server, APPEAL, update("closed", true), "mod@example.com");
-            appeals(harness).createAppeal(server, appealRequest());
+            appeals(harness).createAppeal(server, appealRequest(), NO_CODE);
 
             assertThatThrownBy(() -> harness.ticketService().updateTicket(server, APPEAL, update("open", false), "mod@example.com"))
                 .isInstanceOfSatisfying(ConflictException.class, refusal -> assertThat(refusal.getMachineCode())
@@ -170,7 +169,7 @@ class AppealLifecycleContractTest {
         try (TicketHarness harness = start(target)) {
             appealablePunishment(false);
 
-            assertThatThrownBy(() -> appeals(harness).createAppeal(server, appealRequest()))
+            assertThatThrownBy(() -> appeals(harness).createAppeal(server, appealRequest(), NO_CODE))
                 .isInstanceOfSatisfying(ValidationException.class,
                     rejection -> assertThat(rejection.getMachineCode()).isEqualTo("PUNISHMENT_NOT_APPEALABLE"));
             assertThat(harness.tickets().findAppealSummariesByPunishmentId(PUNISHMENT)).isEmpty();
@@ -183,7 +182,7 @@ class AppealLifecycleContractTest {
             harness.insert(ticket("SUPPORT-100001").status(TicketStatus.OPEN).subject("Original"));
 
             assertThatThrownBy(() -> harness.ticketService().submitTicketForm(server, "SUPPORT-100001",
-                new SubmitTicketFormRequest("Appeal for Punishment: OTHER", null, Map.of("q", "a"), null, null, null, null), false))
+                new SubmitTicketFormRequest("Appeal for Punishment: OTHER", null, Map.of("q", "a"), null, null, null), false))
                 .isInstanceOf(ConflictException.class);
             assertThat(harness.stored("SUPPORT-100001").getSubject()).isEqualTo("Original");
         }
@@ -236,16 +235,12 @@ class AppealLifecycleContractTest {
     }
 
     private static CreateAppealRequest appealRequest() {
-        return new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, "Please unban me", null, Map.of(), List.of(), null);
+        return new CreateAppealRequest(PUNISHMENT, PLAYER_UUID, null, null, null,
+            Map.of("reason", "Please unban me"), List.of());
     }
 
     private AppealService appeals(TicketHarness harness) {
-        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(
-            types, mock(OffenderThresholdSettingsService.class), harness.database().clock());
-        return new AppealService(harness.tickets(), punishments, mutations, statusCalculator, harness.inserter(),
-            harness.announcer(), harness.transitions(), harness.content(), harness.messages(), harness.appender(), harness.uploads(),
-            harness.assembler(), new ContactEmailPolicy(() -> false), types, harness.database().unitOfWork(),
-            harness.database().clock());
+        return new AppealServices(harness, punishments, mutations, types).appeals;
     }
 
     private TicketHarness start(DialectTarget target) {

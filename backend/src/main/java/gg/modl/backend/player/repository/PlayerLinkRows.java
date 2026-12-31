@@ -15,10 +15,12 @@ import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.AddressVpnStatus;
 import gg.modl.backend.player.address.AddressShare;
 import gg.modl.backend.player.address.LinkCandidate;
+import gg.modl.backend.player.address.RecentAddresses;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,6 +37,7 @@ public final class PlayerLinkRows {
         .comparing(PlayerLinksRecord::getPlayerId)
         .thenComparing(PlayerLinksRecord::getLinkedPlayerId);
     private static final Integer FLAG_SET = 1;
+    private static final int RECENT_ADDRESSES = 200;
 
     private final DSLContext dsl;
     private final InsertIfAbsent insertIfAbsent;
@@ -56,6 +59,20 @@ public final class PlayerLinkRows {
             .where(mine.PLAYER_ID.eq(playerId))
             .orderBy(mine.IP)
             .fetch(row -> new AddressShare(row.value1(), row.value2() != null, VpnStatus.fromStored(row.value3())));
+    }
+
+    RecentAddresses recentAddresses(Instant since, int sharedAccountLimit) {
+        PlayerIps recent = PLAYER_IPS.as("r");
+        Field<String> beyondLimit = accountBeyond(recent.IP, null, sharedAccountLimit).as("beyond_limit");
+        Map<String, Boolean> crowdedByPlayer = new HashMap<>();
+        dsl.select(recent.PLAYER_ID, beyondLimit)
+            .from(recent)
+            .where(recent.LAST_SEEN_AT.ge(since))
+            .orderBy(recent.LAST_SEEN_AT.desc(), recent.PLAYER_ID, recent.IP)
+            .limit(RECENT_ADDRESSES)
+            .forEach(row -> crowdedByPlayer.putIfAbsent(row.value1(), row.value2() != null));
+        int crowded = (int) crowdedByPlayer.values().stream().filter(Boolean::booleanValue).count();
+        return new RecentAddresses(crowdedByPlayer.size(), crowded);
     }
 
     public static Field<String> accountBeyond(Field<String> ip, @Nullable String excludedPlayerId, int limit) {

@@ -60,7 +60,7 @@ class LiveModerationRepositoriesContractTest {
             assertThat(repository.findAutomodTicketIds(List.of("t1", "t2", "t".repeat(500)))).containsExactly("t1");
             assertThat(repository.findAutomodTicketIds(List.of())).isEmpty();
 
-            JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+            JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
                 database.childRows(), database.jsonColumns());
             TicketSearchFilter automodOnly = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), List.of(), true);
             TicketSearchFilter everything = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), List.of(), false);
@@ -125,7 +125,7 @@ class LiveModerationRepositoriesContractTest {
             openTicket(database, repository, "t1", "p1", "1");
             String longest = "\u6f22".repeat(WindowLine.MAX_EVIDENCE_CODE_POINTS);
             List<EpisodeEvidence> evidence = IntStream.rangeClosed(1, LONGEST_EVIDENCE_LINES)
-                .mapToObj(line -> EpisodeEvidence.chat(line, longest, NOW, "lobby", true))
+                .mapToObj(line -> EpisodeEvidence.chat(line, "Steve", longest, NOW, "lobby", true))
                 .toList();
             AutomodEpisodeRow episode = new AutomodEpisodeRow("e1", "t1", "p1", "1", EpisodeSource.CHAT, NOW, evidence, null,
                 EpisodeDecision.PENDING, null, null, null, "f1");
@@ -268,6 +268,6 @@ class LiveModerationRepositoriesContractTest {
 
     private static AutomodEpisodeRow episode(String id, String ticketId, Instant openedAt) {
         return new AutomodEpisodeRow(id, ticketId, "p1", "1", EpisodeSource.CHAT, openedAt,
-            List.of(EpisodeEvidence.chat(7, "line", openedAt, "lobby", true)), null, EpisodeDecision.PENDING, null, null, null, "f1");
+            List.of(EpisodeEvidence.chat(7, "Steve", "line", openedAt, "lobby", true)), null, EpisodeDecision.PENDING, null, null, null, "f1");
     }
 }

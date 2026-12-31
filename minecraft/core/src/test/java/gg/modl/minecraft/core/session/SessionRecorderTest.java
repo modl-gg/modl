@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -126,6 +128,7 @@ class SessionRecorderTest {
     private void recordJoin() {
         CachedProfile profile = registry.createProfile(player, connection);
         recorder.recordJoin(new SessionRecorder.Joining(player, "Alex", connection, profile,
-                new PlayerLoginRequest(player.toString(), "Alex", "203.0.113.7", null, "hub"), profile.mutes().snapshot())).join();
+                new PlayerLoginRequest(player.toString(), "Alex", "203.0.113.7", null, "hub"), profile.mutes().snapshot(),
+                Collections.<WaitingAppealCode>emptyList())).join();
     }
 }

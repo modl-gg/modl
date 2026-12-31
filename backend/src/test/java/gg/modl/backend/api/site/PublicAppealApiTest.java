@@ -12,6 +12,7 @@ import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDatabase;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -58,12 +59,23 @@ class PublicAppealApiTest {
             "executedAt", "2026-01-01T00:00:00Z",
             "success", true)), 200);
 
-        var createAppeal = api.publicPost("/v1/public/appeals", Map.of(
+        Map<String, Object> appeal = Map.of(
             "punishmentId", punishmentId,
             "playerUuid", testUuid,
             "email", "test@example.com",
-            "reason", "API test appeal - auto cleanup"
-        ));
+            "additionalData", Map.of("why", "API test appeal - auto cleanup")
+        );
+        var withoutCode = api.publicPost("/v1/public/appeals", appeal);
+        assertEquals(400, withoutCode.statusCode());
+        assertEquals("APPEAL_CODE_REQUIRED", JsonHelper.parseObject(withoutCode.body()).get("code").getAsString());
+
+        var codeRequest = api.publicPost("/v1/public/appeals/codes", Map.of("punishmentId", punishmentId));
+        JsonHelper.assertStatus(codeRequest, 200);
+        assertFalse(JsonHelper.parseObject(codeRequest.body()).has("code"), "The answer must not carry the code");
+        Map<String, Object> withCode = new HashMap<>(appeal);
+        withCode.put("code", TestDatabase.getInstance().findAppealCode(punishmentId));
+
+        var createAppeal = api.publicPost("/v1/public/appeals", withCode);
         JsonHelper.assertStatus(createAppeal, 201);
         var json = JsonHelper.parseObject(createAppeal.body());
         assertTrue(json.has("appealId"), "The response must carry the created id");

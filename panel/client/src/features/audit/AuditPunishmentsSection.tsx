@@ -7,6 +7,8 @@ import { formatChartDateLabel } from '@/lib/time/date-utils';
 import { AuditPunishmentsList } from './AuditPunishmentsList';
 import { CHART_AXIS_PROPS, CHART_BAR_STYLE, CHART_GRID_PROPS, ChartEmpty, ChartTooltip } from './ChartKit';
 
+const TYPE_ROW_HEIGHT = 26;
+
 function issuerLabel(issuer: StaffPunishmentCount, t: TFunction): string {
   switch (issuer.kind) {
     case 'staff':
@@ -46,11 +48,11 @@ function PunishmentAnalyticsCharts({ analytics }: { analytics: PunishmentAnalyti
           {byType.length === 0 ? (
             <ChartEmpty>{t('audit.noPunishmentTypeData')}</ChartEmpty>
           ) : (
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={byType}>
-                <CartesianGrid {...CHART_GRID_PROPS} />
-                <XAxis dataKey="type" {...CHART_AXIS_PROPS} />
-                <YAxis {...CHART_AXIS_PROPS} />
+            <ResponsiveContainer width="100%" height={Math.max(250, byType.length * TYPE_ROW_HEIGHT)}>
+              <BarChart data={byType} layout="vertical">
+                <CartesianGrid {...CHART_GRID_PROPS} horizontal={false} vertical />
+                <XAxis type="number" allowDecimals={false} {...CHART_AXIS_PROPS} />
+                <YAxis type="category" dataKey="type" interval={0} width={130} {...CHART_AXIS_PROPS} />
                 <Tooltip cursor={false} content={<ChartTooltip formatName={formatCountName} />} />
                 <Bar dataKey="count" fill="var(--color-destructive-text)" style={CHART_BAR_STYLE} />
               </BarChart>

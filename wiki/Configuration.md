@@ -16,7 +16,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Storage > Database |
 | Release mirror | `embedded.download-url` | `MODL_UPDATE_BASE_URL` | |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
-| IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Storage > Retention |
+| IP history, notifications, log, replay, and file retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Storage > Retention |
 | IP lookups, shared address limit | | | Settings > Moderation > Player addresses |
 | Everything else | defaults below | environment variables | |
 
@@ -87,7 +87,7 @@ A fresh Paper, Folia, or Spigot server with proxy forwarding enabled, or a fresh
 
 ## Environment variables
 
-For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. In `.env`, put a value with `$`, `#`, quotes, or spaces in single quotes. Empty values count as unset. `MODL_MAX_UPLOAD_MB` and `MODL_MAX_STORAGE_GB` (Settings > System > Storage), `MODL_BACKUP_KEEP` and `MODL_BACKUP_HOUR` (Settings > System > Storage > Database), and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Storage > Retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
+For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. In `.env`, put a value with `$`, `#`, quotes, or spaces in single quotes. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, and `MODL_MAX_VISITOR_GB` (Settings > System > Storage), `MODL_BACKUP_KEEP` and `MODL_BACKUP_HOUR` (Settings > System > Storage > Database), and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Storage > Retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -142,6 +142,7 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_MAX_UPLOAD_MB` | `100` | Largest single upload, 1 to 10240. |
 | `MODL_IMPORT_MAX_UPLOAD_MB` | `500` | Largest import file from another plugin. |
 | `MODL_MAX_STORAGE_GB` | `0` | Total upload storage, `0` = no limit. Set it on hosts with a disk quota. |
+| `MODL_MAX_VISITOR_GB` | `10` | Space for all files visitors attach to tickets and appeals, `0` = no limit. |
 | `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` | `PT24H` | How long an upload never submitted, or an article file no article uses any more, is kept (ISO 8601, `PT1H` to `P30D`). |
 | `MODL_UPDATE_CHECK` | panel setting | `false` sends no update request. |
 | `MODL_PRE_UPDATE_BACKUP` | `true` | `false` skips the backup before an update. |
@@ -169,4 +170,4 @@ Settings > Moderation > Player addresses (owner only) sets the IP lookup used fo
 
 The panel sends each address once and refreshes it after 30 days.
 
-Accounts are linked by shared public addresses. Private, loopback, carrier-grade NAT, and VPN addresses never link, and an address used by more accounts than the shared address limit (default 10) is skipped. An alt-blocking ban follows only accounts that share an address the provider reported as not a VPN, checked whenever the ban is enforced; with lookups off, or for an address still unknown, it does not follow them.
+Accounts are linked by shared public addresses. Private, loopback, carrier-grade NAT, and VPN addresses never link, and an address used by more accounts than the shared address limit (default 10), such as a school or dorm, is skipped and marked in the player's Accounts tab. The panel warns that real IPs are hidden only when at least 90% of the most recent players of the last 7 days (20 or more) come from such addresses. An alt-blocking ban follows only accounts that share an address the provider reported as not a VPN, checked whenever the ban is enforced; with lookups off, or for an address still unknown, it does not follow them.

@@ -81,6 +81,11 @@ public class PlayerStatusCalculator {
         return isPunishmentActive(punishment) || punishment.isUnstarted();
     }
 
+    public boolean holdsBan(List<Punishment> punishments) {
+        return punishments.stream().anyMatch(punishment ->
+            getEffectiveCategory(punishment) == ResolvedCategory.BAN && isPunishmentActiveOrUnstarted(punishment));
+    }
+
     private boolean countsTowardStanding(Punishment punishment) {
         if (punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL) {
             return false;

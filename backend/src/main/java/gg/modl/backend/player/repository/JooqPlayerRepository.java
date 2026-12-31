@@ -25,6 +25,7 @@ import gg.modl.backend.player.address.IpGeo;
 import gg.modl.backend.player.address.IpHistoryKey;
 import gg.modl.backend.player.address.IpPruneBatch;
 import gg.modl.backend.player.address.LinkCandidate;
+import gg.modl.backend.player.address.RecentAddresses;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
@@ -236,6 +237,11 @@ public class JooqPlayerRepository implements PlayerRepository {
     @Override
     public List<AddressShare> addressShares(String playerId, int sharedAccountLimit) {
         return unitOfWork.read(() -> links.addressShares(playerId, sharedAccountLimit));
+    }
+
+    @Override
+    public RecentAddresses recentAddresses(Instant since, int sharedAccountLimit) {
+        return unitOfWork.read(() -> links.recentAddresses(since, sharedAccountLimit));
     }
 
     @Override

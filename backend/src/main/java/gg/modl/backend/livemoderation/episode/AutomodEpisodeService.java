@@ -43,7 +43,7 @@ public class AutomodEpisodeService {
     public static final String EPISODE_NO_SUGGESTION = "AUTOMOD_EPISODE_NO_SUGGESTION";
     public static final String EPISODE_TYPE_INELIGIBLE = "AUTOMOD_EPISODE_TYPE_INELIGIBLE";
     static final String REVIEWED_REPLY = "Every finding on this ticket was reviewed.";
-    static final String DISMISSED_REASON = "Automod episode dismissed by staff";
+    static final String DISMISSED_REASON = "AutoMod episode dismissed by staff";
 
     private final AutomodEpisodeRepository episodes;
     private final AgreementRecorder agreements;

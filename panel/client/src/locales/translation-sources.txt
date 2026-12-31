@@ -1,3 +1,4 @@
+appeals.alreadyAppealed b8c43f44dc3343d4
 appeals.appealApproved fb4872ef6899ef71
 appeals.appealApprovedDesc 9677c9177eaf5f48
 appeals.appealIdLabel 26e8fd23529ad668
@@ -12,6 +13,13 @@ appeals.cannotAppealDesc 40b86ccd2400d0d7
 appeals.cannotAppealInactive 5fcb42816dce78e7
 appeals.cannotAppealInactiveDesc 5b4b5183b866bec2
 appeals.checkStatus 69cd3590300a68c6
+appeals.code.afterRejoin a81ec4dedca51ab8
+appeals.code.expired 5ec860e54c67df39
+appeals.code.inChat 311257a1c4934ac6
+appeals.code.label 340f463033e0fd5d
+appeals.code.onBanScreen 64a650aef674f3ad
+appeals.code.renew 42cc251ca8e5f50c
+appeals.code.wrong 3072ea1a547a15e3
 appeals.dateLabel 99c40ab405926cb5
 appeals.defaultReasonDesc b0683ae461ed61a2
 appeals.defaultSectionTitle e021c66ec0da5cd0
@@ -65,6 +73,7 @@ attachment.download d6eafe8235910042
 attachment.downloadTitle b3478c899cbc8f3b
 attachment.downloadWarning b02a7d8fdd895919
 attachment.fit 7d7f02e18d4b392b
+attachment.missing d7c41a7c3d5149fe
 attachment.mute 8dd6857baf026850
 attachment.nextFile 96a7485b66f15870
 attachment.pageNumber 7f48928e1c0fd75b
@@ -866,8 +875,12 @@ player.addNoteFailed 7b42d4366a395851
 player.addNoteToTitle 755519764c040fb5
 player.addTicketNamed cc9c0eff39f02f48
 player.addTickets a2796ef6658ca193
+player.addresses.crowded 36bfc2ff05a7343e
+player.addresses.firstSeen 32fbd28bce07040c
 player.addresses.hosting b4ec9bba800b2844
+player.addresses.lastSeen 21fd79c7de52e1cf
 player.addresses.locationUnknown 2fad2d87e767ac04
+player.addresses.logins 543eb6e59b2d9076
 player.addresses.none 53e281f11cf6874b
 player.addresses.seen 786198e47fa893f2
 player.addresses.title 76179aafc43c51f3
@@ -924,6 +937,7 @@ player.noLinkedAccounts 55fc4994dfe48130
 player.noOpenReports 2f04a4cfea092764
 player.noPreviousNames 95b2bf8d8b1e4621
 player.noRecentHistory 3aaa7f1b14f81386
+player.noRecentTickets ec6a7f66655fb0d3
 player.noReplays c5da98099e79d06a
 player.noStaffNotes 8994e595b089b4a9
 player.noTickets cfbe363129eed159
@@ -1011,9 +1025,9 @@ playerTicket.loading ede3b0d7372eba84
 playerTicket.noSubject 3c2ec1068813b056
 playerTicket.notFound 795b9ff31ecc9438
 playerTicket.notFoundDesc 5bfa0681ad882572
+playerTicket.openedBy a6dff518f1970d22
 playerTicket.replyFailed 45e505432369c45c
 playerTicket.replyLabel c253f451bdd56431
-playerTicket.reportedBy 0e4421f41badadaa
 playerTicket.resendCode b97457409ab5b375
 playerTicket.selectedFile 0be09bb32002c3b2
 playerTicket.sendReply 625aafc3a9bd3c32
@@ -1157,6 +1171,7 @@ refusals.alreadySubmitted f80e77702b16a5fc
 refusals.assigneeNotStaff edf6666cf0824533
 refusals.databaseMoving 47abd0f32d951fb5
 refusals.evidenceLimit 8321e73150c35c96
+refusals.formChanged 49571af7e53c44e7
 refusals.inviteAlreadyStaff 3ed73c73fce3efcd
 refusals.inviteNoneSent a56fa4c23210e4cb
 refusals.inviteOwner 6c9e608988f439a1
@@ -1170,6 +1185,7 @@ refusals.uploadMissing 92c390491341dc05
 refusals.uploadNotAllowed 90263ba5e9dcbecb
 refusals.verificationCooldown dcad265cd88a8dc0
 refusals.verificationLocked e0e47b88b56b93d1
+refusals.visitorStorageFull 8a18ae4d23df6d85
 replayViewer.back 524dc7507156d39c
 replayViewer.camera.firstPerson 325ec9f26ca13406
 replayViewer.camera.follow 17fcb189e45701d3
@@ -1342,6 +1358,10 @@ settings.ai.statusReady ea304159bd409cd3
 settings.ai.tabs.reports dacca3cba3f346a4
 settings.ai.test 5bcf311b19d80c56
 settings.ai.title 8791254537f430ca
+settings.appeals.codeRequired bfd4a26159f23668
+settings.appeals.codeRequiredHint c5fb7ea4dadd14cf
+settings.appeals.perPunishment 753e9b1b27b47c79
+settings.appeals.unlimited 477afae7a5b4a105
 settings.authenticator.codesDesc ca78950db84a1de0
 settings.authenticator.codesRemaining_one ccdaecaaba4eb601
 settings.authenticator.codesRemaining_other f43f61ba5b49e21d
@@ -1382,6 +1402,10 @@ settings.dataRetention.auditLog e4d36f9a4e22d3a2
 settings.dataRetention.chatLogs 97cb82ddcc9e8513
 settings.dataRetention.days ab51004e9d71a485
 settings.dataRetention.description 835753b38c86d9b9
+settings.dataRetention.files aac9a2fd0fb0ce00
+settings.dataRetention.filesDisabledWarning e7ef4764762f0559
+settings.dataRetention.filesEnabled a7243ecfd104d5ef
+settings.dataRetention.filesExemption 466527af7820929d
 settings.dataRetention.limits.ipHistoryDays.label abe32ba2fbad924d
 settings.dataRetention.limits.notificationDays.label 5c7f5c0ca3fc3dc7
 settings.dataRetention.loadFailed ab77de09798995c8
@@ -1597,8 +1621,8 @@ settings.live.health.projection 2e10de69e03062e2
 settings.live.health.reportsOnly 8bc0ae2a242b60e5
 settings.live.health.screened e2d240ee964f375f
 settings.live.health.severeOnly 7e5f279030dd42b6
-settings.live.health.tickets_one d7618d0c2a64f21d
-settings.live.health.tickets_other 7d3fe562c754227a
+settings.live.health.tickets_one 2d99899a0ca8bdb5
+settings.live.health.tickets_other 8322b5ed4bfa0600
 settings.live.health.title 55898449eb74fb2e
 settings.live.health.tokens 24f430123ed36c03
 settings.live.health.transcribed ef0886d1280a1fa0
@@ -1623,9 +1647,9 @@ settings.live.outcomes.notTicketed_other 0d34685d47f362e2
 settings.live.outcomes.staffAgreed 2dff10f6a8b7e698
 settings.live.outcomes.ticketScore cb27f80bd67c4f03
 settings.live.outcomes.ticketWithoutEscalation c68cb640eab294f7
-settings.live.outcomes.ticketsPerDay 8f8e7774d5fd683e
+settings.live.outcomes.ticketsPerDay 3cb20bddadd4b4c3
 settings.live.outcomes.title 912d8e962acfe5e9
-settings.live.outcomes.webhook ee7e4a210597255a
+settings.live.outcomes.webhook 4b3421c6b8aa5ef9
 settings.live.percent bbf3f11cb5b43e70
 settings.live.raid.flaggedFloor 15280cd5f9b1ca06
 settings.live.raid.flaggedShare 707210a503831606
@@ -1809,16 +1833,13 @@ settings.page.length adc95605a1b30c73
 settings.page.lengthByOffenses fdcfca17272532bb
 settings.page.lengthBySeverity 5d2a23debedcfafc
 settings.page.lengths 61af5be925d9416a
-settings.page.lowSeverity 8c8b92aefebde711
 settings.page.modifyPermissionDenied 497a0c02cb44b8eb
 settings.page.permanentUntilSkinChange 296774c495b44a57
 settings.page.permanentUntilUsernameChange 797f41e01f5b9346
 settings.page.playerDescription 01409af8deafc2a9
 settings.page.playerDescriptionPlaceholder b94172f2fadb29e5
 settings.page.punishmentName dcd1d5223f73b3a9
-settings.page.regularSeverity a529947c34f0b030
 settings.page.revealApiKeyFailed 3a33bd63d036b93d
-settings.page.severeSeverity 604740a26b3fb907
 settings.page.silentByDefault 18da2a9141c9fe8e
 settings.page.silentByDefaultHint ec439ae7ff6b2332
 settings.page.staffDescription a3d9c771d85ff08d
@@ -1829,6 +1850,7 @@ settings.page.updatePunishmentTypeFailed 80bcce8d46f2309c
 settings.page.uploadFailed 6efc5d27f30b20c1
 settings.page.uploadFailedDesc ed7e08ba27c439b4
 settings.pages.aiModeration 4d808aae7581d1c0
+settings.pages.appeals 03e8c5a5693afbad
 settings.pages.customCss 9d3b9a0e78eaa728
 settings.pages.dataRetention 71f7f6993a05b93f
 settings.pages.email 969ccbd3cf6300ec
@@ -1892,7 +1914,7 @@ settings.playerAddresses.choiceTitle 3d75fe5a9fe88c86
 settings.playerAddresses.forwardingFix 5706f20f4b102956
 settings.playerAddresses.forwardingNonPublic 2171e4249648c86d
 settings.playerAddresses.forwardingNonPublicUnknown fa79889dc6136282
-settings.playerAddresses.forwardingShared 659fd2be61821b3c
+settings.playerAddresses.forwardingShared e1d7de571d87d98d
 settings.playerAddresses.forwardingTitle 10184931072efb7d
 settings.playerAddresses.getKey eff8d59d9100c5c4
 settings.playerAddresses.keyInvalid 57dbc22e07080999
@@ -1972,7 +1994,6 @@ settings.replays.radius 6fe0661c82d10d34
 settings.replays.recordEveryPlayer d9bbef20040e174a
 settings.replays.recordOnAnticheatFlag 7f1c64fdf57198a0
 settings.replays.recording 80e8dd1a5a05f707
-settings.replays.retention 3b1f58d94eacf04f
 settings.replays.seconds 59f006d63bd009b7
 settings.replays.serverAnticheat fd6a650f579b6b6b
 settings.replays.serverReplays 178657fde139916d
@@ -2315,6 +2336,7 @@ settings.storage.limits.backupHour.label d8912f144293fd2d
 settings.storage.limits.backupKeep.label 12c1a49edf0d6cf7
 settings.storage.limits.maxStorageGb.label 7f577838063a55be
 settings.storage.limits.maxUploadMb.label 47e44358e087459a
+settings.storage.limits.maxVisitorGb.label a249feb346c6114b
 settings.storage.limitsTitle dffb64dc70011ecf
 settings.storage.loadFailed 60b6254938a75f34
 settings.storage.move 6ecc3df6bffdd06c
@@ -2621,7 +2643,7 @@ settings.webhook.embedTitlePlaceholder 3df0b431b793c002
 settings.webhook.enableWebhook 9ae39075bad8ecb3
 settings.webhook.example fce4b1151364eaf6
 settings.webhook.failureEvents.auditLogs 83825da33d6197ef
-settings.webhook.failureEvents.automod 16cb76c2ba73226c
+settings.webhook.failureEvents.automod fdb2b24395ef2168
 settings.webhook.failureEvents.newPunishments f522f7ec4e186f77
 settings.webhook.failureEvents.newTickets 53cec33369e0b8fb
 settings.webhook.failureEvents.test 3f0a377ba0a4a460
@@ -2773,8 +2795,7 @@ ticket.automod.dropped_one a105e23b6942d9b7
 ticket.automod.dropped_other 24f755015258c583
 ticket.automod.selfHarm 48d8b77dcd75e4c6
 ticket.automod.threats 0631f1283421bd4e
-ticket.automod.title_one 2282c3c433dc0d7d
-ticket.automod.title_other f94a41a0ce649f67
+ticket.automod.title 855686c9a7d980f2
 ticket.automod.unreviewed dc9250522c33e458
 ticket.automod.voiceSegment c2a086d8f82a32a5
 ticket.avatarAlt 76f020668cd26de0
@@ -2872,7 +2893,7 @@ ticketClaim.staffCommandIntro 3e8eb4b820797d5b
 ticketClaim.staffTitle fdc17d529370ecc3
 tickets.addLabelFailed 5cc8d84625630cd8
 tickets.assignee 5e20d20e3978dcf8
-tickets.automod 54887be2b6e7ee2c
+tickets.automod a3ed97174f90d79e
 tickets.bugReport a79b02e8595f17a8
 tickets.bulk.addLabel e3488b9096633f44
 tickets.bulk.apply 31e392d1c0378bec

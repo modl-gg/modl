@@ -13,6 +13,7 @@ export const REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
   ['UPLOAD_TEMPORARY_LIMIT', 'refusals.temporaryUploadLimit'],
   ['UPLOAD_RECORD_LIMIT', 'refusals.recordUploadLimit'],
   ['STORAGE_FULL', 'refusals.storageFull'],
+  ['UPLOAD_VISITOR_STORAGE_FULL', 'refusals.visitorStorageFull'],
   ['EVIDENCE_TOKEN_INVALID', 'evidence.invalidToken'],
   ['EVIDENCE_UPLOAD_LIMIT', 'refusals.evidenceLimit'],
   ['EVIDENCE_URL_INVALID', 'evidence.submitFailed'],
@@ -20,6 +21,9 @@ export const REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
   ['TICKET_ASSIGNEE_NOT_STAFF', 'refusals.assigneeNotStaff'],
   ['TICKET_REPLY_ALREADY_SENT', 'refusals.replyAlreadySent'],
   ['TICKET_THREAD_FULL', 'publicReply.threadFull'],
+  ['APPEAL_CODE_WRONG', 'appeals.code.wrong'],
+  ['APPEAL_LIMIT_REACHED', 'appeals.alreadyAppealed'],
+  ['APPEAL_IN_PROGRESS', 'appeals.alreadyAppealed'],
   ['DATABASE_MOVING', 'refusals.databaseMoving'],
   ['STAFF_INVITE_EMAIL_INVALID', 'auth.invalidEmail'],
   ['STAFF_INVITE_OWNER_EMAIL', 'refusals.inviteOwner'],
@@ -31,6 +35,7 @@ export const REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
 export const TIMED_REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
   ['VERIFICATION_COOLDOWN', 'refusals.verificationCooldown'],
   ['VERIFICATION_LOCKED', 'refusals.verificationLocked'],
+  ['APPEAL_CODE_LOCKED', 'refusals.verificationLocked'],
 ]);
 
 const UNKNOWN_WAIT_KEY = 'toast.rateLimitExceededDesc';

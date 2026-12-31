@@ -630,7 +630,7 @@
         "newTickets": "new ticket",
         "newPunishments": "new punishment",
         "auditLogs": "audit log",
-        "automod": "automod alert",
+        "automod": "AutoMod alert",
         "test": "test message"
       },
       "failureReasons": {
@@ -675,7 +675,11 @@
       "loadFailed": "Could not load the data retention settings.",
       "replaysKeep": "Delete after",
       "voiceClips": "Voice clips",
-      "voiceLogs": "Voice activity logs"
+      "voiceLogs": "Voice activity logs",
+      "files": "Ticket, appeal, and evidence files",
+      "filesEnabled": "Delete old files automatically",
+      "filesExemption": "Files of open tickets and appeals, and of punishments in force or not started, are kept. The days count from when those end.",
+      "filesDisabledWarning": "Files are kept forever, so they can fill the disk."
     },
     "page": {
       "title": "Settings",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "You do not have permission to modify these settings.",
       "createPunishmentTypeFailed": "Could not create the punishment type",
       "deletePunishmentTypeFailed": "Could not delete the punishment type",
-      "lowSeverity": "Low severity",
-      "regularSeverity": "Regular severity",
-      "severeSeverity": "High severity",
       "silentByDefaultHint": "Not announced in chat.",
       "canBeAltBlockingHint": "Staff can also block the player's other accounts.",
       "canBeStatWipingHint": "Staff can wipe the player's stats when it ends.",
@@ -1088,7 +1089,7 @@
       "forwardingTitle": "Real player IPs are not being forwarded",
       "forwardingNonPublic": "Players are connecting from private or local addresses (first seen on {{server}}), so modl does not link accounts by those addresses.",
       "forwardingNonPublicUnknown": "Players are connecting from private or local addresses, so modl does not link accounts by those addresses.",
-      "forwardingShared": "One address is used by more accounts than the shared address limit, so linking by it is paused. This usually means a proxy, tunnel, or DDoS protection hides the real player IPs.",
+      "forwardingShared": "Nearly all recent players come from a few shared addresses, so modl does not link accounts by them. This usually means a proxy, tunnel, or DDoS protection hides the real player IPs.",
       "forwardingFix": "Turn on real-IP forwarding (PROXY protocol or IP forwarding) in your proxy, tunnel, or DDoS protection.",
       "openSettings": "Open player addresses settings",
       "choiceTitle": "VPN lookups",
@@ -1288,6 +1289,9 @@
         },
         "backupHour": {
           "label": "Nightly backup hour"
+        },
+        "maxVisitorGb": {
+          "label": "Files from visitors"
         }
       },
       "saveFailed": "Could not save the change.",
@@ -1409,7 +1413,8 @@
       "replays": "Replays",
       "transcription": "Transcription",
       "voiceChat": "Voice chat",
-      "liveModeration": "Live moderation"
+      "liveModeration": "Live moderation",
+      "appeals": "Appeals"
     },
     "saveBar": {
       "unsaved": "Unsaved changes",
@@ -1496,7 +1501,6 @@
       "stateOn": "on",
       "stateOff": "off",
       "loadFailed": "Could not load the replay settings.",
-      "retention": "Retention",
       "recording": "Recording"
     },
     "transcription": {
@@ -1601,8 +1605,8 @@
         "screened": "{{share}} of lines screened in the last hour.",
         "dropped_one": "{{count}} line dropped in the last hour.",
         "dropped_other": "{{count}} lines dropped in the last hour.",
-        "tickets_one": "{{count}} automod ticket today.",
-        "tickets_other": "{{count}} automod tickets today.",
+        "tickets_one": "{{count}} AutoMod ticket today.",
+        "tickets_other": "{{count}} AutoMod tickets today.",
         "projection": "About {{escalations}} escalations and {{lines}} screened lines a day.",
         "tokens": "About {{screening}} screening tokens and {{escalation}} escalation tokens a day.",
         "cost": "About {{cost}} a day at the entered prices.",
@@ -1710,10 +1714,10 @@
         "notTicketed_other": "{{count}} flags not ticketed in the last 24 hours",
         "alertSelfHarm": "Alert on self-harm",
         "alertThreats": "Alert on threats",
-        "ticketsPerDay": "Automod tickets per day",
+        "ticketsPerDay": "AutoMod tickets per day",
         "ticketWithoutEscalation": "Open tickets without escalation",
         "ticketScore": "Screening score",
-        "webhook": "Send automod tickets to webhooks",
+        "webhook": "Send AutoMod tickets to webhooks",
         "staffAgreed": "Agreement"
       },
       "raid": {
@@ -1781,6 +1785,12 @@
       "newOption": "Type a new option first.",
       "noComma": "Options for checkboxes can't contain a comma.",
       "duplicateOption": "This option is already in the list."
+    },
+    "appeals": {
+      "codeRequired": "Appeal code from the game",
+      "codeRequiredHint": "Players join the server to get a code before they can appeal.",
+      "unlimited": "Unlimited appeals",
+      "perPunishment": "Appeals per punishment"
     }
   },
   "dashboard": {
@@ -1863,7 +1873,7 @@
       "voice": "Voice clip"
     },
     "source": "Source",
-    "automod": "Automod"
+    "automod": "AutoMod"
   },
   "ticket": {
     "backToTickets": "Back to tickets",
@@ -2019,8 +2029,7 @@
       "tracks_other": "{{count}} tracks"
     },
     "automod": {
-      "title_one": "{{count}} automod episode",
-      "title_other": "{{count}} automod episodes",
+      "title": "AutoMod Suggestion",
       "agreed": "Agreed",
       "disagreed": "Disagreed",
       "unreviewed": "Not reviewed",
@@ -2222,7 +2231,9 @@
     "inviteOwner": "This address belongs to the owner.",
     "inviteAlreadyStaff": "This address already belongs to a staff member.",
     "invitePending": "An invitation for this address is already pending.",
-    "inviteNoneSent": "No invitation was sent."
+    "inviteNoneSent": "No invitation was sent.",
+    "formChanged": "This form has changed. Check \"{{label}}\" and send it again.",
+    "visitorStorageFull": "Files can't be attached right now because the space for them is full. You can still send your message without files."
   },
   "search": {
     "searchPlayers": "Search players...",
@@ -2884,8 +2895,12 @@
       "vpnYes": "Yes",
       "vpnNo": "No",
       "hosting": "Hosting",
+      "crowded": "Shared by many, not linked",
       "seen": "First seen {{first}} · last seen {{last}} · logins: {{logins}}",
-      "title": "Addresses"
+      "title": "Addresses",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "logins": "Logins"
     },
     "location": "Location",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2913,7 +2928,8 @@
     "linkedAccounts": "Linked accounts",
     "previousNames": "Previous names",
     "noRecentHistory": "No recent history",
-    "showAllHistory": "Show all"
+    "showAllHistory": "Show all",
+    "noRecentTickets": "No recent tickets"
   },
   "punishment": {
     "applied": "Punishment applied",
@@ -3095,7 +3111,7 @@
     "completeChatReport": "Complete your chat report",
     "completeSupportRequest": "Complete your support request",
     "completeTicket": "Complete your {{type}} ticket",
-    "reportedBy": "Reported by {{name}}",
+    "openedBy": "Opened by {{name}}",
     "linkMinecraftAccount": "Link your Minecraft account",
     "staffBadge": "Staff",
     "systemBadge": "System",
@@ -3168,6 +3184,16 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "closed": "Closed"
+    },
+    "alreadyAppealed": "This punishment has already been appealed.",
+    "code": {
+      "onBanScreen": "Join the server to get your code. It's shown on the ban screen.",
+      "inChat": "Join the server to see your code. Already online? Check your chat.",
+      "afterRejoin": "Rejoin the server to see your code in chat.",
+      "label": "Code",
+      "wrong": "This code is wrong.",
+      "expired": "The code has expired.",
+      "renew": "Get a new code"
     }
   },
   "submitTicket": {
@@ -3668,6 +3694,7 @@
     "unreadable": "This file could not be opened.",
     "tooLarge": "This file is too large to preview.",
     "pageUnreadable": "This page could not be shown.",
-    "truncated": "Only the first {{size}} is shown."
+    "truncated": "Only the first {{size}} is shown.",
+    "missing": "This file no longer exists."
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMediaTrustPolicy } from '../media/evidence-utils.ts';
-import { attachmentTarget, previewKindOf, targetName } from './attachment-target.ts';
+import { attachmentTarget, previewKindOf, storedDownloadUrl, targetName } from './attachment-target.ts';
 
 const ORIGIN = 'http://203.0.113.7:8080';
 const policy = createMediaTrustPolicy(ORIGIN, 'https://media.example.com/bucket');
@@ -75,4 +75,13 @@ await test('pages of this panel open directly and unusable addresses do nothing'
   assert.equal(actionOf('javascript:alert(1)//a.png'), 'none');
   assert.equal(actionOf('//evil.example.net/a.png'), 'none');
   assert.equal(actionOf(''), 'none');
+});
+
+await test('only files stored here have a download address to check', () => {
+  const urlOf = (url: string) => storedDownloadUrl(attachmentTarget({ url, name: 'file' }, policy));
+  assert.equal(urlOf(`${UPLOADS}shot.png`), `${UPLOADS}shot.png?download=true`);
+  assert.equal(urlOf(`${UPLOADS}pack.zip`), `${UPLOADS}pack.zip?download=true`);
+  assert.equal(urlOf('https://files.example.net/a.png'), null);
+  assert.equal(urlOf('/panel/tickets/T-1'), null);
+  assert.equal(urlOf(''), null);
 });

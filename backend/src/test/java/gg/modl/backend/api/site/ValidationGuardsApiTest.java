@@ -50,7 +50,7 @@ class ValidationGuardsApiTest {
     @Test
     void aNonFiniteNumberInFormDataIsRefused() throws Exception {
         JsonHelper.assertStatus(api.publicPost("/v1/public/tickets",
-            "{\"type\":\"bug_report\",\"subject\":\"Non-finite\",\"formData\":{\"size\":1e400}}"), 400);
+            "{\"type\":\"bug_report\",\"formData\":{\"size\":1e400}}"), 400);
     }
 
     @Test

@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class AutomodDigest {
     static final long INTERVAL_MILLIS = 600_000;
-    static final String DIGEST_TITLE = "Automod digest";
-    static final String PRIORITY_TITLE = "Automod priority alert";
-    static final String RAID_TITLE = "Automod raid alert";
+    static final String DIGEST_TITLE = "AutoMod digest";
+    static final String PRIORITY_TITLE = "AutoMod priority alert";
+    static final String RAID_TITLE = "AutoMod raid alert";
     static final int MAX_TARGETS = 256;
 
     private final LiveModerationSettingsStore settings;

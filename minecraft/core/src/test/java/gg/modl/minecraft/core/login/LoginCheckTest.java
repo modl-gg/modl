@@ -6,8 +6,10 @@ import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.LoginCheckResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.TestHttpClients;
+import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
@@ -18,6 +20,7 @@ import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class LoginCheckTest {
@@ -41,8 +46,10 @@ class LoginCheckTest {
 
     private final Admissions admissions = new Admissions();
     private final SyncService syncService = mock(SyncService.class);
-    private final PunishmentMessageService punishmentMessages = mock(PunishmentMessageService.class);
+    private final PunishmentMessageService punishmentMessages = spy(new PunishmentMessageService(new MapLocaleManager()
+            .put("punishments.appeal_code", "Appeal code for #{id}: {code}"), PanelUrl.of("https://panel.example.com")));
     private final RecordingClient client = new RecordingClient();
+    private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final MapLocaleManager locale = new MapLocaleManager()
             .put("api_errors.ban_check_failed", UNVERIFIABLE)
             .put("api_errors.connection_failed", CONNECTION_FAILED)
@@ -53,7 +60,8 @@ class LoginCheckTest {
     void aPlayerWithoutABanIsAdmittedWithTheCheckedRequestAndPunishments() {
         SimplePunishment mute = punishment("MUTE");
         client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(mute)),
-                Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), null,
+                Collections.<WaitingAppealCode>emptyList()));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
@@ -68,13 +76,15 @@ class LoginCheckTest {
     @Test
     void theAdmissionCarriesTheFirstSeenTimeOnlyWhenThePanelNamesOne() {
         client.answer(new LoginCheckResponse(ActivePunishments.none(),
-                Collections.<SyncResponse.PendingStatWipe>emptyList(), 1_700_000_000_000L));
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), 1_700_000_000_000L,
+                Collections.<WaitingAppealCode>emptyList()));
         check(TestHttpClients.connected(client)).check(ATTEMPT).join();
         Admission known = admissions.take(PLAYER);
         assertNotNull(known);
         assertEquals(Long.valueOf(1_700_000_000_000L), known.getFirstSeenAt());
 
-        client.answer(new LoginCheckResponse(ActivePunishments.none(), Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
+        client.answer(new LoginCheckResponse(ActivePunishments.none(), Collections.<SyncResponse.PendingStatWipe>emptyList(), null,
+                Collections.<WaitingAppealCode>emptyList()));
         check(TestHttpClients.connected(client)).check(ATTEMPT).join();
         Admission unknown = admissions.take(PLAYER);
         assertNotNull(unknown);
@@ -84,9 +94,10 @@ class LoginCheckTest {
     @Test
     void aBannedPlayerIsRefusedWithTheBanMessageAndNotAdmitted() {
         SimplePunishment ban = punishment("BAN");
-        when(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN)).thenReturn(ChatText.literal(BANNED));
+        banText(ban, ChatText.literal(BANNED));
         client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(ban)),
-                Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), null,
+                Collections.<WaitingAppealCode>emptyList()));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
@@ -96,11 +107,46 @@ class LoginCheckTest {
     }
 
     @Test
+    void everyWaitingAppealCodeIsUnderTheBanMessageAndInNoLogLine() {
+        for (String template : Arrays.asList(BANNED, "")) {
+            SimplePunishment ban = punishment("BAN");
+            banText(ban, ChatText.literal(template));
+            client.answers.clear();
+            client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(ban)),
+                    Collections.<SyncResponse.PendingStatWipe>emptyList(), null,
+                    Arrays.asList(new WaitingAppealCode("ABCDEFGH", "K7M2QX"), new WaitingAppealCode("MUTE0001", "W9T4RZ"))));
+
+            LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
+
+            assertEquals(template + "\n\nAppeal code for #ABCDEFGH: K7M2QX\nAppeal code for #MUTE0001: W9T4RZ",
+                    verdict.refusalText().plainText());
+        }
+        assertEquals(Arrays.asList("Login blocked for modltester: " + BANNED, "Login blocked for modltester: "),
+                logger.debugs());
+        assertTrue(logger.infos().isEmpty());
+        assertTrue(logger.warnings().isEmpty());
+    }
+
+    @Test
+    void theAdmissionCarriesTheWaitingAppealCodes() {
+        List<WaitingAppealCode> codes = Collections.singletonList(new WaitingAppealCode("MUTE0001", "W9T4RZ"));
+        client.answer(new LoginCheckResponse(ActivePunishments.none(),
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), null, codes));
+
+        check(TestHttpClients.connected(client)).check(ATTEMPT).join();
+
+        Admission admission = admissions.take(PLAYER);
+        assertNotNull(admission);
+        assertEquals(codes, admission.getAppealCodes());
+        assertFalse(admission.toString().contains("W9T4RZ"));
+    }
+
+    @Test
     void aStartedStatWipeRefusesTheLoginSoThePlayerRejoinsWiped() {
         List<SyncResponse.PendingStatWipe> wipes =
                 Collections.singletonList(new SyncResponse.PendingStatWipe(PLAYER.toString(), "modltester", "wipe-1"));
         when(syncService.startStatWipesAtLogin(anyCollection())).thenReturn(true);
-        client.answer(new LoginCheckResponse(ActivePunishments.none(), wipes, null));
+        client.answer(new LoginCheckResponse(ActivePunishments.none(), wipes, null, Collections.<WaitingAppealCode>emptyList()));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
@@ -120,7 +166,8 @@ class LoginCheckTest {
     @Test
     void aFailedCheckRefusesAndForgetsAnEarlierAdmission() {
         admissions.admit(PLAYER, new Admission(
-                new PlayerLoginRequest(PLAYER.toString(), "modltester", "203.0.113.7", null, "hub"), ActivePunishments.none(), 0L));
+                new PlayerLoginRequest(PLAYER.toString(), "modltester", "203.0.113.7", null, "hub"), ActivePunishments.none(), 0L,
+                Collections.<WaitingAppealCode>emptyList()));
         CompletableFuture<LoginCheckResponse> failed = new CompletableFuture<>();
         failed.completeExceptionally(new IllegalStateException("the panel answered 500"));
         client.answers.add(failed);
@@ -151,7 +198,6 @@ class LoginCheckTest {
     }
 
     private LoginCheck check(HttpClientHolder holder) {
-        RecordingPluginLogger logger = new RecordingPluginLogger();
         return LoginCheck.builder()
                 .httpClientHolder(holder)
                 .admissions(admissions)
@@ -164,6 +210,10 @@ class LoginCheckTest {
                 .serverName(() -> "hub")
                 .logger(logger)
                 .build();
+    }
+
+    private void banText(SimplePunishment ban, ChatText text) {
+        doReturn(text).when(punishmentMessages).formatBanMessage(ban, PunishmentMessageContext.LOGIN);
     }
 
     private static SimplePunishment punishment(String category) {

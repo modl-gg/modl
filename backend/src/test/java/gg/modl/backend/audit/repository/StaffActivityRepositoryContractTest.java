@@ -269,7 +269,7 @@ class StaffActivityRepositoryContractTest {
 
     private static JooqStaffActivityRepository repository(SqlTestDatabase database) {
         return new JooqStaffActivityRepository(database.dsl(), database.unitOfWork(), new JooqPunishmentRepository(
-            database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.childRows(),
+            database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(), database.childRows(),
             database.jsonColumns()));
     }
 }

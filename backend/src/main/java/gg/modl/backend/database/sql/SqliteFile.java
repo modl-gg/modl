@@ -141,8 +141,11 @@ public final class SqliteFile {
     public void revokeShortLivedAccess() throws IOException {
         try (Connection connection = migrations.getConnection()) {
             DSLContext dsl = access.queries(connection, DatabaseDialect.SQLITE);
+            Set<String> tables = SchemaCatalog.allTableNames(connection, DatabaseDialect.SQLITE);
             for (ExpiringRows rows : ShortLivedCredentials.ROWS) {
-                dsl.deleteFrom(rows.table()).execute();
+                if (tables.contains(rows.table().getName())) {
+                    dsl.deleteFrom(rows.table()).execute();
+                }
             }
             dsl.update(STAFF)
                 .setNull(STAFF.TWO_FACTOR_TOKEN_HASH)

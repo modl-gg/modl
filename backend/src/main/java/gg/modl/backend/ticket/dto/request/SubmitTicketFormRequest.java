@@ -10,7 +10,6 @@ public record SubmitTicketFormRequest(
     @Nullable Map<String, Object> formData,
     @Nullable List<Object> attachments,
     @Nullable String creatorIdentifier,
-    @Nullable Map<String, String> fieldLabels,
     @Nullable Boolean emailAuthEnabled
 ) {
 }

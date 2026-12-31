@@ -19,6 +19,7 @@ export interface AutomodVoiceQuoteValue {
 
 export interface AutomodEvidenceValue {
   key: string;
+  username: string | null;
   text: string;
   sentAt: string | null;
   serverName: string;
@@ -35,6 +36,7 @@ export interface AutomodEpisodeValue {
   evidence: AutomodEvidenceValue[];
   analysis: string | null;
   suggestedType: number | null;
+  suggestedSeverity: string | null;
   decidedBy: string | null;
   punishmentId: string | null;
 }
@@ -59,6 +61,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
       case 'chat':
         return [{
           key: `chat-${source.value.chatLogId}`,
+          username: source.value.username ?? null,
           text: source.value.text,
           sentAt: tsToIso(source.value.sentAt),
           serverName: source.value.serverName,
@@ -68,6 +71,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
       case 'voice':
         return [{
           key: `voice-${source.value.clipId}-${source.value.speakerUuid}-${source.value.lineKey}-${String(index)}`,
+          username: null,
           text: '',
           sentAt: null,
           serverName: '',
@@ -100,6 +104,7 @@ export function useAutomodEpisodes(ticketId: string) {
           evidence: evidenceOf(episode),
           analysis: episode.verdict?.analysis ?? null,
           suggestedType: episode.verdict?.suggestedAction?.punishmentTypeId ?? null,
+          suggestedSeverity: episode.verdict?.suggestedAction?.severity ?? null,
           decidedBy: episode.decidedBy ?? null,
           punishmentId: episode.punishmentId ?? null,
         })),

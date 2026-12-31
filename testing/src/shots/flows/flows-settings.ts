@@ -445,6 +445,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
   { page: "live-moderation", role: "advanced", tab: "settings.live.tabs.actions", label: "settings.live.outcomes.ticketsPerDay", value: "40" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
+  { page: "appeals", role: "spinbutton", label: "settings.appeals.perPunishment", value: "3" },
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label" },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category" },
   { page: "ai-moderation", role: "advanced", tab: "settings.ai.provider", label: "settings.ai.limits.callsPerHour", value: "50" },

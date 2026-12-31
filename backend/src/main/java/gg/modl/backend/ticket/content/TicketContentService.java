@@ -2,9 +2,8 @@ package gg.modl.backend.ticket.content;
 
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
-import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,22 +19,13 @@ import org.springframework.stereotype.Service;
 public class TicketContentService {
     private final StoredObjectUrlResolver urlResolver;
 
-    public String buildTicketContent(CreateTicketRequest request, Map<String, Object> formDataForContent) {
-        StringBuilder content = new StringBuilder();
-
-        if (request.description() != null && !request.description().isBlank()) {
-            content.append("**Description:** ").append(request.description()).append("\n\n");
-        }
-
-        String formDataContent = buildFormDataContent(formDataForContent, request.fieldLabels());
-        if (!formDataContent.isEmpty()) {
-            content.append(formDataContent);
-        }
-
-        return content.toString().trim();
+    public String buildTicketContent(@Nullable String description, String formMessage) {
+        return description == null || description.isBlank()
+            ? formMessage
+            : ("**Description:** " + description + "\n\n" + formMessage).trim();
     }
 
-    public String buildFormDataContent(@Nullable Map<String, Object> formData, @Nullable Map<String, String> fieldLabels) {
+    public String buildFormDataContent(@Nullable Map<String, Object> formData, Map<String, String> fieldLabels) {
         if (formData == null || formData.isEmpty()) {
             return "";
         }
@@ -52,38 +42,6 @@ public class TicketContentService {
             }
         }
         return content.toString().trim();
-    }
-
-    public FormDataProcessingResult processFormDataForContent(@Nullable Map<String, Object> formData) {
-        if (formData == null || formData.isEmpty()) {
-            return new FormDataProcessingResult(Collections.emptyMap(), new ArrayList<>());
-        }
-
-        Map<String, Object> sanitizedFormData = new LinkedHashMap<>();
-        List<Object> extractedAttachments = new ArrayList<>();
-
-        for (Map.Entry<String, Object> entry : formData.entrySet()) {
-            Object value = entry.getValue();
-            if (value == null) {
-                continue;
-            }
-
-            if (value instanceof String textValue) {
-                String trimmedValue = textValue.trim();
-                if (trimmedValue.isBlank()) {
-                    continue;
-                }
-
-                if (isLikelyAttachmentField(entry.getKey(), trimmedValue)) {
-                    extractedAttachments.add(createAttachmentFromUrl(trimmedValue));
-                    continue;
-                }
-            }
-
-            sanitizedFormData.put(entry.getKey(), value);
-        }
-
-        return new FormDataProcessingResult(sanitizedFormData, extractedAttachments);
     }
 
     public List<Object> normalizeAttachments(@Nullable List<Object> attachments) {
@@ -138,16 +96,18 @@ public class TicketContentService {
         return dedupeAttachments(normalized);
     }
 
-    public List<Object> mergeAttachments(@Nullable List<Object> explicitAttachments,
-                                         @Nullable List<Object> inferredAttachments) {
-        List<Object> merged = new ArrayList<>();
-        if (explicitAttachments != null && !explicitAttachments.isEmpty()) {
-            merged.addAll(explicitAttachments);
-        }
-        if (inferredAttachments != null && !inferredAttachments.isEmpty()) {
-            merged.addAll(inferredAttachments);
-        }
-        return dedupeAttachments(merged);
+    public List<Object> filesIn(@Nullable Object answer) {
+        return switch (answer) {
+            case String url -> normalizeAttachments(List.of(url));
+            case Collection<?> files -> normalizeAttachments(new ArrayList<>(files)).stream().filter(Map.class::isInstance).toList();
+            case null, default -> List.of();
+        };
+    }
+
+    public List<Object> openingAttachments(List<Object> attachments) {
+        List<Object> distinct = dedupeAttachments(attachments);
+        TicketInputLimits.requireAttachments(distinct);
+        return distinct;
     }
 
     @Nullable
@@ -179,27 +139,6 @@ public class TicketContentService {
         }
 
         return deduped;
-    }
-
-    private boolean isLikelyAttachmentField(String key, String value) {
-        if (key == null || key.isBlank() || !isAttachableUrl(value)) {
-            return false;
-        }
-
-        String normalizedKey = key
-            .replaceAll("([a-z])([A-Z])", "$1 $2")
-            .replace('_', ' ')
-            .replace('-', ' ')
-            .toLowerCase(Locale.ROOT);
-
-        for (String token : normalizedKey.split("\\s+")) {
-            if (token.equals("attachment") || token.equals("attachments")
-                || token.equals("upload") || token.equals("uploads")
-                || token.equals("file") || token.equals("files")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean isAttachableUrl(String value) {
@@ -255,6 +194,4 @@ public class TicketContentService {
             default -> "application/octet-stream";
         };
     }
-
-    public record FormDataProcessingResult(Map<String, Object> formData, List<Object> attachments) {}
 }

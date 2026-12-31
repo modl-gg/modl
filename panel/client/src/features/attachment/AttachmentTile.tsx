@@ -4,7 +4,8 @@ import { Play } from 'lucide-react';
 import { ChipButton } from '@/components/ui/Chip';
 import { cn } from '@/lib/utils';
 import { AttachmentIcon } from './AttachmentIcon';
-import { targetName, type AttachmentTarget, type PreviewableFile } from './attachment-target';
+import { storedDownloadUrl, targetName, type AttachmentTarget, type PreviewableFile } from './attachment-target';
+import { useFileGone } from './file-presence';
 import { isDrawableImage } from './viewer/image-view';
 
 const PICTURE_CLASS = 'block max-h-[300px] max-w-full rounded-md bg-black object-contain';
@@ -62,20 +63,28 @@ interface AttachmentTileProps {
   readonly onOpen: (target: AttachmentTarget) => void;
 }
 
+function pictureOf(target: AttachmentTarget): PreviewableFile | null {
+  return target.action === 'preview' && (target.file.kind === 'image' || target.file.kind === 'video') ? target.file : null;
+}
+
 export function AttachmentTile({ target, onOpen }: AttachmentTileProps) {
   const { t } = useTranslation();
   const [unusable, setUnusable] = useState(false);
+  const picture = unusable ? null : pictureOf(target);
+  const gone = useFileGone(picture === null ? storedDownloadUrl(target) : null).data === true;
   const open = () => { onOpen(target); };
   const pictureProps = { onOpen: open, onUnusable: () => { setUnusable(true); } };
 
-  if (target.action === 'preview' && !unusable) {
-    if (target.file.kind === 'image') return <ImageTile file={target.file} {...pictureProps} />;
-    if (target.file.kind === 'video') return <VideoTile file={target.file} {...pictureProps} />;
+  if (picture !== null) {
+    return picture.kind === 'image' ? <ImageTile file={picture} {...pictureProps} /> : <VideoTile file={picture} {...pictureProps} />;
   }
   return (
-    <ChipButton className="w-fit" disabled={target.action === 'none'} onClick={open}>
-      <AttachmentIcon target={target} />
-      <span className="truncate">{targetName(target) || t('ticket.defaultFileName')}</span>
-    </ChipButton>
+    <>
+      <ChipButton className="w-fit" disabled={gone || target.action === 'none'} onClick={open}>
+        <AttachmentIcon target={target} />
+        <span className="truncate">{targetName(target) || t('ticket.defaultFileName')}</span>
+      </ChipButton>
+      {gone && <span className="block text-xs text-muted-foreground">{t('attachment.missing')}</span>}
+    </>
   );
 }

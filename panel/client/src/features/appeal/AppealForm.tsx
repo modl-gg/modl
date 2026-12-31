@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MESSAGE_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,24 +10,29 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/Form';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { isPunishmentNotActiveError, useCreateAppeal, type PublicPunishmentAppealInfo } from '@/features/appeal/appeals';
-import { useEmailDelivery } from '@/app/use-public-settings';
+import { fetchPunishmentAppealInfo, type CreateAppealInput, type PublicPunishmentAppealInfo } from '@/features/appeal/appeals';
 import { toast } from '@/components/ui/use-toast';
+import { toastFailure } from '@/api/failure-toast';
+import { apiFieldViolations } from '@/api/http-error';
+import { refusalText } from '@/api/refusal-messages';
+import { useEmailDelivery, usePublicSettings, useVisitorStorageFull } from '@/app/use-public-settings';
 import { useUploadingFields } from '@/features/media/use-uploading-fields';
 import {
   FALLBACK_REASON_FIELD_ID,
   appealFieldDefaults,
   appealFieldSchemas,
   appealSubmission,
+  carriedAppealAnswers,
+  fileSlotsOfField,
   textValue,
   visibleAppealSections,
   type AppealFormValues,
   type AppealValidationMessages,
 } from '@/features/appeal/appeal-form';
-import { toastFailure } from '@/api/failure-toast';
-import { byOrder } from '@/features/form/form-definition';
+import { byOrder, requestedFields } from '@/features/form/form-definition';
+import { violationText } from '@/features/form/violation-text';
 import { trimmedEmail } from '@/features/auth/form-schemas';
-import { refusalText } from '@/api/refusal-messages';
+import { cn } from '@/lib/utils';
 import { z } from '@/lib/zod';
 import type { AppealFormSettings } from '@/features/form/forms';
 import { resolveAppealEmailPolicy } from '@/features/ticket/public/ticket-email-policy';
@@ -65,56 +71,79 @@ interface AppealFormProps {
   readonly info: PublicPunishmentAppealInfo;
   readonly initialEmail: string;
   readonly onEmailChange: (email: string) => void;
-  readonly onCreated: (publicUrl: string) => void;
-  readonly onPunishmentEnded: () => void;
+  readonly hidden: boolean;
+  readonly isSending: boolean;
+  readonly onSubmit: (appeal: CreateAppealInput, onRefusedAnswers: (error: unknown) => void) => void;
 }
 
-export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPunishmentEnded }: AppealFormProps) {
+export function AppealForm({ info, initialEmail, onEmailChange, hidden, isSending, onSubmit }: AppealFormProps) {
   const { t } = useTranslation();
-  const createAppeal = useCreateAppeal();
-  const { isUploading, markUploading } = useUploadingFields();
-  const canSubmit = !isUploading && !createAppeal.isPending;
+  const { isUploading, uploadingFields, markUploading } = useUploadingFields();
+  const canSubmit = !isUploading && !isSending;
   const { emailRequired, showEmailField } = resolveAppealEmailPolicy(useEmailDelivery());
-  const settings = info.appealForm ?? defaultAppealForm(t);
+  const { refetch: refetchSettings } = usePublicSettings();
+  const [offeredForm, setOfferedForm] = useState(info.appealForm);
+  const visitorStorageFull = useVisitorStorageFull();
+  const settingsOf = (offered: AppealFormSettings | null, storageFull: boolean): AppealFormSettings => {
+    const current = offered ?? defaultAppealForm(t);
+    return { ...current, fields: requestedFields(current.fields, storageFull) };
+  };
+  const settings = settingsOf(offeredForm, visitorStorageFull);
 
   const validEmail = trimmedEmail(t('submitTicket.invalidEmailDesc'));
   const emailSchema = emailRequired ? validEmail : z.union([z.literal(''), validEmail]).optional();
-  const schemaFor = (values: AppealFormValues): z.ZodType<AppealFormValues, AppealFormValues> => z.object({
-    ...appealFieldSchemas(settings, values, validationMessages(t)),
+  const schemaFor = (offered: AppealFormSettings, values: AppealFormValues): z.ZodType<AppealFormValues, AppealFormValues> => z.object({
+    ...appealFieldSchemas(offered, values, validationMessages(t)),
     banId: z.string(),
     email: emailSchema,
   });
   const resolver: Resolver<AppealFormValues, unknown> = async (values, context, options) =>
-    zodResolver(schemaFor(values))(values, context, options);
+    zodResolver(schemaFor(settings, values))(values, context, options);
 
   const form = useForm<AppealFormValues>({
     resolver,
     defaultValues: { banId: info.id, email: initialEmail, ...appealFieldDefaults(settings.fields) },
   });
-  const visibleSections = visibleAppealSections(settings, useWatch({ control: form.control }));
+  const answers = useWatch({ control: form.control });
+  const visibleSections = visibleAppealSections(settings, answers);
+
+  const reportRefusal = (error: unknown) => {
+    toastFailure(error, { title: t('appeals.error'), description: refusalText(error, t, t('appeals.submitFailed')) });
+  };
+
+  const showRefusedAnswers = async (error: unknown) => {
+    const [lookup, refreshed] = await Promise.all([fetchPunishmentAppealInfo(info.id).catch(() => null), refetchSettings()]);
+    const current = lookup?.kind === 'found' ? lookup.info.appealForm : offeredForm;
+    const currentSettings = settingsOf(current, refreshed.data?.visitorStorageFull ?? visitorStorageFull);
+    const carried = carriedAppealAnswers(currentSettings.fields, form.getValues());
+    setOfferedForm(current);
+    form.reset(carried);
+
+    const issues = schemaFor(currentSettings, carried).safeParse(carried).error?.issues ?? [];
+    const labels = new Map([['email', t('submitTicket.emailAddress')], ...currentSettings.fields.map((field) => [field.id, field.label] as const)]);
+    const problems = new Map(apiFieldViolations(error).flatMap((violation) => {
+      const label = labels.get(violation.field);
+      return label === undefined ? [] : [[violation.field, violationText(violation, label, t)] as const];
+    }));
+    for (const issue of issues) problems.set(String(issue.path[0]), issue.message);
+    problems.forEach((message, id) => { form.setError(id, { message }); });
+    const [firstProblem] = problems.values();
+    if (firstProblem === undefined) {
+      reportRefusal(error);
+      return;
+    }
+    toast({ title: t('appeals.error'), description: firstProblem, variant: 'destructive' });
+  };
 
   const createFrom = form.handleSubmit((values) => {
-    const { additionalData, attachments, fieldLabels } = appealSubmission(settings, values, t('appeals.appealReason'));
-    createAppeal.mutate({
+    const { additionalData, attachments } = appealSubmission(settings, values);
+    onSubmit({
       punishmentId: info.id,
       playerUuid: info.playerUuid,
       email: values.email?.trim() ?? '',
       additionalData,
       attachments,
-      fieldLabels,
-    }, {
-      onSuccess: (created) => {
-        toast({ title: t('appeals.appealSubmitted'), description: t('appeals.appealSubmittedDesc', { id: info.id }) });
-        onCreated(created.publicUrl);
-      },
-      onError: (error) => {
-        if (isPunishmentNotActiveError(error)) {
-          onPunishmentEnded();
-          return;
-        }
-        toastFailure(error, { title: t('appeals.error'), description: refusalText(error, t, t('appeals.submitFailed')) });
-      },
-    });
+    }, (error) => { void showRefusedAnswers(error); });
   });
 
   const submit = () => {
@@ -122,7 +151,7 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
   };
 
   return (
-    <Card data-modl="form-card" className="shadow-card">
+    <Card data-modl="form-card" className={cn('shadow-card', hidden && 'hidden')}>
       <CardHeader>
         <CardTitle data-modl="form-title">{t('appeals.submitAppeal')}</CardTitle>
       </CardHeader>
@@ -170,13 +199,13 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
                     {section.description && <p className="text-sm text-muted-foreground mt-1">{section.description}</p>}
                   </div>
                   {byOrder(settings.fields.filter((field) => field.sectionId === section.id)).map((field) => (
-                    <AppealFormField key={field.id} form={form} field={field} onUploadingChange={markUploading} />
+                    <AppealFormField key={field.id} form={form} field={field} fileSlots={fileSlotsOfField(settings, answers, uploadingFields, field.id)} onUploadingChange={markUploading} />
                   ))}
                 </section>
               ))}
 
             {byOrder(settings.fields.filter((field) => !field.sectionId)).map((field) => (
-              <AppealFormField key={field.id} form={form} field={field} onUploadingChange={markUploading} />
+              <AppealFormField key={field.id} form={form} field={field} fileSlots={fileSlotsOfField(settings, answers, uploadingFields, field.id)} onUploadingChange={markUploading} />
             ))}
 
             {settings.fields.length === 0 && (
@@ -216,7 +245,7 @@ export function AppealForm({ info, initialEmail, onEmailChange, onCreated, onPun
           disabled={!canSubmit}
           onClick={submit}
         >
-          {createAppeal.isPending ? t('playerTicket.submitting') : t('appeals.submitAppeal')}
+          {isSending ? t('playerTicket.submitting') : t('appeals.submitAppeal')}
         </Button>
       </CardFooter>
     </Card>

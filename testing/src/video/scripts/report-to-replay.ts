@@ -28,8 +28,8 @@ const LABELS = {
   replay: { page: "Commands", text: "View replay opens the replay" },
   close: { page: "Commands", text: "Esc closes it" },
   accept: { page: "Commands", text: "Pick the quick reply Accept" },
-  punish: { page: "Commands", text: "apply the punishment" },
-  closed: { page: "Commands", text: "Applying it closes the ticket" },
+  punish: { page: "Commands", text: "choose the punishment type and severity" },
+  closed: { page: "Commands", text: "closes the ticket" },
 } as const satisfies Record<string, StepLabel>;
 
 const SPEECH = {

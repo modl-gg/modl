@@ -28,6 +28,17 @@ class FormAnswerTextTest {
     }
 
     @Test
+    void onlyTextNumbersBooleansAndFlatListsArePlain() {
+        for (Object plain : List.of("text", 4.5, true, List.of(), List.of("a", 1, false))) {
+            assertThat(FormAnswerText.isPlain(plain)).as(plain.toString()).isTrue();
+        }
+        for (Object nested : List.of(Map.of(), Map.of("a", "b"), List.of(Map.of("url", "x")), List.of(List.of("a")))) {
+            assertThat(FormAnswerText.isPlain(nested)).as(nested.toString()).isFalse();
+        }
+        assertThat(FormAnswerText.isPlain(null)).isTrue();
+    }
+
+    @Test
     void theAnswerContentShowsChosenOptionsWithoutListSyntaxAndSkipsEmptyChoices() {
         TicketContentService content = new TicketContentService(mock(StoredObjectUrlResolver.class));
         Map<String, Object> answers = new LinkedHashMap<>();

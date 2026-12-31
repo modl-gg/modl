@@ -34,6 +34,9 @@ path releases/*.properties build-logic image harness
 path releases/*-compat.txt build-logic image harness
 path releases/README.md
 path backend/* backend sql harness
+path backend/src/main/java/gg/modl/backend/appeal/service/AppealCodeService.java panel
+path backend/src/main/java/gg/modl/backend/appeal/service/AppealRules.java panel
+path backend/src/main/java/gg/modl/backend/appeal/service/WrongAppealCodeException.java panel
 path backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java panel
 path backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java panel
 path backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java panel
@@ -48,6 +51,7 @@ path backend/src/main/java/gg/modl/backend/status/StatusSection.java panel
 path backend/src/main/java/gg/modl/backend/storage/RecordUploadLimitExceededException.java panel
 path backend/src/main/java/gg/modl/backend/storage/StorageLimitExceededException.java panel
 path backend/src/main/java/gg/modl/backend/storage/TemporaryUploadLimitExceededException.java panel
+path backend/src/main/java/gg/modl/backend/storage/VisitorStorageFullException.java panel
 path backend/src/main/java/gg/modl/backend/storage/backend/StorageBackendSettings.java panel
 path backend/src/main/java/gg/modl/backend/storage/controller/PublicMediaController.java panel
 path backend/src/main/java/gg/modl/backend/storage/service/EvidenceUploadAllowance.java panel
@@ -59,10 +63,12 @@ path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
 path backend/src/main/java/gg/modl/backend/ticket/assignment/TicketAssigneeReplacement.java panel
 path backend/src/main/java/gg/modl/backend/ticket/access/TicketEmailVerificationService.java panel
 path backend/src/main/java/gg/modl/backend/ticket/content/TicketInputLimits.java panel
+path backend/src/main/java/gg/modl/backend/ticket/service/AppealWorkflowTransitionService.java panel
 path backend/src/main/java/gg/modl/backend/ticket/service/TicketService.java panel
 path backend/src/main/java/gg/modl/backend/webhook/WebhookEvent.java panel
 path backend/src/main/java/gg/modl/backend/webhook/WebhookFailureReason.java panel
 path backend/src/test/resources/golden/acknowledgement-texts.txt panel
+path backend/src/test/resources/golden/form-answers.json panel
 path backend/src/test/resources/golden/produces-mutes.txt panel
 path minecraft/* minecraft harness
 path minecraft/core/src/main/java/gg/modl/minecraft/core/boot/PlatformType.java panel

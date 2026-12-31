@@ -6,6 +6,7 @@ import gg.modl.backend.player.address.IpGeo;
 import gg.modl.backend.player.address.IpHistoryKey;
 import gg.modl.backend.player.address.IpPruneBatch;
 import gg.modl.backend.player.address.LinkCandidate;
+import gg.modl.backend.player.address.RecentAddresses;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.notification.PlayerNotification;
@@ -45,6 +46,8 @@ public interface PlayerRepository {
     void addNote(String playerId, NoteEntry note);
 
     List<AddressShare> addressShares(String playerId, int sharedAccountLimit);
+
+    RecentAddresses recentAddresses(Instant since, int sharedAccountLimit);
 
     List<LinkCandidate> findLinkCandidates(String playerId, Collection<String> addresses, int limit);
 

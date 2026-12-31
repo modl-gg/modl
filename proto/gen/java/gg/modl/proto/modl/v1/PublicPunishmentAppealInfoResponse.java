@@ -273,6 +273,28 @@ private static final long serialVersionUID = 0L;
     return appealForm_ == null ? com.google.protobuf.Struct.getDefaultInstance() : appealForm_;
   }
 
+  public static final int CAN_APPEAL_FIELD_NUMBER = 10;
+  private boolean canAppeal_ = false;
+  /**
+   * <code>bool can_appeal = 10 [json_name = "canAppeal"];</code>
+   * @return The canAppeal.
+   */
+  @java.lang.Override
+  public boolean getCanAppeal() {
+    return canAppeal_;
+  }
+
+  public static final int CODE_REQUIRED_FIELD_NUMBER = 11;
+  private boolean codeRequired_ = false;
+  /**
+   * <code>bool code_required = 11 [json_name = "codeRequired"];</code>
+   * @return The codeRequired.
+   */
+  @java.lang.Override
+  public boolean getCodeRequired() {
+    return codeRequired_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -314,6 +336,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(9, getAppealForm());
     }
+    if (canAppeal_ != false) {
+      output.writeBool(10, canAppeal_);
+    }
+    if (codeRequired_ != false) {
+      output.writeBool(11, codeRequired_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -350,6 +378,14 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(9, getAppealForm());
+    }
+    if (canAppeal_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(10, canAppeal_);
+    }
+    if (codeRequired_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(11, codeRequired_);
     }
     return size;
   }
@@ -402,6 +438,10 @@ private static final long serialVersionUID = 0L;
       if (!getAppealForm()
           .equals(other.getAppealForm())) return false;
     }
+    if (getCanAppeal()
+        != other.getCanAppeal()) return false;
+    if (getCodeRequired()
+        != other.getCodeRequired()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -441,6 +481,12 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + APPEAL_FORM_FIELD_NUMBER;
       hash = (53 * hash) + getAppealForm().hashCode();
     }
+    hash = (37 * hash) + CAN_APPEAL_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getCanAppeal());
+    hash = (37 * hash) + CODE_REQUIRED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getCodeRequired());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -596,6 +642,8 @@ private static final long serialVersionUID = 0L;
         appealFormBuilder_.dispose();
         appealFormBuilder_ = null;
       }
+      canAppeal_ = false;
+      codeRequired_ = false;
       return this;
     }
 
@@ -664,6 +712,12 @@ private static final long serialVersionUID = 0L;
             : appealFormBuilder_.build();
         to_bitField0_ |= 0x00000004;
       }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.canAppeal_ = canAppeal_;
+      }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.codeRequired_ = codeRequired_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -711,6 +765,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAppealForm()) {
         mergeAppealForm(other.getAppealForm());
+      }
+      if (other.getCanAppeal() != false) {
+        setCanAppeal(other.getCanAppeal());
+      }
+      if (other.getCodeRequired() != false) {
+        setCodeRequired(other.getCodeRequired());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -785,6 +845,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 74
+            case 80: {
+              canAppeal_ = input.readBool();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
+            case 88: {
+              codeRequired_ = input.readBool();
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 88
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1390,6 +1460,70 @@ private static final long serialVersionUID = 0L;
         appealForm_ = null;
       }
       return appealFormBuilder_;
+    }
+
+    private boolean canAppeal_ ;
+    /**
+     * <code>bool can_appeal = 10 [json_name = "canAppeal"];</code>
+     * @return The canAppeal.
+     */
+    @java.lang.Override
+    public boolean getCanAppeal() {
+      return canAppeal_;
+    }
+    /**
+     * <code>bool can_appeal = 10 [json_name = "canAppeal"];</code>
+     * @param value The canAppeal to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanAppeal(boolean value) {
+
+      canAppeal_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool can_appeal = 10 [json_name = "canAppeal"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanAppeal() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      canAppeal_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean codeRequired_ ;
+    /**
+     * <code>bool code_required = 11 [json_name = "codeRequired"];</code>
+     * @return The codeRequired.
+     */
+    @java.lang.Override
+    public boolean getCodeRequired() {
+      return codeRequired_;
+    }
+    /**
+     * <code>bool code_required = 11 [json_name = "codeRequired"];</code>
+     * @param value The codeRequired to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCodeRequired(boolean value) {
+
+      codeRequired_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool code_required = 11 [json_name = "codeRequired"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCodeRequired() {
+      bitField0_ = (bitField0_ & ~0x00000400);
+      codeRequired_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PublicPunishmentAppealInfoResponse)

@@ -12,6 +12,7 @@ export const SETTINGS_PAGE_HELP: Readonly<Partial<Record<SettingsPageId, WikiLin
   transcription: { page: 'Transcription' },
   'voice-chat': { page: 'Voice-Chat', section: 'voice-mutes' },
   'live-moderation': { page: 'Live-Moderation' },
+  appeals: { page: 'Appeals' },
   'ai-moderation': { page: 'AI-Moderation' },
   homepage: { page: 'Customizing-the-Public-Pages', section: 'homepage' },
   theme: { page: 'Customizing-the-Public-Pages', section: 'theme' },

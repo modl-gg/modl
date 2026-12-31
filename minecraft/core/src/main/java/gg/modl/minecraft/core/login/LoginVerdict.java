@@ -4,12 +4,14 @@ import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 public final class LoginVerdict {
-    private static final LoginVerdict ADMITTED = new LoginVerdict(null);
+    private static final LoginVerdict ADMITTED = new LoginVerdict(null, null);
 
     private final @Nullable ChatText refusal;
+    private final @Nullable ChatText reason;
 
-    private LoginVerdict(@Nullable ChatText refusal) {
+    private LoginVerdict(@Nullable ChatText refusal, @Nullable ChatText reason) {
         this.refusal = refusal;
+        this.reason = reason;
     }
 
     public static LoginVerdict admitted() {
@@ -17,7 +19,11 @@ public final class LoginVerdict {
     }
 
     public static LoginVerdict refused(ChatText message) {
-        return new LoginVerdict(message);
+        return refused(message, message);
+    }
+
+    public static LoginVerdict refused(ChatText shown, ChatText reason) {
+        return new LoginVerdict(shown, reason);
     }
 
     public boolean isAdmitted() {
@@ -25,8 +31,15 @@ public final class LoginVerdict {
     }
 
     public ChatText refusalText() {
-        ChatText message = refusal;
-        if (message == null) throw new IllegalStateException("an admitted login has no refusal");
-        return message;
+        return ofRefusal(refusal);
+    }
+
+    ChatText reasonWithoutCodes() {
+        return ofRefusal(reason);
+    }
+
+    private static ChatText ofRefusal(@Nullable ChatText text) {
+        if (text == null) throw new IllegalStateException("an admitted login has no refusal");
+        return text;
     }
 }

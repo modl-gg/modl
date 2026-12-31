@@ -137,4 +137,6 @@ message PublicPunishmentAppealInfoResponse {
   string player_uuid = 7;
   optional google.protobuf.Struct existing_appeal = 8;
   optional google.protobuf.Struct appeal_form = 9;
+  bool can_appeal = 10 [json_name = "canAppeal"];
+  bool code_required = 11 [json_name = "codeRequired"];
 }

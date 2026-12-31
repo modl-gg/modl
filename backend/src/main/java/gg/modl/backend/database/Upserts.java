@@ -1,13 +1,19 @@
 package gg.modl.backend.database;
 
 import gg.modl.backend.database.unit.UnitFrame;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Index;
+import org.jooq.InsertValuesStepN;
 import org.jooq.Record;
 import org.jooq.Table;
+import org.jooq.TableField;
 import org.jooq.UniqueKey;
+import org.jooq.impl.DSL;
 
 public final class Upserts {
     private final DSLContext dsl;
@@ -33,6 +39,20 @@ public final class Upserts {
             .doUpdate()
             .set(assignments)
             .execute();
+    }
+
+    public <R extends Record> void keepLatestOnPrimaryKey(Table<R> table, Collection<R> rows, TableField<R, Instant> latest) {
+        UnitFrame.requireWrite();
+        UniqueKey<R> primaryKey = requireSoleUniqueKeyIsPrimary(table);
+        Field<Instant> later = DSL.greatest(latest, DSL.excluded(latest));
+        for (List<R> chunk : InClauseChunks.<R>of(rows)) {
+            InsertValuesStepN<R> insert = dsl.insertInto(table).columns(table.fields()).valuesOfRecords(chunk);
+            if (dialect.isMysqlFamily()) {
+                insert.onDuplicateKeyUpdate().set(latest, later).execute();
+            } else {
+                insert.onConflict(primaryKey.getFields()).doUpdate().set(latest, later).execute();
+            }
+        }
     }
 
     static <R extends Record> UniqueKey<R> requireSoleUniqueKeyIsPrimary(Table<R> table) {

@@ -33,4 +33,16 @@ public interface DataRetentionSettingsOrBuilder extends
    * @return The voiceLogDays.
    */
   int getVoiceLogDays();
+
+  /**
+   * <code>bool attached_files_expire = 5 [json_name = "attachedFilesExpire"];</code>
+   * @return The attachedFilesExpire.
+   */
+  boolean getAttachedFilesExpire();
+
+  /**
+   * <code>int32 attached_file_days = 6 [json_name = "attachedFileDays"];</code>
+   * @return The attachedFileDays.
+   */
+  int getAttachedFileDays();
 }

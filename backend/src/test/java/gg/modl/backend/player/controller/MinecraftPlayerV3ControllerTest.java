@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gg.modl.backend.appeal.data.AppealCode;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -79,6 +80,7 @@ import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UpdatePlayerServerRequest;
+import gg.modl.proto.modl.v1.SyncAppealCode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -119,7 +121,8 @@ class MinecraftPlayerV3ControllerTest {
         when(playerLoginService.check(same(server), eq(login()))).thenReturn(new LoginCheckResult(
             List.of(ban()),
             List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1")),
-            null));
+            null,
+            List.of(new AppealCode("punishment-1", PLAYER_UUID.toString(), "K7M2QX", Instant.EPOCH))));
 
         MvcResult result = postBinary("/players/login-check", loginRequest().toByteArray())
             .andExpect(status().isOk())
@@ -139,6 +142,8 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(PLAYER_UUID.toString(), response.getPendingStatWipes(0).getMinecraftUuid());
         assertEquals("Byteful", response.getPendingStatWipes(0).getUsername());
         assertEquals("punishment-1", response.getPendingStatWipes(0).getPunishmentId());
+        assertEquals(List.of(SyncAppealCode.newBuilder().setMinecraftUuid(PLAYER_UUID.toString())
+            .setPunishmentId("punishment-1").setCode("K7M2QX").build()), response.getAppealCodesList());
         verifyNoInteractions(minecraftPlayerService);
     }
 

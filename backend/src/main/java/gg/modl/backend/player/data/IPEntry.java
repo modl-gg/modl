@@ -32,6 +32,8 @@ public class IPEntry {
 
     private boolean hosting;
 
+    private boolean crowded;
+
     private Instant firstLogin;
 
     @Nullable

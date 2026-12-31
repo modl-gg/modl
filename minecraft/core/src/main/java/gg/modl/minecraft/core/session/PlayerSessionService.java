@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.session;
 
 import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
@@ -30,6 +31,7 @@ import lombok.Builder;
 import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -77,8 +79,9 @@ public final class PlayerSessionService {
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         screeningNotice.joined(uuid);
+        syncService.tellAppealCodesAfterJoin(uuid, admission.getAppealCodes());
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
-                admission.getRequest(), admittedMutes));
+                admission.getRequest(), admittedMutes, admission.getAppealCodes()));
     }
 
     public void adoptConnectedPlayers() {
@@ -92,7 +95,8 @@ public final class PlayerSessionService {
                     player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
                     platform.getServerName());
             Futures.ignoreResult(recorder.recordJoin(new SessionRecorder.Joining(uuid, player.getUsername(),
-                    player.getConnection(), profile, request, profile.mutes().snapshot())), platform.getLogger());
+                    player.getConnection(), profile, request, profile.mutes().snapshot(),
+                    Collections.<WaitingAppealCode>emptyList())), platform.getLogger());
         }
     }
 

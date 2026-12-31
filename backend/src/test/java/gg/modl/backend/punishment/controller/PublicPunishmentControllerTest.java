@@ -56,7 +56,7 @@ class PublicPunishmentControllerTest {
         existingAppealData.put("status", "rejected");
         existingAppealData.put("appealWorkflowStatus", "rejected");
         AppealInfoView info = new AppealInfoView(
-            "punishment-1", null, null, null, false, false, null, existingAppealData, null);
+            "punishment-1", null, null, null, false, false, null, existingAppealData, null, false, false);
 
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(server);
         when(punishmentQueryService.getPublicPunishmentWithAppealEligibility(server, "punishment-1"))

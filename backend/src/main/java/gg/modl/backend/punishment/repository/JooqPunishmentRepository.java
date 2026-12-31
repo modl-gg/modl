@@ -14,6 +14,7 @@ import gg.modl.backend.database.DerivedColumns;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
+import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.tables.PlayerIps;
 import gg.modl.backend.database.jooq.tables.Punishments;
@@ -35,6 +36,8 @@ import gg.modl.backend.punishment.data.PunishmentNote;
 import gg.modl.backend.punishment.data.PunishmentPhase;
 import gg.modl.backend.punishment.data.PunishmentState;
 import gg.modl.backend.punishment.data.PunishmentStatus;
+import gg.modl.backend.storage.StorageKeyMentions;
+import gg.modl.backend.storage.repository.FileReferences;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -46,6 +49,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
@@ -72,8 +76,9 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     private final ChildRows childRows;
     private final PunishmentRows rows;
     private final PunishmentChildren children;
+    private final FileReferences<?> fileReferences;
 
-    public JooqPunishmentRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent,
+    public JooqPunishmentRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent, Upserts upserts,
                                     ChildRows childRows, JsonColumns jsonColumns) {
         this.dsl = dsl;
         this.unitOfWork = unitOfWork;
@@ -81,6 +86,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
         this.childRows = childRows;
         this.rows = new PunishmentRows(jsonColumns);
         this.children = new PunishmentChildren(dsl, rows);
+        this.fileReferences = FileReferences.ofPunishments(dsl, upserts);
     }
 
     @Override
@@ -263,6 +269,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             updateHeader(id, expectedVersion, patch);
             appendChild(PUNISHMENT_MODIFICATIONS, PUNISHMENT_MODIFICATIONS.PUNISHMENT_ID, PUNISHMENT_MODIFICATIONS.SEQ,
                 rows.modification(id, modification));
+            recordFiles(id, modification.date(), Stream.of(modification.reason()));
             appendNotes(id, notes);
             deriveState(id);
         });
@@ -339,6 +346,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             for (PunishmentEvidence item : evidence) {
                 appendChild(PUNISHMENT_EVIDENCE, PUNISHMENT_EVIDENCE.PUNISHMENT_ID, PUNISHMENT_EVIDENCE.SEQ,
                     rows.evidence(id, item));
+                recordFiles(id, item.uploadedAt(), Stream.of(item.url(), item.text()));
             }
             if (noteOrNull != null) {
                 appendNotes(id, List.of(noteOrNull));
@@ -642,7 +650,12 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     private void appendNotes(String id, List<PunishmentNote> notes) {
         for (PunishmentNote note : notes) {
             appendChild(PUNISHMENT_NOTES, PUNISHMENT_NOTES.PUNISHMENT_ID, PUNISHMENT_NOTES.SEQ, rows.note(id, note));
+            recordFiles(id, note.date(), Stream.of(note.text()));
         }
+    }
+
+    private void recordFiles(String id, Instant writtenAt, Stream<@Nullable String> texts) {
+        fileReferences.record(childRows, id, writtenAt, StorageKeyMentions.in(texts));
     }
 
     private <R extends Record> void appendChild(Table<R> table, TableField<R, String> parent, TableField<R, Integer> seq, R row) {
@@ -653,24 +666,30 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     private void insertChildren(String id, Punishment punishment) {
+        Stream.Builder<@Nullable String> texts = Stream.builder();
+        texts.add(punishment.data().reason());
         int seq = 1;
         for (PunishmentModification modification : punishment.getModifications()) {
             PunishmentModificationsRecord row = rows.modification(id, modification);
             row.setSeq(seq++);
             dsl.insertInto(PUNISHMENT_MODIFICATIONS).set(row).execute();
+            texts.add(row.getReason());
         }
         seq = 1;
         for (PunishmentNote note : punishment.getNotes()) {
             PunishmentNotesRecord row = rows.note(id, note);
             row.setSeq(seq++);
             dsl.insertInto(PUNISHMENT_NOTES).set(row).execute();
+            texts.add(row.getBody());
         }
         seq = 1;
         for (PunishmentEvidence evidence : punishment.getEvidence()) {
             PunishmentEvidenceRecord row = rows.evidence(id, evidence);
             row.setSeq(seq++);
             dsl.insertInto(PUNISHMENT_EVIDENCE).set(row).execute();
+            texts.add(row.getUrl()).add(row.getBody());
         }
+        recordFiles(id, punishment.getIssued(), texts.build());
         rows.tickets(id, punishment.getAttachedTicketIds()).forEach(this::insertTicket);
     }
 

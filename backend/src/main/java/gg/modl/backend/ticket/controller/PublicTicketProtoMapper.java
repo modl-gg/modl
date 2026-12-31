@@ -130,8 +130,7 @@ public final class PublicTicketProtoMapper {
             null,
             null,
             request.hasCreatorIdentifier() ? request.getCreatorIdentifier() : null,
-            request.hasEmailAuthEnabled() ? request.getEmailAuthEnabled() : null,
-            request.getFieldLabelsMap().isEmpty() ? null : Map.copyOf(request.getFieldLabelsMap())
+            request.hasEmailAuthEnabled() ? request.getEmailAuthEnabled() : null
         );
     }
 
@@ -142,7 +141,6 @@ public final class PublicTicketProtoMapper {
             request.hasFormData() ? structToMap(request.getFormData()) : null,
             structListToObjects(request.getAttachmentsList()),
             request.hasCreatorIdentifier() ? request.getCreatorIdentifier() : null,
-            request.getFieldLabelsMap().isEmpty() ? null : Map.copyOf(request.getFieldLabelsMap()),
             request.hasEmailAuthEnabled() ? request.getEmailAuthEnabled() : null
         );
     }

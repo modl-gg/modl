@@ -2,7 +2,10 @@ package gg.modl.backend.realtime.config;
 
 import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.web.HttpOrigin;
 import gg.modl.backend.instance.MinecraftCredentialVerifier;
+import gg.modl.backend.realtime.auth.PanelUrlNotice;
+import gg.modl.backend.realtime.auth.RealtimeOriginValidator;
 import gg.modl.backend.realtime.metrics.RealtimeMetrics;
 import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter.Admission;
@@ -28,6 +31,8 @@ public class RealtimeConnectionLimitHandshakeInterceptor implements HandshakeInt
     private final RealtimeMetrics metrics;
     private final ClientIpResolver clientIpResolver;
     private final MinecraftCredentialVerifier credentialVerifier;
+    private final RealtimeOriginValidator originValidator;
+    private final PanelUrlNotice panelUrlNotice;
 
     @Override
     public boolean beforeHandshake(
@@ -38,6 +43,12 @@ public class RealtimeConnectionLimitHandshakeInterceptor implements HandshakeInt
     ) {
         if (credentialVerifier.isValid(request.getHeaders().getFirst(RequestHeader.API_KEY))) {
             return true;
+        }
+        HttpOrigin requestOrigin = requestOriginOf(request);
+        if (comesFromAnotherSite(request, requestOrigin)) {
+            panelUrlNotice.announceRefused(request.getHeaders(), requestOrigin);
+            response.setStatusCode(HttpStatus.FORBIDDEN);
+            return false;
         }
         String clientIp = resolveClientIp(request);
         Admission admission = connectionLimiter.tryAcquire(clientIp);
@@ -67,6 +78,18 @@ public class RealtimeConnectionLimitHandshakeInterceptor implements HandshakeInt
         if (slot != null) {
             slot.releaseOnce(connectionLimiter);
         }
+    }
+
+    @Nullable
+    private static HttpOrigin requestOriginOf(ServerHttpRequest request) {
+        return request instanceof ServletServerHttpRequest servletRequest
+            ? HttpOrigin.of(servletRequest.getServletRequest())
+            : null;
+    }
+
+    private boolean comesFromAnotherSite(ServerHttpRequest request, @Nullable HttpOrigin requestOrigin) {
+        String origin = request.getHeaders().getOrigin();
+        return origin != null && !originValidator.isAllowedPanelOrigin(origin, requestOrigin);
     }
 
     private static boolean isUpgraded(ServerHttpResponse response) {

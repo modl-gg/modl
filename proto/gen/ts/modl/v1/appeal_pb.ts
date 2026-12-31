@@ -15,7 +15,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/appeal.proto.
  */
 export const file_modl_v1_appeal: GenFile = /*@__PURE__*/
-  fileDesc("ChRtb2RsL3YxL2FwcGVhbC5wcm90bxIHbW9kbC52MSKfBAoTQ3JlYXRlQXBwZWFsUmVxdWVzdBIeCg1wdW5pc2htZW50X2lkGAEgASgJQge6SARyAhABEmsKC3BsYXllcl91dWlkGAIgASgJQla6SFNyURABMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBIXCgVlbWFpbBgDIAEoCUIIukgFcgMY/gESHQoGcmVhc29uGAQgASgJQgi6SAVyAxigH0gAiAEBEh8KCGV2aWRlbmNlGAUgASgJQgi6SAVyAxigH0gBiAEBEjUKD2FkZGl0aW9uYWxfZGF0YRgGIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RIAogBARI1CgthdHRhY2htZW50cxgHIAMoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZUIIukgFkgECEBQSVAoMZmllbGRfbGFiZWxzGAggAygLMi0ubW9kbC52MS5DcmVhdGVBcHBlYWxSZXF1ZXN0LkZpZWxkTGFiZWxzRW50cnlCD7pIDJoBCRAyKgVyAxjoBxoyChBGaWVsZExhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCQoHX3JlYXNvbkILCglfZXZpZGVuY2VCEgoQX2FkZGl0aW9uYWxfZGF0YSKqAQoVQWRkQXBwZWFsUmVwbHlSZXF1ZXN0EhkKB2NvbnRlbnQYAiABKAlCCLpIBXIDGKAfEjUKC2F0dGFjaG1lbnRzGAcgAygLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlQgi6SAWSAQIQFEoECAEQAkoECAMQBEoECAQQBUoECAUQBkoECAYQB1IEbmFtZVIEdHlwZVIFc3RhZmZSBmFjdGlvblIGYXZhdGFyItgCChRQdWJsaWNBcHBlYWxSZXNwb25zZRIKCgJpZBgBIAEoCRIMCgR0eXBlGAIgASgJEg8KB3N1YmplY3QYAyABKAkSDgoGc3RhdHVzGAQgASgJEh4KFmFwcGVhbF93b3JrZmxvd19zdGF0dXMYBSABKAkSFAoMY3JlYXRvcl9uYW1lGAYgASgJEisKB2NyZWF0ZWQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmxvY2tlZBgJIAEoCBImCghtZXNzYWdlcxgKIAMoCzIULm1vZGwudjEuVGlja2V0UmVwbHkSJQoEZGF0YRgNIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSFgoOY3JlYXRvcl9saW5rZWQYDiABKAhKBAgHEAhKBAgLEAxKBAgMEA1SDGNyZWF0b3JfdXVpZFIFbm90ZXNSBHRhZ3MizwIKGkNyZWF0ZVB1YmxpY0FwcGVhbFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSEQoJYXBwZWFsX2lkGAIgASgJEg8KB21lc3NhZ2UYAyABKAkSSgoGYXBwZWFsGAQgASgLMjoubW9kbC52MS5DcmVhdGVQdWJsaWNBcHBlYWxSZXNwb25zZS5DcmVhdGVQdWJsaWNBcHBlYWxJbmZvEhIKCnB1YmxpY191cmwYBSABKAkamwEKFkNyZWF0ZVB1YmxpY0FwcGVhbEluZm8SCgoCaWQYASABKAkSFQoIaWRfYWxpYXMYAiABKAlSA19pZBIMCgR0eXBlGAMgASgJEg8KB3N1YmplY3QYBCABKAkSDgoGc3RhdHVzGAUgASgJEh4KFmFwcGVhbF93b3JrZmxvd19zdGF0dXMYBiABKAkSDwoHY3JlYXRlZBgHIAEoCSJrChxBZGRQdWJsaWNBcHBlYWxSZXBseVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIpCgVyZXBseRgDIAEoCzIaLm1vZGwudjEuUHVibGljVGlja2V0UmVwbHlCYQoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgtBcHBlYWxQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_ticket_panel]);
+  fileDesc("ChRtb2RsL3YxL2FwcGVhbC5wcm90bxIHbW9kbC52MSLGBAoTQ3JlYXRlQXBwZWFsUmVxdWVzdBIgCg1wdW5pc2htZW50X2lkGAEgASgJQgm6SAZyBBABGEASawoLcGxheWVyX3V1aWQYAiABKAlCVrpIU3JREAEyTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kEhcKBWVtYWlsGAMgASgJQgi6SAVyAxj+ARIdCgZyZWFzb24YBCABKAlCCLpIBXIDGKAfSACIAQESHwoIZXZpZGVuY2UYBSABKAlCCLpIBXIDGKAfSAGIAQESNQoPYWRkaXRpb25hbF9kYXRhGAYgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEgCiAEBEjUKC2F0dGFjaG1lbnRzGAcgAygLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlQgi6SAWSAQIQFBJUCgxmaWVsZF9sYWJlbHMYCCADKAsyLS5tb2RsLnYxLkNyZWF0ZUFwcGVhbFJlcXVlc3QuRmllbGRMYWJlbHNFbnRyeUIPukgMmgEJEDIqBXIDGOgHEhoKBGNvZGUYCSABKAlCB7pIBHICGCBIA4gBARoyChBGaWVsZExhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCQoHX3JlYXNvbkILCglfZXZpZGVuY2VCEgoQX2FkZGl0aW9uYWxfZGF0YUIHCgVfY29kZSI8ChhSZXF1ZXN0QXBwZWFsQ29kZVJlcXVlc3QSIAoNcHVuaXNobWVudF9pZBgBIAEoCUIJukgGcgQQARhAIqoBChVBZGRBcHBlYWxSZXBseVJlcXVlc3QSGQoHY29udGVudBgCIAEoCUIIukgFcgMYoB8SNQoLYXR0YWNobWVudHMYByADKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWVCCLpIBZIBAhAUSgQIARACSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHUgRuYW1lUgR0eXBlUgVzdGFmZlIGYWN0aW9uUgZhdmF0YXIi2AIKFFB1YmxpY0FwcGVhbFJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBHR5cGUYAiABKAkSDwoHc3ViamVjdBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSHgoWYXBwZWFsX3dvcmtmbG93X3N0YXR1cxgFIAEoCRIUCgxjcmVhdG9yX25hbWUYBiABKAkSKwoHY3JlYXRlZBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbG9ja2VkGAkgASgIEiYKCG1lc3NhZ2VzGAogAygLMhQubW9kbC52MS5UaWNrZXRSZXBseRIlCgRkYXRhGA0gASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIWCg5jcmVhdG9yX2xpbmtlZBgOIAEoCEoECAcQCEoECAsQDEoECAwQDVIMY3JlYXRvcl91dWlkUgVub3Rlc1IEdGFncyJkChlSZXF1ZXN0QXBwZWFsQ29kZVJlc3BvbnNlEhkKEXZhbGlkX2Zvcl9zZWNvbmRzGAEgASgDEhUKDXNob3duX2luX2NoYXQYAiABKAgSFQoNcmVqb2luX25lZWRlZBgDIAEoCCLPAgoaQ3JlYXRlUHVibGljQXBwZWFsUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIRCglhcHBlYWxfaWQYAiABKAkSDwoHbWVzc2FnZRgDIAEoCRJKCgZhcHBlYWwYBCABKAsyOi5tb2RsLnYxLkNyZWF0ZVB1YmxpY0FwcGVhbFJlc3BvbnNlLkNyZWF0ZVB1YmxpY0FwcGVhbEluZm8SEgoKcHVibGljX3VybBgFIAEoCRqbAQoWQ3JlYXRlUHVibGljQXBwZWFsSW5mbxIKCgJpZBgBIAEoCRIVCghpZF9hbGlhcxgCIAEoCVIDX2lkEgwKBHR5cGUYAyABKAkSDwoHc3ViamVjdBgEIAEoCRIOCgZzdGF0dXMYBSABKAkSHgoWYXBwZWFsX3dvcmtmbG93X3N0YXR1cxgGIAEoCRIPCgdjcmVhdGVkGAcgASgJImsKHEFkZFB1YmxpY0FwcGVhbFJlcGx5UmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEikKBXJlcGx5GAMgASgLMhoubW9kbC52MS5QdWJsaWNUaWNrZXRSZXBseUJhChVnZy5tb2RsLnByb3RvLm1vZGwudjFCC0FwcGVhbFByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_ticket_panel]);
 
 /**
  * @generated from message modl.v1.CreateAppealRequest
@@ -60,6 +60,11 @@ export type CreateAppealRequest = Message<"modl.v1.CreateAppealRequest"> & {
    * @generated from field: map<string, string> field_labels = 8;
    */
   fieldLabels: { [key: string]: string };
+
+  /**
+   * @generated from field: optional string code = 9;
+   */
+  code?: string | undefined;
 };
 
 /**
@@ -68,6 +73,23 @@ export type CreateAppealRequest = Message<"modl.v1.CreateAppealRequest"> & {
  */
 export const CreateAppealRequestSchema: GenMessage<CreateAppealRequest> = /*@__PURE__*/
   messageDesc(file_modl_v1_appeal, 0);
+
+/**
+ * @generated from message modl.v1.RequestAppealCodeRequest
+ */
+export type RequestAppealCodeRequest = Message<"modl.v1.RequestAppealCodeRequest"> & {
+  /**
+   * @generated from field: string punishment_id = 1;
+   */
+  punishmentId: string;
+};
+
+/**
+ * Describes the message modl.v1.RequestAppealCodeRequest.
+ * Use `create(RequestAppealCodeRequestSchema)` to create a new message.
+ */
+export const RequestAppealCodeRequestSchema: GenMessage<RequestAppealCodeRequest> = /*@__PURE__*/
+  messageDesc(file_modl_v1_appeal, 1);
 
 /**
  * @generated from message modl.v1.AddAppealReplyRequest
@@ -89,7 +111,7 @@ export type AddAppealReplyRequest = Message<"modl.v1.AddAppealReplyRequest"> & {
  * Use `create(AddAppealReplyRequestSchema)` to create a new message.
  */
 export const AddAppealReplyRequestSchema: GenMessage<AddAppealReplyRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_appeal, 1);
+  messageDesc(file_modl_v1_appeal, 2);
 
 /**
  * @generated from message modl.v1.PublicAppealResponse
@@ -156,7 +178,34 @@ export type PublicAppealResponse = Message<"modl.v1.PublicAppealResponse"> & {
  * Use `create(PublicAppealResponseSchema)` to create a new message.
  */
 export const PublicAppealResponseSchema: GenMessage<PublicAppealResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_appeal, 2);
+  messageDesc(file_modl_v1_appeal, 3);
+
+/**
+ * @generated from message modl.v1.RequestAppealCodeResponse
+ */
+export type RequestAppealCodeResponse = Message<"modl.v1.RequestAppealCodeResponse"> & {
+  /**
+   * @generated from field: int64 valid_for_seconds = 1;
+   */
+  validForSeconds: bigint;
+
+  /**
+   * @generated from field: bool shown_in_chat = 2;
+   */
+  shownInChat: boolean;
+
+  /**
+   * @generated from field: bool rejoin_needed = 3;
+   */
+  rejoinNeeded: boolean;
+};
+
+/**
+ * Describes the message modl.v1.RequestAppealCodeResponse.
+ * Use `create(RequestAppealCodeResponseSchema)` to create a new message.
+ */
+export const RequestAppealCodeResponseSchema: GenMessage<RequestAppealCodeResponse> = /*@__PURE__*/
+  messageDesc(file_modl_v1_appeal, 4);
 
 /**
  * @generated from message modl.v1.CreatePublicAppealResponse
@@ -193,7 +242,7 @@ export type CreatePublicAppealResponse = Message<"modl.v1.CreatePublicAppealResp
  * Use `create(CreatePublicAppealResponseSchema)` to create a new message.
  */
 export const CreatePublicAppealResponseSchema: GenMessage<CreatePublicAppealResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_appeal, 3);
+  messageDesc(file_modl_v1_appeal, 5);
 
 /**
  * @generated from message modl.v1.CreatePublicAppealResponse.CreatePublicAppealInfo
@@ -240,7 +289,7 @@ export type CreatePublicAppealResponse_CreatePublicAppealInfo = Message<"modl.v1
  * Use `create(CreatePublicAppealResponse_CreatePublicAppealInfoSchema)` to create a new message.
  */
 export const CreatePublicAppealResponse_CreatePublicAppealInfoSchema: GenMessage<CreatePublicAppealResponse_CreatePublicAppealInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_appeal, 3, 0);
+  messageDesc(file_modl_v1_appeal, 5, 0);
 
 /**
  * @generated from message modl.v1.AddPublicAppealReplyResponse
@@ -267,5 +316,5 @@ export type AddPublicAppealReplyResponse = Message<"modl.v1.AddPublicAppealReply
  * Use `create(AddPublicAppealReplyResponseSchema)` to create a new message.
  */
 export const AddPublicAppealReplyResponseSchema: GenMessage<AddPublicAppealReplyResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_appeal, 4);
+  messageDesc(file_modl_v1_appeal, 6);
 

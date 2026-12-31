@@ -1301,7 +1301,7 @@ class StaffAccessUnitsContractTest {
         private Fixture(SqlTestDatabase database, AccountOffboarding offboarding, SignInSettingsService signInSettings) {
             dsl = database.dsl();
             passwords = AuthRepositories.on(database).passwords();
-            tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+            tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
                 database.childRows(), database.jsonColumns());
             when(passwordHasher.hash(anyString())).thenAnswer(call -> CredentialServices.HASH_PREFIX + call.getArgument(0));
             audits = CommittedAudits.in(database.unitOfWork());

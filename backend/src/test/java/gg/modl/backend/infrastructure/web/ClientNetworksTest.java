@@ -28,6 +28,16 @@ class ClientNetworksTest {
     }
 
     @Test
+    void onlyAnIpv6NetworkHasWiderNetworks() {
+        assertThat(ClientNetworks.widerIpv6(ClientNetworks.keyOf("2001:db8:1:2::1"), 48))
+            .isPresent()
+            .isEqualTo(ClientNetworks.widerIpv6(ClientNetworks.keyOf("2001:db8:1:3::1"), 48))
+            .isNotEqualTo(ClientNetworks.widerIpv6(ClientNetworks.keyOf("2001:db8:2:2::1"), 48));
+        assertThat(ClientNetworks.widerIpv6(ClientNetworks.keyOf("203.0.113.7"), 48)).isEmpty();
+        assertThat(ClientNetworks.widerIpv6(ClientNetworks.keyOf(null), 48)).isEmpty();
+    }
+
+    @Test
     void theResolverKeysRequestsByTheirNetwork() {
         MockHttpServletRequest first = new MockHttpServletRequest();
         first.setRemoteAddr("2001:db8:1:2::1");

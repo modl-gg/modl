@@ -28,9 +28,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.migration.JavaMigration;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,7 +52,7 @@ class MigrationGateTest {
         try (SqlTestDatabase database = SqlTestDatabase.startUnmigrated(target, dataDirectory)) {
             DatabaseMigration migration = database.bean(DatabaseMigration.class);
 
-            assertEquals(migrationFiles(target.dialect()).size(), migration.appliedMigrations());
+            assertEquals(versions(target.dialect()).size(), migration.appliedMigrations());
             assertEquals(latestVersion(target.dialect()), migration.schemaVersion());
         }
     }
@@ -89,7 +91,7 @@ class MigrationGateTest {
             Object flyway = isolatedFlyway(server, target.dialect(), emptyDatabase(target));
             Object pending = invoke(invoke(flyway, "info"), "pending");
 
-            assertEquals(migrationFiles(target.dialect()).size(), Array.getLength(pending));
+            assertEquals(versions(target.dialect()).size(), Array.getLength(pending));
         }
     }
 
@@ -157,9 +159,15 @@ class MigrationGateTest {
         }
     }
 
+    private static List<String> versions(DatabaseDialect dialect) {
+        SQLiteDataSource unused = new SQLiteDataSource();
+        JavaMigration[] written = DatabaseMigration.configure(dialect, unused, MigrationGateTest.class.getClassLoader()).getJavaMigrations();
+        return Stream.concat(migrationFiles(dialect).stream().map(file -> file.substring(1, file.indexOf("__"))),
+            Arrays.stream(written).map(migration -> migration.getVersion().getVersion())).toList();
+    }
+
     private static String latestVersion(DatabaseDialect dialect) {
-        return migrationFiles(dialect).stream()
-            .map(file -> file.substring(1, file.indexOf("__")))
+        return versions(dialect).stream()
             .max(Comparator.comparing(MigrationGateTest::versionParts, MigrationGateTest::compareVersions))
             .orElseThrow();
     }

@@ -13,6 +13,7 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
+import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_FILES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_TICKETS;
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
@@ -180,6 +181,7 @@ class HostedImportEndToEndTest {
         assertThat(outcome.tables().get(PLAYERS.getName())).hasSize(EndToEndArchive.PLAYERS);
         assertThat(outcome.tables().get(CHAT_LOGS.getName())).hasSize(EndToEndArchive.CHAT_LINES);
         assertThat(outcome.tables().get(STORAGE_FILES.getName())).hasSize(EndToEndArchive.OBJECTS);
+        assertThat(outcome.tables().get(PUNISHMENT_FILES.getName())).singleElement().asString().contains(EndToEndArchive.EVIDENCE);
         assertThat(outcome.tables().get(STAFF_ROLES.getName())).anyMatch(row -> row.contains(EndToEndArchive.ROLE));
         assertThat(outcome.tables().get(STAFF.getName())).singleElement().asString().contains(EndToEndArchive.SELECTED_STAFF);
         assertThat(outcome.tables().get(COMMAND_LOGS.getName())).singleElement().asString().doesNotContain("hunter2");
@@ -370,6 +372,8 @@ class HostedImportEndToEndTest {
                 assertThat(new String(stored.readAllBytes(), StandardCharsets.UTF_8)).isEqualTo(EndToEndArchive.EVIDENCE_CONTENT);
             }
             assertThat(bean(ObjectStorage.class).exists("modl_instance/" + EndToEndArchive.DAMAGED_REPLAY)).isFalse();
+            assertThat(bean(DSLContext.class).fetchExists(STORAGE_FILES, STORAGE_FILES.CREATED_AT.lt(Instant.now().minus(Duration.ofDays(1)))))
+                .isFalse();
             return new Outcome(tally.counts(), issueCounts, bean(UnitOfWork.class).read(this::importedTables),
                 server().getServerName(), killer.kills());
         }
@@ -419,6 +423,7 @@ class HostedImportEndToEndTest {
             dump(tables, PUNISHMENT_NOTES, DSL.noCondition());
             dump(tables, PUNISHMENT_EVIDENCE, DSL.noCondition());
             dump(tables, PUNISHMENT_TICKETS, DSL.noCondition());
+            dump(tables, PUNISHMENT_FILES, DSL.noCondition());
             dump(tables, TICKETS, DSL.noCondition(), TICKETS.PUBLIC_ACCESS_KEY, TICKETS.VERSION);
             dump(tables, TICKET_REPLIES, DSL.noCondition());
             dump(tables, REPLAYS, DSL.noCondition());

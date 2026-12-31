@@ -49,7 +49,7 @@ public final class PunishmentStore {
     private PunishmentStore(SqlTestDatabase database, DSLContext dsl) {
         this.database = database;
         this.dsl = dsl;
-        this.punishments = new JooqPunishmentRepository(dsl, database.unitOfWork(), database.insertIfAbsent(),
+        this.punishments = new JooqPunishmentRepository(dsl, database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
             database.childRows(), database.jsonColumns());
         this.players = new JooqPlayerRepository(dsl, database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
             database.childRows(), database.jsonColumns(), PlayerRepositories.NOTIFICATION_EXPIRY, database.clock());

@@ -86,6 +86,11 @@ export function attachmentTarget(file: AttachmentFile, policy: MediaTrustPolicy)
     : { action: 'leave', name, url: href };
 }
 
+export function storedDownloadUrl(target: AttachmentTarget): string | null {
+  if (target.action === 'preview') return target.file.downloadUrl;
+  return target.action === 'download' ? target.downloadUrl : null;
+}
+
 export function targetName(target: AttachmentTarget): string {
   return target.action === 'preview' ? target.file.name : target.name;
 }

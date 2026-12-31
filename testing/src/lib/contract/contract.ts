@@ -230,7 +230,7 @@ export const LiveModerationMessages = {
   paused: /Live moderation paused escalations: budget used up until .+\. Flags are counted, not ticketed\./,
   dropped: /Live moderation dropped \d+ chat lines in the last minute: the queue is full\./,
   screeningLimited: /Live moderation screening is at its daily limit until .+\. Only rules apply\./,
-  ticketLimit: /Live moderation reached its daily automod ticket limit \(\d+\)\./,
+  ticketLimit: /Live moderation reached its daily AutoMod ticket limit \(\d+\)\./,
   demoted: /Live moderation demoted .+ to flag: (?:agreement fell below 90%|fewer than 50 episodes were decided in the last 30 days with the current rules and models)\./,
   voiceBehind: /Live voice moderation fell back to watched players: transcription is behind\./,
   settingsFailed: /\[live\] Could not apply the live moderation settings from the panel: /,
@@ -558,6 +558,10 @@ export const PlayerNotices = {
   voiceProcessingNotice: /Voice chat on this server can be recorded and transcribed for moderation\./,
 } as const;
 
+export function appealCodeIn(kickMessage: string, punishmentId: string): string | null {
+  return new RegExp(`Appeal code for #${punishmentId}: ([2-9A-HJKMNP-Z]{6})(?![2-9A-Z])`).exec(kickMessage)?.[1] ?? null;
+}
+
 export const VoiceClipLines = {
   buffered: (player: string) => new RegExp(`The voice of ${player} is buffered\\.`),
   notBuffered: (player: string) => new RegExp(`The voice of ${player} is not buffered\\.`),
@@ -743,6 +747,8 @@ export const Endpoints = {
   minecraftStartup: "/v2/minecraft/startup",
   minecraftCompatibility: "/v2/minecraft/compatibility",
   minecraftSyncV3: "/v3/minecraft/players/sync",
+  publicAppeals: "/v1/public/appeals",
+  publicAppealCodes: "/v1/public/appeals/codes",
   minecraftLoginCheck: "/v3/minecraft/players/login-check",
   minecraftJoin: "/v3/minecraft/players/join",
   minecraftVoiceClipUpload: "/v3/minecraft/voice-clips/upload",

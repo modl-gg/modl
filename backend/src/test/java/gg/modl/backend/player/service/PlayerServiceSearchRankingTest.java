@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.dto.response.PlayerSearchResult;
@@ -55,7 +56,7 @@ class PlayerServiceSearchRankingTest {
     @BeforeEach
     void setUp() {
         playerService = new PlayerService(playerRepository, statusCalculator, playerNotes, punishmentQueryService,
-            mock(IssuerNameResolver.class), new MutableClock(NOW));
+            mock(IssuerNameResolver.class), mock(AccountLinkingService.class), new MutableClock(NOW));
     }
 
     @Test

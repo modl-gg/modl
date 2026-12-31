@@ -45,6 +45,7 @@ public final class OperatorLimitProtoMapper {
         return switch (limit) {
             case MAX_UPLOAD_MB -> OperatorLimitKey.OPERATOR_LIMIT_KEY_MAX_UPLOAD_MB;
             case MAX_STORAGE_GB -> OperatorLimitKey.OPERATOR_LIMIT_KEY_MAX_STORAGE_GB;
+            case MAX_VISITOR_GB -> OperatorLimitKey.OPERATOR_LIMIT_KEY_MAX_VISITOR_GB;
             case BACKUP_KEEP -> OperatorLimitKey.OPERATOR_LIMIT_KEY_BACKUP_KEEP;
             case BACKUP_HOUR -> OperatorLimitKey.OPERATOR_LIMIT_KEY_BACKUP_HOUR;
             case IP_HISTORY_DAYS -> OperatorLimitKey.OPERATOR_LIMIT_KEY_IP_HISTORY_DAYS;
@@ -56,6 +57,7 @@ public final class OperatorLimitProtoMapper {
         return switch (key) {
             case OPERATOR_LIMIT_KEY_MAX_UPLOAD_MB -> Optional.of(OperatorLimit.MAX_UPLOAD_MB);
             case OPERATOR_LIMIT_KEY_MAX_STORAGE_GB -> Optional.of(OperatorLimit.MAX_STORAGE_GB);
+            case OPERATOR_LIMIT_KEY_MAX_VISITOR_GB -> Optional.of(OperatorLimit.MAX_VISITOR_GB);
             case OPERATOR_LIMIT_KEY_BACKUP_KEEP -> Optional.of(OperatorLimit.BACKUP_KEEP);
             case OPERATOR_LIMIT_KEY_BACKUP_HOUR -> Optional.of(OperatorLimit.BACKUP_HOUR);
             case OPERATOR_LIMIT_KEY_IP_HISTORY_DAYS -> Optional.of(OperatorLimit.IP_HISTORY_DAYS);

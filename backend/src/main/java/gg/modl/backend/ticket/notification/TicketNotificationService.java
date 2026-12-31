@@ -13,8 +13,10 @@ import gg.modl.backend.player.sync.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.content.ReplyText;
+import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.settings.TicketFormSettings;
 import gg.modl.backend.ticket.settings.TicketFormSettingsService;
+import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -159,7 +161,7 @@ public class TicketNotificationService {
             return;
         }
 
-        String creatorEmail = recipientOf(server, ticket);
+        String creatorEmail = isDecided(ticket) || hasStaffAnswer(ticket) ? recipientOf(server, ticket) : null;
         String creatorUuid = ticket.getCreatorUuid();
 
         if (creatorEmail != null) {
@@ -169,6 +171,16 @@ public class TicketNotificationService {
         if (creatorUuid != null && !creatorUuid.isBlank()) {
             createClosedInGameNotification(server, ticket, creatorUuid);
         }
+    }
+
+    private static boolean isDecided(Ticket ticket) {
+        AppealWorkflowStatus status = ticket.getAppealWorkflowStatus();
+        return status != null && status.isDecision();
+    }
+
+    private static boolean hasStaffAnswer(Ticket ticket) {
+        return ticket.ensureReplies().stream()
+            .anyMatch(reply -> reply.isStaff() && !TicketMessages.SYSTEM_TYPE.equals(reply.getType()));
     }
 
     private void sendTranscriptEmail(Server server, Ticket ticket, String toEmail) {

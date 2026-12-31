@@ -6,6 +6,7 @@ import { toast } from '@/components/ui/use-toast';
 import { useMediaTrustPolicy } from '@/features/media/use-media-upload';
 import { saveUrl } from '@/lib/browser/save-blob';
 import { openExternalUrl } from '@/lib/utils';
+import { isFileGone } from './file-presence';
 import { useLeavePrompt } from './use-leave-prompt';
 import { attachmentTarget, type AttachmentFile, type AttachmentTarget, type PreviewableFile } from './attachment-target';
 
@@ -33,6 +34,10 @@ export function useAttachmentViewer(files: readonly AttachmentFile[]): Attachmen
   const shown = previewables.find((file) => file.url === shownUrl);
 
   const confirmDownload = async ({ name, downloadUrl }: Pick<PreviewableFile, 'name' | 'downloadUrl'>) => {
+    if (await isFileGone(downloadUrl)) {
+      toast({ title: t('attachment.missing'), variant: 'destructive' });
+      return;
+    }
     const confirmed = await confirmation.confirm({
       title: t('attachment.downloadTitle', { name }),
       description: t('attachment.downloadWarning'),

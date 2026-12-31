@@ -2,11 +2,14 @@ package gg.modl.backend.appeal.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.valuesToObjects;
 
+import gg.modl.backend.appeal.data.TypedAppealCode;
+import gg.modl.backend.appeal.service.AppealCodeService;
 import gg.modl.backend.appeal.service.AppealService;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.access.PublicRecordAccessService;
@@ -24,6 +27,8 @@ import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PublicAppealResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationResponse;
+import gg.modl.proto.modl.v1.RequestAppealCodeRequest;
+import gg.modl.proto.modl.v1.RequestAppealCodeResponse;
 import gg.modl.proto.modl.v1.VerifyTicketCodeRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -42,10 +47,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PublicAppealController {
     private final AppealService appealService;
+    private final AppealCodeService appealCodeService;
     private final PublicRecordAccessService recordAccessService;
     private final PublicRecordVerificationService recordVerificationService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final ClientIpResolver clientIpResolver;
+    private final ClientNetworkResolver clientNetworkResolver;
 
     @GetMapping("/{id}")
     public ResponseEntity<PublicAppealResponse> getAppeal(
@@ -66,9 +73,17 @@ public class PublicAppealController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
 
-        TicketResponse appeal = appealService.createAppeal(server, PublicAppealProtoMapper.fromCreateAppealRequest(createRequest));
+        TicketResponse appeal = appealService.createAppeal(server,
+            PublicAppealProtoMapper.fromCreateAppealRequest(createRequest),
+            new TypedAppealCode(createRequest.hasCode() ? createRequest.getCode() : null, clientNetworkResolver.publicNetwork(request)));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_APPEALS, appeal.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(PublicAppealProtoMapper.toCreateAppealResponse(appeal));
+    }
+
+    @PostMapping("/codes")
+    public RequestAppealCodeResponse requestCode(@RequestBody RequestAppealCodeRequest codeRequest, HttpServletRequest request) {
+        return PublicAppealProtoMapper.toCodeResponse(
+            appealCodeService.offer(RequestUtil.getRequestServer(request), codeRequest.getPunishmentId()));
     }
 
     @PostMapping("/{id}/replies")
@@ -95,7 +110,7 @@ public class PublicAppealController {
         Ticket appeal = requireVerifiableAppeal(server, id);
 
         VerificationCodeSent sent = recordVerificationService.sendVerificationCode(
-            server, appeal, request.getHeader(RequestHeader.RECORD_TOKEN), clientIpResolver.resolveNetwork(request));
+            server, appeal, request.getHeader(RequestHeader.RECORD_TOKEN), clientNetworkResolver.publicNetwork(request));
         return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(sent));
     }
 

@@ -13,6 +13,7 @@ export interface FileSteps {
 }
 
 export interface FailedPreview {
+  readonly downloadUrl: string;
   readonly onShown: () => void;
   readonly onDownload: () => void;
 }

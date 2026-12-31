@@ -4,7 +4,7 @@ public enum WebhookEvent {
     NEW_TICKETS("newTickets", "ticket", "tickets", true),
     NEW_PUNISHMENTS("newPunishments", "punishment", "punishments", true),
     AUDIT_LOGS("auditLogs", "audit log entry", "audit log entries", false),
-    AUTOMOD("automod", "automod update", "automod updates", false),
+    AUTOMOD("automod", "AutoMod update", "AutoMod updates", false),
     TEST("test", "test message", "test messages", false);
 
     private final String wireName;

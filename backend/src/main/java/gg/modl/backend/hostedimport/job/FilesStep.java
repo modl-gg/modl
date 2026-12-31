@@ -15,7 +15,6 @@ import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.database.unit.UnitOfWork;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -91,6 +90,6 @@ public class FilesStep implements PhaseStep {
             planned.source().size(),
             planned.contentType(),
             StorageKeyUtils.recordedCategory(planned.localKey()),
-            Objects.requireNonNullElse(archived == null ? null : archived.createdAt(), run.context().exportTime()));
+            run.context().acceptedAt());
     }
 }

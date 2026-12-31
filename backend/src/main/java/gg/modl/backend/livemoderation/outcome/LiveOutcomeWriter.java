@@ -44,7 +44,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class LiveOutcomeWriter {
     public static final int MAX_EPISODES_PER_TICKET = 50;
-    static final String SUBJECT_PREFIX = "Automod: ";
+    static final String SUBJECT_PREFIX = "AutoMod: ";
 
     private final AutomodEpisodeRepository episodes;
     private final TicketInserter ticketInserter;

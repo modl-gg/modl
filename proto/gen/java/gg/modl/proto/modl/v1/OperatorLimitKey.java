@@ -39,6 +39,10 @@ public enum OperatorLimitKey
    * <code>OPERATOR_LIMIT_KEY_NOTIFICATION_DAYS = 6;</code>
    */
   OPERATOR_LIMIT_KEY_NOTIFICATION_DAYS(6),
+  /**
+   * <code>OPERATOR_LIMIT_KEY_MAX_VISITOR_GB = 7;</code>
+   */
+  OPERATOR_LIMIT_KEY_MAX_VISITOR_GB(7),
   UNRECOGNIZED(-1),
   ;
 
@@ -79,6 +83,10 @@ public enum OperatorLimitKey
    * <code>OPERATOR_LIMIT_KEY_NOTIFICATION_DAYS = 6;</code>
    */
   public static final int OPERATOR_LIMIT_KEY_NOTIFICATION_DAYS_VALUE = 6;
+  /**
+   * <code>OPERATOR_LIMIT_KEY_MAX_VISITOR_GB = 7;</code>
+   */
+  public static final int OPERATOR_LIMIT_KEY_MAX_VISITOR_GB_VALUE = 7;
 
 
   public final int getNumber() {
@@ -112,6 +120,7 @@ public enum OperatorLimitKey
       case 4: return OPERATOR_LIMIT_KEY_BACKUP_HOUR;
       case 5: return OPERATOR_LIMIT_KEY_IP_HISTORY_DAYS;
       case 6: return OPERATOR_LIMIT_KEY_NOTIFICATION_DAYS;
+      case 7: return OPERATOR_LIMIT_KEY_MAX_VISITOR_GB;
       default: return null;
     }
   }

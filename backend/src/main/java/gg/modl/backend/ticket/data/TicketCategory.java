@@ -13,7 +13,7 @@ public enum TicketCategory {
     BUG("bug", "Bug Report", "BUG"),
     PLAYER("player", "Player Report", "PLAYER"),
     CHAT("chat", "Chat Report", "CHAT"),
-    APPEAL("appeal", "Ban Appeal", "APPEAL"),
+    APPEAL("appeal", "Appeal", "APPEAL"),
     APPLICATION("application", "Staff Application", "STAFF"),
     SUPPORT("support", "General Support", "SUPPORT");
 

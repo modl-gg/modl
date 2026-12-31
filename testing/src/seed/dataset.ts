@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Endpoints } from "../lib/contract/contract";
 import { jsonField, jsonString } from "../lib/panel/http";
 import {
+  appealCodeIn,
   decodeJoin,
   decodeVoiceClipUpload,
   encodeDisconnect,
@@ -273,11 +274,17 @@ function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, sess
   if (panel) {
     timeline.at(timeline.daysAgo(8, 11), async () => {
       if (banId === null) return;
-      await panel.postPublic("/v1/public/appeals", {
+      await panel.postPublic(Endpoints.publicAppealCodes, { punishmentId: banId }, "appeal codes");
+      const loginCheck = await minecraft.postProtobuf(Endpoints.minecraftLoginCheck, encodeLogin({ uuid: example.uuid, name: example.name }), "login checks");
+      if (loginCheck === null) return;
+      await panel.postPublic(Endpoints.publicAppeals, {
         punishmentId: banId,
+        code: appealCodeIn(loginCheck, banId),
         playerUuid: example.uuid,
         email: "byteful@modl.test",
-        reason: "I was frustrated after losing a fight and said things I should not have. It will not happen again.",
+        additionalData: {
+          why: "I was frustrated after losing a fight and said things I should not have. It will not happen again.",
+        },
       }, "appeals");
     });
   }

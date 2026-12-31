@@ -23,6 +23,10 @@ public final class PunishmentConditions {
         .filter(PunishmentModificationType::endsEnforcement)
         .map(Enum::name)
         .toList();
+    private static final List<String> ENFORCEMENT_CHANGING_TYPES = Arrays.stream(PunishmentModificationType.values())
+        .map(Enum::name)
+        .filter(PunishmentModificationType::changesEnforcement)
+        .toList();
 
     private PunishmentConditions() {
     }
@@ -41,6 +45,10 @@ public final class PunishmentConditions {
 
     public static Condition notEnded(Instant now) {
         return inAnyPhase(PunishmentPhase.NOT_ENDED, now);
+    }
+
+    public static Condition notEndedBefore(Instant cutoff, Instant now) {
+        return DSL.or(notEnded(now), activeAt(cutoff), enforcementChangedSince(cutoff));
     }
 
     static List<Condition> listed(PunishmentListQuery query, Instant now) {
@@ -112,6 +120,14 @@ public final class PunishmentConditions {
             .from(PUNISHMENT_MODIFICATIONS)
             .where(PUNISHMENT_MODIFICATIONS.PUNISHMENT_ID.eq(PUNISHMENTS.ID))
             .and(PUNISHMENT_MODIFICATIONS.TYPE.in(ENFORCEMENT_ENDING_TYPES)));
+    }
+
+    private static Condition enforcementChangedSince(Instant cutoff) {
+        return DSL.exists(DSL.selectOne()
+            .from(PUNISHMENT_MODIFICATIONS)
+            .where(PUNISHMENT_MODIFICATIONS.PUNISHMENT_ID.eq(PUNISHMENTS.ID))
+            .and(PUNISHMENT_MODIFICATIONS.TYPE.in(ENFORCEMENT_CHANGING_TYPES))
+            .and(PUNISHMENT_MODIFICATIONS.CREATED_AT.ge(cutoff)));
     }
 
     static Condition queued(Punishments table) {

@@ -85,6 +85,11 @@ public class OperatorLimits implements UploadLimits, IpHistoryPolicy, Notificati
     }
 
     @Override
+    public long maxVisitorBytes() {
+        return value(OperatorLimit.MAX_VISITOR_GB) * BYTES_PER_GB;
+    }
+
+    @Override
     public int ipHistoryDays() {
         return value(OperatorLimit.IP_HISTORY_DAYS);
     }

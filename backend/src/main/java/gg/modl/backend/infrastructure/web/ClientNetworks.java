@@ -5,10 +5,12 @@ import org.jspecify.annotations.Nullable;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.HexFormat;
+import java.util.Optional;
 
 public final class ClientNetworks {
     private static final int IPV6_NETWORK_BYTES = 8;
     private static final String IPV6_NETWORK_SUFFIX = "::/64";
+    private static final int BITS_PER_HEX_DIGIT = 4;
     private static final String UNKNOWN = "unknown";
 
     private ClientNetworks() {
@@ -28,5 +30,11 @@ public final class ClientNetworks {
             return HexFormat.of().formatHex(network) + IPV6_NETWORK_SUFFIX;
         }
         return parsed.getHostAddress();
+    }
+
+    public static Optional<String> widerIpv6(String network, int prefixBits) {
+        return network.endsWith(IPV6_NETWORK_SUFFIX)
+            ? Optional.of(network.substring(0, prefixBits / BITS_PER_HEX_DIGIT) + "::/" + prefixBits)
+            : Optional.empty();
     }
 }

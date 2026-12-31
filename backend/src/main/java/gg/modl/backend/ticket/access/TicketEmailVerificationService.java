@@ -12,6 +12,7 @@ import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.DigestUtils;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.access.VerificationClientBudgets.CodeRequest;
 import gg.modl.backend.ticket.data.Ticket;
@@ -41,7 +42,7 @@ public class TicketEmailVerificationService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public VerificationCodeSent sendVerificationCode(Server server, Ticket ticket, boolean holdsAccessKey, String clientNetwork) {
+    public VerificationCodeSent sendVerificationCode(Server server, Ticket ticket, boolean holdsAccessKey, ClientNetwork clientNetwork) {
         String email = TicketContactEmail.deliverable(ticket);
         if (email == null) {
             log.warn("Skipping ticket verification email for {} due to a missing or invalid contact email", ticket.getId());

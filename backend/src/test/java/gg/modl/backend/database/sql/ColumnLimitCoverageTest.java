@@ -21,8 +21,12 @@ class ColumnLimitCoverageTest {
         .filter(source -> !source.path().startsWith("gg/modl/backend/database/jooq/"))
         .toList();
     private static final Set<String> KEYS_COPIED_FROM_STORED_PARENTS = Set.of(
+        "PUNISHMENT_FILES.PUNISHMENT_ID",
+        "PUNISHMENT_FILES.STORAGE_KEY",
         "STAFF_ROLE_PERMISSIONS.ROLE_ID",
-        "STAFF_TICKET_SUBSCRIPTIONS.STAFF_ID");
+        "STAFF_TICKET_SUBSCRIPTIONS.STAFF_ID",
+        "TICKET_FILES.STORAGE_KEY",
+        "TICKET_FILES.TICKET_ID");
     private static final String GUARDS = String.join("|",
         "require", "requireIfPresent", "identityIfPresent", "fitIfPresent", "canMatch", "matches", "matchable", "matchesAny", "differsFrom", "matchesIdentity", "identity",
         "fit", "fitOrNull", "reference", "sortedValues", "valueOrUnchanged", "updateText", "storableKeys");

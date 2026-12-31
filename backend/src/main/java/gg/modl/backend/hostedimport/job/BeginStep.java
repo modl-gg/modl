@@ -52,7 +52,7 @@ public class BeginStep implements PhaseStep {
         run.commitState(BEGUN, () -> {
             dataRetention.patchDataRetentionSettings(run.server(), owner,
                 dataRetention.getDataRetentionSettingsState(run.server()).version(),
-                new DataRetentionChange(retention.chatLogDays(), retention.auditLogDays(), null, null));
+                new DataRetentionChange(retention.chatLogDays(), retention.auditLogDays(), null, null, null, null));
             replayRetention.patchReplayRetentionSettings(run.server(), owner,
                 replayRetention.getReplayRetentionSettingsState(run.server()).version(), retention.replayRetentionEnabled(),
                 retention.replayDays());

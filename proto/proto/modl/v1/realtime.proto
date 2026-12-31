@@ -182,6 +182,7 @@ message PunishmentPushEvent {
 message PlayerNotificationPushEvent {
   repeated SyncPlayerNotification notifications = 1;
   optional string server_name = 2;
+  repeated SyncAppealCode appeal_codes = 3 [json_name = "appealCodes"];
 }
 
 message StaffNotificationPushEvent {

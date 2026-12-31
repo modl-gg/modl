@@ -2,6 +2,8 @@ package gg.modl.backend.punishment.service;
 
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.appeal.service.AppealServices;
+import gg.modl.backend.appeal.settings.AppealSettings;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
@@ -19,6 +21,7 @@ final class PunishmentQueries {
 
     final TicketRepository tickets = mock(TicketRepository.class);
     final EvidenceUploadTokenService uploadTokens = mock(EvidenceUploadTokenService.class);
+    final AppealSettings appealSettings = AppealSettings.defaults();
     final PunishmentQueryService service;
 
     PunishmentQueries(LifecycleHarness harness) {
@@ -30,6 +33,7 @@ final class PunishmentQueries {
             harness.types.types(), harness.types.thresholds(),
             new PunishmentDurationCalculator(harness.types.thresholds(), harness.statusCalculator),
             uploadTokens, harness.issuers, tickets, mediaLinks,
-            new MinecraftPunishmentViews(harness.statusCalculator, new MinecraftEvidenceLinks(mediaLinks, urls), channels), channels);
+            new MinecraftPunishmentViews(harness.statusCalculator, new MinecraftEvidenceLinks(mediaLinks, urls), channels), channels,
+            AppealServices.rules(harness.statusCalculator, harness.types.types(), tickets, appealSettings));
     }
 }

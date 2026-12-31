@@ -29,9 +29,9 @@ import type { PunishmentTypeConfig } from './punishment-types';
 
 const COLUMN_LABEL_KEYS: Record<LengthColumn, string> = {
   every: 'settings.page.length',
-  low: 'settings.page.lowSeverity',
-  regular: 'settings.page.regularSeverity',
-  severe: 'settings.page.severeSeverity',
+  low: 'punishment.severityLenient',
+  regular: 'punishment.severityRegular',
+  severe: 'punishment.severityAggravated',
 };
 
 const LEVEL_LABEL_KEYS: Record<OffenseLevel, string> = {

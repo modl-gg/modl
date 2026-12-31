@@ -1,3 +1,11 @@
+table modl_appeal_codes
+  column punishment_id VARCHAR(64) String not null
+  column player_uuid VARCHAR(36) String not null
+  column code VARCHAR(16) String not null
+  column expires_at BIGINT Instant not null
+  primary key pk_modl_appeal_codes (punishment_id)
+  index modl_idx_appeal_codes_expires (expires_at)
+  index modl_idx_appeal_codes_player (player_uuid, expires_at)
 table modl_audit_logs
   column id BIGINT Long not null
   column level VARCHAR(16) String not null
@@ -419,6 +427,14 @@ table modl_punishment_evidence
   primary key pk_modl_punishment_evidence (punishment_id, seq)
   index modl_idx_punishment_evidence_uploader (uploaded_by_id, uploaded_at, punishment_id, seq)
   foreign key modl_fk_punishment_evidence_punishment (punishment_id) references modl_punishments (id) on delete CASCADE
+table modl_punishment_files
+  column punishment_id VARCHAR(64) String not null
+  column storage_key VARCHAR(512) String not null
+  column attached_at BIGINT Instant not null
+  primary key pk_modl_punishment_files (punishment_id, storage_key)
+  index modl_idx_punishment_files_file (storage_key)
+  foreign key modl_fk_punishment_files_file (storage_key) references modl_storage_files (storage_key) on delete CASCADE
+  foreign key modl_fk_punishment_files_punishment (punishment_id) references modl_punishments (id) on delete CASCADE
 table modl_punishment_modifications
   column punishment_id VARCHAR(64) String not null
   column seq INTEGER Integer not null
@@ -616,7 +632,8 @@ table modl_storage_files
   column created_at BIGINT Instant not null
   column origin VARCHAR(16) String not null
   primary key pk_modl_storage_files (storage_key)
-  index modl_idx_storage_files_origin_created (origin, created_at)
+  index modl_idx_storage_files_created (created_at, storage_key)
+  index modl_idx_storage_files_origin_created (origin, created_at, size_bytes)
   index modl_idx_storage_files_unattached (unattached_expires_at)
 table modl_storage_reservations
   column storage_key VARCHAR(512) String not null
@@ -649,6 +666,14 @@ table modl_ticket_assignees
   primary key pk_modl_ticket_assignees (ticket_id, assignee)
   index modl_idx_ticket_assignees_assignee (assignee, ticket_id)
   foreign key modl_fk_ticket_assignees_ticket (ticket_id) references modl_tickets (id) on delete CASCADE
+table modl_ticket_files
+  column ticket_id VARCHAR(64) String not null
+  column storage_key VARCHAR(512) String not null
+  column attached_at BIGINT Instant not null
+  primary key pk_modl_ticket_files (ticket_id, storage_key)
+  index modl_idx_ticket_files_file (storage_key)
+  foreign key modl_fk_ticket_files_file (storage_key) references modl_storage_files (storage_key) on delete CASCADE
+  foreign key modl_fk_ticket_files_ticket (ticket_id) references modl_tickets (id) on delete CASCADE
 table modl_ticket_media
   column ticket_id VARCHAR(64) String not null
   column media_kind VARCHAR(16) String not null

@@ -3,12 +3,15 @@ package gg.modl.backend.storage;
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;
+import gg.modl.backend.infrastructure.ratelimit.NetworkBudget;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import gg.modl.backend.storage.repository.PrefixUsage;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.repository.StorageReservation;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
 import io.github.bucket4j.Bucket;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,8 +27,11 @@ public class StorageLimitPolicy {
     static final int MAX_PUBLIC_FILES_PER_RECORD = 25;
     static final long MAX_PUBLIC_BYTES_PER_RECORD = 512L * 1024 * 1024;
     static final int PUBLIC_CLIENT_MEGABYTES = 64;
-    static final BucketSpec PUBLIC_CLIENT_BUDGET =
-        new BucketSpec("PUBLIC_UPLOAD_MEGABYTES", PUBLIC_CLIENT_MEGABYTES, Duration.ofHours(6));
+    static final BucketSpec PUBLIC_CLIENT_BUDGET = publicMegabytes("PUBLIC_UPLOAD_MEGABYTES", PUBLIC_CLIENT_MEGABYTES);
+    static final BucketSpec PUBLIC_IPV6_SITE_BUDGET = publicMegabytes("PUBLIC_UPLOAD_SITE_MEGABYTES", 192);
+    static final BucketSpec PUBLIC_IPV6_PROVIDER_BUDGET = publicMegabytes("PUBLIC_UPLOAD_PROVIDER_MEGABYTES", 384);
+    private static final NetworkBudget PUBLIC_UPLOADS =
+        new NetworkBudget(PUBLIC_CLIENT_BUDGET, PUBLIC_IPV6_SITE_BUDGET, PUBLIC_IPV6_PROVIDER_BUDGET);
     private static final long BYTES_PER_MEGABYTE = 1024L * 1024;
 
     private static final String LOW_DISK_SPACE_MESSAGE = "The server is running low on disk space";
@@ -74,6 +80,22 @@ public class StorageLimitPolicy {
         return Math.min(maxUploadBytes(category), PUBLIC_CLIENT_MEGABYTES * BYTES_PER_MEGABYTE);
     }
 
+    public boolean acceptsVisitorFiles() {
+        long largestFile = maxPublicUploadBytes(MediaCategory.TICKET);
+        ReservedBytes reserved = reservationRepository.sumReserved();
+        return fitsVisitorSpace(largestFile)
+            && totalShortage(reserved.total() + largestFile) <= 0
+            && diskHolds(reserved.inFlight() + largestFile);
+    }
+
+    private boolean diskHolds(long bytes) {
+        try {
+            return objectStorage.hasCapacityFor(bytes);
+        } catch (UncheckedIOException unreadableFolder) {
+            return false;
+        }
+    }
+
     public Instant uploadDeadline() {
         return clock.instant().plus(UploadTarget.VALIDITY);
     }
@@ -101,7 +123,7 @@ public class StorageLimitPolicy {
     }
 
     public void reservePublic(String key, long bytes, Instant uploadDeadline, PublicUpload upload) {
-        Bucket clientBudget = bucketPool.resolveBucket(PUBLIC_CLIENT_BUDGET, upload.clientNetwork());
+        List<Bucket> clientBudgets = PUBLIC_UPLOADS.buckets(bucketPool, "", ClientNetwork.identifiedBy(upload.clientNetwork()));
         admit(key, bytes, uploadDeadline, new Admission() {
             @Override
             public UploadOrigin origin() {
@@ -115,16 +137,17 @@ public class StorageLimitPolicy {
 
             @Override
             public void require(long requested) {
+                requireVisitorSpace(requested);
                 requirePublicWindowBudget(requested);
                 upload.record().ifPresent(prefix -> requireRecordBudget(prefix, requested));
-                if (clientBudget.getAvailableTokens() < megabytes(requested)) {
+                if (clientBudgets.stream().anyMatch(budget -> budget.getAvailableTokens() < megabytes(requested))) {
                     throw new TemporaryUploadLimitExceededException();
                 }
             }
 
             @Override
             public void charge(long requested) {
-                clientBudget.tryConsume(megabytes(requested));
+                clientBudgets.forEach(budget -> budget.tryConsume(megabytes(requested)));
             }
         });
     }
@@ -151,24 +174,39 @@ public class StorageLimitPolicy {
     }
 
     private void requireTotalLimit(long pendingBytes) {
-        if (!uploadLimits.limitsTotalStorage()) {
-            return;
-        }
-        long maxStorageBytes = uploadLimits.maxStorageBytes();
-        long shortageBytes = confirmedStorageTotal.bytes() + pendingBytes - maxStorageBytes;
+        long shortageBytes = totalShortage(pendingBytes);
         if (shortageBytes > 0) {
             throw StorageLimitExceededException.totalLimit("The storage limit of "
-                + ByteFormatUtil.formatCompact(maxStorageBytes) + " has been reached", shortageBytes);
+                + ByteFormatUtil.formatCompact(uploadLimits.maxStorageBytes()) + " has been reached", shortageBytes);
         }
     }
 
+    private long totalShortage(long pendingBytes) {
+        return uploadLimits.limitsTotalStorage()
+            ? confirmedStorageTotal.bytes() + pendingBytes - uploadLimits.maxStorageBytes()
+            : 0L;
+    }
+
+    private void requireVisitorSpace(long requested) {
+        if (!fitsVisitorSpace(requested)) {
+            throw new VisitorStorageFullException();
+        }
+    }
+
+    private boolean fitsVisitorSpace(long requested) {
+        return !uploadLimits.limitsVisitorStorage()
+            || visitorBytesSince(Instant.EPOCH) + requested <= uploadLimits.maxVisitorBytes();
+    }
+
     private void requirePublicWindowBudget(long requested) {
-        Instant windowStart = clock.instant().minus(temporaryUploadWindow);
-        long used = unitOfWork.read(() -> reservationRepository.sumReservedBytes(UploadOrigin.ANONYMOUS)
-            + storageFileRepository.sumSizeSince(UploadOrigin.ANONYMOUS, windowStart));
-        if (used + requested > temporaryUploadCap.toBytes()) {
+        if (visitorBytesSince(clock.instant().minus(temporaryUploadWindow)) + requested > temporaryUploadCap.toBytes()) {
             throw new TemporaryUploadLimitExceededException();
         }
+    }
+
+    private long visitorBytesSince(Instant start) {
+        return unitOfWork.read(() -> reservationRepository.sumReservedBytes(UploadOrigin.ANONYMOUS)
+            + storageFileRepository.sumSizeSince(UploadOrigin.ANONYMOUS, start));
     }
 
     private void requireRecordBudget(String recordPrefix, long requested) {
@@ -177,6 +215,10 @@ public class StorageLimitPolicy {
         if (used.files() >= MAX_PUBLIC_FILES_PER_RECORD || used.bytes() + requested > MAX_PUBLIC_BYTES_PER_RECORD) {
             throw new RecordUploadLimitExceededException();
         }
+    }
+
+    private static BucketSpec publicMegabytes(String namespace, int capacity) {
+        return new BucketSpec(namespace, capacity, Duration.ofHours(6));
     }
 
     private static long megabytes(long requested) {

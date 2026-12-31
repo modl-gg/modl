@@ -106,8 +106,8 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
         <PlayerNotesTab playerId={playerId} notes={profile.notes} />
       </ProfileTabContent>
       {access.tickets && (
-        <ProfileTabContent value="tickets">
-          <PlayerTicketsTab playerId={playerId} tickets={state.tickets} load={state.ticketsLoad} isLoading={state.isLoadingTickets} />
+        <ProfileTabContent value="tickets" keepMounted>
+          <PlayerTicketsTab playerId={playerId} tickets={state.tickets} load={state.ticketsLoad} isLoading={state.isLoadingTickets} now={state.now} />
         </ProfileTabContent>
       )}
       <ProfileTabContent value="replays">

@@ -136,6 +136,44 @@ private static final long serialVersionUID = 0L;
     return voiceLogDays_;
   }
 
+  public static final int ATTACHED_FILES_EXPIRE_FIELD_NUMBER = 6;
+  private boolean attachedFilesExpire_ = false;
+  /**
+   * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+   * @return Whether the attachedFilesExpire field is set.
+   */
+  @java.lang.Override
+  public boolean hasAttachedFilesExpire() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+   * @return The attachedFilesExpire.
+   */
+  @java.lang.Override
+  public boolean getAttachedFilesExpire() {
+    return attachedFilesExpire_;
+  }
+
+  public static final int ATTACHED_FILE_DAYS_FIELD_NUMBER = 7;
+  private int attachedFileDays_ = 0;
+  /**
+   * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the attachedFileDays field is set.
+   */
+  @java.lang.Override
+  public boolean hasAttachedFileDays() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+   * @return The attachedFileDays.
+   */
+  @java.lang.Override
+  public int getAttachedFileDays() {
+    return attachedFileDays_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -165,6 +203,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000008) != 0)) {
       output.writeInt32(5, voiceLogDays_);
     }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      output.writeBool(6, attachedFilesExpire_);
+    }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      output.writeInt32(7, attachedFileDays_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -188,6 +232,14 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(5, voiceLogDays_);
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, attachedFilesExpire_);
+    }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(7, attachedFileDays_);
     }
     return size;
   }
@@ -235,6 +287,16 @@ private static final long serialVersionUID = 0L;
       if (getVoiceLogDays()
           != other.getVoiceLogDays()) return false;
     }
+    if (hasAttachedFilesExpire() != other.hasAttachedFilesExpire()) return false;
+    if (hasAttachedFilesExpire()) {
+      if (getAttachedFilesExpire()
+          != other.getAttachedFilesExpire()) return false;
+    }
+    if (hasAttachedFileDays() != other.hasAttachedFileDays()) return false;
+    if (hasAttachedFileDays()) {
+      if (getAttachedFileDays()
+          != other.getAttachedFileDays()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -264,6 +326,15 @@ private static final long serialVersionUID = 0L;
     if (hasVoiceLogDays()) {
       hash = (37 * hash) + VOICE_LOG_DAYS_FIELD_NUMBER;
       hash = (53 * hash) + getVoiceLogDays();
+    }
+    if (hasAttachedFilesExpire()) {
+      hash = (37 * hash) + ATTACHED_FILES_EXPIRE_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getAttachedFilesExpire());
+    }
+    if (hasAttachedFileDays()) {
+      hash = (37 * hash) + ATTACHED_FILE_DAYS_FIELD_NUMBER;
+      hash = (53 * hash) + getAttachedFileDays();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -401,6 +472,8 @@ private static final long serialVersionUID = 0L;
       auditLogDays_ = 0;
       voiceClipDays_ = 0;
       voiceLogDays_ = 0;
+      attachedFilesExpire_ = false;
+      attachedFileDays_ = 0;
       return this;
     }
 
@@ -454,6 +527,14 @@ private static final long serialVersionUID = 0L;
         result.voiceLogDays_ = voiceLogDays_;
         to_bitField0_ |= 0x00000008;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.attachedFilesExpire_ = attachedFilesExpire_;
+        to_bitField0_ |= 0x00000010;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.attachedFileDays_ = attachedFileDays_;
+        to_bitField0_ |= 0x00000020;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -483,6 +564,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasVoiceLogDays()) {
         setVoiceLogDays(other.getVoiceLogDays());
+      }
+      if (other.hasAttachedFilesExpire()) {
+        setAttachedFilesExpire(other.getAttachedFilesExpire());
+      }
+      if (other.hasAttachedFileDays()) {
+        setAttachedFileDays(other.getAttachedFileDays());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -533,6 +620,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 48: {
+              attachedFilesExpire_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
+            case 56: {
+              attachedFileDays_ = input.readInt32();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -738,6 +835,86 @@ private static final long serialVersionUID = 0L;
     public Builder clearVoiceLogDays() {
       bitField0_ = (bitField0_ & ~0x00000010);
       voiceLogDays_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean attachedFilesExpire_ ;
+    /**
+     * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+     * @return Whether the attachedFilesExpire field is set.
+     */
+    @java.lang.Override
+    public boolean hasAttachedFilesExpire() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+     * @return The attachedFilesExpire.
+     */
+    @java.lang.Override
+    public boolean getAttachedFilesExpire() {
+      return attachedFilesExpire_;
+    }
+    /**
+     * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+     * @param value The attachedFilesExpire to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAttachedFilesExpire(boolean value) {
+
+      attachedFilesExpire_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool attached_files_expire = 6 [json_name = "attachedFilesExpire"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAttachedFilesExpire() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      attachedFilesExpire_ = false;
+      onChanged();
+      return this;
+    }
+
+    private int attachedFileDays_ ;
+    /**
+     * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+     * @return Whether the attachedFileDays field is set.
+     */
+    @java.lang.Override
+    public boolean hasAttachedFileDays() {
+      return ((bitField0_ & 0x00000040) != 0);
+    }
+    /**
+     * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+     * @return The attachedFileDays.
+     */
+    @java.lang.Override
+    public int getAttachedFileDays() {
+      return attachedFileDays_;
+    }
+    /**
+     * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+     * @param value The attachedFileDays to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAttachedFileDays(int value) {
+
+      attachedFileDays_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int32 attached_file_days = 7 [json_name = "attachedFileDays", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAttachedFileDays() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      attachedFileDays_ = 0;
       onChanged();
       return this;
     }

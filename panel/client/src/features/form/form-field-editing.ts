@@ -30,6 +30,10 @@ export function hasChoices(type: FormFieldType): boolean {
   return CHOICE_FIELD_TYPES.includes(type);
 }
 
+export function offeredChoices(options: readonly string[] | undefined, chosen: readonly string[]): string[] {
+  return chosen.filter((choice) => options?.includes(choice) === true);
+}
+
 export function normalizedOptions(values: readonly string[]): string[] {
   const options: string[] = [];
   for (const value of values) {

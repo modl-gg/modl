@@ -36,7 +36,7 @@ export const SETTINGS_PAGES = [
   "panel", "minecraft-servers", "email", "webhooks",
   "members", "roles", "sign-in",
   "punishment-types", "player-addresses", "replays", "transcription", "voice-chat", "live-moderation",
-  "forms", "labels", "quick-replies", "ai-moderation",
+  "forms", "appeals", "labels", "quick-replies", "ai-moderation",
   "homepage", "knowledgebase", "theme",
   "storage", "updates", "status",
 ] as const;

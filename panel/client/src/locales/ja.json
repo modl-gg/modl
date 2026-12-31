@@ -675,7 +675,11 @@
       "loadFailed": "データ保持の設定を読み込めませんでした。",
       "replaysKeep": "削除までの期間",
       "voiceClips": "ボイスクリップ",
-      "voiceLogs": "ボイス活動ログ"
+      "voiceLogs": "ボイス活動ログ",
+      "files": "チケット、異議申し立て、証拠のファイル",
+      "filesEnabled": "古いファイルを自動的に削除する",
+      "filesExemption": "対応中のチケットと異議申し立て、有効中またはまだ開始していない処罰のファイルは保持されます。日数はそれらが終了した時点から数えます。",
+      "filesDisabledWarning": "ファイルは無期限に保持されるため、ディスクがいっぱいになる可能性があります。"
     },
     "page": {
       "title": "設定",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "これらの設定を変更する権限がありません。",
       "createPunishmentTypeFailed": "処罰タイプを作成できませんでした",
       "deletePunishmentTypeFailed": "処罰タイプを削除できませんでした",
-      "lowSeverity": "低い重大度",
-      "regularSeverity": "通常の重大度",
-      "severeSeverity": "高い重大度",
       "silentByDefaultHint": "チャットで告知されません。",
       "canBeAltBlockingHint": "スタッフはプレイヤーの他のアカウントもブロックできます。",
       "canBeStatWipingHint": "終了時にスタッフがプレイヤーの統計をリセットできます。",
@@ -1088,7 +1089,7 @@
       "forwardingTitle": "プレイヤーの実 IP が転送されていません",
       "forwardingNonPublic": "プレイヤーがプライベートまたはローカルのアドレスから接続しています ({{server}} で初めて検出)。modl はこれらのアドレスでアカウントをリンクしません。",
       "forwardingNonPublicUnknown": "プレイヤーがプライベートまたはローカルのアドレスから接続しています。modl はこれらのアドレスでアカウントをリンクしません。",
-      "forwardingShared": "1 つのアドレスを上限より多いアカウントが使っているため、そのアドレスでのリンクを一時停止しています。通常はプロキシ、トンネル、DDoS 対策が実 IP を隠しています。",
+      "forwardingShared": "最近のプレイヤーのほぼ全員が少数の共有アドレスから接続しているため、modl はそれらのアドレスでアカウントをリンクしません。通常はプロキシ、トンネル、DDoS 対策が実 IP を隠しています。",
       "forwardingFix": "プロキシ、トンネル、DDoS 対策で実 IP の転送 (PROXY プロトコルまたは IP 転送) を有効にしてください。",
       "openSettings": "プレイヤーのアドレス設定を開く",
       "choiceTitle": "VPN の照会",
@@ -1288,6 +1289,9 @@
         },
         "backupHour": {
           "label": "夜間バックアップの時刻"
+        },
+        "maxVisitorGb": {
+          "label": "訪問者のファイル"
         }
       },
       "saveFailed": "変更を保存できませんでした。",
@@ -1409,7 +1413,8 @@
       "replays": "リプレイ",
       "transcription": "文字起こし",
       "voiceChat": "ボイスチャット",
-      "liveModeration": "ライブモデレーション"
+      "liveModeration": "ライブモデレーション",
+      "appeals": "異議申し立て"
     },
     "saveBar": {
       "unsaved": "未保存の変更",
@@ -1496,7 +1501,6 @@
       "stateOn": "オン",
       "stateOff": "オフ",
       "loadFailed": "リプレイ設定を読み込めませんでした。",
-      "retention": "保存期間",
       "recording": "記録"
     },
     "transcription": {
@@ -1781,6 +1785,12 @@
       "newOption": "先に新しい選択肢を入力してください。",
       "noComma": "チェックボックスの選択肢にカンマは使えません。",
       "duplicateOption": "この選択肢はすでにリストにあります。"
+    },
+    "appeals": {
+      "codeRequired": "ゲーム内の異議申し立てコード",
+      "codeRequiredHint": "プレイヤーは異議申し立ての前に、サーバーに参加してコードを受け取ります。",
+      "unlimited": "異議申し立ての回数を無制限にする",
+      "perPunishment": "処罰ごとの異議申し立て回数"
     }
   },
   "dashboard": {
@@ -2019,8 +2029,7 @@
       "tracks_other": "{{count}} トラック"
     },
     "automod": {
-      "title_one": "自動モデレーションの記録 {{count}}件",
-      "title_other": "自動モデレーションの記録 {{count}}件",
+      "title": "AutoMod の提案",
       "agreed": "一致",
       "disagreed": "不一致",
       "unreviewed": "未確認",
@@ -2222,7 +2231,9 @@
     "inviteOwner": "このアドレスはオーナーのものです。",
     "inviteAlreadyStaff": "このアドレスはすでにスタッフメンバーのものです。",
     "invitePending": "このアドレスへの招待はすでに保留中です。",
-    "inviteNoneSent": "招待は送信されませんでした。"
+    "inviteNoneSent": "招待は送信されませんでした。",
+    "formChanged": "このフォームは変更されました。「{{label}}」を確認して、もう一度送信してください。",
+    "visitorStorageFull": "ファイル用の容量がいっぱいのため、現在ファイルを添付できません。ファイルなしでメッセージを送信することはできます。"
   },
   "search": {
     "searchPlayers": "プレイヤーを検索...",
@@ -2884,8 +2895,12 @@
       "vpnYes": "はい",
       "vpnNo": "いいえ",
       "hosting": "ホスティング",
+      "crowded": "多数で共有、リンクなし",
       "seen": "初回 {{first}}、最終 {{last}}、ログイン {{logins}} 回",
-      "title": "アドレス"
+      "title": "アドレス",
+      "firstSeen": "初回",
+      "lastSeen": "最終",
+      "logins": "ログイン"
     },
     "location": "場所",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2913,7 +2928,8 @@
     "linkedAccounts": "リンク済みアカウント",
     "previousNames": "以前の名前",
     "noRecentHistory": "最近の履歴はありません",
-    "showAllHistory": "すべて表示"
+    "showAllHistory": "すべて表示",
+    "noRecentTickets": "最近のチケットはありません"
   },
   "punishment": {
     "applied": "処罰が適用されました",
@@ -3095,7 +3111,7 @@
     "completeChatReport": "チャット通報の記入",
     "completeSupportRequest": "サポートリクエストの記入",
     "completeTicket": "{{type}} チケットの記入",
-    "reportedBy": "通報者: {{name}}",
+    "openedBy": "作成者: {{name}}",
     "linkMinecraftAccount": "Minecraftアカウントを連携",
     "staffBadge": "スタッフ",
     "systemBadge": "システム",
@@ -3168,6 +3184,16 @@
       "approved": "承認",
       "rejected": "却下",
       "closed": "クローズ"
+    },
+    "alreadyAppealed": "この処罰にはすでに異議申し立てが行われています。",
+    "code": {
+      "onBanScreen": "サーバーに参加してコードを受け取ってください。コードは BAN 画面に表示されます。",
+      "inChat": "サーバーに参加してコードを確認してください。すでにオンラインの場合は、チャットを確認してください。",
+      "afterRejoin": "サーバーに入り直すと、チャットにコードが表示されます。",
+      "label": "コード",
+      "wrong": "コードが間違っています。",
+      "expired": "コードの有効期限が切れました。",
+      "renew": "新しいコードを取得"
     }
   },
   "submitTicket": {
@@ -3668,6 +3694,7 @@
     "unreadable": "このファイルを開けませんでした。",
     "tooLarge": "このファイルは大きすぎてプレビューできません。",
     "pageUnreadable": "このページを表示できませんでした。",
-    "truncated": "最初の{{size}}のみ表示しています。"
+    "truncated": "最初の{{size}}のみ表示しています。",
+    "missing": "このファイルはもう存在しません。"
   }
 }

@@ -29,7 +29,7 @@ import {
   fieldsWithEmail,
   prepareTicketSubmission,
   ticketEmailField,
-  ticketFormFor,
+  offeredTicketForm,
   validateTicketForm,
 } from '@/features/ticket/public/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/features/ticket/public/use-ticket-form-draft';
@@ -64,8 +64,8 @@ const SubmitTicketPage = () => {
   const [selectedType, setSelectedType] = useState<SelectableTicketType | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubject, setFormSubject] = useState('');
-  const { formData, pendingFiles, setField, selectFile } = useTicketFormDraft();
-  const { reportValidationProblem, reportHiddenFiles } = useTicketFormNotices();
+  const { formData, currentFormData, pendingFiles, setField, selectFile, removeFile } = useTicketFormDraft();
+  const { reportValidationProblem, reportRefusedAnswers, reportHiddenFiles } = useTicketFormNotices();
   const [displayName, setDisplayName] = useState('');
   const formUploads = useTicketFormUploads();
   const emailDelivery = useEmailDelivery();
@@ -77,9 +77,10 @@ const SubmitTicketPage = () => {
   const effectiveType = selectedType ?? selectableType(urlType === undefined ? undefined : ticketCategoryOfName(urlType));
   const isApplication = effectiveType === 'application';
   const ticketForms = publicSettings?.ticketForms;
+  const visitorStorageFull = publicSettings?.visitorStorageFull === true;
   const formConfig = useMemo(
-    () => (effectiveType === undefined ? null : ticketFormFor(ticketForms, effectiveType)),
-    [ticketForms, effectiveType],
+    () => (effectiveType === undefined ? null : offeredTicketForm(ticketForms, effectiveType, visitorStorageFull)),
+    [ticketForms, effectiveType, visitorStorageFull],
   );
 
   const createTicket = async (
@@ -101,7 +102,6 @@ const SubmitTicketPage = () => {
       creatorName,
       creatorEmail: email,
       formData: prepared.formData,
-      fieldLabels: prepared.fieldLabels,
       attachments: prepared.attachments,
       emailAuthEnabled: emailAuthSelected,
     });
@@ -164,6 +164,7 @@ const SubmitTicketPage = () => {
     try {
       await createTicket(formConfig, effectiveType, finalSubject, creatorName, validation.visibleSections, validation.email, validation.emailAuthSelected);
     } catch (error) {
+      if (await reportRefusedAnswers(error, effectiveType, currentFormData)) return;
       toastFailure(error, {
         title: t('toast.error'),
         description: refusalText(error, t, t('submitTicket.createFailed')),
@@ -217,6 +218,7 @@ const SubmitTicketPage = () => {
         onFieldChange={setField}
         pendingFiles={pendingFiles}
         onFileSelected={selectFile}
+        onFileRemoved={removeFile}
         uploadMetadata={{ ticketId: 'new', ticketType: effectiveType }}
         isApplication={isApplication}
         emailAuthOptional={renderEmailPolicy.emailAuthOptional}

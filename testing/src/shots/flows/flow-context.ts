@@ -108,6 +108,13 @@ export class FlowContext {
     return result.json;
   }
 
+  async minecraftProtobuf(path: string, protobuf: Uint8Array): Promise<Uint8Array> {
+    const instance = this.backend.instance();
+    const result = await this.backend.request(async () => instance.apiWithCredentials(path, { method: "POST", protobuf, auth: "api-key" }));
+    if (result.status !== HttpStatus.ok) throw new Error(`${path} answered ${String(result.status)}: ${result.text.slice(0, 200)}`);
+    return result.bytes;
+  }
+
   async ticketIdWithSubject(subject: string): Promise<string> {
     const list = await this.api("/v1/panel/tickets?limit=50");
     const ticket = findInJson(list.json, (candidate) => jsonString(candidate, "subject") === subject);

@@ -16,6 +16,7 @@ import { motionScrollBehavior } from '@/lib/browser/reduced-motion';
 import { formatDateWithTime } from '@/lib/time/date-utils';
 import { derivePunishmentStatusFromState } from '@/features/punishment/punishment-status';
 import { hasPunishmentDetails, isRecordedPunishment, type PunishmentHistoryEntry } from '@/features/player/profile/player-profile';
+import { ProfileRecord, profileRecordClasses } from '@/features/player/profile/ProfileRecord';
 import type { ProfileLoad } from '@/features/player/profile/use-player-profile';
 import { punishmentTimeline } from './punishment-timeline';
 import { PunishmentHistoryBadges } from './PunishmentHistoryBadges';
@@ -139,15 +140,10 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, ticketsLoad, n
       ref={containerRef}
       className={cn(isFocused && 'rounded-md ring-2 ring-primary')}
     >
-      <div
-        className={cn('rounded-md px-2 py-3', canExpand && 'cursor-pointer hover:bg-muted/50')}
-        onClick={toggleUnlessSelectingText}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <PunishmentHistoryBadges entry={entry} durationLabel={durationLabel} status={isRecorded && !isKick ? status : null} />
-          </div>
-          {canExpand && (
+      <div className={profileRecordClasses(canExpand)} onClick={toggleUnlessSelectingText}>
+        <ProfileRecord
+          heading={<PunishmentHistoryBadges entry={entry} durationLabel={durationLabel} status={isRecorded && !isKick ? status : null} />}
+          control={canExpand && (
             <Button
               variant="ghost"
               size="icon"
@@ -163,16 +159,15 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, ticketsLoad, n
               {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </Button>
           )}
-        </div>
-        {reason !== null && <p className="mt-1 text-sm">{reason}</p>}
-        {timeline !== null && <PunishmentTimelineLine timeline={timeline} />}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {[
+          facts={[
             t('player.byIssuer', { issuer: punishment.issuerName }),
             formatDateWithTime(punishment.issued),
             isRecorded && punishment.id !== '0' ? t('player.punishmentIdLabel', { id: punishment.id }) : '',
-          ].filter((part) => part !== '').join(' · ')}
-        </p>
+          ]}
+        >
+          {reason !== null && <p className="mt-1 text-sm">{reason}</p>}
+          {timeline !== null && <PunishmentTimelineLine timeline={timeline} />}
+        </ProfileRecord>
       </div>
       {canExpand && isExpanded && (
         <div id={detailsId} className="space-y-3 px-2 pb-4 pt-1">

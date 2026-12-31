@@ -50,7 +50,7 @@ export default function AttachmentDialog({ files, file, onShow, onUnsafeDownload
     scope: contentRef,
     frame: frameRef,
     files: { position, count: files.length, step },
-    failure: { onShown: () => { setFailedUrl(file.url); }, onDownload: askToDownload },
+    failure: { downloadUrl: file.downloadUrl, onShown: () => { setFailedUrl(file.url); }, onDownload: askToDownload },
   };
 
   return (

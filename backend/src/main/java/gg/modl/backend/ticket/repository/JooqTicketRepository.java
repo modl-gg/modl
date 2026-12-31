@@ -16,6 +16,7 @@ import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.Keyset;
+import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.failure.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.tables.TicketReplies;
 import gg.modl.backend.database.jooq.tables.records.TicketAssigneesRecord;
@@ -29,6 +30,8 @@ import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.staff.data.StaffNameKey;
+import gg.modl.backend.storage.StorageKeyMentions;
+import gg.modl.backend.storage.repository.FileReferences;
 import gg.modl.backend.ticket.assignment.TicketAssigneeUtil;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -81,14 +84,16 @@ public class JooqTicketRepository implements TicketRepository {
     private final InsertIfAbsent insertIfAbsent;
     private final ChildRows childRows;
     private final TicketRows rows;
+    private final FileReferences<?> fileReferences;
 
-    public JooqTicketRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent, ChildRows childRows,
-                                JsonColumns json) {
+    public JooqTicketRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent, Upserts upserts,
+                                ChildRows childRows, JsonColumns json) {
         this.dsl = dsl;
         this.unitOfWork = unitOfWork;
         this.insertIfAbsent = insertIfAbsent;
         this.childRows = childRows;
         this.rows = new TicketRows(json);
+        this.fileReferences = FileReferences.ofTickets(dsl, upserts);
     }
 
     @Override
@@ -104,18 +109,23 @@ public class JooqTicketRepository implements TicketRepository {
         String id = header.getId();
         insertTags(id, sortedValues(TICKET_TAGS.TAG, ticket.getTags()));
         insertAssignees(id, assigneeKeys(ticket.getAssignedTo()));
+        Stream.Builder<@Nullable String> texts = Stream.builder();
+        texts.add(header.getSubject()).add(header.getFormDataJson()).add(header.getDataJson());
         int replySeq = 0;
         for (TicketReply reply : Objects.requireNonNullElse(ticket.getReplies(), List.<TicketReply>of())) {
             TicketRepliesRecord row = rows.reply(id, reply, ticket.getCreated());
             row.setSeq(++replySeq);
             dsl.insertInto(TICKET_REPLIES).set(row).execute();
+            texts.add(row.getContent()).add(row.getAttachmentsJson());
         }
         int noteSeq = 0;
         for (TicketNote note : Objects.requireNonNullElse(ticket.getNotes(), List.<TicketNote>of())) {
             TicketNotesRecord row = rows.note(id, note, ticket.getCreated());
             row.setSeq(++noteSeq);
             dsl.insertInto(TICKET_NOTES).set(row).execute();
+            texts.add(row.getBody()).add(row.getAttachmentsJson());
         }
+        fileReferences.record(childRows, id, header.getUpdatedAt(), StorageKeyMentions.in(texts.build()));
         return true;
     }
 
@@ -321,6 +331,7 @@ public class JooqTicketRepository implements TicketRepository {
     @Override
     public void appendReply(String id, TicketReply reply, Instant now) {
         TicketRepliesRecord row = rows.reply(id, reply, now);
+        Set<String> mentioned = StorageKeyMentions.in(Stream.of(row.getContent(), row.getAttachmentsJson()));
         unitOfWork.write(() -> {
             childRows.append(
                 () -> dsl.update(TICKETS)
@@ -329,15 +340,18 @@ public class JooqTicketRepository implements TicketRepository {
                     .where(TICKETS.ID.eq(row.getTicketId()))
                     .execute(),
                 TICKET_REPLIES, TICKET_REPLIES.TICKET_ID, TICKET_REPLIES.SEQ, row);
+            fileReferences.record(childRows, row.getTicketId(), now, mentioned);
         });
     }
 
     @Override
     public void appendNote(String id, TicketNote note, Instant now) {
         TicketNotesRecord row = rows.note(id, note, now);
+        Set<String> mentioned = StorageKeyMentions.in(Stream.of(row.getBody(), row.getAttachmentsJson()));
         unitOfWork.write(() -> {
             childRows.append(() -> touch(row.getTicketId(), now),
                 TICKET_NOTES, TICKET_NOTES.TICKET_ID, TICKET_NOTES.SEQ, row);
+            fileReferences.record(childRows, row.getTicketId(), now, mentioned);
         });
     }
 
@@ -543,6 +557,10 @@ public class JooqTicketRepository implements TicketRepository {
     @Override
     public void updateHeader(String id, int expectedVersion, TicketHeaderPatch patch) {
         Map<Field<?>, Object> changes = rows.changes(patch);
+        Set<String> mentioned = StorageKeyMentions.in(Stream.of(TICKETS.SUBJECT, TICKETS.FORM_DATA_JSON, TICKETS.DATA_JSON)
+            .map(changes::get)
+            .filter(String.class::isInstance)
+            .map(String.class::cast));
         unitOfWork.write(() -> {
             int updated = dsl.update(TICKETS)
                 .set(changes)
@@ -553,6 +571,7 @@ public class JooqTicketRepository implements TicketRepository {
             if (updated == 0) {
                 throw new ConcurrentUpdateException("Ticket " + id + " changed after version " + expectedVersion + " was read");
             }
+            fileReferences.record(childRows, id, patch.updatedAt(), mentioned);
         });
     }
 

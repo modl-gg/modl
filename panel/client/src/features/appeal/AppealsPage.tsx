@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HomeLink } from '@/app/HomeLink';
 import { useLocation } from 'wouter';
-import { AppealForm } from '@/features/appeal/AppealForm';
+import { AppealSubmission } from '@/features/appeal/AppealSubmission';
 import { ExistingAppealCard } from '@/features/appeal/ExistingAppealCard';
 import { PunishmentLookup } from '@/features/appeal/PunishmentLookup';
 import { PunishmentSummary } from '@/features/appeal/PunishmentSummary';
@@ -15,10 +15,6 @@ interface FoundPunishment {
   readonly lookup: number;
   readonly info: PublicPunishmentAppealInfo;
   readonly offersForm: boolean;
-}
-
-function acceptsAppeal({ existingAppeal, appealable, active }: PublicPunishmentAppealInfo): boolean {
-  return existingAppeal === null && appealable && active;
 }
 
 const AppealsPage = () => {
@@ -38,12 +34,14 @@ const AppealsPage = () => {
   };
 
   const show = (info: PublicPunishmentAppealInfo) => {
-    setFound((previous) => ({ lookup: (previous?.lookup ?? 0) + 1, info, offersForm: acceptsAppeal(info) }));
-    if (info.existingAppeal !== null) return;
+    setFound((previous) => ({ lookup: (previous?.lookup ?? 0) + 1, info, offersForm: info.canAppeal }));
+    if (info.canAppeal || info.existingAppeal !== null) return;
     if (!info.appealable) {
       toast({ title: t('appeals.cannotAppeal'), description: t('appeals.cannotAppealDesc'), variant: 'destructive' });
     } else if (!info.active) {
       explainEnded();
+    } else {
+      toast({ title: t('appeals.cannotAppeal'), description: t('appeals.alreadyAppealed'), variant: 'destructive' });
     }
   };
 
@@ -102,10 +100,10 @@ const AppealsPage = () => {
 
           {found !== null && <PunishmentSummary info={found.info} />}
 
-          {existingAppeal !== null && <ExistingAppealCard appeal={existingAppeal} />}
+          {existingAppeal !== null && found?.offersForm !== true && <ExistingAppealCard appeal={existingAppeal} />}
 
           {found?.offersForm === true && (
-            <AppealForm
+            <AppealSubmission
               key={found.lookup}
               info={found.info}
               initialEmail={email}

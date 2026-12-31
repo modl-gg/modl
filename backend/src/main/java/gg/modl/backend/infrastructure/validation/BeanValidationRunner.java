@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class BeanValidationRunner {
-    private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
     private static final Comparator<FieldProblem> BY_PATH =
         Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message);
 
@@ -24,7 +23,7 @@ public class BeanValidationRunner {
             .sorted(BY_PATH)
             .toList();
         if (!problems.isEmpty()) {
-            throw new FieldValidationException(problems.getFirst().message(), INVALID_ARGUMENT, problems);
+            throw new FieldValidationException(problems);
         }
     }
 

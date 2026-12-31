@@ -233,6 +233,7 @@ punishments:
     kick_default: "&c{target}がキックされました。"
     default: "&c{target}が処罰されました。"
   mute_fallback: "&cあなたはミュートされています。"
+  appeal_code: "&f#{id}&7 の異議申し立てコード: &f{code}"
   player_notification:
     ban_default: "&cあなたはBAN{tense}（#{id}）。"
     mute_default: "&cあなたは{channels}ミュート{tense}（#{id}）。"

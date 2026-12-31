@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.appeal.service.WaitingAppealCodes;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
@@ -155,7 +156,8 @@ public record PunishmentServices(
                 mock(AccountLinkingService.class), mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
             lifecycle,
             presence,
-            new PlayerNotificationLinks(mock(PublicUrls.class)));
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(WaitingAppealCodes.class));
         return new PunishmentServices(store, statusCalculator, issuers, realtime, logs, webhooks, promotion, linkedBans,
             restrictionPardons, lifecycle, mutations, logins, muteChannelRules, punishmentDefaults);
     }

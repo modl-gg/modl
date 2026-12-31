@@ -36,7 +36,7 @@ public final class MediaStorageFixture {
             database.insertIfAbsent());
         JooqStorageReservationRepository reservations = new JooqStorageReservationRepository(database.dsl(), database.unitOfWork());
         total = new ConfirmedStorageTotal(files);
-        limits = new StorageLimitPolicy(UploadLimits.of(100, 0), total, files, reservations, objects, database.unitOfWork(),
+        limits = new StorageLimitPolicy(UploadLimits.of(100, 0, 0), total, files, reservations, objects, database.unitOfWork(),
             database.clock(), new BucketPool(), DataSize.ofMegabytes(512), Duration.ofHours(6));
         metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(), database.clock(),
             new UploadAttachments(files, new UnattachedUploadProperties(Duration.ofHours(24)), database.clock()));

@@ -1,5 +1,7 @@
 import { Endpoints } from "../../lib/contract/contract";
 import { HttpStatus, jsonField, jsonString, type HttpMethod, type HttpResult } from "../../lib/panel/http";
+import { appealCodeIn, encodeLogin } from "../../lib/panel/minecraft-api";
+import type { SeedPlayer } from "../../seed/dataset";
 import { eventually, type FlowContext } from "./flow-context";
 import { findInJson, JSON_OBJECT } from "../json";
 
@@ -45,6 +47,11 @@ export async function banToAppeal(context: FlowContext, playerUuid: string, reas
   const punishmentId = await issuePunishment(context, { targetUuid: playerUuid, issuerName: "Console", type_ordinal: MANUAL_BAN_ORDINAL, reason, console: true });
   await context.minecraft("/v1/minecraft/punishments/acknowledge", { punishmentId, playerUuid, success: true });
   return punishmentId;
+}
+
+export async function appealCodeInGame(context: FlowContext, player: SeedPlayer, punishmentId: string): Promise<string> {
+  const login = encodeLogin({ uuid: player.uuid, name: player.name });
+  return appealCodeIn(await context.minecraftProtobuf(Endpoints.minecraftLoginCheck, login), punishmentId);
 }
 
 export async function createRole(context: FlowContext, name: string, permissions: readonly string[]): Promise<void> {

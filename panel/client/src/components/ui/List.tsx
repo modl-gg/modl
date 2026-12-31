@@ -39,7 +39,7 @@ export function ListGroup({ ref, title, count, column, meta, description, action
         </div>
         {column === undefined ? actions : (
           <div className={cn(COLUMN_CLASSES, 'flex items-center justify-end gap-3 sm:justify-between')}>
-            <div className="hidden text-label font-semibold sm:block">{column}</div>
+            <div className="hidden min-w-0 text-label font-semibold sm:block">{column}</div>
             {actions}
           </div>
         )}
@@ -53,8 +53,8 @@ export function ListRows({ ref, children }: { ref?: Ref<HTMLDivElement>; childre
   return <div ref={ref} role="list" className="divide-y">{children}</div>;
 }
 
-export function ListColumns({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 gap-3 *:min-w-0 max-sm:flex-col max-sm:gap-0 max-sm:text-right *:first:shrink-0 sm:*:w-28 xl:*:w-40">{children}</div>;
+export function ListColumns({ className, children }: { className?: string | undefined; children: ReactNode }) {
+  return <div className={cn('flex min-w-0 gap-3 *:min-w-0 max-sm:flex-col max-sm:gap-0 max-sm:text-right *:first:shrink-0 sm:*:w-28 xl:*:w-40', className)}>{children}</div>;
 }
 
 interface ListRowProps {
@@ -97,7 +97,7 @@ export function ListRow({ ref, number, title, description, href, onOpen, column,
       {number !== undefined && <span className="w-6 shrink-0 text-right font-mono text-label text-muted-foreground">{number}</span>}
       <div className="min-w-0 flex-1 wrap-anywhere">
         <div className="text-sm font-medium"><RowTitle title={title} href={href} onOpen={onOpen} /></div>
-        {description !== undefined && description !== '' && <p className="line-clamp-2 max-w-2xl text-label text-muted-foreground">{description}</p>}
+        {description !== undefined && description !== '' && <p className={cn('max-w-2xl text-label text-muted-foreground', typeof description === 'string' && 'line-clamp-2')}>{description}</p>}
       </div>
       <div className={cn('flex items-center justify-between gap-3', column === undefined ? 'shrink-0' : COLUMN_CLASSES)}>
         {column !== undefined && <div className="flex min-w-0 flex-wrap gap-x-2 wrap-anywhere text-label text-muted-foreground max-sm:justify-end">{column}</div>}

@@ -4,6 +4,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.service.StoredMediaLinks;
+import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -20,6 +21,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 @Component
 @RequiredArgsConstructor
@@ -94,8 +96,12 @@ public class TicketResponseAssembler {
             .filter(staff -> staff.getAssignedMinecraftUuid() != null && !staff.getAssignedMinecraftUuid().isBlank())
             .collect(Collectors.toMap(
                 Staff::getUsername,
-                staff -> String.format("https://mc-heads.net/avatar/%s/32", staff.getAssignedMinecraftUuid()),
+                staff -> headOf(staff.getAssignedMinecraftUuid()),
                 (first, second) -> first));
+    }
+
+    private static @Nullable String headOf(@Nullable String minecraftUuid) {
+        return StringUtils.hasText(minecraftUuid) ? "https://mc-heads.net/avatar/" + minecraftUuid + "/32" : null;
     }
 
     private List<TicketNote> currentNotes(@Nullable List<TicketNote> notes) {
@@ -116,6 +122,7 @@ public class TicketResponseAssembler {
         }
 
         String creatorName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Player";
+        String creatorHead = headOf(ticket.getCreatorUuid());
         return ticket.getReplies()
             .stream().map(reply -> {
                 String name = reply.getName();
@@ -132,6 +139,9 @@ public class TicketResponseAssembler {
                     if (staffAvatar != null) {
                         avatar = staffAvatar;
                     }
+                }
+                if (!reply.isStaff() && !TicketMessages.SYSTEM_TYPE.equals(type)) {
+                    avatar = creatorHead;
                 }
                 return reply.toBuilder()
                     .name(name)

@@ -8,6 +8,7 @@ import {
   ChatLogBatchRequestSchema,
   PlayerDisconnectRequestSchema,
   PlayerJoinResponseSchema,
+  PlayerLoginCheckResponseSchema,
   PlayerLoginRequestSchema,
   type PlayerJoinResponse,
 } from "@proto/modl/v1/player_pb";
@@ -39,6 +40,12 @@ export function encodeDisconnect(uuid: string, sessionStartedAt: bigint | undefi
 
 export function decodeJoin(body: Uint8Array): PlayerJoinResponse {
   return fromBinary(PlayerJoinResponseSchema, body);
+}
+
+export function appealCodeIn(loginCheck: Uint8Array, punishmentId: string): string {
+  const waiting = fromBinary(PlayerLoginCheckResponseSchema, loginCheck).appealCodes.find((code) => code.punishmentId === punishmentId);
+  if (waiting === undefined) throw new Error(`the login check carries no appeal code for ${punishmentId}`);
+  return waiting.code;
 }
 
 export interface ChatLogLine {

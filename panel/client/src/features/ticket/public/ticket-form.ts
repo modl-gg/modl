@@ -1,7 +1,14 @@
 import type { TicketFormField, TicketFormSettings } from '@/features/form/forms.ts';
 import type { PublishedTicketForms } from '../ticket-forms.ts';
-import { byOrder } from '@/features/form/form-definition.ts';
-import { isFieldVisible, visibleFormSections } from '@/features/form/form-visibility.ts';
+import { byOrder, requestedFields } from '@/features/form/form-definition.ts';
+import { CHECKED_VALUE, offeredChoices } from '@/features/form/form-field-editing.ts';
+import {
+  isFieldVisible,
+  joinedCheckboxValues,
+  selectedCheckboxValues,
+  UNCHECKED_VALUE,
+  visibleFormSections,
+} from '@/features/form/form-visibility.ts';
 import { ticketCategoryOfName, type TicketCategory } from '../ticket-categories.ts';
 import type { TicketAttachmentInput } from '../messages/ticket-attachments.ts';
 import { isValidEmail, normalizeEmail } from './email-validation.ts';
@@ -34,6 +41,15 @@ export function ticketFormFor(ticketForms: PublishedTicketForms | undefined, tic
   return published === undefined ? null : ticketForms[published] ?? null;
 }
 
+export function offeredTicketForm(
+  ticketForms: PublishedTicketForms | undefined,
+  ticketType: string,
+  visitorStorageFull: boolean,
+): TicketFormSettings | null {
+  const form = ticketFormFor(ticketForms, ticketType);
+  return form === null ? null : { ...form, fields: requestedFields(form.fields, visitorStorageFull) };
+}
+
 function sameSection(first: TicketFormField, second: TicketFormField): boolean {
   return (first.sectionId ?? '') === (second.sectionId ?? '');
 }
@@ -44,11 +60,35 @@ export function insertFieldAtOrder(fields: readonly TicketFormField[], inserted:
   return byOrder([inserted, ...shifted]);
 }
 
+function ticketAnswer(field: TicketFormField, formData: TicketFormData): string {
+  const answer = formData[field.id] ?? '';
+  switch (field.type) {
+    case 'dropdown':
+    case 'multiple_choice':
+      return offeredChoices(field.options, [answer]).join('');
+    case 'checkboxes':
+      return joinedCheckboxValues(offeredChoices(field.options, selectedCheckboxValues(answer)));
+    case 'checkbox':
+      return answer === CHECKED_VALUE || answer === UNCHECKED_VALUE ? answer : '';
+    case 'text':
+    case 'textarea':
+    case 'file_upload':
+    case 'description':
+      return answer;
+  }
+}
+
+function isAnswered(field: TicketFormField, formData: TicketFormData): boolean {
+  const answer = ticketAnswer(field, formData);
+  return field.type === 'checkbox' ? answer === CHECKED_VALUE : answer.trim() !== '';
+}
+
 export function visibleTicketSections(
   form: TicketFormSettings,
   formData: TicketFormData,
 ): ReadonlySet<string> {
-  return visibleFormSections(form, (fieldId) => formData[fieldId]);
+  const answers = new Map(form.fields.map((field) => [field.id, ticketAnswer(field, formData)]));
+  return visibleFormSections(form, (fieldId) => answers.get(fieldId));
 }
 
 export function firstMissingRequiredField(
@@ -60,7 +100,7 @@ export function firstMissingRequiredField(
     field.type !== 'description'
     && field.required
     && isFieldVisible(field, visibleSections)
-    && (formData[field.id] ?? '').trim() === '');
+    && !isAnswered(field, formData));
 }
 
 function drawnFields(form: TicketFormSettings, visibleSections: ReadonlySet<string>): TicketFormField[] {
@@ -76,16 +116,14 @@ export function ticketFormSubmission(
   form: TicketFormSettings,
   formData: TicketFormData,
   visibleSections: ReadonlySet<string>,
-) {
+): Record<string, string> {
   const values: Record<string, string> = {};
-  const fieldLabels: Record<string, string> = {};
   for (const field of drawnFields(form, visibleSections)) {
-    const value = formData[field.id] ?? '';
+    const value = ticketAnswer(field, formData);
     if (field.type === 'description' || field.type === 'file_upload' || value.trim() === '') continue;
     values[field.id] = value;
-    if (field.label) fieldLabels[field.id] = field.label;
   }
-  return { formData: values, fieldLabels };
+  return values;
 }
 
 export function visibleFileUploadFields(
@@ -147,7 +185,7 @@ export function validateTicketForm(
 
   const email = emailPolicy.showEmailField ? normalizeEmail(formData[emailField.id] ?? '') : null;
   const emailAuthSelected = isEmailAuthSelected(emailPolicy, formData[EMAIL_AUTH_FIELD_ID] === 'true');
-  if (emailPolicy.emailRequired && !isValidEmail(email)) return { kind: 'invalidEmail' };
+  if ((emailPolicy.emailRequired || email !== null) && !isValidEmail(email)) return { kind: 'invalidEmail' };
   if (emailAuthSelected && !isValidEmail(email)) return { kind: 'emailAuthNeedsEmail' };
   return { kind: 'valid', visibleSections, email, emailAuthSelected };
 }
@@ -199,7 +237,6 @@ export function fieldsWithEmail(form: TicketFormSettings, emailPolicy: TicketEma
 
 export interface PreparedTicketSubmission {
   formData: Record<string, string>;
-  fieldLabels: Record<string, string>;
   attachments: TicketAttachmentInput[];
   hiddenExcludedFiles: number;
 }
@@ -211,11 +248,10 @@ export async function prepareTicketSubmission(
   pendingFiles: TicketPendingFiles,
   upload: TicketFormUploader,
 ): Promise<PreparedTicketSubmission> {
-  const submission = ticketFormSubmission(form, formData, visibleSections);
   const uploadFields = visibleFileUploadFields(form.fields, visibleSections);
   const attachments = await uploadTicketFormFiles(uploadFields, pendingFiles, upload);
   return {
-    ...submission,
+    formData: ticketFormSubmission(form, formData, visibleSections),
     attachments: attachments.map(ticketFormFileAttachmentJson),
     hiddenExcludedFiles: hiddenPendingFileCount(form.fields, pendingFiles, visibleSections),
   };

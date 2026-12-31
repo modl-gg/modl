@@ -1,6 +1,7 @@
 package gg.modl.backend.ticket;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -20,11 +21,14 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.replay.service.AttachableReplays;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
+import gg.modl.backend.ticket.form.FormIntake;
+import gg.modl.backend.ticket.settings.TicketFormSettings.TicketForm;
 import gg.modl.backend.ticket.settings.TicketFormSettingsService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.OwnerStaffRecords;
 import gg.modl.backend.staff.service.StaffChanges;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.service.StoredMediaLinks;
@@ -111,7 +115,7 @@ public record TicketHarness(
         when(storageFiles.markAttached(any())).thenAnswer(invocation -> invocation.<Collection<String>>getArgument(0).size());
         return new TicketHarness(
             database,
-            new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.childRows(),
+            new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(), database.childRows(),
                 database.jsonColumns()),
             new JooqTicketVerificationRepository(database.dsl(), database.childRows(), database.unitOfWork()),
             mock(StaffRepository.class),
@@ -148,6 +152,16 @@ public record TicketHarness(
 
     public TicketUploads uploads() {
         return new TicketUploads(localUrls(), storageFiles);
+    }
+
+    public FormIntake formIntake() {
+        StorageLimitPolicy limits = mock(StorageLimitPolicy.class);
+        when(limits.acceptsVisitorFiles()).thenReturn(true);
+        return new FormIntake(content(), uploads(), limits);
+    }
+
+    public void offerForm(String category, TicketForm form) {
+        when(forms.getFormByType(any(), eq(category))).thenReturn(form);
     }
 
     public TicketEvidenceService evidence() {
@@ -206,7 +220,7 @@ public record TicketHarness(
 
     public TicketService ticketService(TicketChangeAuthorizer changeAuthorizer) {
         return new TicketService(tickets, assembler(), forms, notifications, inserter(), content(), messages(),
-            uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
+            uploads(), formIntake(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
             reportCloser(),
             appender(),
             assigneeReplacement(),

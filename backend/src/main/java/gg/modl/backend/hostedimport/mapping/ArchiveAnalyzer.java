@@ -287,7 +287,7 @@ public final class ArchiveAnalyzer {
     private void storageFile(ArchiveDocument document) {
         String key = document.string("key");
         if (key != null) {
-            storageFiles.put(key, new ArchiveIndex.StorageFileRecord(document.string("fileName"), document.instant("createdAt")));
+            storageFiles.put(key, new ArchiveIndex.StorageFileRecord(document.string("fileName")));
         }
     }
 

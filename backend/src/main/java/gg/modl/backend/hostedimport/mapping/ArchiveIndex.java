@@ -5,7 +5,6 @@ import gg.modl.backend.hostedimport.archive.ArchiveManifest;
 import gg.modl.backend.hostedimport.model.ImportTally;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
 import org.jspecify.annotations.Nullable;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,7 +44,7 @@ public record ArchiveIndex(
             .sum();
     }
 
-    public record StorageFileRecord(@Nullable String fileName, @Nullable Instant createdAt) {
+    public record StorageFileRecord(@Nullable String fileName) {
     }
 
     public record RetentionFacts(

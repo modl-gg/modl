@@ -1,3 +1,6 @@
+backend/src/main/java/gg/modl/backend/appeal/service/AppealCodeService.java
+backend/src/main/java/gg/modl/backend/appeal/service/AppealRules.java
+backend/src/main/java/gg/modl/backend/appeal/service/WrongAppealCodeException.java
 backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java
 backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java
 backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java
@@ -12,6 +15,7 @@ backend/src/main/java/gg/modl/backend/status/StatusSection.java
 backend/src/main/java/gg/modl/backend/storage/RecordUploadLimitExceededException.java
 backend/src/main/java/gg/modl/backend/storage/StorageLimitExceededException.java
 backend/src/main/java/gg/modl/backend/storage/TemporaryUploadLimitExceededException.java
+backend/src/main/java/gg/modl/backend/storage/VisitorStorageFullException.java
 backend/src/main/java/gg/modl/backend/storage/backend/StorageBackendSettings.java
 backend/src/main/java/gg/modl/backend/storage/controller/PublicMediaController.java
 backend/src/main/java/gg/modl/backend/storage/service/EvidenceUploadAllowance.java
@@ -23,10 +27,12 @@ backend/src/main/java/gg/modl/backend/ticket/access/TicketEmailVerificationServi
 backend/src/main/java/gg/modl/backend/ticket/assignment/TicketAssigneeReplacement.java
 backend/src/main/java/gg/modl/backend/ticket/content/TicketInputLimits.java
 backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java
+backend/src/main/java/gg/modl/backend/ticket/service/AppealWorkflowTransitionService.java
 backend/src/main/java/gg/modl/backend/ticket/service/TicketService.java
 backend/src/main/java/gg/modl/backend/webhook/WebhookEvent.java
 backend/src/main/java/gg/modl/backend/webhook/WebhookFailureReason.java
 backend/src/test/resources/golden/acknowledgement-texts.txt
+backend/src/test/resources/golden/form-answers.json
 backend/src/test/resources/golden/produces-mutes.txt
 libs/replay-format/src/test/resources/fixtures/
 libs/replay-format/src/test/resources/gg/modl/replay/format/replay-limits.txt

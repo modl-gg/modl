@@ -15,6 +15,7 @@ import gg.modl.backend.ticket.notification.TicketNotificationService;
 import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -91,12 +92,19 @@ public class AppealWorkflowTransitionService {
     }
 
     public void requireNoOtherAppealInProgress(String punishmentId, @Nullable String exceptAppealId) {
-        boolean inProgress = ticketRepository.findAppealSummariesByPunishmentId(punishmentId).stream()
+        requireNoneInProgress(ticketRepository.findAppealSummariesByPunishmentId(punishmentId).stream()
             .filter(existing -> !existing.getId().equals(exceptAppealId))
-            .anyMatch(existing -> existing.getAppealWorkflowStatus() == null || !existing.getAppealWorkflowStatus().isTerminal());
-        if (inProgress) {
+            .toList());
+    }
+
+    public static void requireNoneInProgress(List<TicketSummary> appeals) {
+        if (appeals.stream().anyMatch(AppealWorkflowTransitionService::inProgress)) {
             throw new ConflictException("Another appeal for this punishment is already in progress", APPEAL_IN_PROGRESS);
         }
+    }
+
+    public static boolean inProgress(TicketSummary appeal) {
+        return appeal.getAppealWorkflowStatus() == null || !appeal.getAppealWorkflowStatus().isTerminal();
     }
 
     public void requireReopenable(AppealTransition transition) {

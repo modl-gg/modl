@@ -630,7 +630,7 @@
         "newTickets": "nieuw ticket",
         "newPunishments": "nieuwe straf",
         "auditLogs": "auditlog",
-        "automod": "automod-waarschuwing",
+        "automod": "AutoMod-waarschuwing",
         "test": "testbericht"
       },
       "failureReasons": {
@@ -675,7 +675,11 @@
       "loadFailed": "Kan de instellingen voor gegevensbewaring niet laden.",
       "replaysKeep": "Verwijderen na",
       "voiceClips": "Spraakclips",
-      "voiceLogs": "Spraakactiviteitslogs"
+      "voiceLogs": "Spraakactiviteitslogs",
+      "files": "Bestanden van tickets, beroepen en bewijs",
+      "filesEnabled": "Oude bestanden automatisch verwijderen",
+      "filesExemption": "Bestanden van open tickets en beroepen, en van straffen die lopen of nog niet zijn begonnen, blijven bewaard. De dagen tellen vanaf het einde daarvan.",
+      "filesDisabledWarning": "Bestanden blijven voor altijd bewaard en kunnen zo de schijf vullen."
     },
     "page": {
       "title": "Instellingen",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "Je hebt geen toestemming om deze instellingen te wijzigen.",
       "createPunishmentTypeFailed": "Kan het straftype niet aanmaken",
       "deletePunishmentTypeFailed": "Kan het straftype niet verwijderen",
-      "lowSeverity": "Lage ernst",
-      "regularSeverity": "Normale ernst",
-      "severeSeverity": "Hoge ernst",
       "silentByDefaultHint": "Wordt niet in de chat aangekondigd.",
       "canBeAltBlockingHint": "Staff kan ook de andere accounts van de speler blokkeren.",
       "canBeStatWipingHint": "Staff kan de statistieken van de speler wissen wanneer de straf afloopt.",
@@ -1088,7 +1089,7 @@
       "forwardingTitle": "Echte speler-IP's worden niet doorgestuurd",
       "forwardingNonPublic": "Spelers verbinden vanaf privé- of lokale adressen (eerst gezien op {{server}}), dus modl koppelt geen accounts via die adressen.",
       "forwardingNonPublicUnknown": "Spelers verbinden vanaf privé- of lokale adressen, dus modl koppelt geen accounts via die adressen.",
-      "forwardingShared": "Eén adres wordt door meer accounts gebruikt dan de limiet voor gedeelde adressen toestaat, dus koppelen via dat adres is gepauzeerd. Meestal verbergt een proxy, tunnel of DDoS-bescherming de echte IP's van spelers.",
+      "forwardingShared": "Bijna alle recente spelers komen via een paar gedeelde adressen, dus modl koppelt daar geen accounts mee. Meestal verbergt een proxy, tunnel of DDoS-bescherming de echte IP's van spelers.",
       "forwardingFix": "Zet het doorsturen van het echte IP aan (PROXY-protocol of IP-doorsturing) in je proxy, tunnel of DDoS-bescherming.",
       "openSettings": "Instellingen voor spelersadressen openen",
       "choiceTitle": "VPN-opzoekingen",
@@ -1288,6 +1289,9 @@
         },
         "backupHour": {
           "label": "Uur van de nachtelijke back-up"
+        },
+        "maxVisitorGb": {
+          "label": "Bestanden van bezoekers"
         }
       },
       "saveFailed": "De wijziging kon niet worden opgeslagen.",
@@ -1409,7 +1413,8 @@
       "replays": "Replays",
       "transcription": "Transcriptie",
       "voiceChat": "Spraakchat",
-      "liveModeration": "Live moderatie"
+      "liveModeration": "Live moderatie",
+      "appeals": "Beroepen"
     },
     "saveBar": {
       "unsaved": "Niet-opgeslagen wijzigingen",
@@ -1496,7 +1501,6 @@
       "stateOn": "aan",
       "stateOff": "uit",
       "loadFailed": "De replay-instellingen konden niet worden geladen.",
-      "retention": "Bewaren",
       "recording": "Opname"
     },
     "transcription": {
@@ -1601,8 +1605,8 @@
         "screened": "{{share}} van de regels in het afgelopen uur gecontroleerd.",
         "dropped_one": "{{count}} regel in het afgelopen uur overgeslagen.",
         "dropped_other": "{{count}} regels in het afgelopen uur overgeslagen.",
-        "tickets_one": "{{count}} automod-ticket vandaag.",
-        "tickets_other": "{{count}} automod-tickets vandaag.",
+        "tickets_one": "{{count}} AutoMod-ticket vandaag.",
+        "tickets_other": "{{count}} AutoMod-tickets vandaag.",
         "projection": "Ongeveer {{escalations}} escalaties en {{lines}} gecontroleerde regels per dag.",
         "tokens": "Ongeveer {{screening}} controletokens en {{escalation}} escalatietokens per dag.",
         "cost": "Ongeveer {{cost}} per dag tegen de ingevoerde prijzen.",
@@ -1710,10 +1714,10 @@
         "notTicketed_other": "{{count}} markeringen zonder ticket in de afgelopen 24 uur",
         "alertSelfHarm": "Waarschuwen bij zelfbeschadiging",
         "alertThreats": "Waarschuwen bij bedreigingen",
-        "ticketsPerDay": "Automod-tickets per dag",
+        "ticketsPerDay": "AutoMod-tickets per dag",
         "ticketWithoutEscalation": "Tickets openen zonder escalatie",
         "ticketScore": "Controlescore",
-        "webhook": "Automod-tickets naar webhooks sturen",
+        "webhook": "AutoMod-tickets naar webhooks sturen",
         "staffAgreed": "Overeenstemming"
       },
       "raid": {
@@ -1781,6 +1785,12 @@
       "newOption": "Typ eerst een nieuwe optie.",
       "noComma": "Opties voor selectievakjes mogen geen komma bevatten.",
       "duplicateOption": "Deze optie staat al in de lijst."
+    },
+    "appeals": {
+      "codeRequired": "Beroepscode uit het spel",
+      "codeRequiredHint": "Spelers gaan naar de server om een code te krijgen voordat ze in beroep kunnen gaan.",
+      "unlimited": "Onbeperkt beroepen",
+      "perPunishment": "Beroepen per straf"
     }
   },
   "dashboard": {
@@ -1863,7 +1873,7 @@
       "voice": "Spraakclip"
     },
     "source": "Bron",
-    "automod": "Automod"
+    "automod": "AutoMod"
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",
@@ -2019,8 +2029,7 @@
       "tracks_other": "{{count}} sporen"
     },
     "automod": {
-      "title_one": "{{count}} automod-episode",
-      "title_other": "{{count}} automod-episodes",
+      "title": "AutoMod-suggestie",
       "agreed": "Bevestigd",
       "disagreed": "Afgewezen",
       "unreviewed": "Niet beoordeeld",
@@ -2222,7 +2231,9 @@
     "inviteOwner": "Dit adres is van de eigenaar.",
     "inviteAlreadyStaff": "Dit adres hoort al bij een staflid.",
     "invitePending": "Voor dit adres staat al een uitnodiging open.",
-    "inviteNoneSent": "Er is geen uitnodiging verstuurd."
+    "inviteNoneSent": "Er is geen uitnodiging verstuurd.",
+    "formChanged": "Dit formulier is gewijzigd. Controleer \"{{label}}\" en verstuur het opnieuw.",
+    "visitorStorageFull": "Er kunnen nu geen bestanden worden toegevoegd, omdat de ruimte ervoor vol is. Je kunt je bericht wel zonder bestanden versturen."
   },
   "search": {
     "searchPlayers": "Spelers zoeken...",
@@ -2884,8 +2895,12 @@
       "vpnYes": "Ja",
       "vpnNo": "Nee",
       "hosting": "Hosting",
+      "crowded": "Door velen gedeeld, niet gekoppeld",
       "seen": "Eerst gezien {{first}} · laatst gezien {{last}} · logins: {{logins}}",
-      "title": "Adressen"
+      "title": "Adressen",
+      "firstSeen": "Eerst gezien",
+      "lastSeen": "Laatst gezien",
+      "logins": "Logins"
     },
     "location": "Locatie",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2913,7 +2928,8 @@
     "linkedAccounts": "Gekoppelde accounts",
     "previousNames": "Eerdere namen",
     "noRecentHistory": "Geen recente geschiedenis",
-    "showAllHistory": "Alles tonen"
+    "showAllHistory": "Alles tonen",
+    "noRecentTickets": "Geen recente tickets"
   },
   "punishment": {
     "applied": "Straf toegepast",
@@ -3095,7 +3111,7 @@
     "completeChatReport": "Voltooi je chatmelding",
     "completeSupportRequest": "Voltooi je ondersteuningsverzoek",
     "completeTicket": "Voltooi je {{type}}-ticket",
-    "reportedBy": "Gemeld door {{name}}",
+    "openedBy": "Geopend door {{name}}",
     "linkMinecraftAccount": "Je Minecraft-account koppelen",
     "staffBadge": "Staf",
     "systemBadge": "Systeem",
@@ -3168,6 +3184,16 @@
       "approved": "Goedgekeurd",
       "rejected": "Afgewezen",
       "closed": "Gesloten"
+    },
+    "alreadyAppealed": "Tegen deze straf is al beroep ingediend.",
+    "code": {
+      "onBanScreen": "Ga naar de server om je code te krijgen. Die staat op het banscherm.",
+      "inChat": "Ga naar de server om je code te zien. Al online? Kijk in de chat.",
+      "afterRejoin": "Ga opnieuw naar de server om je code in de chat te zien.",
+      "label": "Code",
+      "wrong": "Deze code is onjuist.",
+      "expired": "De code is verlopen.",
+      "renew": "Nieuwe code ophalen"
     }
   },
   "submitTicket": {
@@ -3668,6 +3694,7 @@
     "unreadable": "Dit bestand kon niet worden geopend.",
     "tooLarge": "Dit bestand is te groot voor een voorbeeld.",
     "pageUnreadable": "Deze pagina kon niet worden getoond.",
-    "truncated": "Alleen de eerste {{size}} wordt getoond."
+    "truncated": "Alleen de eerste {{size}} wordt getoond.",
+    "missing": "Dit bestand bestaat niet meer."
   }
 }

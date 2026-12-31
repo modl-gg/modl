@@ -21,12 +21,16 @@ public class AddressForwardingMonitor {
         }
     }
 
-    public void sharedAddressPaused() {
+    public boolean hasNotice() {
+        return store.notice().detected();
+    }
+
+    public void nearlyEveryoneSharesAddresses() {
         record(Reason.SHARED_ADDRESS, null);
     }
 
     private void record(Reason reason, @Nullable String serverName) {
-        if (store.notice().detected()) {
+        if (hasNotice()) {
             return;
         }
         store.updateNotice(current -> current.detected()

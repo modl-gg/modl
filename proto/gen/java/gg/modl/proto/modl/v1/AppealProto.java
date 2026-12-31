@@ -37,6 +37,11 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_CreateAppealRequest_FieldLabelsEntry_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_RequestAppealCodeRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_RequestAppealCodeRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_AddAppealReplyRequest_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -46,6 +51,11 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_PublicAppealResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_RequestAppealCodeResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_RequestAppealCodeResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_CreatePublicAppealResponse_descriptor;
   static final 
@@ -73,57 +83,64 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
       "\n\024modl/v1/appeal.proto\022\007modl.v1\032\034google/" +
       "protobuf/struct.proto\032\037google/protobuf/t" +
       "imestamp.proto\032\033buf/validate/validate.pr" +
-      "oto\032\032modl/v1/ticket_panel.proto\"\210\005\n\023Crea" +
-      "teAppealRequest\022,\n\rpunishment_id\030\001 \001(\tB\007" +
-      "\272H\004r\002\020\001R\014punishmentId\022w\n\013player_uuid\030\002 \001" +
-      "(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9a-fA-F]" +
-      "{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-" +
-      "fA-F]{12}$R\nplayerUuid\022\036\n\005email\030\003 \001(\tB\010\272" +
-      "H\005r\003\030\376\001R\005email\022%\n\006reason\030\004 \001(\tB\010\272H\005r\003\030\240\037" +
-      "H\000R\006reason\210\001\001\022)\n\010evidence\030\005 \001(\tB\010\272H\005r\003\030\240" +
-      "\037H\001R\010evidence\210\001\001\022E\n\017additional_data\030\006 \001(" +
-      "\0132\027.google.protobuf.StructH\002R\016additional" +
-      "Data\210\001\001\022B\n\013attachments\030\007 \003(\0132\026.google.pr" +
-      "otobuf.ValueB\010\272H\005\222\001\002\020\024R\013attachments\022a\n\014f" +
-      "ield_labels\030\010 \003(\0132-.modl.v1.CreateAppeal" +
-      "Request.FieldLabelsEntryB\017\272H\014\232\001\t\0202*\005r\003\030\350" +
-      "\007R\013fieldLabels\032>\n\020FieldLabelsEntry\022\020\n\003ke" +
-      "y\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001B\t" +
-      "\n\007_reasonB\013\n\t_evidenceB\022\n\020_additional_da" +
-      "ta\"\300\001\n\025AddAppealReplyRequest\022\"\n\007content\030" +
-      "\002 \001(\tB\010\272H\005r\003\030\240\037R\007content\022B\n\013attachments\030" +
-      "\007 \003(\0132\026.google.protobuf.ValueB\010\272H\005\222\001\002\020\024R" +
-      "\013attachmentsJ\004\010\001\020\002J\004\010\003\020\004J\004\010\004\020\005J\004\010\005\020\006J\004\010\006" +
-      "\020\007R\004nameR\004typeR\005staffR\006actionR\006avatar\"\306\003" +
-      "\n\024PublicAppealResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022" +
-      "\n\004type\030\002 \001(\tR\004type\022\030\n\007subject\030\003 \001(\tR\007sub" +
-      "ject\022\026\n\006status\030\004 \001(\tR\006status\0224\n\026appeal_w" +
-      "orkflow_status\030\005 \001(\tR\024appealWorkflowStat" +
-      "us\022!\n\014creator_name\030\006 \001(\tR\013creatorName\0224\n" +
-      "\007created\030\010 \001(\0132\032.google.protobuf.Timesta" +
-      "mpR\007created\022\026\n\006locked\030\t \001(\010R\006locked\0220\n\010m" +
-      "essages\030\n \003(\0132\024.modl.v1.TicketReplyR\010mes" +
-      "sages\022+\n\004data\030\r \001(\0132\027.google.protobuf.St" +
-      "ructR\004data\022%\n\016creator_linked\030\016 \001(\010R\rcrea" +
-      "torLinkedJ\004\010\007\020\010J\004\010\013\020\014J\004\010\014\020\rR\014creator_uui" +
-      "dR\005notesR\004tags\"\270\003\n\032CreatePublicAppealRes" +
-      "ponse\022\030\n\007success\030\001 \001(\010R\007success\022\033\n\tappea" +
-      "l_id\030\002 \001(\tR\010appealId\022\030\n\007message\030\003 \001(\tR\007m" +
-      "essage\022R\n\006appeal\030\004 \001(\0132:.modl.v1.CreateP" +
-      "ublicAppealResponse.CreatePublicAppealIn" +
-      "foR\006appeal\022\035\n\npublic_url\030\005 \001(\tR\tpublicUr" +
-      "l\032\325\001\n\026CreatePublicAppealInfo\022\016\n\002id\030\001 \001(\t" +
-      "R\002id\022\025\n\010id_alias\030\002 \001(\tR\003_id\022\022\n\004type\030\003 \001(" +
-      "\tR\004type\022\030\n\007subject\030\004 \001(\tR\007subject\022\026\n\006sta" +
-      "tus\030\005 \001(\tR\006status\0224\n\026appeal_workflow_sta" +
-      "tus\030\006 \001(\tR\024appealWorkflowStatus\022\030\n\007creat" +
-      "ed\030\007 \001(\tR\007created\"\204\001\n\034AddPublicAppealRep" +
-      "lyResponse\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007" +
-      "message\030\002 \001(\tR\007message\0220\n\005reply\030\003 \001(\0132\032." +
-      "modl.v1.PublicTicketReplyR\005replyBa\n\025gg.m" +
-      "odl.proto.modl.v1B\013AppealProtoP\001\242\002\003MXX\252\002" +
-      "\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata" +
-      "\352\002\010Modl::V1b\006proto3"
+      "oto\032\032modl/v1/ticket_panel.proto\"\265\005\n\023Crea" +
+      "teAppealRequest\022.\n\rpunishment_id\030\001 \001(\tB\t" +
+      "\272H\006r\004\020\001\030@R\014punishmentId\022w\n\013player_uuid\030\002" +
+      " \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9a-fA-" +
+      "F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9" +
+      "a-fA-F]{12}$R\nplayerUuid\022\036\n\005email\030\003 \001(\tB" +
+      "\010\272H\005r\003\030\376\001R\005email\022%\n\006reason\030\004 \001(\tB\010\272H\005r\003\030" +
+      "\240\037H\000R\006reason\210\001\001\022)\n\010evidence\030\005 \001(\tB\010\272H\005r\003" +
+      "\030\240\037H\001R\010evidence\210\001\001\022E\n\017additional_data\030\006 " +
+      "\001(\0132\027.google.protobuf.StructH\002R\016addition" +
+      "alData\210\001\001\022B\n\013attachments\030\007 \003(\0132\026.google." +
+      "protobuf.ValueB\010\272H\005\222\001\002\020\024R\013attachments\022a\n" +
+      "\014field_labels\030\010 \003(\0132-.modl.v1.CreateAppe" +
+      "alRequest.FieldLabelsEntryB\017\272H\014\232\001\t\0202*\005r\003" +
+      "\030\350\007R\013fieldLabels\022 \n\004code\030\t \001(\tB\007\272H\004r\002\030 H" +
+      "\003R\004code\210\001\001\032>\n\020FieldLabelsEntry\022\020\n\003key\030\001 " +
+      "\001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001B\t\n\007_r" +
+      "easonB\013\n\t_evidenceB\022\n\020_additional_dataB\007" +
+      "\n\005_code\"J\n\030RequestAppealCodeRequest\022.\n\rp" +
+      "unishment_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\014punishmen" +
+      "tId\"\300\001\n\025AddAppealReplyRequest\022\"\n\007content" +
+      "\030\002 \001(\tB\010\272H\005r\003\030\240\037R\007content\022B\n\013attachments" +
+      "\030\007 \003(\0132\026.google.protobuf.ValueB\010\272H\005\222\001\002\020\024" +
+      "R\013attachmentsJ\004\010\001\020\002J\004\010\003\020\004J\004\010\004\020\005J\004\010\005\020\006J\004\010" +
+      "\006\020\007R\004nameR\004typeR\005staffR\006actionR\006avatar\"\306" +
+      "\003\n\024PublicAppealResponse\022\016\n\002id\030\001 \001(\tR\002id\022" +
+      "\022\n\004type\030\002 \001(\tR\004type\022\030\n\007subject\030\003 \001(\tR\007su" +
+      "bject\022\026\n\006status\030\004 \001(\tR\006status\0224\n\026appeal_" +
+      "workflow_status\030\005 \001(\tR\024appealWorkflowSta" +
+      "tus\022!\n\014creator_name\030\006 \001(\tR\013creatorName\0224" +
+      "\n\007created\030\010 \001(\0132\032.google.protobuf.Timest" +
+      "ampR\007created\022\026\n\006locked\030\t \001(\010R\006locked\0220\n\010" +
+      "messages\030\n \003(\0132\024.modl.v1.TicketReplyR\010me" +
+      "ssages\022+\n\004data\030\r \001(\0132\027.google.protobuf.S" +
+      "tructR\004data\022%\n\016creator_linked\030\016 \001(\010R\rcre" +
+      "atorLinkedJ\004\010\007\020\010J\004\010\013\020\014J\004\010\014\020\rR\014creator_uu" +
+      "idR\005notesR\004tags\"\220\001\n\031RequestAppealCodeRes" +
+      "ponse\022*\n\021valid_for_seconds\030\001 \001(\003R\017validF" +
+      "orSeconds\022\"\n\rshown_in_chat\030\002 \001(\010R\013shownI" +
+      "nChat\022#\n\rrejoin_needed\030\003 \001(\010R\014rejoinNeed" +
+      "ed\"\270\003\n\032CreatePublicAppealResponse\022\030\n\007suc" +
+      "cess\030\001 \001(\010R\007success\022\033\n\tappeal_id\030\002 \001(\tR\010" +
+      "appealId\022\030\n\007message\030\003 \001(\tR\007message\022R\n\006ap" +
+      "peal\030\004 \001(\0132:.modl.v1.CreatePublicAppealR" +
+      "esponse.CreatePublicAppealInfoR\006appeal\022\035" +
+      "\n\npublic_url\030\005 \001(\tR\tpublicUrl\032\325\001\n\026Create" +
+      "PublicAppealInfo\022\016\n\002id\030\001 \001(\tR\002id\022\025\n\010id_a" +
+      "lias\030\002 \001(\tR\003_id\022\022\n\004type\030\003 \001(\tR\004type\022\030\n\007s" +
+      "ubject\030\004 \001(\tR\007subject\022\026\n\006status\030\005 \001(\tR\006s" +
+      "tatus\0224\n\026appeal_workflow_status\030\006 \001(\tR\024a" +
+      "ppealWorkflowStatus\022\030\n\007created\030\007 \001(\tR\007cr" +
+      "eated\"\204\001\n\034AddPublicAppealReplyResponse\022\030" +
+      "\n\007success\030\001 \001(\010R\007success\022\030\n\007message\030\002 \001(" +
+      "\tR\007message\0220\n\005reply\030\003 \001(\0132\032.modl.v1.Publ" +
+      "icTicketReplyR\005replyBa\n\025gg.modl.proto.mo" +
+      "dl.v1B\013AppealProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007M" +
+      "odl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -138,27 +155,39 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_CreateAppealRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_CreateAppealRequest_descriptor,
-        new java.lang.String[] { "PunishmentId", "PlayerUuid", "Email", "Reason", "Evidence", "AdditionalData", "Attachments", "FieldLabels", });
+        new java.lang.String[] { "PunishmentId", "PlayerUuid", "Email", "Reason", "Evidence", "AdditionalData", "Attachments", "FieldLabels", "Code", });
     internal_static_modl_v1_CreateAppealRequest_FieldLabelsEntry_descriptor =
       internal_static_modl_v1_CreateAppealRequest_descriptor.getNestedType(0);
     internal_static_modl_v1_CreateAppealRequest_FieldLabelsEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_CreateAppealRequest_FieldLabelsEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
-    internal_static_modl_v1_AddAppealReplyRequest_descriptor =
+    internal_static_modl_v1_RequestAppealCodeRequest_descriptor =
       getDescriptor().getMessageType(1);
+    internal_static_modl_v1_RequestAppealCodeRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_RequestAppealCodeRequest_descriptor,
+        new java.lang.String[] { "PunishmentId", });
+    internal_static_modl_v1_AddAppealReplyRequest_descriptor =
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_AddAppealReplyRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AddAppealReplyRequest_descriptor,
         new java.lang.String[] { "Content", "Attachments", });
     internal_static_modl_v1_PublicAppealResponse_descriptor =
-      getDescriptor().getMessageType(2);
+      getDescriptor().getMessageType(3);
     internal_static_modl_v1_PublicAppealResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PublicAppealResponse_descriptor,
         new java.lang.String[] { "Id", "Type", "Subject", "Status", "AppealWorkflowStatus", "CreatorName", "Created", "Locked", "Messages", "Data", "CreatorLinked", });
+    internal_static_modl_v1_RequestAppealCodeResponse_descriptor =
+      getDescriptor().getMessageType(4);
+    internal_static_modl_v1_RequestAppealCodeResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_RequestAppealCodeResponse_descriptor,
+        new java.lang.String[] { "ValidForSeconds", "ShownInChat", "RejoinNeeded", });
     internal_static_modl_v1_CreatePublicAppealResponse_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(5);
     internal_static_modl_v1_CreatePublicAppealResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_CreatePublicAppealResponse_descriptor,
@@ -170,7 +199,7 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_CreatePublicAppealResponse_CreatePublicAppealInfo_descriptor,
         new java.lang.String[] { "Id", "IdAlias", "Type", "Subject", "Status", "AppealWorkflowStatus", "Created", });
     internal_static_modl_v1_AddPublicAppealReplyResponse_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(6);
     internal_static_modl_v1_AddPublicAppealReplyResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AddPublicAppealReplyResponse_descriptor,

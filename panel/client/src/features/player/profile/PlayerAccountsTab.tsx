@@ -12,7 +12,7 @@ interface PlayerAccountsTabProps {
 
 export function PlayerAccountsTab({ state, profile, onOpenPlayer }: PlayerAccountsTabProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       <LinkedAccounts
         linkedAccounts={profile.linkedAccounts}
         load={state.linkedAccountsLoad}

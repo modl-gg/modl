@@ -5,6 +5,7 @@ import type { PunishmentStatusKind } from '@/features/punishment/punishment-stat
 import { formatShortList } from '@/lib/list-format';
 import { MUTE_CHANNEL_LABEL_KEYS, muteChannelIds } from '@/features/punishment/voice-scope';
 import { displayOffenseStatus, displaySeverity, type PunishmentHistoryEntry } from '@/features/player/profile/player-profile';
+import { ProfileRecordTitle } from '@/features/player/profile/ProfileRecord';
 
 interface PunishmentHistoryBadgesProps {
   readonly entry: PunishmentHistoryEntry;
@@ -19,16 +20,16 @@ export function PunishmentHistoryBadges({ entry, durationLabel, status }: Punish
   const offenseStatus = displayOffenseStatus(entry.punishment);
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-sm font-medium">
+    <>
+      <ProfileRecordTitle>
         {entry.typeName || t('player.unknownPunishmentType', { ordinal: entry.punishment.typeOrdinal })}
-      </span>
+      </ProfileRecordTitle>
       {durationLabel !== null && <span className="text-sm text-muted-foreground">{durationLabel}</span>}
       {channels.length > 0 && <span className="text-sm text-muted-foreground">{formatShortList(channels, i18n.language)}</span>}
       {status !== null && <PunishmentStatusBadge status={status} />}
       <PunishmentOptionBadges options={entry.punishment} />
       {severity !== null && <SeverityBadge severity={severity} />}
       {offenseStatus !== null && <OffenseStatusBadge status={offenseStatus} />}
-    </div>
+    </>
   );
 }

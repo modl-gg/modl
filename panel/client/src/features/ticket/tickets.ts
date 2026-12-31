@@ -231,7 +231,6 @@ export interface PublicTicketCreation {
   creatorName: string;
   creatorEmail: string | null;
   formData: JsonObject;
-  fieldLabels: Record<string, string>;
   attachments: readonly JsonObject[];
   emailAuthEnabled: boolean;
 }
@@ -245,7 +244,6 @@ export function useCreatePublicTicket() {
         creatorName: ticket.creatorName,
         creatorEmail: ticket.creatorEmail ?? undefined,
         formData: ticket.formData,
-        fieldLabels: ticket.fieldLabels,
         attachments: [...ticket.attachments],
         emailAuthEnabled: ticket.emailAuthEnabled,
       });
@@ -260,7 +258,6 @@ interface SubmitTicketFormInput {
   emailAuthEnabled?: boolean;
   formData?: JsonObject;
   attachments?: readonly TicketAttachmentInput[];
-  fieldLabels?: Record<string, string>;
 }
 
 const optionalText = z.string().nullish().transform((value) => value ?? undefined).catch(undefined);

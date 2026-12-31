@@ -22,7 +22,7 @@ import { storageErrorText } from './storage-errors';
 import { oldCopyPlaces, unfinishedTransfer } from './storage-move';
 import type { LimitsDraft } from './use-limits-draft';
 
-export const UPLOAD_LIMITS: readonly OperatorLimitId[] = ['maxUploadMb', 'maxStorageGb'];
+export const UPLOAD_LIMITS: readonly OperatorLimitId[] = ['maxUploadMb', 'maxStorageGb', 'maxVisitorGb'];
 
 function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; canModify: boolean }) {
   const { t } = useTranslation();

@@ -162,10 +162,10 @@ class AutoReporterTest {
     }
 
     @Test
-    void theWireRuleCheckRefusesTheAnticheatNameAsCreator() {
+    void theWireRuleCheckRefusesACreatorNameNoPlayerCanHave() {
         MinecraftCreateTicketRequest wire = TicketProtoMapper.toProto(CreateTicketRequest.builder()
                 .creatorUuid(UUID.randomUUID().toString())
-                .creatorName(FeatureSettings.NONE.getAnticheatName())
+                .creatorName("Anti-cheat")
                 .type("player")
                 .build());
 

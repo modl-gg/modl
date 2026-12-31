@@ -14,14 +14,11 @@ import { describeError } from '@/api/http-error';
 import { formatList } from '@/lib/list-format';
 import { ANTICHEAT_NAME_MAX_LENGTH, REPLAY_SETTING_RANGES, type ReplayNumberSetting } from '@/features/settings/moderation/replays/replay-setting-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
-import { ReplayRetentionSection, useReplayRetentionDraft } from '../../system/ReplayRetentionSection';
 import { AdvancedSettings } from '../../layout/AdvancedSettings';
 import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { NumberField, SwitchRow } from '../../layout/SettingFields';
 import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { SettingsTable } from '../../layout/SettingsTable';
-import { isSettingsLoadReady } from '../../layout/settings-load';
-import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
 type NumberDrafts = Record<ReplayNumberSetting, string>;
@@ -152,21 +149,6 @@ function ServerStatusRow({ server, configuredBudgetMb }: { server: ReplayServerS
   );
 }
 
-function ReplayRetention() {
-  const { t } = useTranslation();
-  const retention = useReplayRetentionDraft();
-  const ownerOnly = useOwnerOnlyHint();
-  const { query } = retention;
-  if (!isSettingsLoadReady([query])) {
-    return (
-      <SettingsSection title={t('settings.replays.retention')}>
-        <SettingsLoadPlaceholder loads={[query]} failureMessage={t('settings.dataRetention.loadFailed')} />
-      </SettingsSection>
-    );
-  }
-  return <ReplayRetentionSection title={t('settings.replays.retention')} hint={ownerOnly} retention={retention} />;
-}
-
 function ServerStatuses({ configuredBudgetMb }: { configuredBudgetMb: number }) {
   const { t } = useTranslation();
   const { statuses } = useReplayServerStatuses();
@@ -290,8 +272,6 @@ const ReplaySettings = () => {
           </Field>
         )}
       </SettingsSection>
-
-      <ReplayRetention />
 
       <ServerStatuses configuredBudgetMb={settings.data.value.memoryBudgetMb} />
     </SettingsSections>

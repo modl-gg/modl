@@ -13,6 +13,7 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.jooq.DefaultSchema;
 import gg.modl.backend.database.jooq.tables.records.PlayerLinksRecord;
 import gg.modl.backend.database.sql.DatabaseDeparture;
+import gg.modl.backend.database.sql.MigrationSteps;
 import gg.modl.backend.database.sql.OfflineDatabase;
 import gg.modl.backend.databasemove.repository.JooqDatabaseDepartureRepository;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -21,7 +22,6 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -279,14 +279,6 @@ class DatabaseBackupContractTest {
     }
 
     private static String newestSchema() {
-        try (Stream<Path> migrations = Files.list(Path.of("src", "main", "resources", "db", "migration", "sqlite"))) {
-            int newest = migrations.map(file -> file.getFileName().toString())
-                .mapToInt(name -> Integer.parseInt(name.substring(1, name.indexOf("__"))))
-                .max()
-                .orElseThrow();
-            return "\"schemaVersion\":\"" + newest + "\"";
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return "\"schemaVersion\":\"" + MigrationSteps.newestVersion() + "\"";
     }
 }

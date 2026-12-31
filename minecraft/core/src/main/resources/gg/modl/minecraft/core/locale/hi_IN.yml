@@ -233,6 +233,7 @@ punishments:
     kick_default: "&c{target} को किक कर दिया गया है।"
     default: "&c{target} को सज़ा दी गई है।"
   mute_fallback: "&cआप म्यूट हैं।"
+  appeal_code: "&f#{id}&7 के लिए अपील कोड: &f{code}"
   player_notification:
     ban_default: "&cआप बैन {tense} (#{id})।"
     mute_default: "&cआप {channels} म्यूट {tense} (#{id})।"

@@ -13,6 +13,8 @@ public record AppealInfoView(
     boolean appealable,
     String playerUuid,
     @Nullable Map<String, Object> existingAppeal,
-    @Nullable Map<String, Object> appealForm
+    @Nullable Map<String, Object> appealForm,
+    boolean canAppeal,
+    boolean codeRequired
 ) {
 }

@@ -4,53 +4,70 @@ import { Badge } from '@/components/ui/Badge';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { ProfileEmpty } from './ProfileEmpty';
+import { ProfileRecord, ProfileRecordTitle, profileRecordClasses } from './ProfileRecord';
+import { ProfileRecordList } from './ProfileRecordList';
 import { keyByContent } from '@/lib/stable-keys';
+import { cn } from '@/lib/utils';
 import type { PlayerTicket } from '@/features/ticket/tickets';
 import { refusalText } from '@/api/refusal-messages';
 import { normalizeTicketStatus } from '@/features/ticket/ticket-enums';
 import { TicketStatusBadge } from '@/features/ticket/TicketStatusBadge';
 import { formatDateWithTime } from '@/lib/time/date-utils';
 import { ticketRoutePath } from '@/features/ticket/ticket-view';
+import { recentTicketsOf } from './player-profile';
+import { useRecentRecords } from './use-recent-records';
 import type { ProfileLoad } from './use-player-profile';
 
-function TicketCard({ playerId, ticket }: { readonly playerId: string; readonly ticket: PlayerTicket }) {
+function TicketRecord({ playerId, ticket }: { readonly playerId: string; readonly ticket: PlayerTicket }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
-  const ticketId = ticket.id;
+  const canOpen = ticket.id !== '';
+  const label = canOpen ? `#${ticket.id}` : '';
   const isCreator = ticket.creatorUuid === playerId;
   const isReported = ticket.reportedPlayerUuid === playerId;
   const assignees = ticket.assignedTo.join(', ');
 
   return (
-    <button
-      type="button"
-      className="block w-full rounded-md px-2 py-3 text-left hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      disabled={ticketId === ''}
-      onClick={() => { navigate(ticketRoutePath(ticketId)); }}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium">{ticket.subject ?? ticketId}</span>
-        <TicketStatusBadge status={normalizeTicketStatus(ticket.status)} />
-        {isReported && <StatusBadge intent="warning">{t('player.ticketRoleReported')}</StatusBadge>}
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {[
-          ticketId,
-          ticket.created === null ? '' : formatDateWithTime(ticket.created),
-          isCreator && ticket.reportedPlayer !== undefined ? t('player.ticketReportedPlayer', { name: ticket.reportedPlayer }) : '',
-          !isCreator && ticket.creatorName !== undefined ? t('player.ticketCreator', { name: ticket.creatorName }) : '',
-          assignees === '' ? '' : t('player.ticketAssignedTo', { staff: assignees }),
-        ].filter((part) => part !== '').join(' · ')}
-      </p>
-      {ticket.tags.length > 0 && (
-        <div className="mt-2 flex gap-1">
-          {keyByContent(ticket.tags, (tag) => tag).map(({ key, item: tag }) => (
-            <Badge key={key} variant="outline">{tag}</Badge>
-          ))}
-        </div>
-      )}
-    </button>
+    <div>
+      <button
+        type="button"
+        className={cn(profileRecordClasses(canOpen), 'block w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring')}
+        disabled={!canOpen}
+        onClick={() => { navigate(ticketRoutePath(ticket.id)); }}
+      >
+        <ProfileRecord
+          heading={(
+            <>
+              <ProfileRecordTitle>{ticket.subject ?? label}</ProfileRecordTitle>
+              <TicketStatusBadge status={normalizeTicketStatus(ticket.status)} />
+              {isReported && <StatusBadge intent="warning">{t('player.ticketRoleReported')}</StatusBadge>}
+              {keyByContent(ticket.tags, (tag) => tag).map(({ key, item: tag }) => (
+                <Badge key={key} variant="outline">{tag}</Badge>
+              ))}
+            </>
+          )}
+          facts={[
+            isCreator && ticket.reportedPlayer !== undefined ? t('player.ticketReportedPlayer', { name: ticket.reportedPlayer }) : '',
+            !isCreator && ticket.creatorName !== undefined ? t('player.ticketCreator', { name: ticket.creatorName }) : '',
+            ticket.created === null ? '' : formatDateWithTime(ticket.created),
+            label,
+            assignees === '' ? '' : t('player.ticketAssignedTo', { staff: assignees }),
+          ]}
+        />
+      </button>
+    </div>
+  );
+}
+
+function TicketRecords({ playerId, tickets, now }: Pick<PlayerTicketsTabProps, 'playerId' | 'tickets' | 'now'>) {
+  const { t } = useTranslation();
+  const records = useRecentRecords({ records: tickets, recent: recentTicketsOf(tickets, now), idOf: (ticket) => ticket.id });
+  return (
+    <ProfileRecordList records={records} noneText={t('player.noTickets')} noneRecentText={t('player.noRecentTickets')}>
+      {keyByContent(records.shown, (ticket) => ticket.id).map(({ key, item: ticket }) => (
+        <TicketRecord key={key} playerId={playerId} ticket={ticket} />
+      ))}
+    </ProfileRecordList>
   );
 }
 
@@ -59,9 +76,10 @@ interface PlayerTicketsTabProps {
   readonly tickets: readonly PlayerTicket[];
   readonly load: ProfileLoad;
   readonly isLoading: boolean;
+  readonly now: number;
 }
 
-export function PlayerTicketsTab({ playerId, tickets, load, isLoading }: PlayerTicketsTabProps) {
+export function PlayerTicketsTab({ playerId, tickets, load, isLoading, now }: PlayerTicketsTabProps) {
   const { t } = useTranslation();
 
   if (isLoading) {
@@ -74,12 +92,5 @@ export function PlayerTicketsTab({ playerId, tickets, load, isLoading }: PlayerT
   if (load.error !== null) {
     return <LoadFailure message={refusalText(load.error, t, t('common.unknownError'))} retrying={load.retrying} onRetry={load.retry} />;
   }
-  if (tickets.length === 0) return <ProfileEmpty>{t('player.noTickets')}</ProfileEmpty>;
-  return (
-    <div className="divide-y">
-      {keyByContent(tickets, (ticket) => ticket.id).map(({ key, item: ticket }) => (
-        <TicketCard key={key} playerId={playerId} ticket={ticket} />
-      ))}
-    </div>
-  );
+  return <TicketRecords playerId={playerId} tickets={tickets} now={now} />;
 }

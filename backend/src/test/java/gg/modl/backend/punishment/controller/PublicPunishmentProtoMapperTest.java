@@ -26,10 +26,12 @@ class PublicPunishmentProtoMapperTest {
 
         AppealInfoView appealInfo = new AppealInfoView(
             "p-1", null, null, null, false, false, null, null,
-            Map.of("fields", List.of(field), "sections", List.of()));
+            Map.of("fields", List.of(field), "sections", List.of()), true, true);
 
         PublicPunishmentAppealInfoResponse response = PublicPunishmentProtoMapper.toAppealInfo(appealInfo);
 
+        assertTrue(response.getCanAppeal());
+        assertTrue(response.getCodeRequired());
         assertTrue(response.hasAppealForm());
         Struct form = response.getAppealForm();
         Value fieldsValue = form.getFieldsOrThrow("fields");
@@ -41,10 +43,12 @@ class PublicPunishmentProtoMapperTest {
     @Test
     void absentAppealFormLeavesFieldUnset() {
         AppealInfoView appealInfo = new AppealInfoView(
-            "p-1", null, null, null, false, false, null, null, null);
+            "p-1", null, null, null, false, false, null, null, null, false, false);
 
         PublicPunishmentAppealInfoResponse response = PublicPunishmentProtoMapper.toAppealInfo(appealInfo);
 
+        assertFalse(response.getCanAppeal());
+        assertFalse(response.getCodeRequired());
         assertFalse(response.hasAppealForm());
     }
 }

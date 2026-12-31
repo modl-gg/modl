@@ -165,7 +165,7 @@ class AuditServiceContractTest {
     }
 
     private static JooqPunishmentRepository punishments(SqlTestDatabase database) {
-        return new JooqPunishmentRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+        return new JooqPunishmentRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
             database.childRows(), database.jsonColumns());
     }
 }

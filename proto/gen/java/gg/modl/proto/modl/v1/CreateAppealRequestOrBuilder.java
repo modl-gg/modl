@@ -152,4 +152,21 @@ java.lang.String defaultValue);
    */
   java.lang.String getFieldLabelsOrThrow(
       java.lang.String key);
+
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return Whether the code field is set.
+   */
+  boolean hasCode();
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return The code.
+   */
+  java.lang.String getCode();
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for code.
+   */
+  com.google.protobuf.ByteString
+      getCodeBytes();
 }

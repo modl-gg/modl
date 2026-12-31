@@ -104,4 +104,16 @@ public interface PublicPunishmentAppealInfoResponseOrBuilder extends
    * <code>optional .google.protobuf.Struct appeal_form = 9 [json_name = "appealForm"];</code>
    */
   com.google.protobuf.StructOrBuilder getAppealFormOrBuilder();
+
+  /**
+   * <code>bool can_appeal = 10 [json_name = "canAppeal"];</code>
+   * @return The canAppeal.
+   */
+  boolean getCanAppeal();
+
+  /**
+   * <code>bool code_required = 11 [json_name = "codeRequired"];</code>
+   * @return The codeRequired.
+   */
+  boolean getCodeRequired();
 }

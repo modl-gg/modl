@@ -34,6 +34,7 @@ private static final long serialVersionUID = 0L;
     reason_ = "";
     evidence_ = "";
     attachments_ = java.util.Collections.emptyList();
+    code_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -424,6 +425,53 @@ java.lang.String defaultValue) {
     return map.get(key);
   }
 
+  public static final int CODE_FIELD_NUMBER = 9;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object code_ = "";
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return Whether the code field is set.
+   */
+  @java.lang.Override
+  public boolean hasCode() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return The code.
+   */
+  @java.lang.Override
+  public java.lang.String getCode() {
+    java.lang.Object ref = code_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      code_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for code.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getCodeBytes() {
+    java.lang.Object ref = code_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      code_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -465,6 +513,9 @@ java.lang.String defaultValue) {
         internalGetFieldLabels(),
         FieldLabelsDefaultEntryHolder.defaultEntry,
         8);
+    if (((bitField0_ & 0x00000008) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 9, code_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -506,6 +557,9 @@ java.lang.String defaultValue) {
           .buildPartial();
       size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(8, fieldLabels__);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, code_);
     }
     return size;
   }
@@ -556,6 +610,11 @@ java.lang.String defaultValue) {
         .equals(other.getAttachmentsList())) return false;
     if (!internalGetFieldLabels().equals(
         other.internalGetFieldLabels())) return false;
+    if (hasCode() != other.hasCode()) return false;
+    if (hasCode()) {
+      if (!getCode()
+          .equals(other.getCode())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -592,6 +651,10 @@ java.lang.String defaultValue) {
     if (!internalGetFieldLabels().getMap().isEmpty()) {
       hash = (37 * hash) + FIELD_LABELS_FIELD_NUMBER;
       hash = (53 * hash) + internalGetFieldLabels().hashCode();
+    }
+    if (hasCode()) {
+      hash = (37 * hash) + CODE_FIELD_NUMBER;
+      hash = (53 * hash) + getCode().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -771,6 +834,7 @@ java.lang.String defaultValue) {
       }
       bitField0_ = (bitField0_ & ~0x00000040);
       internalGetMutableFieldLabels().clear();
+      code_ = "";
       return this;
     }
 
@@ -845,6 +909,10 @@ java.lang.String defaultValue) {
         result.fieldLabels_ = internalGetFieldLabels();
         result.fieldLabels_.makeImmutable();
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.code_ = code_;
+        to_bitField0_ |= 0x00000008;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -917,6 +985,11 @@ java.lang.String defaultValue) {
       internalGetMutableFieldLabels().mergeFrom(
           other.internalGetFieldLabels());
       bitField0_ |= 0x00000080;
+      if (other.hasCode()) {
+        code_ = other.code_;
+        bitField0_ |= 0x00000100;
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -995,6 +1068,11 @@ java.lang.String defaultValue) {
               bitField0_ |= 0x00000080;
               break;
             } // case 66
+            case 74: {
+              code_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1863,6 +1941,85 @@ java.lang.String defaultValue) {
       internalGetMutableFieldLabels().getMutableMap()
           .putAll(values);
       bitField0_ |= 0x00000080;
+      return this;
+    }
+
+    private java.lang.Object code_ = "";
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @return Whether the code field is set.
+     */
+    public boolean hasCode() {
+      return ((bitField0_ & 0x00000100) != 0);
+    }
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @return The code.
+     */
+    public java.lang.String getCode() {
+      java.lang.Object ref = code_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        code_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for code.
+     */
+    public com.google.protobuf.ByteString
+        getCodeBytes() {
+      java.lang.Object ref = code_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        code_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @param value The code to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCode(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      code_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCode() {
+      code_ = getDefaultInstance().getCode();
+      bitField0_ = (bitField0_ & ~0x00000100);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string code = 9 [json_name = "code", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for code to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCodeBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      code_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
       return this;
     }
 

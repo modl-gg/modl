@@ -1,5 +1,7 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.appeal.data.AppealCode;
+import gg.modl.backend.appeal.service.WaitingAppealCodes;
 import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.maintenance.MaintenanceKind;
@@ -11,7 +13,6 @@ import gg.modl.backend.player.notification.PlayerNotificationLinks;
 import gg.modl.backend.player.notification.PlayerNotificationView;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.Presence;
-import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.ResolvedCategory;
 import gg.modl.backend.punishment.dto.response.SimplePunishmentView;
 import gg.modl.backend.punishment.enforcement.DeliveredPunishments;
@@ -41,6 +42,7 @@ public class PlayerLoginService {
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PlayerPresence playerPresence;
     private final PlayerNotificationLinks playerNotificationLinks;
+    private final WaitingAppealCodes waitingAppealCodes;
 
     public LoginCheckResult check(Server server, MinecraftLogin login) {
         if (maintenance.active(MaintenanceKind.DATABASE_MOVE)) {
@@ -48,15 +50,17 @@ public class PlayerLoginService {
         }
         Instant now = clock.instant();
         Standing standing = unitOfWork.read(() -> standing(login, now));
+        List<AppealCode> appealCodes = waitingAppealCodes.of(server, login.playerUuid());
         if (!standing.mayRefuse()) {
             return new LoginCheckResult(deliveredPunishments.of(server, standing.player().getPunishments()),
-                deliveredPunishments.pendingStatWipes(standing.player(), login.username()), standing.firstSeen());
+                deliveredPunishments.pendingStatWipes(standing.player(), login.username()), standing.firstSeen(),
+                appealCodes);
         }
         Player enforced = loginEnforcement.enforce(server, login, Presence.NONE, now).player();
         Delivered delivered = startOnArrival(server, login, enforced,
             deliveredPunishments.of(server, enforced.getPunishments()), ResolvedCategory.BAN);
         return new LoginCheckResult(delivered.views(), deliveredPunishments.pendingStatWipes(delivered.player(), login.username()),
-            standing.firstSeen());
+            standing.firstSeen(), appealCodes);
     }
 
     public PlayerJoinResult join(Server server, MinecraftLogin login) {
@@ -86,16 +90,10 @@ public class PlayerLoginService {
             return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), now);
         }
         Player player = loginEnforcement.standing(playerId.get(), login.playerUuid(), login.username());
-        boolean mayRefuse = holdsBan(player.getPunishments())
+        boolean mayRefuse = statusCalculator.holdsBan(player.getPunishments())
             || !altBlockingParents.amongLinked(player.getId(), now).isEmpty()
             || !altBlockingParents.atAddress(player.getId(), login.ip(), now).isEmpty();
         return new Standing(player, mayRefuse, playerRepository.firstSeenAt(playerId.get()).orElse(null));
-    }
-
-    private boolean holdsBan(List<Punishment> punishments) {
-        return punishments.stream().anyMatch(punishment ->
-            statusCalculator.getEffectiveCategory(punishment) == ResolvedCategory.BAN
-                && statusCalculator.isPunishmentActiveOrUnstarted(punishment));
     }
 
     private Delivered startOnArrival(Server server, MinecraftLogin login, Player player, List<SimplePunishmentView> views,

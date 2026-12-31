@@ -80,4 +80,4 @@ export const LiveStaffTexts = {
   raid: /\[Live: possible chat raid on \S+, \d+ players\]/,
 } as const;
 
-export const AUTOMOD_SUBJECT = (player: string) => `Automod: ${player}`;
+export const AUTOMOD_SUBJECT = (player: string) => `AutoMod: ${player}`;

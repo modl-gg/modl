@@ -25,8 +25,9 @@ public final class StarterArticles {
             1. Open the Appeal page from the homepage.
             2. Enter the punishment ID shown when you were banned or muted.
             3. Explain what happened and why the punishment should be removed.
+            4. If the page asks for a code, join the server. A ban shows the code on the ban screen, a mute shows it in chat.
 
-            Staff will review your appeal and reply on the appeal page. Please submit one appeal per punishment.
+            Staff will review your appeal and reply on the appeal page.
             """),
         new StarterArticle("guides-troubleshooting", "How to report a player", "how-to-report", """
             You can report players who break the rules.

@@ -1,5 +1,6 @@
 package gg.modl.backend.support;
 
+import static gg.modl.backend.database.jooq.Tables.APPEAL_CODES;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
@@ -79,6 +80,11 @@ public final class TestDatabase {
 
     public TicketsRecord findTicketById(String ticketId) {
         return dsl.selectFrom(TICKETS).where(TICKETS.ID.eq(ticketId)).fetchOne();
+    }
+
+    public String findAppealCode(String punishmentId) {
+        return dsl.select(APPEAL_CODES.CODE).from(APPEAL_CODES).where(APPEAL_CODES.PUNISHMENT_ID.eq(punishmentId))
+            .fetchSingle(APPEAL_CODES.CODE);
     }
 
     public List<String> tagsOf(TicketsRecord ticket) {

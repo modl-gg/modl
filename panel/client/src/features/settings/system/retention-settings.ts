@@ -25,6 +25,8 @@ export interface DataRetentionSettings {
   auditLogDays: number;
   voiceClipDays: number;
   voiceLogDays: number;
+  attachedFilesExpire: boolean;
+  attachedFileDays: number;
 }
 
 function toReplayRetention(envelope: ReplayRetentionSettingsEnvelope): SettingsEnvelope<ReplayRetentionSettings> {
@@ -33,8 +35,11 @@ function toReplayRetention(envelope: ReplayRetentionSettingsEnvelope): SettingsE
 }
 
 function toDataRetention(envelope: DataRetentionSettingsEnvelope): SettingsEnvelope<DataRetentionSettings> {
-  const { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays } = requiredSettingsData(envelope);
-  return { ...toSettingsEnvelope(envelope), data: { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays } };
+  const { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays, attachedFilesExpire, attachedFileDays } = requiredSettingsData(envelope);
+  return {
+    ...toSettingsEnvelope(envelope),
+    data: { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays, attachedFilesExpire, attachedFileDays },
+  };
 }
 
 const replayRetentionQuery = queryOptions({

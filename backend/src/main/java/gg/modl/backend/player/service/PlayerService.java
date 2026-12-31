@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
@@ -41,6 +42,7 @@ public class PlayerService {
     private final PlayerNotes playerNotes;
     private final PunishmentQueryService punishmentQueryService;
     private final IssuerNameResolver issuerNameResolver;
+    private final AccountLinkingService accountLinking;
     private final Clock clock;
     private static final int SEARCH_RESULT_LIMIT = 20;
     private static final int SEARCH_CANDIDATE_LIMIT = 100;
@@ -180,8 +182,9 @@ public class PlayerService {
         List<PunishmentResponse> punishmentResponses = capPunishments(
             punishmentQueryService.getPlayerPunishmentResponses(server, player));
 
+        Set<String> crowdedAddresses = accountLinking.crowdedAddresses(player.getId());
         List<IPEntry> sanitizedIps = player.getIpAddresses().stream()
-            .map(PlayerService::withoutAddress)
+            .map(ip -> withoutAddress(ip, crowdedAddresses.contains(ip.getIpAddress())))
             .toList();
         IPEntry latestIp = sanitizedIps.isEmpty() ? null : sanitizedIps.getLast();
 
@@ -218,7 +221,7 @@ public class PlayerService {
         return shown;
     }
 
-    private static IPEntry withoutAddress(IPEntry ip) {
+    private static IPEntry withoutAddress(IPEntry ip, boolean crowded) {
         return IPEntry.builder()
             .ipAddress(null)
             .country(ip.getCountry())
@@ -227,6 +230,7 @@ public class PlayerService {
             .proxy(ip.isProxy())
             .vpnStatus(ip.getVpnStatus())
             .hosting(ip.isHosting())
+            .crowded(crowded)
             .firstLogin(ip.getFirstLogin())
             .lastLogin(ip.getLastLogin())
             .loginCount(ip.getLoginCount())

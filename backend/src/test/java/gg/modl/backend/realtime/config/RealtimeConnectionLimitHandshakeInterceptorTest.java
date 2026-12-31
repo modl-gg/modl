@@ -1,6 +1,8 @@
 package gg.modl.backend.realtime.config;
 
 import static org.mockito.Mockito.when;
+import gg.modl.backend.infrastructure.web.HttpOrigin;
+import gg.modl.backend.infrastructure.web.SameOriginPolicy;
 import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,12 +12,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.realtime.auth.PanelUrlNotice;
+import gg.modl.backend.realtime.auth.RealtimeOriginValidator;
 import gg.modl.backend.realtime.metrics.RealtimeMetrics;
 import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.transport.RealtimeSessionAttributes;
 import gg.modl.backend.realtime.transport.RealtimeUnauthenticatedSlot;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -108,7 +114,34 @@ class RealtimeConnectionLimitHandshakeInterceptorTest {
             new RealtimeUnauthenticatedConnectionLimiter(properties),
             new RealtimeMetrics(new SimpleMeterRegistry()),
             new ClientIpResolver(),
-            mock(MinecraftCredentialVerifier.class));
+            mock(MinecraftCredentialVerifier.class),
+            originValidator(), mock(PanelUrlNotice.class));
+    }
+
+    private static RealtimeOriginValidator originValidator() {
+        PublicUrls publicUrls = mock(PublicUrls.class);
+        when(publicUrls.publicOrigin()).thenReturn(new HttpOrigin("https", "panel.example.com", -1));
+        return new RealtimeOriginValidator(new SameOriginPolicy(publicUrls));
+    }
+
+    @Test
+    void aBrowserOnAnotherSiteIsRefusedBeforeItTakesASlot() {
+        RealtimeProperties properties = new RealtimeProperties();
+        properties.setMaxUnauthenticatedConnections(1);
+        RealtimeConnectionLimitHandshakeInterceptor interceptor = interceptor(properties);
+        WebSocketHandler handler = mock(WebSocketHandler.class);
+        for (String origin : List.of("https://evil.example", "null")) {
+            ServletServerHttpRequest foreign = request("1.1.1.1");
+            foreign.getHeaders().setOrigin(origin);
+            ServerHttpResponse refusal = mock(ServerHttpResponse.class);
+
+            assertFalse(interceptor.beforeHandshake(foreign, refusal, handler, new HashMap<>()));
+
+            verify(refusal).setStatusCode(HttpStatus.FORBIDDEN);
+        }
+        ServletServerHttpRequest panel = request("1.1.1.1");
+        panel.getHeaders().setOrigin("https://panel.example.com");
+        assertTrue(interceptor.beforeHandshake(panel, mock(ServerHttpResponse.class), handler, new HashMap<>()));
     }
 
     private ServletServerHttpRequest request(String remoteAddr) {
@@ -131,7 +164,7 @@ class RealtimeConnectionLimitHandshakeInterceptorTest {
         when(verifier.isValid("instance-key")).thenReturn(true);
         RealtimeConnectionLimitHandshakeInterceptor interceptor = new RealtimeConnectionLimitHandshakeInterceptor(
             new RealtimeUnauthenticatedConnectionLimiter(properties), new RealtimeMetrics(new SimpleMeterRegistry()),
-            new ClientIpResolver(), verifier);
+            new ClientIpResolver(), verifier, originValidator(), mock(PanelUrlNotice.class));
         WebSocketHandler handler = mock(WebSocketHandler.class);
         assertTrue(interceptor.beforeHandshake(request("1.1.1.1"), mock(ServerHttpResponse.class), handler, new HashMap<>()));
 

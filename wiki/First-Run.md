@@ -49,4 +49,4 @@ In-game staff tools need a linked account.
 
 Settings > Staff > Members. An invitation lasts 24 hours. Without SMTP the link is shown in the panel and printed to the console; send it only to that person. The invited person opens the link, chooses the display name players see, and clicks Join; with email and password sign-in they also choose a password.
 
-Next: [Commands](Commands), [Permissions](Permissions).
+Next: [Commands](Commands), [Permissions](Permissions), [Appeals](Appeals).

@@ -33,7 +33,7 @@ public record PlayerRepositories(
         InsertIfAbsent insertIfAbsent = new InsertIfAbsent(dsl, database.dialect());
         Upserts upserts = new Upserts(dsl, database.dialect());
         ChildRows childRows = new ChildRows(dsl, database.dialect(), insertIfAbsent);
-        JooqPunishmentRepository punishments = new JooqPunishmentRepository(dsl, database.unitOfWork(), insertIfAbsent,
+        JooqPunishmentRepository punishments = new JooqPunishmentRepository(dsl, database.unitOfWork(), insertIfAbsent, upserts,
             childRows, database.jsonColumns());
         return new PlayerRepositories(
             new JooqPlayerRepository(dsl, database.unitOfWork(), insertIfAbsent, upserts, childRows, database.jsonColumns(),

@@ -11,6 +11,7 @@ import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.chat.live.LiveRuleSets;
@@ -92,11 +93,13 @@ class PlayerSessionServiceTest {
             .put("target.target_left", "target left")
             .put("api_errors.login_check_skipped", NOT_CHECKED)
             .put("live.screening_notice", SCREENED)
+            .put("punishments.appeal_code", "Appeal code for #{id}: {code}")
             .put("api_errors.ban_check_failed", UNVERIFIABLE);
     private final SyncService syncService = mock(SyncService.class);
     private final Admissions admissions = new Admissions();
     private final ModerationSessionService moderation = new ModerationSessionService();
     private final RecordingClient client = new RecordingClient();
+    private List<WaitingAppealCode> appealCodes = Collections.emptyList();
     private final ManualScheduledExecutor retries = new ManualScheduledExecutor();
     private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
     private final ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, locale,
@@ -193,6 +196,33 @@ class PlayerSessionServiceTest {
 
         assertEquals(UNVERIFIABLE, platform.kickReason(connection));
         assertTrue(client.disconnects.isEmpty());
+    }
+
+    @Test
+    void waitingAppealCodesAreToldAfterTheJoin() {
+        PlayerSessionService sessions = sessions(false);
+        appealCodes = Collections.singletonList(new WaitingAppealCode("mute-1", "K7M2QX"));
+        admit(player, "Alex", mute());
+        client.respondWith(joined());
+
+        sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
+
+        verify(syncService).tellAppealCodesAfterJoin(player, appealCodes);
+        assertTrue(platform.kickedNobody());
+    }
+
+    @Test
+    void aJoinTheServerRefusesShowsTheWaitingAppealCodesOnTheKickScreen() {
+        PlayerSessionService sessions = sessions(false);
+        appealCodes = Collections.singletonList(new WaitingAppealCode("ban-1", "K7M2QX"));
+        admit(player, "Alex", null);
+        client.respondWith(CompletableFuture.completedFuture(
+                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), null, null)));
+        PlayerConnection connection = PlayerConnection.of(new Object());
+
+        sessions.handlePlayerJoin(player, "Alex", connection).join();
+
+        assertEquals(UNVERIFIABLE + "\n\nAppeal code for #ban-1: K7M2QX", platform.kickReason(connection));
     }
 
     @Test
@@ -510,7 +540,7 @@ class PlayerSessionServiceTest {
         PlayerLoginRequest request = new PlayerLoginRequest(uuid.toString(), name, "203.0.113.7", null, "hub");
         List<SimplePunishment> punishments = mute == null
                 ? Collections.<SimplePunishment>emptyList() : Collections.singletonList(mute);
-        admissions.admit(uuid, new Admission(request, new ActivePunishments(punishments), 0L));
+        admissions.admit(uuid, new Admission(request, new ActivePunishments(punishments), 0L, appealCodes));
         return request;
     }
 

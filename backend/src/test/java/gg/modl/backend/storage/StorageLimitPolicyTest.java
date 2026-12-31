@@ -9,13 +9,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
+import gg.modl.backend.infrastructure.web.ClientNetworks;
 import gg.modl.backend.storage.repository.StorageReservation;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.util.unit.DataSize;
 
@@ -156,6 +160,92 @@ class StorageLimitPolicyTest {
     }
 
     @SqlContractTest
+    void filesFromVisitorsShareOneLimitThatStaffUploadsNeitherFillNorHit(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file("modl_instance/tickets/T-1/old.png", GIBIBYTE - 100, NOW.minus(Duration.ofDays(400)), null, UploadOrigin.ANONYMOUS);
+            storage.reservation("modl_instance/appeal/new/pending.png", 60, UploadOrigin.ANONYMOUS);
+            storage.file("modl_instance/tickets/T-1/staff-reply.png", 5 * GIBIBYTE);
+            StorageLimitPolicy limited = policy(storage, storage.total(), UploadLimits.of(MAX_UPLOAD_MB, 0, 1));
+
+            assertThatThrownBy(() -> limited.reservePublic(TEMPORARY_KEY, 41L, UPLOAD_DEADLINE, PublicUpload.unattached(CLIENT)))
+                .isInstanceOf(VisitorStorageFullException.class);
+            assertThat(storage.hasReservation(TEMPORARY_KEY)).isFalse();
+            limited.reserve(KEY, 2048L, UPLOAD_DEADLINE);
+            limited.reservePublic(TEMPORARY_KEY, 40L, UPLOAD_DEADLINE, PublicUpload.unattached(CLIENT));
+
+            assertThat(storage.hasReservation(KEY)).isTrue();
+            assertThat(storage.hasReservation(TEMPORARY_KEY)).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void visitorFilesAreOfferedOnlyWhileTheLargestOneStillFits(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            long largest = policy(storage, 0L).maxPublicUploadBytes(MediaCategory.TICKET);
+            StorageLimitPolicy limited = policy(storage, storage.total(), UploadLimits.of(MAX_UPLOAD_MB, 0, 1));
+            storage.file("modl_instance/tickets/T-1/staff-reply.png", 5 * GIBIBYTE);
+            storage.file("modl_instance/tickets/T-1/old.png", GIBIBYTE - largest, NOW.minus(Duration.ofDays(400)), null, UploadOrigin.ANONYMOUS);
+
+            assertThat(limited.acceptsVisitorFiles()).isTrue();
+            storage.file("modl_instance/tickets/T-1/next.png", 1, NOW.minus(Duration.ofDays(400)), null, UploadOrigin.ANONYMOUS);
+            assertThat(limited.acceptsVisitorFiles()).isFalse();
+            assertThat(policy(storage, 0L).acceptsVisitorFiles()).isTrue();
+
+            storage.reservation("modl_instance/tickets/new/pending.png", 100, UploadOrigin.ANONYMOUS);
+            assertThat(policy(storage, 0L).acceptsVisitorFiles()).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void visitorFilesAreNotOfferedOnceAllStorageIsUsedOrTheDiskIsLow(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file("modl_instance/replays/large.replay", GIBIBYTE);
+            assertThat(policy(storage, 1L).acceptsVisitorFiles()).isFalse();
+            assertThat(policy(storage, 2L).acceptsVisitorFiles()).isTrue();
+
+            when(storage.objectStorage().hasCapacityFor(anyLong())).thenReturn(false);
+            assertThat(policy(storage, 2L).acceptsVisitorFiles()).isFalse();
+
+            when(storage.objectStorage().hasCapacityFor(anyLong())).thenThrow(new UncheckedIOException(new IOException("gone")));
+            assertThat(policy(storage, 2L).acceptsVisitorFiles()).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void neighboringIpv6NetworksShareAWiderBudget(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            StorageLimitPolicy policy = largePolicy(storage);
+            long largest = 64L * 1024 * 1024;
+
+            for (int network = 1; network <= 3; network++) {
+                policy.reservePublic("modl_instance/tickets/new/" + network, largest, UPLOAD_DEADLINE, PublicUpload.unattached(ipv6(0, network)));
+            }
+
+            assertThatThrownBy(() -> policy.reservePublic("modl_instance/tickets/new/4", 1L, UPLOAD_DEADLINE,
+                PublicUpload.unattached(ipv6(0, 4)))).isInstanceOf(TemporaryUploadLimitExceededException.class);
+            policy.reservePublic("modl_instance/tickets/new/5", largest, UPLOAD_DEADLINE, PublicUpload.unattached(ipv6(1, 1)));
+            assertThat(storage.hasReservation("modl_instance/tickets/new/5")).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void deletedFilesOfVisitorsMakeRoomAndNoLimitTakesAnyAmount(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            String old = "modl_instance/tickets/T-1/old.png";
+            storage.file(old, GIBIBYTE, NOW.minus(Duration.ofDays(400)), null, UploadOrigin.ANONYMOUS);
+            StorageLimitPolicy limited = policy(storage, storage.total(), UploadLimits.of(MAX_UPLOAD_MB, 0, 1));
+
+            assertThatThrownBy(() -> limited.reservePublic(TEMPORARY_KEY, 1L, UPLOAD_DEADLINE, PublicUpload.unattached(CLIENT)))
+                .isInstanceOf(VisitorStorageFullException.class);
+            policy(storage, 0L).reservePublic(TEMPORARY_KEY, 1L, UPLOAD_DEADLINE, PublicUpload.unattached(CLIENT));
+            storage.deletion().delete(storage.server(), List.of(old));
+            limited.reservePublic("modl_instance/tickets/new/next.png", 1L, UPLOAD_DEADLINE, PublicUpload.unattached(CLIENT));
+
+            assertThat(storage.hasReservation("modl_instance/tickets/new/next.png")).isTrue();
+        }
+    }
+
+    @SqlContractTest
     void staffUploadsUnderPublicFoldersDoNotSpendThePublicWindow(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.file("modl_instance/tickets/T-1/staff-reply.png", 90);
@@ -191,7 +281,7 @@ class StorageLimitPolicyTest {
 
             assertThat(hundred.maxUploadBytes(MediaCategory.TICKET)).isEqualTo(100L * 1024 * 1024);
             assertThat(hundred.maxPublicUploadBytes(MediaCategory.TICKET)).isEqualTo(64L * 1024 * 1024);
-            assertThat(policy(storage, storage.total(), UploadLimits.of(10, 0)).maxPublicUploadBytes(MediaCategory.TICKET))
+            assertThat(policy(storage, storage.total(), UploadLimits.of(10, 0, 0)).maxPublicUploadBytes(MediaCategory.TICKET))
                 .isEqualTo(10L * 1024 * 1024);
         }
     }
@@ -268,7 +358,7 @@ class StorageLimitPolicyTest {
     }
 
     private static StorageLimitPolicy policy(StorageContractFixture storage, ConfirmedStorageTotal total, long maxStorageGb) {
-        return policy(storage, total, UploadLimits.of(MAX_UPLOAD_MB, maxStorageGb));
+        return policy(storage, total, UploadLimits.of(MAX_UPLOAD_MB, maxStorageGb, 0));
     }
 
     private static StorageLimitPolicy policy(StorageContractFixture storage, ConfirmedStorageTotal total, UploadLimits limits) {
@@ -276,8 +366,12 @@ class StorageLimitPolicyTest {
             storage.database().unitOfWork(), storage.database().clock(), new BucketPool(), DataSize.ofBytes(100), Duration.ofHours(6));
     }
 
+    private static String ipv6(int site, int network) {
+        return ClientNetworks.keyOf("2001:db8:" + site + ":" + network + "::1");
+    }
+
     private static StorageLimitPolicy largePolicy(StorageContractFixture storage) {
-        return new StorageLimitPolicy(UploadLimits.of(MAX_UPLOAD_MB, 0L), storage.total(), storage.files(),
+        return new StorageLimitPolicy(UploadLimits.of(MAX_UPLOAD_MB, 0L, 0), storage.total(), storage.files(),
             storage.reservations(), storage.objectStorage(), storage.database().unitOfWork(), storage.database().clock(),
             new BucketPool(), DataSize.ofGigabytes(10), Duration.ofHours(6));
     }

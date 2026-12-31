@@ -10,6 +10,7 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.service.GeneralSettingsService;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.theme.controller.PublicThemeProtoMapper;
 import gg.modl.backend.theme.service.CustomCssService;
 import gg.modl.backend.theme.service.PublicThemeService;
@@ -33,6 +34,7 @@ public class PublicSettingsController {
     private final CustomCssService stylesheets;
     private final WebAuthnService passkeys;
     private final HomepageSettingsService homepage;
+    private final StorageLimitPolicy storageLimits;
 
     @GetMapping
     public PublicSettingsResponse getPublicSettings(HttpServletRequest request) {
@@ -45,6 +47,7 @@ public class PublicSettingsController {
             .setCustomCssRevision(stylesheets.published().revision())
             .setPasskeyRpId(passkeys.relyingPartyId().orElse(""))
             .setHomepageEnabled(homepage.current().enabled())
+            .setVisitorStorageFull(!storageLimits.acceptsVisitorFiles())
             .build();
     }
 }

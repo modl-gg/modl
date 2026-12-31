@@ -233,6 +233,7 @@ punishments:
     kick_default: "&c{target} 已被踢出。"
     default: "&c{target} 已被处罚。"
   mute_fallback: "&c你已被禁言。"
+  appeal_code: "&f#{id}&7 的申诉代码：&f{code}"
   player_notification:
     ban_default: "&c你{tense}封禁 (#{id})。"
     mute_default: "&c你{channels}{tense}禁言 (#{id})。"

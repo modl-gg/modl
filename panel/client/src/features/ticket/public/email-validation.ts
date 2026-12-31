@@ -1,4 +1,6 @@
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LOCAL_PART = String.raw`[^\s\p{Cc}()<>,;:\\"\[\]@.]+`;
+const DOMAIN_LABEL = String.raw`[\p{L}\p{Nd}\-]+`;
+const EMAIL_REGEX = new RegExp(String.raw`^${LOCAL_PART}(?:\.${LOCAL_PART})*@${DOMAIN_LABEL}(?:\.${DOMAIN_LABEL})+$`, 'u');
 const MAX_EMAIL_LENGTH = 254;
 
 export function normalizeEmail(email: string | undefined | null): string | null {

@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.unit.UnitOfWork;
@@ -27,6 +28,8 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.TicketHarness;
+import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
@@ -44,6 +47,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
@@ -153,7 +158,7 @@ class TicketNotificationServiceTest {
         TicketNotificationService service = service(mock(PlayerRepository.class), emails, mock(RealtimeEventPublisher.class));
         Ticket ticket = TicketHarness.ticket("A-1").subject("R&D <b>question</b>")
             .data(Map.of("creatorEmail", "player@example.com"))
-            .replies(List.of(TicketHarness.reply("1").content("<script>x</script>").build())).build();
+            .replies(List.of(TicketHarness.reply("1").content("<script>x</script>").build(), staffReply())).build();
 
         service.notifyTicketReply(TestServers.server("Tom & Jerry's", "admin@example.com"), ticket,
             TicketHarness.reply("2").name("Mod").type("staff").staff(true).content("a < b").build());
@@ -176,7 +181,7 @@ class TicketNotificationServiceTest {
         EmailService emails = mock(EmailService.class);
         TicketNotificationService service = service(mock(PlayerRepository.class), emails, mock(RealtimeEventPublisher.class));
         Ticket appeal = TicketHarness.ticket("APPEAL-1").type(TicketCategory.APPEAL)
-            .data(Map.of("contactEmail", "player@example.com")).build();
+            .data(Map.of("contactEmail", "player@example.com")).replies(List.of(staffReply())).build();
 
         service.notifyTicketReply(TestServers.server("server", "admin@example.com"), appeal, staffReply());
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), appeal);
@@ -189,7 +194,7 @@ class TicketNotificationServiceTest {
         EmailService emails = mock(EmailService.class);
         TicketNotificationService service = service(mock(PlayerRepository.class), emails, mock(RealtimeEventPublisher.class));
         Ticket ticket = TicketHarness.ticket("A-1").data(Map.of("email", "friend@example.com", "contact_email", "other@example.com"))
-            .formData(Map.of("email", "friend@example.com")).build();
+            .formData(Map.of("email", "friend@example.com")).replies(List.of(staffReply())).build();
 
         service.notifyTicketReply(TestServers.server("server", "admin@example.com"), ticket, staffReply());
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), ticket);
@@ -205,7 +210,7 @@ class TicketNotificationServiceTest {
             .thenReturn(TicketFormSettings.TicketForm.builder().allowEmailNotifications(false).build());
         TicketNotificationService service = service(players, emails, mock(RealtimeEventPublisher.class));
         Ticket ticket = TicketHarness.ticket("A-1").creatorUuid(CREATOR)
-            .data(Map.of("creatorEmail", "player@example.com")).build();
+            .data(Map.of("creatorEmail", "player@example.com")).replies(List.of(staffReply())).build();
 
         service.notifyTicketReply(TestServers.server("server", "admin@example.com"), ticket, staffReply());
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), ticket);
@@ -223,8 +228,8 @@ class TicketNotificationServiceTest {
         TicketNotificationService service = service(players, emails, realtime);
         Map<String, Object> contact = Map.of("creatorEmail", "player@example.com");
         List<Ticket> invisible = List.of(
-            TicketHarness.ticket("A-1").creatorUuid(CREATOR).data(contact).hidden(true).build(),
-            TicketHarness.ticket("AUTOMOD-1").creatorUuid(CREATOR).data(contact).build());
+            TicketHarness.ticket("A-1").creatorUuid(CREATOR).data(contact).replies(List.of(staffReply())).hidden(true).build(),
+            TicketHarness.ticket("AUTOMOD-1").creatorUuid(CREATOR).data(contact).replies(List.of(staffReply())).build());
 
         for (Ticket ticket : invisible) {
             service.notifyTicketReply(TestServers.server("server", "admin@example.com"), ticket, staffReply());
@@ -232,6 +237,42 @@ class TicketNotificationServiceTest {
         }
 
         verifyNoInteractions(players, emails, realtime);
+    }
+
+    @Test
+    void aTicketNoStaffMemberAnsweredClosesWithoutMailButStillNotifiesInGame() {
+        PlayerRepository players = knownPlayer();
+        EmailService emails = mock(EmailService.class);
+        TicketNotificationService service = service(players, emails, mock(RealtimeEventPublisher.class));
+        Ticket ticket = TicketHarness.ticket("A-1").creatorUuid(CREATOR).data(Map.of("creatorEmail", "stranger@example.com"))
+            .replies(List.of(
+                TicketHarness.reply("1").content("buy cheap ranks").build(),
+                TicketMessages.systemReply("Mod", "Appeal status changed to Rejected.", "APPEAL_STATUS_REJECTED", NOW)))
+            .notes(List.of(TicketNote.builder().text("spam").issuerName("Mod").date(NOW).build()))
+            .build();
+
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), ticket);
+
+        verify(players).addNotification(eq("player-1"), any());
+        verifyNoInteractions(emails);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AppealWorkflowStatus.class, names = {"APPROVED", "REJECTED"})
+    void aDecidedAppealIsMailedWithoutAStaffReply(AppealWorkflowStatus decision) {
+        EmailService emails = mock(EmailService.class);
+        TicketNotificationService service = service(mock(PlayerRepository.class), emails, mock(RealtimeEventPublisher.class));
+
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), unansweredAppeal(decision));
+        verify(emails).send(eq("player@example.com"), any());
+
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), unansweredAppeal(AppealWorkflowStatus.CLOSED));
+        verifyNoMoreInteractions(emails);
+    }
+
+    private static Ticket unansweredAppeal(AppealWorkflowStatus status) {
+        return TicketHarness.ticket("APPEAL-1").type(TicketCategory.APPEAL).appealWorkflowStatus(status)
+            .data(Map.of("contactEmail", "player@example.com")).build();
     }
 
     private static TicketReply staffReply() {

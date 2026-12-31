@@ -1,7 +1,6 @@
 package gg.modl.backend.storage.controller;
 
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
-import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.local.SignedUpload;
@@ -9,6 +8,7 @@ import gg.modl.backend.storage.local.SignedUploadOutcome;
 import gg.modl.backend.storage.local.UploadGrant;
 import gg.modl.backend.storage.service.SignedUploadReceiver;
 import gg.modl.backend.storage.service.StorageKeyUtils;
+import gg.modl.backend.storage.service.StoredObjectDelivery;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +44,7 @@ public class ObjectStorageController {
         "video/mp4", "video/webm", "video/quicktime", "video/x-matroska"
     );
 
-    private final ObjectStorage storage;
+    private final StoredObjectDelivery delivery;
     private final SignedUploadReceiver signedUploadReceiver;
 
     @PutMapping("/{*key}")
@@ -64,13 +64,12 @@ public class ObjectStorageController {
 
     @GetMapping("/{*key}")
     public ResponseEntity<Resource> view(@PathVariable String key) {
-        return respond(storage.serve(StorageKeyUtils.stripLeadingSlash(key)), false);
+        return respond(delivery.view(StorageKeyUtils.stripLeadingSlash(key)), false);
     }
 
     @GetMapping(value = "/{*key}", params = "download=true")
     public ResponseEntity<Resource> download(@PathVariable String key) {
-        String storedKey = StorageKeyUtils.stripLeadingSlash(key);
-        return respond(storage.serveDownload(storedKey, StorageKeyUtils.originalFileName(storedKey)), true);
+        return respond(delivery.download(StorageKeyUtils.stripLeadingSlash(key)), true);
     }
 
     private static ResponseEntity<Resource> respond(ServedObject served, boolean download) {

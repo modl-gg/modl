@@ -9,7 +9,7 @@ import "modl/v1/ticket_panel.proto";
 // --- Requests ---
 
 message CreateAppealRequest {
-  string punishment_id = 1 [json_name = "punishmentId", (buf.validate.field).string.min_len = 1];
+  string punishment_id = 1 [json_name = "punishmentId", (buf.validate.field).string = {min_len: 1, max_len: 64}];
   string player_uuid = 2 [json_name = "playerUuid", (buf.validate.field).string = {
     min_len: 1,
     pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -25,6 +25,17 @@ message CreateAppealRequest {
       string: {max_len: 1000}
     }
   }];
+  optional string code = 9 [(buf.validate.field).string.max_len = 32];
+}
+
+message RequestAppealCodeRequest {
+  string punishment_id = 1 [
+    json_name = "punishmentId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
 }
 
 message AddAppealReplyRequest {
@@ -50,6 +61,12 @@ message PublicAppealResponse {
   repeated TicketReply messages = 10;
   google.protobuf.Struct data = 13;
   bool creator_linked = 14 [json_name = "creatorLinked"];
+}
+
+message RequestAppealCodeResponse {
+  int64 valid_for_seconds = 1 [json_name = "validForSeconds"];
+  bool shown_in_chat = 2 [json_name = "shownInChat"];
+  bool rejoin_needed = 3 [json_name = "rejoinNeeded"];
 }
 
 message CreatePublicAppealResponse {

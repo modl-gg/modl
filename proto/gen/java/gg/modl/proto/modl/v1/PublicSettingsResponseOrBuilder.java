@@ -134,4 +134,10 @@ public interface PublicSettingsResponseOrBuilder extends
    * @return The homepageEnabled.
    */
   boolean getHomepageEnabled();
+
+  /**
+   * <code>bool visitor_storage_full = 17 [json_name = "visitorStorageFull"];</code>
+   * @return The visitorStorageFull.
+   */
+  boolean getVisitorStorageFull();
 }

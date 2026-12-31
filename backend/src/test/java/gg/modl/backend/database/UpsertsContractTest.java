@@ -16,6 +16,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.jooq.Field;
 import org.junit.jupiter.api.io.TempDir;
@@ -89,6 +90,27 @@ class UpsertsContractTest {
             assertEquals(3L, stored.getLoginCount());
             assertEquals(1, database.dsl().fetchCount(PLAYER_IPS));
         }
+    }
+
+    @SqlContractTest
+    void theLatestTimeWinsForEveryRowOfABatch(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            KernelRows.insert(database, KernelRows.player(PLAYER));
+            Instant later = KernelRows.NOW.plus(Duration.ofHours(5));
+
+            database.unitOfWork().write(() -> database.upserts().keepLatestOnPrimaryKey(PLAYER_IPS,
+                List.of(login(IP, later), login("203.0.113.8", KernelRows.NOW)), PLAYER_IPS.LAST_SEEN_AT));
+            database.unitOfWork().write(() -> database.upserts().keepLatestOnPrimaryKey(PLAYER_IPS,
+                List.of(login(IP, KernelRows.NOW), login("203.0.113.8", later)), PLAYER_IPS.LAST_SEEN_AT));
+
+            assertEquals(List.of(later, later), database.dsl().selectFrom(PLAYER_IPS).fetch(PLAYER_IPS.LAST_SEEN_AT));
+            assertThrows(IllegalStateException.class, () -> database.upserts().keepLatestOnPrimaryKey(PLAYER_IPS,
+                List.of(login(IP, later)), PLAYER_IPS.LAST_SEEN_AT));
+        }
+    }
+
+    private static PlayerIpsRecord login(String ip, Instant at) {
+        return new PlayerIpsRecord(PLAYER, ip, null, null, null, false, false, at, at, 1L, null);
     }
 
     private static void recordLogin(SqlTestDatabase database, Instant at) {

@@ -31,6 +31,10 @@ export function validEntries<T>(schema: z.ZodType<T>, value: unknown): T[] {
   });
 }
 
+export function requestedFields<T extends { type: string; required: boolean }>(fields: readonly T[], visitorStorageFull: boolean): T[] {
+  return fields.map((field) => visitorStorageFull && field.type === 'file_upload' ? { ...field, required: false } : field);
+}
+
 export function byOrder<T extends { order: number }>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => a.order - b.order);
 }

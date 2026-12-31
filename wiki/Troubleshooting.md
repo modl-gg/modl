@@ -169,7 +169,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 
 | Symptom | Fix |
 |---|---|
-| No email arrives | Without SMTP, codes are in the console. With SMTP, use the test in Settings > General > Email. |
+| No email arrives | Without SMTP, codes are in the console. With SMTP, use the test in Settings > General > Email. A ticket or appeal that closes without any staff reply sends no email. |
 | `Codes are not sent to <address> for the next <time>` | 200 wrong codes in 24 hours; wait, or sign in another way. |
 | Setup code expired or locked | Restart the server that hosts the panel ([First Run](First-Run)). |
 | Passkey option missing or failing | Open the panel at its Panel URL, over HTTPS (or `localhost`) on a domain name; a Panel URL that is an IP address, such as `http://127.0.0.1:8080`, has no passkeys. |

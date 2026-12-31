@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `admin.settings.view.punishments` | View punishment types and thresholds | yes | yes | | |
 | `admin.settings.view.content` | View knowledgebase, homepage cards, public site theme, media | yes | yes | | |
 | `admin.settings.view.storage` | View uploads in Settings > System > Storage | yes | yes | | |
-| `admin.settings.modify` | Change settings: webhooks, ticket forms, labels, quick replies, AI moderation (all `modify.*` below) | yes | | | |
+| `admin.settings.modify` | Change settings: webhooks, ticket forms, appeals, labels, quick replies, AI moderation (all `modify.*` below) | yes | | | |
 | `admin.settings.modify.punishments` | Change punishment types and thresholds | yes | | | |
 | `admin.settings.modify.content` | Change knowledgebase, homepage cards, public site theme, media | yes | | | |
 | `admin.settings.modify.storage` | Change upload limits, move uploads, retry a move | yes | | | |

@@ -18,7 +18,6 @@ public record CreateTicketRequest(
     @Nullable List<String> tags,
     @Nullable String priority,
     @Nullable String creatorIdentifier,
-    @Nullable Boolean emailAuthEnabled,
-    @Nullable Map<String, String> fieldLabels
+    @Nullable Boolean emailAuthEnabled
 ) {
 }

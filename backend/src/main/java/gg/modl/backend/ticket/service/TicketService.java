@@ -4,6 +4,8 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.FieldProblem;
+import gg.modl.backend.infrastructure.exception.FieldValidationException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
@@ -46,11 +48,15 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import gg.modl.backend.ticket.access.ContactEmailPolicy;
+import gg.modl.backend.ticket.access.ContactEmailPolicy.Requirement;
 import gg.modl.backend.ticket.assignment.TicketAssigneeReplacement;
 import gg.modl.backend.ticket.content.TicketContentService;
 import gg.modl.backend.ticket.content.TicketDataKeys;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.form.AcceptedForm;
+import gg.modl.backend.ticket.form.FormIntake;
+import gg.modl.backend.ticket.form.OfferedForm;
 import gg.modl.backend.ticket.media.TicketUploads;
 import gg.modl.backend.ticket.notification.TicketNotificationService;
 import gg.modl.backend.ticket.notification.TicketOpenedAnnouncer;
@@ -74,6 +80,7 @@ public class TicketService {
     private final TicketContentService contentService;
     private final TicketMessages ticketMessages;
     private final TicketUploads ticketUploads;
+    private final FormIntake formIntake;
     private final TicketOpenedAnnouncer openedAnnouncer;
     private final ContactEmailPolicy contactEmailPolicy;
     private final TicketChangeAuthorizer changeAuthorizer;
@@ -99,17 +106,21 @@ public class TicketService {
     public TicketResponse createTicket(Server server, CreateTicketRequest request) {
         requireWithinLimits(request);
         TicketCategory category = TicketCategory.fromRequest(request.type());
-        TicketCategories.requireOpenableAsTicket(category);
-        String creatorEmail = contactEmailPolicy.accept(request.creatorEmail(), contactEmailPolicy.forTickets());
-        boolean emailAuth = Boolean.TRUE.equals(request.emailAuthEnabled()) || requiresEmailAuth(server, category);
-        List<Object> requestedAttachments = contentService.normalizeAttachments(request.attachments());
-        boolean opens = category.isReport() || hasSubject(request);
+        TicketCategories.requireOpenableOnTheWebsite(category);
+        OfferedForm offered = offeredForm(server, category);
+        boolean emailAuth = contactEmailPolicy.opensWithEmailCodes(offered.form(), Boolean.TRUE.equals(request.emailAuthEnabled()));
+        boolean opens = isGiven(request.subject());
+        if (opens) {
+            requireGiven("creatorName", request.creatorName());
+        }
+        Requirement contact = contactEmailPolicy.forTickets(offered.form(), emailAuth);
+        String creatorEmail = contactEmailPolicy.accept(request.creatorEmail(), opens ? contact : contact.optional());
 
         Ticket created = unitOfWork.write(() -> {
-            TicketUploads.Attached uploads = opens
-                ? ticketUploads.attach(requestedAttachments, request.formData())
-                : new TicketUploads.Attached(requestedAttachments, request.formData());
-            Ticket ticket = newTicket(request, category, opens, creatorEmail, emailAuth, uploads, clock.instant());
+            AcceptedForm form = opens
+                ? formIntake.accept(offered, request.formData(), request.attachments())
+                : AcceptedForm.unfinished(request.formData(), contentService.normalizeAttachments(request.attachments()));
+            Ticket ticket = newTicket(request, category, opens, creatorEmail, emailAuth, form, clock.instant());
             Ticket saved = ticketInserter.insertNew(server, category.getTicketPrefix(), ticket);
             if (opens) {
                 openedAnnouncer.opened(server, saved);
@@ -125,7 +136,6 @@ public class TicketService {
         TicketInputLimits.requireMessage("description", request.description());
         TicketInputLimits.requireForm("formData", request.formData());
         TicketInputLimits.requireAnswers(request.formData());
-        TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }
 
@@ -134,19 +144,22 @@ public class TicketService {
         TicketInputLimits.requireLine("creatorIdentifier", request.creatorIdentifier());
         TicketInputLimits.requireForm("formData", request.formData());
         TicketInputLimits.requireAnswers(request.formData());
-        TicketInputLimits.requireLabels("fieldLabels", request.fieldLabels());
         TicketInputLimits.requireAttachments(request.attachments());
     }
 
-    private static boolean hasSubject(CreateTicketRequest request) {
-        return request.subject() != null && !request.subject().isBlank();
+    private static boolean isGiven(@Nullable String text) {
+        return text != null && !text.isBlank();
+    }
+
+    private static void requireGiven(String field, @Nullable String text) {
+        if (!isGiven(text)) {
+            throw new FieldValidationException(List.of(new FieldProblem(field, field + " is required", "REQUIRED")));
+        }
     }
 
     private Ticket newTicket(CreateTicketRequest request, TicketCategory category, boolean opens,
-                             @Nullable String creatorEmail, boolean emailAuth, TicketUploads.Attached uploads,
+                             @Nullable String creatorEmail, boolean emailAuth, AcceptedForm form,
                              Instant now) {
-        TicketContentService.FormDataProcessingResult formData = contentService.processFormDataForContent(uploads.formData());
-        List<Object> attachments = contentService.mergeAttachments(uploads.attachments(), formData.attachments());
         String creatorName = request.creatorName() != null ? request.creatorName() : DEFAULT_CREATOR_NAME;
 
         Map<String, Object> data = new LinkedHashMap<>();
@@ -158,14 +171,14 @@ public class TicketService {
         }
 
         List<TicketReply> replies = new ArrayList<>();
-        String content = contentService.buildTicketContent(request, formData.formData());
-        if (!content.isBlank() || !attachments.isEmpty()) {
-            replies.add(openingReply(creatorName, content, attachments, request.creatorIdentifier(), now));
+        String content = contentService.buildTicketContent(request.description(), form.message());
+        if (!content.isBlank() || !form.attachments().isEmpty()) {
+            replies.add(openingReply(creatorName, content, form.attachments(), request.creatorIdentifier(), now));
         }
 
         return Ticket.builder()
             .type(category)
-            .subject(hasSubject(request) ? request.subject() : category.getDisplayName())
+            .subject(opens ? request.subject() : category.getDisplayName())
             .status(opens ? TicketStatus.OPEN : TicketStatus.UNFINISHED)
             .appealWorkflowStatus(category.isAppeal() ? AppealWorkflowStatus.OPEN : null)
             .creatorName(creatorName)
@@ -174,7 +187,7 @@ public class TicketService {
             .reportedPlayerUuid(UuidUtils.normalizeIfPresent(request.reportedPlayerUuid()))
             .tags(request.tags() != null ? new ArrayList<>(request.tags()) : new ArrayList<>())
             .replies(replies)
-            .formData(uploads.formData() != null ? new LinkedHashMap<>(uploads.formData()) : null)
+            .formData(form.answers() != null ? new LinkedHashMap<>(form.answers()) : null)
             .data(data)
             .locked(false)
             .priority(TicketPriority.resolveOrDefault(request.priority()))
@@ -375,28 +388,33 @@ public class TicketService {
 
     public TicketResponse submitTicketForm(Server server, String ticketId, SubmitTicketFormRequest request, boolean emailVerified) {
         requireWithinLimits(request);
-        String requestedEmail = Optional
-            .ofNullable(contactEmailPolicy.accept(request.creatorEmail(), contactEmailPolicy.forTickets()))
-            .orElseGet(() -> contentService.legacyFormDataEmail(request.formData()));
-        Ticket submitted = unitOfWork.write(() -> applySubmission(server, ticketId, request, requestedEmail, emailVerified));
+        Ticket submitted = unitOfWork.write(() -> applySubmission(server, ticketId, request, emailVerified));
         return ticketResponseAssembler.toTicketResponse(server, submitted);
     }
 
-    private Ticket applySubmission(Server server, String ticketId, SubmitTicketFormRequest request,
-                                   @Nullable String requestedEmail, boolean emailVerified) {
+    private Ticket applySubmission(Server server, String ticketId, SubmitTicketFormRequest request, boolean emailVerified) {
         Ticket ticket = requireTicket(ticketId);
         if (ticket.isLocked() || ticket.getStatus() != TicketStatus.UNFINISHED || ticket.getType() == TicketCategory.APPEAL) {
             throw new ConflictException("This ticket was already submitted", ALREADY_SUBMITTED);
         }
+        if (ticket.getType() != TicketCategory.APPLICATION) {
+            requireGiven("subject", request.subject());
+        }
         Instant now = clock.instant();
+        OfferedForm offered = offeredForm(server, ticket.getType());
         boolean emailAuth = ticket.isEmailAuthEnabled()
-            || optsIntoEmailAuth(request) || requiresEmailAuth(server, ticket.getType());
+            || contactEmailPolicy.opensWithEmailCodes(offered.form(), optsIntoEmailAuth(request));
 
         Map<String, Object> data = new LinkedHashMap<>();
         if (ticket.getData() != null) {
             data.putAll(ticket.getData());
         }
         Object existingEmail = data.get(TicketDataKeys.CREATOR_EMAIL);
+        Requirement contact = contactEmailPolicy.forTickets(offered.form(), emailAuth);
+        String submittedEmail = isGiven(request.creatorEmail())
+            ? request.creatorEmail()
+            : contentService.legacyFormDataEmail(request.formData());
+        String requestedEmail = contactEmailPolicy.accept(submittedEmail, existingEmail == null ? contact : contact.optional());
         if (requestedEmail != null && (existingEmail == null || emailVerified)) {
             data.put(TicketDataKeys.CREATOR_EMAIL, requestedEmail);
         }
@@ -408,29 +426,23 @@ public class TicketService {
             request.formData() != null ? request.formData() : Map.of());
         TicketInputLimits.requireForm("formData", formDataOfDraftAndSubmission);
         ticket.getReplies().stream().findFirst().ifPresent(opening -> ticketUploads.attach(opening.getAttachments()));
-        TicketUploads.Attached uploads =
-            ticketUploads.attach(contentService.normalizeAttachments(request.attachments()), formDataOfDraftAndSubmission);
-        Map<String, Object> storedFormData = uploads.formData();
+        AcceptedForm form = formIntake.accept(offered, formDataOfDraftAndSubmission, request.attachments());
         ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(now)
             .createdAt(now)
             .status(TicketStatus.OPEN)
             .locked(false)
-            .subject(request.subject() != null && !request.subject().isBlank() ? request.subject() : null)
+            .subject(isGiven(request.subject()) ? request.subject() : null)
             .emailAuthEnabled(emailAuth)
             .data(data)
-            .formData(storedFormData == null || storedFormData.isEmpty() ? null : storedFormData)
+            .formData(form.answers())
             .build());
 
-        TicketContentService.FormDataProcessingResult formData = contentService.processFormDataForContent(storedFormData);
-        List<Object> attachments = contentService.mergeAttachments(uploads.attachments(), formData.attachments());
-        if (ticket.getReplies().isEmpty()) {
-            String content = contentService.buildFormDataContent(formData.formData(), request.fieldLabels());
-            if (!content.isBlank() || !attachments.isEmpty()) {
-                String author = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Player";
-                ticketRepository.appendReply(
-                    ticket.getId(), openingReply(author, content, attachments, request.creatorIdentifier(), now), now);
-            }
+        String content = form.message();
+        if (!content.isBlank() || !form.attachments().isEmpty()) {
+            String author = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Player";
+            ticketRepository.appendReply(
+                ticket.getId(), openingReply(author, content, form.attachments(), request.creatorIdentifier(), now), now);
         }
         Ticket submitted = requireTicket(ticket.getId());
         openedAnnouncer.opened(server, submitted);
@@ -497,9 +509,8 @@ public class TicketService {
             .collect(Collectors.toSet());
     }
 
-    private boolean requiresEmailAuth(Server server, TicketCategory category) {
-        TicketFormSettings.TicketForm form = ticketFormSettingsService.getFormByType(server, category.getId());
-        return form != null && form.isRequireEmailAuth();
+    private OfferedForm offeredForm(Server server, TicketCategory category) {
+        return OfferedForm.ofTicket(ticketFormSettingsService.getFormByType(server, category.getId()));
     }
 
     public Ticket requireTicket(String ticketId) {

@@ -6,20 +6,36 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.ticket.access.ContactEmailPolicy.Requirement;
+import gg.modl.backend.ticket.settings.TicketFormSettings.TicketForm;
 import org.junit.jupiter.api.Test;
 
 class ContactEmailPolicyTest {
 
     @Test
-    void appealsRequireAnEmailOnlyWhenDeliveryIsEnabled() {
+    void appealsAskForAnEmailOnlyWhenDeliveryIsEnabled() {
         assertEquals(Requirement.REQUIRED, new ContactEmailPolicy(() -> true).forAppeals());
-        assertEquals(Requirement.OPTIONAL, new ContactEmailPolicy(() -> false).forAppeals());
+        assertEquals(Requirement.NOT_ASKED, new ContactEmailPolicy(() -> false).forAppeals());
     }
 
     @Test
-    void ticketsNeverRequireAnEmailAtTheApi() {
-        assertEquals(Requirement.OPTIONAL, new ContactEmailPolicy(() -> true).forTickets());
-        assertEquals(Requirement.OPTIONAL, new ContactEmailPolicy(() -> false).forTickets());
+    void ticketsRequireAnEmailWhenTheirFormDoesOrWhenCodesAreMailedToIt() {
+        ContactEmailPolicy delivering = new ContactEmailPolicy(() -> true);
+        ContactEmailPolicy silent = new ContactEmailPolicy(() -> false);
+        TicketForm optional = new TicketForm();
+        TicketForm required = TicketForm.builder().requireEmail(true).build();
+
+        assertEquals(Requirement.OPTIONAL, delivering.forTickets(optional, false));
+        assertEquals(Requirement.REQUIRED, delivering.forTickets(optional, true));
+        assertEquals(Requirement.NOT_ASKED, silent.forTickets(optional, true));
+        assertEquals(Requirement.REQUIRED, silent.forTickets(required, false));
+    }
+
+    @Test
+    void anAddressTheFormNeverAskedForIsDropped() {
+        ContactEmailPolicy policy = new ContactEmailPolicy(() -> true);
+
+        assertNull(policy.accept("player@example.com", Requirement.NOT_ASKED));
+        assertNull(policy.accept("not-an-email", Requirement.NOT_ASKED.optional()));
     }
 
     @Test

@@ -90,7 +90,7 @@ enum CrashWorkload {
         Writes(SqlTestDatabase database) {
             this.database = database;
             this.repositories = PlayerRepositories.on(database);
-            this.tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+            this.tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
                 database.childRows(), database.jsonColumns());
             this.auditLogs = new JooqAuditLogRepository(database.dsl(), database.unitOfWork(), database.sequencer(),
                 database.jsonColumns());

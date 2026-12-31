@@ -675,7 +675,11 @@
       "loadFailed": "No se pudo cargar la configuración de retención de datos.",
       "replaysKeep": "Eliminar después de",
       "voiceClips": "Clips de voz",
-      "voiceLogs": "Registros de actividad de voz"
+      "voiceLogs": "Registros de actividad de voz",
+      "files": "Archivos de tickets, apelaciones y pruebas",
+      "filesEnabled": "Eliminar archivos antiguos automáticamente",
+      "filesExemption": "Se conservan los archivos de tickets y apelaciones abiertos, y de sanciones vigentes o que aún no han comenzado. Los días cuentan desde que terminan.",
+      "filesDisabledWarning": "Los archivos se conservan para siempre, así que pueden llenar el disco."
     },
     "page": {
       "title": "Configuración",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "No tienes permiso para modificar estos ajustes.",
       "createPunishmentTypeFailed": "No se pudo crear el tipo de sanción",
       "deletePunishmentTypeFailed": "No se pudo eliminar el tipo de sanción",
-      "lowSeverity": "Gravedad baja",
-      "regularSeverity": "Gravedad normal",
-      "severeSeverity": "Gravedad alta",
       "silentByDefaultHint": "No se anuncia en el chat.",
       "canBeAltBlockingHint": "El staff también puede bloquear las otras cuentas del jugador.",
       "canBeStatWipingHint": "El staff puede borrar las estadísticas del jugador cuando termine.",
@@ -1089,7 +1090,7 @@
       "forwardingTitle": "No se están reenviando las IP reales de los jugadores",
       "forwardingNonPublic": "Los jugadores se conectan desde direcciones privadas o locales (vistas primero en {{server}}), así que modl no vincula cuentas por esas direcciones.",
       "forwardingNonPublicUnknown": "Los jugadores se conectan desde direcciones privadas o locales, así que modl no vincula cuentas por esas direcciones.",
-      "forwardingShared": "Una dirección la usan más cuentas que el límite, así que vincular por ella está en pausa. Suele significar que un proxy, túnel o protección DDoS oculta las IP reales.",
+      "forwardingShared": "Casi todos los jugadores recientes llegan desde unas pocas direcciones compartidas, así que modl no vincula cuentas por ellas. Suele significar que un proxy, túnel o protección DDoS oculta las IP reales.",
       "forwardingFix": "Activa el reenvío de la IP real (protocolo PROXY o reenvío de IP) en tu proxy, túnel o protección DDoS.",
       "openSettings": "Abrir ajustes de direcciones de jugadores",
       "choiceTitle": "Consultas de VPN",
@@ -1289,6 +1290,9 @@
         },
         "backupHour": {
           "label": "Hora de la copia nocturna"
+        },
+        "maxVisitorGb": {
+          "label": "Archivos de visitantes"
         }
       },
       "saveFailed": "No se pudo guardar el cambio.",
@@ -1410,7 +1414,8 @@
       "replays": "Repeticiones",
       "transcription": "Transcripción",
       "voiceChat": "Chat de voz",
-      "liveModeration": "Moderación en vivo"
+      "liveModeration": "Moderación en vivo",
+      "appeals": "Apelaciones"
     },
     "saveBar": {
       "unsaved": "Cambios sin guardar",
@@ -1497,7 +1502,6 @@
       "stateOn": "activado",
       "stateOff": "desactivado",
       "loadFailed": "No se pudo cargar la configuración de repeticiones.",
-      "retention": "Conservación",
       "recording": "Grabación"
     },
     "transcription": {
@@ -1782,6 +1786,12 @@
       "newOption": "Escribe primero una opción nueva.",
       "noComma": "Las opciones de casillas no pueden contener una coma.",
       "duplicateOption": "Esta opción ya está en la lista."
+    },
+    "appeals": {
+      "codeRequired": "Código de apelación desde el juego",
+      "codeRequiredHint": "Los jugadores entran al servidor para obtener un código antes de poder apelar.",
+      "unlimited": "Apelaciones ilimitadas",
+      "perPunishment": "Apelaciones por sanción"
     }
   },
   "dashboard": {
@@ -1864,7 +1874,7 @@
       "voice": "Clip de voz"
     },
     "source": "Origen",
-    "automod": "Automod"
+    "automod": "AutoMod"
   },
   "ticket": {
     "backToTickets": "Volver a Tickets",
@@ -2020,8 +2030,7 @@
       "tracks_other": "{{count}} pistas"
     },
     "automod": {
-      "title_one": "{{count}} episodio de automoderación",
-      "title_other": "{{count}} episodios de automoderación",
+      "title": "Sugerencia de AutoMod",
       "agreed": "Confirmado",
       "disagreed": "Rechazado",
       "unreviewed": "Sin revisar",
@@ -2230,7 +2239,9 @@
     "inviteOwner": "Esta dirección pertenece al propietario.",
     "inviteAlreadyStaff": "Esta dirección ya pertenece a un miembro del staff.",
     "invitePending": "Ya hay una invitación pendiente para esta dirección.",
-    "inviteNoneSent": "No se envió ninguna invitación."
+    "inviteNoneSent": "No se envió ninguna invitación.",
+    "formChanged": "Este formulario ha cambiado. Revisa \"{{label}}\" y envíalo de nuevo.",
+    "visitorStorageFull": "Ahora no se pueden adjuntar archivos porque su espacio está lleno. Aun así, puedes enviar tu mensaje sin archivos."
   },
   "search": {
     "searchPlayers": "Buscar jugadores...",
@@ -2892,8 +2903,12 @@
       "vpnYes": "Sí",
       "vpnNo": "No",
       "hosting": "Hosting",
+      "crowded": "Compartida por muchos, sin vincular",
       "seen": "Visto por primera vez {{first}}, última vez {{last}}, {{logins}} inicios de sesión",
-      "title": "Direcciones"
+      "title": "Direcciones",
+      "firstSeen": "Primera vez",
+      "lastSeen": "Última vez",
+      "logins": "Accesos"
     },
     "location": "Ubicación",
     "offenderLevel": "{{category}}: {{level}}",
@@ -2921,7 +2936,8 @@
     "linkedAccounts": "Cuentas vinculadas",
     "previousNames": "Nombres anteriores",
     "noRecentHistory": "Sin historial reciente",
-    "showAllHistory": "Mostrar todo"
+    "showAllHistory": "Mostrar todo",
+    "noRecentTickets": "Sin tickets recientes"
   },
   "punishment": {
     "applied": "Sanción aplicada",
@@ -3103,7 +3119,7 @@
     "completeChatReport": "Completa tu reporte de chat",
     "completeSupportRequest": "Completa tu solicitud de soporte",
     "completeTicket": "Completa tu ticket de {{type}}",
-    "reportedBy": "Reportado por {{name}}",
+    "openedBy": "Abierto por {{name}}",
     "linkMinecraftAccount": "Vincular tu cuenta de Minecraft",
     "staffBadge": "Staff",
     "systemBadge": "Sistema",
@@ -3176,6 +3192,16 @@
       "approved": "Aprobada",
       "rejected": "Rechazada",
       "closed": "Cerrada"
+    },
+    "alreadyAppealed": "Esta sanción ya ha sido apelada.",
+    "code": {
+      "onBanScreen": "Entra al servidor para obtener tu código. Aparece en la pantalla de ban.",
+      "inChat": "Entra al servidor para ver tu código. ¿Ya estás conectado? Mira el chat.",
+      "afterRejoin": "Vuelve a entrar al servidor para ver tu código en el chat.",
+      "label": "Código",
+      "wrong": "Este código es incorrecto.",
+      "expired": "El código ha caducado.",
+      "renew": "Obtener un código nuevo"
     }
   },
   "submitTicket": {
@@ -3676,6 +3702,7 @@
     "unreadable": "No se pudo abrir este archivo.",
     "tooLarge": "Este archivo es demasiado grande para la vista previa.",
     "pageUnreadable": "No se pudo mostrar esta página.",
-    "truncated": "Solo se muestran los primeros {{size}}."
+    "truncated": "Solo se muestran los primeros {{size}}.",
+    "missing": "Este archivo ya no existe."
   }
 }

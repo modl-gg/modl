@@ -10,6 +10,7 @@ import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.Indexes;
 import gg.modl.backend.database.jooq.tables.records.PlayerNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.storage.repository.FileReferences;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
@@ -41,6 +42,7 @@ final class PlayerWriter {
     void appendNote(PlayerNotesRecord row) {
         childRows.append(() -> childRows.lockRow(PLAYERS, PLAYERS.ID, row.getPlayerId()),
             PLAYER_NOTES, PLAYER_NOTES.PLAYER_ID, PLAYER_NOTES.SEQ, row);
+        FileReferences.lockMentioned(childRows, row.getBody());
     }
 
     void lockInKeyOrder(Collection<String> playerIds) {

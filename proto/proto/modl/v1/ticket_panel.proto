@@ -288,6 +288,7 @@ message AutomodChatEvidence {
   google.protobuf.Timestamp sent_at = 3 [json_name = "sentAt"];
   string server_name = 4 [json_name = "serverName"];
   bool by_subject = 5 [json_name = "bySubject"];
+  optional string username = 6;
 }
 
 message AutomodEpisode {

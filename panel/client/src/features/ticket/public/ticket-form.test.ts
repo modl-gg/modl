@@ -64,8 +64,7 @@ await test('answers typed into a section that was hidden again are not submitted
 
   const submission = ticketFormSubmission(form, formData, visibleTicketSections(form, formData));
 
-  assert.deepEqual(submission.formData, { kind: 'Idea', idea: 'Add pets', areas: 'Chat' });
-  assert.deepEqual(submission.fieldLabels, { kind: 'kind', idea: 'idea', areas: 'areas' });
+  assert.deepEqual(submission, { kind: 'Idea', idea: 'Add pets', areas: 'Chat' });
 });
 
 await test('answers in a shown section are submitted and uploads never are', () => {
@@ -73,7 +72,7 @@ await test('answers in a shown section are submitted and uploads never are', () 
 
   const submission = ticketFormSubmission(form, formData, visibleTicketSections(form, formData));
 
-  assert.deepEqual(submission.formData, { kind: 'Bug', steps: 'Jump twice' });
+  assert.deepEqual(submission, { kind: 'Bug', steps: 'Jump twice' });
 });
 
 await test('only answers of this form are submitted, in the order the form draws them', () => {
@@ -99,8 +98,25 @@ await test('only answers of this form are submitted, in the order the form draws
 
   const submission = ticketFormSubmission(ordered, formData, visibleTicketSections(ordered, formData));
 
-  assert.deepEqual(Object.entries(submission.formData), [['server', 'r'], ['version', 'v'], ['world', 'w'], ['summary', 's'], ['details', 'd']]);
-  assert.deepEqual(Object.keys(submission.fieldLabels), ['server', 'version', 'world', 'summary', 'details']);
+  assert.deepEqual(Object.entries(submission), [['server', 'r'], ['version', 'v'], ['world', 'w'], ['summary', 's'], ['details', 'd']]);
+  assert.deepEqual(Object.keys(submission), ['server', 'version', 'world', 'summary', 'details']);
+});
+
+await test('a choice the form no longer offers is neither an answer nor submitted', () => {
+  const edited: TicketFormSettings = {
+    fields: [
+      field('kind', 'dropdown', { required: true, options: ['Bug'] }),
+      field('areas', 'checkboxes', { options: ['Chat'] }),
+    ],
+    sections: [{ id: 'idea', title: 'Idea', order: 0, showIfFieldId: 'kind', showIfValue: 'Idea' }],
+  };
+  const formData = { kind: 'Idea', areas: 'Chat,Combat' };
+
+  const sections = visibleTicketSections(edited, formData);
+
+  assert.deepEqual([...sections], []);
+  assert.equal(firstMissingRequiredField(edited.fields, sections, formData)?.id, 'kind');
+  assert.deepEqual(ticketFormSubmission(edited, formData, sections), { areas: 'Chat' });
 });
 
 const stepped: TicketFormSettings = {

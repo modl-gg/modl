@@ -11,6 +11,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
+import gg.modl.backend.appeal.service.AppealCodeProto;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.address.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
@@ -71,6 +72,7 @@ public final class MinecraftPlayerProtoMapper {
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
         setOptionalEpochMillis(response::setFirstSeenAt, result.firstSeen());
+        result.appealCodes().stream().map(AppealCodeProto::of).forEach(response::addAppealCodes);
         return response.build();
     }
 

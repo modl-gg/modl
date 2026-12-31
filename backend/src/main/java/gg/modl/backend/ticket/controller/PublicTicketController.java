@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.access.PublicRecordAccessService;
@@ -50,6 +51,7 @@ public class PublicTicketController {
     private final PublicRecordVerificationService recordVerificationService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final ClientIpResolver clientIpResolver;
+    private final ClientNetworkResolver clientNetworkResolver;
 
     @PostMapping
     public ResponseEntity<CreateTicketResponse> createTicket(
@@ -120,7 +122,7 @@ public class PublicTicketController {
         Ticket ticket = requireVerifiableTicket(server, id);
 
         VerificationCodeSent sent = recordVerificationService.sendVerificationCode(
-            server, ticket, request.getHeader(RequestHeader.RECORD_TOKEN), clientIpResolver.resolveNetwork(request));
+            server, ticket, request.getHeader(RequestHeader.RECORD_TOKEN), clientNetworkResolver.publicNetwork(request));
         return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(sent));
     }
 

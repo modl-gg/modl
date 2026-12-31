@@ -35,6 +35,7 @@ import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.proto.modl.v1.IPEntry;
 import gg.modl.proto.modl.v1.NoteEntry;
@@ -46,6 +47,7 @@ import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
 
+import gg.modl.proto.modl.v1.SyncAppealCode;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -173,7 +175,13 @@ public final class PlayerProtoMapper {
         List<SyncResponse.PendingStatWipe> statWipes = new ArrayList<>();
         proto.getPendingStatWipesList().forEach(w -> statWipes.add(StatWipeProtoMapper.fromLogin(w)));
         return new LoginCheckResponse(activePunishments(proto.getActivePunishmentsList()), statWipes,
-            proto.hasFirstSeenAt() ? proto.getFirstSeenAt() : null);
+            proto.hasFirstSeenAt() ? proto.getFirstSeenAt() : null, appealCodes(proto.getAppealCodesList()));
+    }
+
+    private static List<WaitingAppealCode> appealCodes(List<SyncAppealCode> protos) {
+        List<WaitingAppealCode> codes = new ArrayList<>(protos.size());
+        protos.forEach(waiting -> codes.add(new WaitingAppealCode(waiting.getPunishmentId(), waiting.getCode())));
+        return codes;
     }
 
     public static PlayerJoinResponse toPlayerJoinResponse(gg.modl.proto.modl.v1.PlayerJoinResponse proto) {

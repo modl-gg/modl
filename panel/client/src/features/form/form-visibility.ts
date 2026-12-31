@@ -18,6 +18,8 @@ export interface SectionedForm<Field extends SectionedField> {
   sections: readonly ConditionalSection[];
 }
 
+export const UNCHECKED_VALUE = 'false';
+
 export type FormAnswerText = (fieldId: string) => string | undefined;
 
 export function selectedCheckboxValues(value: string | undefined): string[] {

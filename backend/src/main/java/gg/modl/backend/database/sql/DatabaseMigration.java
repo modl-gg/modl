@@ -1,6 +1,8 @@
 package gg.modl.backend.database.sql;
 
 import gg.modl.backend.database.DatabaseDialect;
+import gg.modl.backend.database.Upserts;
+import gg.modl.backend.storage.repository.FileReferenceBackfill;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -10,12 +12,15 @@ import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
+import org.flywaydb.core.api.MigrationVersion;
 import org.flywaydb.core.api.callback.Callback;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 
 public final class DatabaseMigration {
     static final String UNFINISHED_RESTORE =
         "The database holds an unfinished restore or copy. Run restore again before starting modl.";
+
+    private static final MigrationVersion FILE_REFERENCES = MigrationVersion.fromVersion("40");
 
     private final int appliedMigrations;
     private final String schemaVersion;
@@ -34,7 +39,9 @@ public final class DatabaseMigration {
             .baselineVersion(ModlSchema.BEFORE_FIRST_MIGRATION)
             .failOnMissingLocations(true)
             .cleanDisabled(true)
-            .validateMigrationNaming(true);
+            .validateMigrationNaming(true)
+            .javaMigrations(new JooqMigration(FILE_REFERENCES, "file references", dialect,
+                dsl -> FileReferenceBackfill.run(dsl, new Upserts(dsl, dialect))));
         if (dialect == DatabaseDialect.SQLITE) {
             configuration.callbacks(new Callback[] {new SqliteForeignKeyCheckCallback()});
         }

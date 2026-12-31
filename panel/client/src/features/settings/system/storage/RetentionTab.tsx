@@ -5,8 +5,9 @@ import type { OperatorLimitId } from '@/features/settings/system/operations';
 import { inclusiveRangeOf } from '@/api/proto-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { PatchDataRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
-import { DaysField } from '../DaysField';
-import { ReplayRetentionSection, useReplayRetentionDraft } from '../ReplayRetentionSection';
+import { AutoDeleteFields, type AutoDeleteDraft } from './AutoDeleteFields';
+import { DaysField } from './DaysField';
+import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
 import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { isSettingsLoadReady, type SettingsLoad } from '../../layout/settings-load';
 import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
@@ -23,6 +24,8 @@ const LOG_RANGES = {
 
 type LogRetentionField = keyof typeof LOG_RANGES;
 
+const FILE_DAYS = inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.attachedFileDays);
+
 const LOG_FIELDS: readonly LogRetentionField[] = ['chatLogDays', 'auditLogDays', 'voiceClipDays', 'voiceLogDays'];
 
 const LOG_LABEL_KEYS: Readonly<Record<LogRetentionField, string>> = {
@@ -36,15 +39,26 @@ type DataRetentionEnvelope = NonNullable<ReturnType<typeof useDataRetentionSetti
 
 type LogRetentionDraft = Readonly<Record<LogRetentionField, string>>;
 
-const EMPTY_LOG_RETENTION: LogRetentionDraft = { chatLogDays: '', auditLogDays: '', voiceClipDays: '', voiceLogDays: '' };
+interface DataRetentionDraft {
+  readonly logs: LogRetentionDraft;
+  readonly files: AutoDeleteDraft;
+}
+
+const EMPTY_DATA_RETENTION: DataRetentionDraft = {
+  logs: { chatLogDays: '', auditLogDays: '', voiceClipDays: '', voiceLogDays: '' },
+  files: { enabled: true, days: '' },
+};
 export const RETENTION_LIMITS: readonly OperatorLimitId[] = ['ipHistoryDays', 'notificationDays'];
 
-function logRetentionOf(envelope: DataRetentionEnvelope): LogRetentionDraft {
+function dataRetentionOf({ data }: DataRetentionEnvelope): DataRetentionDraft {
   return {
-    chatLogDays: String(envelope.data.chatLogDays),
-    auditLogDays: String(envelope.data.auditLogDays),
-    voiceClipDays: String(envelope.data.voiceClipDays),
-    voiceLogDays: String(envelope.data.voiceLogDays),
+    logs: {
+      chatLogDays: String(data.chatLogDays),
+      auditLogDays: String(data.auditLogDays),
+      voiceClipDays: String(data.voiceClipDays),
+      voiceLogDays: String(data.voiceLogDays),
+    },
+    files: { enabled: data.attachedFilesExpire, days: String(data.attachedFileDays) },
   };
 }
 
@@ -57,24 +71,30 @@ function parsedLogRetention(draft: LogRetentionDraft): Record<LogRetentionField,
   return { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays };
 }
 
+function parsedFileRetention({ enabled, days }: AutoDeleteDraft, savedDays: number) {
+  const attachedFileDays = enabled ? wholeNumberInRange(days, FILE_DAYS) : savedDays;
+  return attachedFileDays === null ? null : { attachedFilesExpire: enabled, attachedFileDays };
+}
+
 function useRetentionDrafts() {
   const dataRetention = useDataRetentionSettings();
   const replayRetention = useReplayRetentionDraft();
   const updateDataRetention = useUpdateDataRetentionSettings();
 
-  const logs = useSettingsDraft({
+  const draft = useSettingsDraft({
     snapshot: dataRetention.data ?? undefined,
-    fallback: EMPTY_LOG_RETENTION,
-    valueOf: logRetentionOf,
-    isValid: (draft) => parsedLogRetention(draft) !== null,
-    save: async (draft, base) => {
-      const values = parsedLogRetention(draft);
-      if (values === null) return null;
-      return updateDataRetention.mutateAsync({ expectedVersion: base._meta.version, ...values });
+    fallback: EMPTY_DATA_RETENTION,
+    valueOf: dataRetentionOf,
+    isValid: ({ logs, files }) => parsedLogRetention(logs) !== null && parsedFileRetention(files, FILE_DAYS.min) !== null,
+    save: async ({ logs, files }, base) => {
+      const logValues = parsedLogRetention(logs);
+      const fileValues = parsedFileRetention(files, base.data.attachedFileDays);
+      if (logValues === null || fileValues === null) return null;
+      return updateDataRetention.mutateAsync({ expectedVersion: base._meta.version, ...logValues, ...fileValues });
     },
   });
 
-  return { logs, replayRetention, loads: [dataRetention, replayRetention.query] };
+  return { draft, replayRetention, loads: [dataRetention, replayRetention.query] };
 }
 
 interface RetentionTabProps {
@@ -85,7 +105,7 @@ interface RetentionTabProps {
 export function RetentionTab({ limits, limitsLoad }: RetentionTabProps) {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
-  const { logs, replayRetention, loads: draftLoads } = useRetentionDrafts();
+  const { draft, replayRetention, loads: draftLoads } = useRetentionDrafts();
   const loads = [...draftLoads, limitsLoad];
   const ownerOnly = useOwnerOnlyHint();
   const disabled = !isSuperAdmin;
@@ -102,16 +122,31 @@ export function RetentionTab({ limits, limitsLoad }: RetentionTabProps) {
           <DaysField
             key={field}
             label={t(LOG_LABEL_KEYS[field])}
-            value={logs.value[field]}
+            value={draft.value.logs[field]}
             range={LOG_RANGES[field]}
             disabled={disabled}
-            onChange={(value) => { logs.update((current) => ({ ...current, [field]: value })); }}
+            onChange={(value) => { draft.update((current) => ({ ...current, logs: { ...current.logs, [field]: value } })); }}
           />
         ))}
         <LimitFields ids={RETENTION_LIMITS} draft={limits} disabled={disabled} />
       </SettingsSection>
 
       <ReplayRetentionSection title={t('settings.dataRetention.replays')} retention={replayRetention} />
+
+      <SettingsSection title={t('settings.dataRetention.files')}>
+        <AutoDeleteFields
+          id="file-retention-enabled"
+          texts={{
+            label: t('settings.dataRetention.filesEnabled'),
+            hint: t('settings.dataRetention.filesExemption'),
+            offWarning: t('settings.dataRetention.filesDisabledWarning'),
+          }}
+          value={draft.value.files}
+          range={FILE_DAYS}
+          disabled={disabled}
+          onChange={(change) => { draft.update((current) => ({ ...current, files: { ...current.files, ...change } })); }}
+        />
+      </SettingsSection>
     </SettingsSections>
   );
 }

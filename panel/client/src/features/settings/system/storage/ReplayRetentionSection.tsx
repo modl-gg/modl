@@ -1,27 +1,20 @@
 import { useTranslation } from 'react-i18next';
-import { Notice } from '@/components/ui/Notice';
 import { usePermissions } from '@/app/session/use-permissions';
 import { useReplayRetentionSettings, useUpdateReplayRetentionSettings } from '@/features/settings/system/retention-settings';
 import { inclusiveRangeOf } from '@/api/proto-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { PatchReplayRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
-import { DaysField } from './DaysField';
-import { SwitchRow } from '../layout/SettingFields';
-import { SettingsSection } from '../layout/SettingsSections';
-import { useSettingsDraft } from '../save/use-settings-draft';
+import { AutoDeleteFields, type AutoDeleteDraft } from './AutoDeleteFields';
+import { SettingsSection } from '../../layout/SettingsSections';
+import { useSettingsDraft } from '../../save/use-settings-draft';
 
 const REPLAY_DAYS = inclusiveRangeOf(PatchReplayRetentionSettingsRequestSchema.field.days);
 
 type ReplayRetentionEnvelope = NonNullable<ReturnType<typeof useReplayRetentionSettings>['data']>;
 
-interface ReplayRetentionDraft {
-  enabled: boolean;
-  days: string;
-}
+const EMPTY_REPLAY_RETENTION: AutoDeleteDraft = { enabled: true, days: '' };
 
-const EMPTY_REPLAY_RETENTION: ReplayRetentionDraft = { enabled: true, days: '' };
-
-function replayRetentionOf(envelope: ReplayRetentionEnvelope): ReplayRetentionDraft {
+function replayRetentionOf(envelope: ReplayRetentionEnvelope): AutoDeleteDraft {
   return { enabled: envelope.data.enabled, days: String(envelope.data.days) };
 }
 
@@ -46,37 +39,28 @@ type ReplayRetention = ReturnType<typeof useReplayRetentionDraft>;
 
 interface ReplayRetentionSectionProps {
   title: string;
-  hint?: string | undefined;
   retention: ReplayRetention;
 }
 
-export function ReplayRetentionSection({ title, hint, retention }: ReplayRetentionSectionProps) {
+export function ReplayRetentionSection({ title, retention }: ReplayRetentionSectionProps) {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
   const { draft } = retention;
-  const disabled = !isSuperAdmin;
 
   return (
-    <SettingsSection title={title} hint={hint}>
-      <SwitchRow
+    <SettingsSection title={title}>
+      <AutoDeleteFields
         id="replay-retention-enabled"
-        label={t('settings.dataRetention.replaysEnabled')}
-        hint={t('settings.dataRetention.replaysExemption')}
-        checked={draft.value.enabled}
-        disabled={disabled}
-        onChange={(enabled) => { draft.update((current) => ({ ...current, enabled })); }}
+        texts={{
+          label: t('settings.dataRetention.replaysEnabled'),
+          hint: t('settings.dataRetention.replaysExemption'),
+          offWarning: t('settings.dataRetention.replaysDisabledWarning'),
+        }}
+        value={draft.value}
+        range={REPLAY_DAYS}
+        disabled={!isSuperAdmin}
+        onChange={(change) => { draft.update((current) => ({ ...current, ...change })); }}
       />
-      {draft.value.enabled ? (
-        <DaysField
-          label={t('settings.dataRetention.replaysKeep')}
-          value={draft.value.days}
-          range={REPLAY_DAYS}
-          disabled={disabled}
-          onChange={(days) => { draft.update((current) => ({ ...current, days })); }}
-        />
-      ) : (
-        <Notice variant="warning">{t('settings.dataRetention.replaysDisabledWarning')}</Notice>
-      )}
     </SettingsSection>
   );
 }

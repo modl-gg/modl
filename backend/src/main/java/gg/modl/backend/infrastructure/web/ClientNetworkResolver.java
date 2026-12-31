@@ -17,6 +17,13 @@ public class ClientNetworkResolver {
         return hidesItsClient(request) ? ClientNetwork.unidentifiedBehind(peerNetwork) : ClientNetwork.identifiedBy(peerNetwork);
     }
 
+    public ClientNetwork publicNetwork(HttpServletRequest request) {
+        String peerNetwork = clientIpResolver.resolveNetwork(request);
+        return AddressScope.isPublicLiteral(clientIpResolver.resolve(request))
+            ? ClientNetwork.identifiedBy(peerNetwork)
+            : ClientNetwork.unidentifiedBehind(peerNetwork);
+    }
+
     private boolean hidesItsClient(HttpServletRequest request) {
         return ForwardedHeaders.present(request)
             && !instanceProperties.trustsProxyHeaders()

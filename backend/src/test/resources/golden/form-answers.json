@@ -1,0 +1,353 @@
+{
+  "tickets": [
+    {
+      "name": "a full form is accepted and an optional field may stay empty",
+      "form": { "fields": [
+        { "id": "what", "type": "textarea", "label": "What happened", "required": true },
+        { "id": "more", "type": "text", "label": "Anything else" }
+      ] },
+      "answers": { "what": "Lag", "more": "" },
+      "accepted": { "what": "Lag" }
+    },
+    {
+      "name": "a missing answer and a blank answer are refused",
+      "form": { "fields": [
+        { "id": "what", "type": "textarea", "label": "What happened", "required": true },
+        { "id": "where", "type": "text", "label": "Where", "required": true }
+      ] },
+      "answers": { "where": " \u00a0\ufeff\n" },
+      "refused": ["what", "where"]
+    },
+    {
+      "name": "a required choice has to be made",
+      "form": { "fields": [
+        { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Bug", "Idea"] },
+        { "id": "mode", "type": "multiple_choice", "label": "Mode", "required": true, "options": ["PvP", "PvE"] },
+        { "id": "areas", "type": "checkboxes", "label": "Areas", "required": true, "options": ["Chat", "Combat"] }
+      ] },
+      "answers": { "areas": "" },
+      "refused": ["kind", "mode", "areas"]
+    },
+    {
+      "name": "chosen options are accepted",
+      "form": { "fields": [
+        { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Bug", "Idea"] },
+        { "id": "mode", "type": "multiple_choice", "label": "Mode", "required": true, "options": ["PvP", "PvE"] },
+        { "id": "areas", "type": "checkboxes", "label": "Areas", "required": true, "options": ["Chat", "Combat"] }
+      ] },
+      "answers": { "kind": "Bug", "mode": "PvE", "areas": "Combat,Chat" },
+      "accepted": { "kind": "Bug", "mode": "PvE", "areas": "Combat,Chat" }
+    },
+    {
+      "name": "a required box has to be checked, not only touched",
+      "form": { "fields": [{ "id": "agree", "type": "checkbox", "label": "I agree", "required": true }] },
+      "answers": { "agree": "false" },
+      "refused": ["agree"]
+    },
+    {
+      "name": "a checked box and an unchecked optional box are accepted",
+      "form": { "fields": [
+        { "id": "agree", "type": "checkbox", "label": "I agree", "required": true },
+        { "id": "news", "type": "checkbox", "label": "Send me news" }
+      ] },
+      "answers": { "agree": "true", "news": "false" },
+      "accepted": { "agree": "true", "news": "false" }
+    },
+    {
+      "name": "a required file has to be attached",
+      "form": { "fields": [
+        { "id": "proof", "type": "file_upload", "label": "Proof", "required": true },
+        { "id": "extra", "type": "file_upload", "label": "Extra", "required": true }
+      ] },
+      "files": ["extra"],
+      "refused": ["proof"]
+    },
+    {
+      "name": "an attached file answers its field",
+      "form": { "fields": [{ "id": "proof", "type": "file_upload", "label": "Proof", "required": true }] },
+      "files": ["proof"],
+      "accepted": {}
+    },
+    {
+      "name": "a description is never an answer",
+      "form": { "fields": [{ "id": "note", "type": "description", "label": "Read this", "required": true }] },
+      "accepted": {}
+    },
+    {
+      "name": "a hidden section asks for nothing",
+      "form": {
+        "fields": [
+          { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Bug", "Idea"], "optionSectionMapping": { "Bug": "bug" } },
+          { "id": "steps", "type": "textarea", "label": "Steps", "required": true, "sectionId": "bug" }
+        ],
+        "sections": [{ "id": "bug", "title": "Bug", "hideByDefault": true }]
+      },
+      "answers": { "kind": "Idea", "steps": "typed before the section was hidden again" },
+      "accepted": { "kind": "Idea" }
+    },
+    {
+      "name": "an option opens its section",
+      "form": {
+        "fields": [
+          { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Bug", "Idea"], "optionSectionMapping": { "Bug": "bug" } },
+          { "id": "steps", "type": "textarea", "label": "Steps", "required": true, "sectionId": "bug" }
+        ],
+        "sections": [{ "id": "bug", "title": "Bug", "hideByDefault": true }]
+      },
+      "answers": { "kind": "Bug" },
+      "refused": ["steps"]
+    },
+    {
+      "name": "conditions follow each other, and a hidden trigger opens nothing",
+      "form": {
+        "fields": [
+          { "id": "kind", "type": "text", "label": "Kind" },
+          { "id": "area", "type": "text", "label": "Area", "sectionId": "second" },
+          { "id": "detail", "type": "text", "label": "Detail", "required": true, "sectionId": "third" }
+        ],
+        "sections": [
+          { "id": "second", "title": "Second", "showIfFieldId": "kind", "showIfValue": "Bug" },
+          { "id": "third", "title": "Third", "showIfFieldId": "area", "showIfValues": ["Chat", "Combat"] }
+        ]
+      },
+      "answers": { "kind": "Idea", "area": "Combat" },
+      "accepted": { "kind": "Idea" }
+    },
+    {
+      "name": "conditions that are met in a row ask for the last section",
+      "form": {
+        "fields": [
+          { "id": "kind", "type": "text", "label": "Kind" },
+          { "id": "area", "type": "text", "label": "Area", "sectionId": "second" },
+          { "id": "detail", "type": "text", "label": "Detail", "required": true, "sectionId": "third" }
+        ],
+        "sections": [
+          { "id": "second", "title": "Second", "showIfFieldId": "kind", "showIfValue": "Bug" },
+          { "id": "third", "title": "Third", "showIfFieldId": "area", "showIfValues": ["Chat", "Combat"] }
+        ]
+      },
+      "answers": { "kind": "Bug", "area": "Combat" },
+      "refused": ["detail"]
+    },
+    {
+      "name": "boxes open sections, also with the older name for a checked box",
+      "form": {
+        "fields": [
+          { "id": "agree", "type": "checkbox", "label": "I agree", "optionSectionMapping": { "checked": "legal" } },
+          { "id": "areas", "type": "checkboxes", "label": "Areas", "options": ["Chat", "Combat"], "optionSectionMapping": { "Combat": "combat" } },
+          { "id": "name", "type": "text", "label": "Name", "required": true, "sectionId": "legal" },
+          { "id": "weapon", "type": "text", "label": "Weapon", "required": true, "sectionId": "combat" }
+        ],
+        "sections": [
+          { "id": "legal", "title": "Legal", "hideByDefault": true },
+          { "id": "combat", "title": "Combat", "hideByDefault": true }
+        ]
+      },
+      "answers": { "agree": "true", "areas": "Chat,Combat" },
+      "refused": ["name", "weapon"]
+    },
+    {
+      "name": "a field whose section is gone is not asked",
+      "form": { "fields": [{ "id": "lost", "type": "text", "label": "Lost", "required": true, "sectionId": "gone" }] },
+      "accepted": {}
+    },
+    {
+      "name": "a required email has to be given, even without mail delivery",
+      "form": { "requireEmail": true },
+      "emailDelivery": false,
+      "refused": ["email"]
+    },
+    {
+      "name": "email codes need an email",
+      "form": { "allowEmailNotifications": true },
+      "emailDelivery": true,
+      "emailAuth": true,
+      "refused": ["email"]
+    },
+    {
+      "name": "an optional email may stay empty",
+      "form": { "allowEmailNotifications": true },
+      "emailDelivery": true,
+      "accepted": {}
+    },
+    {
+      "name": "an optional email that is no address is refused",
+      "form": { "allowEmailNotifications": true },
+      "emailDelivery": true,
+      "email": "not-an-email",
+      "refused": ["email"]
+    },
+    {
+      "name": "a given email satisfies a form that needs it",
+      "form": { "requireEmail": true, "requireEmailAuth": true },
+      "emailDelivery": true,
+      "email": " Player@Example.com ",
+      "accepted": {},
+      "keptEmail": "player@example.com",
+      "emailCodes": true
+    },
+    {
+      "name": "a player can turn on email codes where the form offers them",
+      "form": { "allowEmailNotifications": true },
+      "emailDelivery": true,
+      "email": "player@example.com",
+      "emailAuth": true,
+      "accepted": {},
+      "keptEmail": "player@example.com",
+      "emailCodes": true
+    },
+    {
+      "name": "a form without an email field takes neither an address nor email codes",
+      "form": { "allowEmailNotifications": false },
+      "emailDelivery": true,
+      "email": "player@example.com",
+      "emailAuth": true,
+      "accepted": {}
+    },
+    {
+      "name": "an address nobody asked for is not checked either",
+      "form": { "allowEmailNotifications": true },
+      "emailDelivery": false,
+      "email": "not-an-email",
+      "emailAuth": true,
+      "accepted": {}
+    },
+    {
+      "name": "a required address is kept without mail delivery, but opens no email codes",
+      "form": { "requireEmail": true, "allowEmailNotifications": true },
+      "emailDelivery": false,
+      "email": "player@example.com",
+      "emailAuth": true,
+      "accepted": {},
+      "keptEmail": "player@example.com"
+    },
+    {
+      "name": "a required file may stay out while no visitor files fit, other answers may not",
+      "form": { "fields": [
+        { "id": "proof", "type": "file_upload", "label": "Proof", "required": true },
+        { "id": "what", "type": "text", "label": "What", "required": true }
+      ] },
+      "visitorStorageFull": true,
+      "refused": ["what"]
+    },
+    {
+      "name": "a form is complete without its required file while no visitor files fit",
+      "form": { "fields": [{ "id": "proof", "type": "file_upload", "label": "Proof", "required": true }] },
+      "visitorStorageFull": true,
+      "accepted": {}
+    }
+  ],
+  "emails": {
+    "accepted": [
+      "player@example.com",
+      "john.doe+modl@mail.example.com",
+      "o'brien@example.com",
+      "jürgen@example.com",
+      "spieler@müller.example",
+      "a-b_c@d-e.example"
+    ],
+    "refused": [
+      "john.@example.com",
+      ".john@example.com",
+      "jo..hn@example.com",
+      "jo(hn)@example.com",
+      "jo,hn@example.com",
+      "jo hn@example.com",
+      "john@example.com.",
+      "john@.example.com",
+      "john@example..com",
+      "john@exam_ple.com",
+      "john@@example.com",
+      "@example.com",
+      "john"
+    ]
+  },
+  "appeals": [
+    {
+      "name": "an explanation needs ten characters",
+      "form": { "fields": [
+        { "id": "why", "type": "textarea", "label": "Why", "required": true },
+        { "id": "more", "type": "textarea", "label": "More" }
+      ] },
+      "answers": { "why": "  sorry    ", "more": "ok" },
+      "refused": ["why"]
+    },
+    {
+      "name": "a long enough explanation is accepted, and an optional one has no minimum",
+      "form": { "fields": [
+        { "id": "why", "type": "textarea", "label": "Why", "required": true },
+        { "id": "more", "type": "textarea", "label": "More" }
+      ] },
+      "answers": { "why": "I am sorry", "more": "ok" },
+      "accepted": { "why": "I am sorry", "more": "ok" }
+    },
+    {
+      "name": "every missing answer is named",
+      "form": { "fields": [
+        { "id": "name", "type": "text", "label": "Name", "required": true },
+        { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Ban", "Mute"] },
+        { "id": "mode", "type": "multiple_choice", "label": "Mode", "required": true, "options": ["PvP", "PvE"] },
+        { "id": "rules", "type": "checkbox", "label": "I read the rules", "required": true },
+        { "id": "causes", "type": "checkboxes", "label": "Causes", "required": true, "options": ["Lag", "Ping"] },
+        { "id": "proof", "type": "file_upload", "label": "Proof", "required": true }
+      ] },
+      "answers": { "rules": false, "causes": [] },
+      "refused": ["name", "kind", "mode", "rules", "causes", "proof"]
+    },
+    {
+      "name": "every kind of answer is accepted",
+      "form": { "fields": [
+        { "id": "name", "type": "text", "label": "Name", "required": true },
+        { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Ban", "Mute"] },
+        { "id": "mode", "type": "multiple_choice", "label": "Mode", "required": true, "options": ["PvP", "PvE"] },
+        { "id": "rules", "type": "checkbox", "label": "I read the rules", "required": true },
+        { "id": "causes", "type": "checkboxes", "label": "Causes", "required": true, "options": ["Lag", "Ping"] },
+        { "id": "proof", "type": "file_upload", "label": "Proof", "required": true }
+      ] },
+      "answers": { "name": "Alex", "kind": "Ban", "mode": "PvP", "rules": true, "causes": ["Lag", "Ping"] },
+      "files": ["proof"],
+      "accepted": { "name": "Alex", "kind": "Ban", "mode": "PvP", "rules": true, "causes": ["Lag", "Ping"] }
+    },
+    {
+      "name": "only the section of the chosen option is asked",
+      "form": {
+        "fields": [
+          { "id": "kind", "type": "dropdown", "label": "Kind", "required": true, "options": ["Ban", "Mute"], "optionSectionMapping": { "Ban": "ban", "Mute": "mute" } },
+          { "id": "banStory", "type": "textarea", "label": "What happened", "required": true, "sectionId": "ban" },
+          { "id": "muteStory", "type": "textarea", "label": "Which message", "required": true, "sectionId": "mute" }
+        ],
+        "sections": [
+          { "id": "ban", "title": "Ban", "hideByDefault": true },
+          { "id": "mute", "title": "Mute", "hideByDefault": true }
+        ]
+      },
+      "answers": { "kind": "Mute", "banStory": "typed before the section was hidden again" },
+      "refused": ["muteStory"]
+    },
+    {
+      "name": "the system fields of the page are never answers",
+      "form": { "fields": [
+        { "id": "banId", "type": "text", "label": "Punishment" },
+        { "id": "why", "type": "textarea", "label": "Why", "required": true }
+      ] },
+      "answers": { "why": "It was not me" },
+      "accepted": { "why": "It was not me" }
+    },
+    {
+      "name": "a form without a usable field asks for a longer reason",
+      "form": { "fields": [{ "id": "map", "type": "map", "label": "Map", "required": true }] },
+      "answers": { "reason": "Sorry about that" },
+      "refused": ["reason"]
+    },
+    {
+      "name": "a required file may stay out while no visitor files fit",
+      "form": { "fields": [
+        { "id": "proof", "type": "file_upload", "label": "Proof", "required": true },
+        { "id": "why", "type": "text", "label": "Why", "required": true }
+      ] },
+      "answers": { "why": "Lag" },
+      "visitorStorageFull": true,
+      "accepted": { "why": "Lag" }
+    }
+  ]
+}

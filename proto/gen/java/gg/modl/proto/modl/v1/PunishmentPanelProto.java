@@ -156,7 +156,7 @@ public final class PunishmentPanelProto extends com.google.protobuf.GeneratedFil
       "rotobuf.TimestampR\006issuedB\016\n\014_player_nam" +
       "e\"\\\n\037PunishmentSearchResultsResponse\0229\n\007" +
       "results\030\001 \003(\0132\037.modl.v1.PunishmentSearch" +
-      "ResultR\007results\"\216\003\n\"PublicPunishmentAppe" +
+      "ResultR\007results\"\322\003\n\"PublicPunishmentAppe" +
       "alInfoResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002" +
       " \001(\tR\004type\022\026\n\006issued\030\003 \001(\003R\006issued\022\035\n\007ex" +
       "pires\030\004 \001(\003H\000R\007expires\210\001\001\022\026\n\006active\030\005 \001(" +
@@ -165,11 +165,12 @@ public final class PunishmentPanelProto extends com.google.protobuf.GeneratedFil
       "isting_appeal\030\010 \001(\0132\027.google.protobuf.St" +
       "ructH\001R\016existingAppeal\210\001\001\022=\n\013appeal_form" +
       "\030\t \001(\0132\027.google.protobuf.StructH\002R\nappea" +
-      "lForm\210\001\001B\n\n\010_expiresB\022\n\020_existing_appeal" +
-      "B\016\n\014_appeal_formBj\n\025gg.modl.proto.modl.v" +
-      "1B\024PunishmentPanelProtoP\001\242\002\003MXX\252\002\007Modl.V" +
-      "1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl" +
-      "::V1b\006proto3"
+      "lForm\210\001\001\022\035\n\ncan_appeal\030\n \001(\010R\tcanAppeal\022" +
+      "#\n\rcode_required\030\013 \001(\010R\014codeRequiredB\n\n\010" +
+      "_expiresB\022\n\020_existing_appealB\016\n\014_appeal_" +
+      "formBj\n\025gg.modl.proto.modl.v1B\024Punishmen" +
+      "tPanelProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342" +
+      "\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -244,7 +245,7 @@ public final class PunishmentPanelProto extends com.google.protobuf.GeneratedFil
     internal_static_modl_v1_PublicPunishmentAppealInfoResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PublicPunishmentAppealInfoResponse_descriptor,
-        new java.lang.String[] { "Id", "Type", "Issued", "Expires", "Active", "Appealable", "PlayerUuid", "ExistingAppeal", "AppealForm", });
+        new java.lang.String[] { "Id", "Type", "Issued", "Expires", "Active", "Appealable", "PlayerUuid", "ExistingAppeal", "AppealForm", "CanAppeal", "CodeRequired", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.protobuf.StructProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();

@@ -43,7 +43,7 @@ class AddressForwardingMonitorTest {
     void theFirstNonPublicAddressIsRecordedOnceWithItsServer() {
         monitor.observeLogin("172.18.0.3", "lobby");
         monitor.observeLogin("127.0.0.1", "survival");
-        monitor.sharedAddressPaused();
+        monitor.nearlyEveryoneSharesAddresses();
 
         assertThat(notice.get().reason()).isEqualTo(AddressForwardingNotice.Reason.NON_PUBLIC_ADDRESS);
         assertThat(notice.get().serverName()).isEqualTo("lobby");

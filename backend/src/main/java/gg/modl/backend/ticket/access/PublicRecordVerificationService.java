@@ -3,6 +3,7 @@ package gg.modl.backend.ticket.access;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.service.PlayerTicketVisibility;
@@ -26,7 +27,7 @@ public class PublicRecordVerificationService {
     }
 
     public VerificationCodeSent sendVerificationCode(Server server, Ticket record, @Nullable String presentedToken,
-                                                     String clientNetwork) {
+                                                     ClientNetwork clientNetwork) {
         if (!emailCapability.isDeliveryEnabled()) {
             throw new ValidationException("Email verification is not available on this server; open the link you received when you created this record");
         }

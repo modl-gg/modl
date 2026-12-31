@@ -15,6 +15,7 @@ import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryService;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UnattachedUploadProperties;
+import gg.modl.backend.storage.repository.JooqAttachedFileRepository;
 import gg.modl.backend.storage.repository.JooqStorageFileRepository;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
@@ -44,7 +45,8 @@ public final class KnowledgebaseHarness {
         JooqStorageFileRepository files = new JooqStorageFileRepository(database.dsl(), database.dialect(), database.unitOfWork(),
             database.insertIfAbsent());
         this.media = new ArticleMedia(new StoredObjectUrlResolver(storage, publicUrls),
-            new UploadAttachments(files, new UnattachedUploadProperties(UPLOAD_LIFETIME), database.clock()), articleRows);
+            new UploadAttachments(files, new UnattachedUploadProperties(UPLOAD_LIFETIME), database.clock()), articleRows,
+            new JooqAttachedFileRepository(database.dsl(), database.childRows()));
         this.articles = new KnowledgebaseArticleService(articleRows, categoryRows, database.unitOfWork(), database.clock(),
             new StoredMediaLinks(storage), media);
     }

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.backup.RestoredDatabaseMarker;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentModificationsRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentTicketsRecord;
@@ -47,6 +48,7 @@ import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.media.JooqTicketMediaRepository;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -205,10 +207,26 @@ class ReplayRetentionContractTest {
         }
     }
 
+    @SqlContractTest
+    void replaysOfARestoredDatabaseAreProtected(DialectTarget target) throws IOException {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Seed seed = new Seed(database);
+            Instant restoredAt = NOW.minus(Duration.ofDays(12));
+            seed.replay("before-the-restore", EXPIRED);
+            seed.replay("after-the-restore", restoredAt);
+            new RestoredDatabaseMarker(dataDirectory).begin(restoredAt);
+
+            assertThat(task(database).purge(server, NOW)).isEqualTo(1);
+            assertThat(storedReplayIds(database)).containsExactly("before-the-restore");
+
+            assertThat(task(database).purge(server, restoredAt.plus(RestoredDatabaseMarker.PROTECTION))).isEqualTo(1);
+        }
+    }
+
     private ReplayRetentionTask task(SqlTestDatabase database) {
         JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
         JooqPunishmentRepository punishments = new JooqPunishmentRepository(database.dsl(), database.unitOfWork(),
-            database.insertIfAbsent(), database.childRows(), database.jsonColumns());
+            database.insertIfAbsent(), database.upserts(), database.childRows(), database.jsonColumns());
         ReplayRetentionSettingsService settings = mock(ReplayRetentionSettingsService.class);
         when(settings.getReplayRetentionSettings(server)).thenReturn(new ReplayRetentionSettings(true, 10));
         StorageDeletionService storage = mock(StorageDeletionService.class);
@@ -226,7 +244,7 @@ class ReplayRetentionContractTest {
         MediaDeletionService deletion = new MediaDeletionService(List.of(new ReplayRecords(replays)), ticketMedia, shares,
             holds, storage, database.unitOfWork(), mock(ApplicationEventPublisher.class));
         return new ReplayRetentionTask(settings, replays, new MediaRetentionSweep(deletion,
-            new TimedDrain(TimedDrain.DEFAULT_BATCH_SIZE, 1_000, Duration.ofMinutes(2), () -> 0L, () -> true)));
+            new TimedDrain(TimedDrain.DEFAULT_BATCH_SIZE, 1_000, Duration.ofMinutes(2), () -> 0L, () -> true)), new RestoredDatabaseMarker(dataDirectory));
     }
 
     private static List<String> storedReplayIds(SqlTestDatabase database) {

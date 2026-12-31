@@ -66,4 +66,21 @@ public interface AutomodChatEvidenceOrBuilder extends
    * @return The bySubject.
    */
   boolean getBySubject();
+
+  /**
+   * <code>optional string username = 6 [json_name = "username"];</code>
+   * @return Whether the username field is set.
+   */
+  boolean hasUsername();
+  /**
+   * <code>optional string username = 6 [json_name = "username"];</code>
+   * @return The username.
+   */
+  java.lang.String getUsername();
+  /**
+   * <code>optional string username = 6 [json_name = "username"];</code>
+   * @return The bytes for username.
+   */
+  com.google.protobuf.ByteString
+      getUsernameBytes();
 }

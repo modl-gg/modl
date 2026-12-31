@@ -291,7 +291,7 @@ public class EpisodeHandler {
     private static EpisodeEvidence evidenceOf(WindowLine line, String serverName, boolean bySubject) {
         SpokenLine spoken = line.spoken();
         if (spoken == null) {
-            return EpisodeEvidence.chat(line.chatLogId(), line.evidenceText(), line.sentAt(), serverName, bySubject);
+            return EpisodeEvidence.chat(line.chatLogId(), line.username(), line.evidenceText(), line.sentAt(), serverName, bySubject);
         }
         return EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote(spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey()),
             line.sentAt(), serverName, bySubject);

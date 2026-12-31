@@ -35,6 +35,8 @@ The words behind `{target}` for the player, `{tense}`, `{temp}`, and the expiry 
 
 ### Other messages
 
+`punishments.appeal_code` is the line with an [appeal code](Appeals#appeal-codes), below the ban message or in chat. It takes `{id}` (punishment id) and `{code}`; keep both.
+
 Other messages take the placeholders their default text in `en_US.yml` uses. Staff join, leave, switch, and verified notices, chat management broadcasts, the staff list, and the freeze, staff mode, and vanish broadcasts also accept `{in-game-name}`.
 
 ## Plugin files

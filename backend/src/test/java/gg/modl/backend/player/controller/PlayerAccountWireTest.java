@@ -50,7 +50,7 @@ class PlayerAccountWireTest {
         Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE)
             .flatMap(Set::stream)
             .collect(Collectors.toUnmodifiableSet());
-    private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");
+    private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status", "crowded");
 
     private final PlayerLookupFixture fixture = new PlayerLookupFixture();
     private final Player player = PlayerLookupFixture.everyKindOfPlayer();
@@ -94,7 +94,7 @@ class PlayerAccountWireTest {
             fixture.punishmentTypeService, mock(IssuerNameResolver.class), TestMuteChannelRules.enforcing(fixture.statusCalculator)).pendingStatWipes(player, "Current");
 
         PendingStatWipe loginWipe = MinecraftPlayerProtoMapper
-            .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes, null))
+            .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes, null, List.of()))
             .getPendingStatWipes(0);
 
         assertEquals(List.of(new PendingStatWipeView(UUID, "Current", "p-1")), wipes);

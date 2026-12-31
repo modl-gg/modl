@@ -36,7 +36,8 @@ public enum SettingsType {
     TRANSCRIPTION_USAGE("transcriptionUsage"),
     SCREENING_PROVIDER("screeningProvider"),
     LIVE_MODERATION("liveModeration"),
-    LIVE_USAGE("liveUsage");
+    LIVE_USAGE("liveUsage"),
+    APPEALS("appeals");
 
     private final String id;
 

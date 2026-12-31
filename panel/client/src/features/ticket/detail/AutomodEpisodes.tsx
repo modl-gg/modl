@@ -3,6 +3,7 @@ import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import { Button } from '@/components/ui/Button';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { Section } from '@/components/ui/Section';
+import { severityLabel } from '@/features/punishment/PunishmentLevelBadges';
 import { usePermissions } from '@/app/session/use-permissions';
 import {
   useAutomodEpisodes,
@@ -44,6 +45,7 @@ function EvidenceLine({ line }: { line: AutomodEvidenceValue }) {
   return (
     <p className={line.bySubject ? 'wrap-anywhere font-semibold' : 'wrap-anywhere text-muted-foreground'}>
       {line.sentAt !== null && <span className="mr-2 text-muted-foreground">{formatTime(new Date(line.sentAt))}</span>}
+      {line.username !== null && <span className="font-semibold text-primary">{line.username}: </span>}
       {line.voice === null ? line.text : t('ticket.automod.voiceSegment')}
     </p>
   );
@@ -65,7 +67,9 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
   return (
     <li className="space-y-2" data-testid="automod-episode">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-medium">{targetName}</p>
+        <p className="text-sm font-medium">
+          {episode.suggestedSeverity === null ? targetName : `${targetName} (${severityLabel(episode.suggestedSeverity, t)})`}
+        </p>
         {episode.openedAt !== null && <p className="text-xs text-muted-foreground">{formatDateWithTime(new Date(episode.openedAt))}</p>}
       </div>
       <div className="space-y-0.5 rounded-md bg-field p-3 font-mono text-sm">
@@ -123,7 +127,7 @@ export function AutomodEpisodes({ ticketId, closed, punishmentTypes }: AutomodEp
     return type === undefined ? { name: target, actionable: false } : { name: type.name, actionable: true };
   };
   return (
-    <Section title={t('ticket.automod.title', { count: data.episodes.length })} className="space-y-3" data-testid="automod-episodes">
+    <Section title={t('ticket.automod.title')} className="space-y-3" data-testid="automod-episodes">
       <ul className="space-y-6">
         {data.episodes.map((episode) => {
           const target = nameOf(episode.outcomeTarget);

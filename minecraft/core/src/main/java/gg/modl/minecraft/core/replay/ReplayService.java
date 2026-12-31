@@ -33,5 +33,7 @@ public interface ReplayService {
 
     default void recordOnSuspicion(UUID playerUuid) {}
 
+    default void keepOutOfReplays(String chatText) {}
+
     default void onPlayerDisconnect(UUID playerUuid) {}
 }

@@ -11,6 +11,7 @@ import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;
 import gg.modl.proto.modl.v1.StaffNotificationPushEvent;
+import gg.modl.proto.modl.v1.SyncAppealCode;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
@@ -98,6 +99,12 @@ public class RealtimeEventPublisher {
         PlayerNotificationPushEvent event = PlayerNotificationPushEvent.newBuilder()
             .addAllNotifications(notifications)
             .build();
+        publish(server.getId(), Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS,
+            null, envelope -> envelope.setPlayerNotificationPush(event));
+    }
+
+    public void pushAppealCode(Server server, SyncAppealCode code) {
+        PlayerNotificationPushEvent event = PlayerNotificationPushEvent.newBuilder().addAppealCodes(code).build();
         publish(server.getId(), Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS,
             null, envelope -> envelope.setPlayerNotificationPush(event));
     }

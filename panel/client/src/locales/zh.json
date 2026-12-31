@@ -675,7 +675,11 @@
       "loadFailed": "无法加载数据保留设置。",
       "replaysKeep": "删除时间",
       "voiceClips": "语音片段",
-      "voiceLogs": "语音活动日志"
+      "voiceLogs": "语音活动日志",
+      "files": "工单、申诉和证据文件",
+      "filesEnabled": "自动删除旧文件",
+      "filesExemption": "未关闭的工单和申诉，以及仍在生效或尚未开始的处罚，其文件会被保留。天数从它们结束时算起。",
+      "filesDisabledWarning": "文件会永久保留，因此可能占满磁盘。"
     },
     "page": {
       "title": "设置",
@@ -703,9 +707,6 @@
       "modifyPermissionDenied": "你没有修改这些设置的权限。",
       "createPunishmentTypeFailed": "无法创建处罚类型",
       "deletePunishmentTypeFailed": "无法删除处罚类型",
-      "lowSeverity": "低严重程度",
-      "regularSeverity": "常规严重程度",
-      "severeSeverity": "高严重程度",
       "silentByDefaultHint": "不会在聊天中公告。",
       "canBeAltBlockingHint": "工作人员还可以封禁该玩家的其他账号。",
       "canBeStatWipingHint": "处罚结束时，工作人员可以清除该玩家的数据。",
@@ -1088,7 +1089,7 @@
       "forwardingTitle": "未转发玩家的真实 IP",
       "forwardingNonPublic": "玩家正从私有或本地地址连接 (首次出现在 {{server}})，因此 modl 不会通过这些地址关联账号。",
       "forwardingNonPublicUnknown": "玩家正从私有或本地地址连接，因此 modl 不会通过这些地址关联账号。",
-      "forwardingShared": "某个地址被超过上限的账号使用，因此已暂停通过它关联账号。这通常意味着代理、隧道或 DDoS 防护隐藏了真实 IP。",
+      "forwardingShared": "最近几乎所有玩家都来自少数几个共用地址，因此 modl 不会通过这些地址关联账号。这通常意味着代理、隧道或 DDoS 防护隐藏了真实 IP。",
       "forwardingFix": "请在你的代理、隧道或 DDoS 防护中开启真实 IP 转发 (PROXY 协议或 IP 转发)。",
       "openSettings": "打开玩家地址设置",
       "choiceTitle": "VPN 查询",
@@ -1288,6 +1289,9 @@
         },
         "backupHour": {
           "label": "夜间备份时间（小时）"
+        },
+        "maxVisitorGb": {
+          "label": "访客文件"
         }
       },
       "saveFailed": "无法保存更改。",
@@ -1409,7 +1413,8 @@
       "replays": "回放",
       "transcription": "转录",
       "voiceChat": "语音聊天",
-      "liveModeration": "实时审核"
+      "liveModeration": "实时审核",
+      "appeals": "申诉"
     },
     "saveBar": {
       "unsaved": "未保存的更改",
@@ -1496,7 +1501,6 @@
       "stateOn": "开启",
       "stateOff": "关闭",
       "loadFailed": "无法加载回放设置。",
-      "retention": "保留",
       "recording": "录制"
     },
     "transcription": {
@@ -1781,6 +1785,12 @@
       "newOption": "请先输入新选项。",
       "noComma": "复选框的选项不能包含逗号。",
       "duplicateOption": "该选项已在列表中。"
+    },
+    "appeals": {
+      "codeRequired": "游戏内申诉验证码",
+      "codeRequiredHint": "玩家需要先加入服务器获取验证码，然后才能申诉。",
+      "unlimited": "不限申诉次数",
+      "perPunishment": "每个处罚的申诉次数"
     }
   },
   "dashboard": {
@@ -2019,8 +2029,7 @@
       "tracks_other": "{{count}} 条音轨"
     },
     "automod": {
-      "title_one": "{{count}} 个自动审核事件",
-      "title_other": "{{count}} 个自动审核事件",
+      "title": "AutoMod 建议",
       "agreed": "一致",
       "disagreed": "不一致",
       "unreviewed": "未审核",
@@ -2222,7 +2231,9 @@
     "inviteOwner": "此地址属于所有者。",
     "inviteAlreadyStaff": "此地址已属于一名工作人员。",
     "invitePending": "此地址已有待接受的邀请。",
-    "inviteNoneSent": "未发送任何邀请。"
+    "inviteNoneSent": "未发送任何邀请。",
+    "formChanged": "此表单已更改。请检查“{{label}}”，然后重新提交。",
+    "visitorStorageFull": "目前无法添加附件，因为附件空间已满。你仍然可以发送不带文件的消息。"
   },
   "search": {
     "searchPlayers": "搜索玩家...",
@@ -2884,8 +2895,12 @@
       "vpnYes": "是",
       "vpnNo": "否",
       "hosting": "托管",
+      "crowded": "多人共用，不关联",
       "seen": "首次 {{first}}，最近 {{last}}，登录 {{logins}} 次",
-      "title": "地址"
+      "title": "地址",
+      "firstSeen": "首次",
+      "lastSeen": "最近",
+      "logins": "登录"
     },
     "location": "位置",
     "offenderLevel": "{{category}}：{{level}}",
@@ -2913,7 +2928,8 @@
     "linkedAccounts": "关联账号",
     "previousNames": "曾用名",
     "noRecentHistory": "没有近期记录",
-    "showAllHistory": "显示全部"
+    "showAllHistory": "显示全部",
+    "noRecentTickets": "没有近期工单"
   },
   "punishment": {
     "applied": "已应用处罚",
@@ -3095,7 +3111,7 @@
     "completeChatReport": "填写你的聊天举报",
     "completeSupportRequest": "填写你的支持请求",
     "completeTicket": "填写你的 {{type}} 工单",
-    "reportedBy": "举报人：{{name}}",
+    "openedBy": "创建者：{{name}}",
     "linkMinecraftAccount": "关联你的 Minecraft 账号",
     "staffBadge": "工作人员",
     "systemBadge": "系统",
@@ -3168,6 +3184,16 @@
       "approved": "已批准",
       "rejected": "已拒绝",
       "closed": "已关闭"
+    },
+    "alreadyAppealed": "此处罚已被申诉过。",
+    "code": {
+      "onBanScreen": "加入服务器以获取验证码。它会显示在封禁界面上。",
+      "inChat": "加入服务器以查看验证码。已经在线？请查看聊天。",
+      "afterRejoin": "重新加入服务器，即可在聊天中看到验证码。",
+      "label": "验证码",
+      "wrong": "验证码错误。",
+      "expired": "验证码已过期。",
+      "renew": "获取新验证码"
     }
   },
   "submitTicket": {
@@ -3668,6 +3694,7 @@
     "unreadable": "无法打开此文件。",
     "tooLarge": "此文件太大，无法预览。",
     "pageUnreadable": "无法显示此页面。",
-    "truncated": "仅显示前 {{size}}。"
+    "truncated": "仅显示前 {{size}}。",
+    "missing": "此文件已不存在。"
   }
 }

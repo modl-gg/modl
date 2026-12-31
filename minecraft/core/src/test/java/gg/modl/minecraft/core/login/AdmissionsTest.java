@@ -2,8 +2,10 @@ package gg.modl.minecraft.core.login;
 
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.ActivePunishments;
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -75,6 +77,6 @@ class AdmissionsTest {
 
     private static Admission admission(UUID player) {
         return new Admission(new PlayerLoginRequest(player.toString(), "modltester", "203.0.113.7", null, "hub"),
-                ActivePunishments.none(), 0L);
+                ActivePunishments.none(), 0L, Collections.<WaitingAppealCode>emptyList());
     }
 }

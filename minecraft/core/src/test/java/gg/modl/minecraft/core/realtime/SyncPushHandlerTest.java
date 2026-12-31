@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.realtime;
 
+import gg.modl.minecraft.api.http.response.WaitingAppealCode;
 import gg.modl.minecraft.core.chat.ChatCommandLogService;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.sync.MuteChannelChange;
@@ -7,8 +8,10 @@ import gg.modl.minecraft.core.sync.SyncService;
 import gg.modl.minecraft.core.sync.SyncServiceContext;
 import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.PermissionInvalidatedEvent;
+import gg.modl.proto.modl.v1.PlayerNotificationPushEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.SyncAppealCode;
 import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncRequestedEvent;
 import org.junit.jupiter.api.Test;
@@ -24,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class SyncPushHandlerTest {
     private final RecordingSync sync = new RecordingSync();
-    private final SyncPushHandler handler = new SyncPushHandler(sync, new RecordingPluginLogger(), false);
+    private final RecordingPluginLogger logger = new RecordingPluginLogger();
+    private final SyncPushHandler handler = new SyncPushHandler(sync, logger, true);
 
     @Test
     void aSyncRequestRunsAFullSyncSoANewPanelUrlApplies() {
@@ -59,6 +63,24 @@ class SyncPushHandlerTest {
                 .build());
 
         assertEquals(Collections.singletonList("channels MUTE0001 chat=true voice=false"), sync.calls);
+    }
+
+    @Test
+    void aPushedAppealCodeReachesItsPlayerAndNoLogLine() {
+        UUID player = UUID.randomUUID();
+
+        handler.receive(RealtimeEnvelope.newBuilder().setEventId("push-2")
+                .setPlayerNotificationPush(PlayerNotificationPushEvent.newBuilder()
+                        .addAppealCodes(SyncAppealCode.newBuilder().setMinecraftUuid("not a uuid")
+                                .setPunishmentId("MUTE0001").setCode("W9T4RZ"))
+                        .addAppealCodes(SyncAppealCode.newBuilder().setMinecraftUuid(player.toString())
+                                .setPunishmentId("MUTE0001").setCode("K7M2QX")))
+                .build());
+
+        assertEquals(Collections.singletonList("code K7M2QX of MUTE0001 to " + player), sync.calls);
+        assertEquals(Collections.emptyList(), logger.infos());
+        assertEquals(Collections.emptyList(), logger.warnings());
+        assertEquals(Collections.emptyList(), logger.debugs());
     }
 
     @Test
@@ -97,6 +119,11 @@ class SyncPushHandlerTest {
         @Override
         public void applyMuteChannelChange(MuteChannelChange change) {
             calls.add("channels " + change.getPunishmentId() + " chat=" + change.isChat() + " voice=" + change.isVoice());
+        }
+
+        @Override
+        public void applyAppealCode(UUID player, WaitingAppealCode code) {
+            calls.add("code " + code.getCode() + " of " + code.getPunishmentId() + " to " + player);
         }
 
         @Override

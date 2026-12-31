@@ -44,7 +44,7 @@ public final class LoginCheck {
             verdict = CompletableFuture.completedFuture(LoginVerdict.refused(messages.failure(failure)));
         }
         return verdict.thenApply(settled -> {
-            if (!settled.isAdmitted()) LoginRefusalLog.refused(logger, attempt.getUsername(), settled.refusalText());
+            if (!settled.isAdmitted()) LoginRefusalLog.refused(logger, attempt.getUsername(), settled.reasonWithoutCodes());
             return settled;
         });
     }
@@ -73,12 +73,14 @@ public final class LoginCheck {
         try {
             SimplePunishment ban = response.getActivePunishments().ban();
             if (ban != null) {
-                return LoginVerdict.refused(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN));
+                ChatText reason = punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN);
+                return LoginVerdict.refused(punishmentMessages.withAppealCodes(reason, response.getAppealCodes()), reason);
             }
             if (!response.getPendingStatWipes().isEmpty() && syncService.startStatWipesAtLogin(response.getPendingStatWipes())) {
                 return LoginVerdict.refused(messages.statWipe());
             }
-            admissions.admit(uuid, new Admission(request, response.getActivePunishments(), response.getFirstSeenAt()));
+            admissions.admit(uuid, new Admission(request, response.getActivePunishments(), response.getFirstSeenAt(),
+                    response.getAppealCodes()));
             return LoginVerdict.admitted();
         } catch (RuntimeException | LinkageError failure) {
             return LoginVerdict.refused(messages.failure(failure));
