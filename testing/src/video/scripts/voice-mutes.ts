@@ -98,14 +98,16 @@ async function recordMute(context: VideoContext, browser: PanelBrowser, origin: 
   await pointer.label(context.text(LABELS.apply));
   await take.say(context.speech(SPEECH.apply));
   await pointer.click(window.getByRole("tab", { name: "Punish", exact: true }));
-  await pointer.click(window.getByRole("button", { name: MUTE, exact: true }));
+  await pointer.click(window.getByRole("combobox", { name: "Type", exact: true }));
+  await pointer.click(page.getByRole("option", { name: MUTE, exact: true }));
   await pointer.replace(window.getByRole("spinbutton", { name: "Duration" }), HOURS);
+  await pointer.click(window.getByRole("button", { name: "More options", exact: true }));
   await pointer.type(window.getByRole("textbox", { name: "Reason (shown to player)" }), REASON);
   await take.untilSilent();
   await take.say(context.speech(SPEECH.option));
   await pointer.moveTo(await centreOf(window.getByRole("checkbox", { name: "Mute voice chat", exact: true })));
   await take.untilSilent();
-  await pointer.click(window.getByRole("button", { name: /^Apply/ }));
+  await pointer.click(window.getByRole("button", { name: /^Mute for / }));
   await pointer.click(window.getByRole("tab", { name: "History", exact: true }));
   await window.getByText(REASON).first().waitFor({ timeout: STEP_TIMEOUT_MS });
   await pointer.label(context.text(LABELS.window));

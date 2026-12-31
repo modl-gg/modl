@@ -27,7 +27,7 @@ const LABELS = {
   open: { page: "Commands", text: "Panel > Tickets: open the new report" },
   replay: { page: "Commands", text: "View replay opens the replay" },
   close: { page: "Commands", text: "Esc closes it" },
-  accept: { page: "Commands", text: "Reply as Accept" },
+  accept: { page: "Commands", text: "Pick the quick reply Accept" },
   punish: { page: "Commands", text: "apply the punishment" },
   closed: { page: "Commands", text: "Applying it closes the ticket" },
 } as const satisfies Record<string, StepLabel>;
@@ -43,7 +43,7 @@ const SPEECH = {
   firstPerson: "Switch to first person to see exactly what they saw, crosshair included.",
   free: "Or fly around freely with W, A, S, and D.",
   close: "Escape closes the replay.",
-  accept: "Back on the ticket, reply as Accept. This opens the punishment panel.",
+  accept: "Back on the ticket, pick the quick reply Accept. This opens the punishment panel.",
   punish: "Choose Cheating, pick a severity, and apply it.",
   closed: "Applying it closes the ticket, sends the reply, and bans Steve.",
 } as const;
@@ -124,14 +124,15 @@ async function punishFromTicket(context: VideoContext, take: Take): Promise<void
   await pointer.appear();
   await pointer.label(context.text(LABELS.accept));
   await take.say(context.speech(SPEECH.accept));
-  await pointer.click(page.getByRole("combobox", { name: "Reply as" }));
+  await pointer.click(page.getByRole("combobox", { name: "Quick reply" }));
   await pointer.click(page.getByRole("option", { name: "Accept", exact: true }));
-  await page.getByText(/^Punish /).first().waitFor({ timeout: 15_000 });
+  await page.getByRole("region", { name: /^Punish / }).waitFor({ timeout: 15_000 });
   await pointer.label(context.text(LABELS.punish));
   await take.say(context.speech(SPEECH.punish));
-  await pointer.click(page.getByRole("button", { name: PUNISHMENT, exact: true }));
+  await pointer.click(page.getByRole("combobox", { name: "Type", exact: true }));
+  await pointer.click(page.getByRole("option", { name: PUNISHMENT, exact: true }));
   await pointer.click(page.getByRole("radio", { name: SEVERITY, exact: true }));
-  const apply = page.getByRole("button", { name: /^Apply:/ });
+  const apply = page.getByRole("button", { name: /and close ticket$/ });
   await apply.waitFor({ timeout: 15_000 });
   await pointer.click(apply);
   await page.getByText("Punishment applied", { exact: true }).first().waitFor({ timeout: 20_000 });

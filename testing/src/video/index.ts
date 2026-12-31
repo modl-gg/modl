@@ -2,10 +2,9 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cancellable, cancellationError } from "../lib/cancellation";
 import { Environment } from "../lib/environment/environment";
-import { down, up } from "../lib/environment/lifecycle";
+import { down, requireNoEnvironment, up } from "../lib/environment/lifecycle";
 import type { Logger } from "../lib/log";
 import { productVersion } from "../lib/product";
-import { readState } from "../lib/environment/state";
 import { upOptions } from "../lib/environment/up-request";
 import { errorMessage, removePath } from "../lib/util";
 import { VIDEOS } from "./catalog";
@@ -63,11 +62,6 @@ function stepLabelProblems(video: VideoDefinition): string[] {
 function requireLabels(videos: readonly VideoDefinition[]): void {
   const problems = videos.flatMap(stepLabelProblems);
   if (problems.length > 0) throw new Error(`step labels do not match the wiki:\n${problems.join("\n")}`);
-}
-
-function requireNoEnvironment(): void {
-  const running = readState();
-  if (running) throw new Error(`the ${running.topology} topology is up; run down first (a video boots its own topology fresh and tears it down)`);
 }
 
 async function requireRealClient(videos: readonly VideoDefinition[]): Promise<void> {
@@ -205,7 +199,7 @@ async function recordVideo(video: VideoDefinition, ffmpeg: Ffmpeg, base: Omit<Re
 export async function recordVideos(selection: readonly string[], signal: AbortSignal, logger: Logger): Promise<VideoReport[]> {
   const videos = selectVideos(selection);
   requireLabels(videos);
-  requireNoEnvironment();
+  requireNoEnvironment("a video boots its own topology fresh and tears it down");
   await requireRealClient(videos);
   const ffmpeg = await resolveFfmpeg(logger, FFMPEG_DIRECTORIES);
   logger.info(`composing with ${ffmpeg.description}`);

@@ -158,6 +158,11 @@ function busyPortsProblem(busy: readonly HostPort[], holders: readonly PortHolde
   return `host ports already in use: ${ports.join(", ")}; run down, or free them`;
 }
 
+export function requireNoEnvironment(reason: string): void {
+  const running = readState();
+  if (running !== null) throw new Error(`the ${running.topology} topology is up; run down first (${reason})`);
+}
+
 export async function up(options: UpOptions, logger: Logger): Promise<UpReport> {
   forgetLogStreams();
   const definition = TOPOLOGIES[options.topology];

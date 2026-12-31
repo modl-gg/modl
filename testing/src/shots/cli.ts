@@ -5,7 +5,7 @@ import { REPORTS_DIR } from "../lib/paths";
 import type { FlowPanel } from "./flows/flow-context";
 import { runWaitingFlows, selectedFlows, writeFlowReport, type Flow } from "./flows/flows";
 import { flowPanelCount, flowsPassed, flowsToRepeat, type FlowResult } from "./flows/flow-panels";
-import { recordReplayAnimations } from "./replay-gif";
+import { recordReplayTakes } from "./replay-gif/record";
 import { cancellable, currentSignal, throwIfCancelled, uncancelled } from "../lib/cancellation";
 import { flagPositiveInteger, flagSet, flagText, parseArgs, type FlagTable, type ParsedArgs } from "../lib/cli-args";
 import { dockerResources } from "../lib/docker/docker";
@@ -28,6 +28,7 @@ import { EXAMPLE_PLAYER } from "../seed/dataset";
 const REVIEW_PORT = 18300;
 const FLOW_REPORTS = join(REPORTS_DIR, "flows");
 const SERVE_IDLE_MS = 60_000;
+const DEFAULT_REPLAY_TAKES = 3;
 const PANEL_WARM_UP = [
   "/v1/public/settings",
   "/v1/panel/auth/me",
@@ -293,10 +294,11 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
     },
   }],
   ["replay-gif", {
-    flags: {},
+    flags: { takes: "value" },
     interruptible: true,
-    execute: async (_flags, logger) => {
-      logger.info(`replay animations: ${(await recordReplayAnimations(logger)).join(", ")}`);
+    execute: async (flags, logger) => {
+      const takes = flagPositiveInteger(flags, "takes") ?? DEFAULT_REPLAY_TAKES;
+      logger.info(`replay takes: ${(await recordReplayTakes(takes, logger)).join(", ")}`);
       return 0;
     },
   }],

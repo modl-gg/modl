@@ -57,7 +57,7 @@ Built to sanction players fairly and consistently while keeping moderator discre
 - Record a player on request or with a report, then watch it in a **3D viewer in the browser**
 - Open the replay from the report, then punish from the same ticket
 
-![Watching a replay in the panel](https://raw.githubusercontent.com/modl-gg/modl/main/listings/images/panel-replay.webp)
+![Watching a replay in the panel](https://raw.githubusercontent.com/modl-gg/modl/main/listings/images/replay-duel.webp)
 
 ### Voice chat
 

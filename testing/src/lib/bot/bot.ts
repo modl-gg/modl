@@ -2,10 +2,10 @@ import mineflayer, { type Bot, type BotOptions, type ScoreBoard } from "mineflay
 import type { Logger } from "../log";
 import { plainText, sleep, truncate, type Awaitable } from "../util";
 import { z } from "zod";
+import { CombatPackets } from "./combat-packets";
+import { PlayerBody } from "./player-body";
 import { ComponentRenderer } from "./render";
 
-const DUEL_STRAFE_MS = 1100;
-const DUEL_JUMP_CHANCE = 0.3;
 const HOTBAR_SIZE = 9;
 const ATTACK_REACH = 3.2;
 
@@ -26,6 +26,8 @@ export interface BotTarget {
   port: number;
   version: string;
   joinTimeoutMs: number;
+  forwardedAs?: string;
+  staysDead?: boolean;
 }
 
 export interface CapturedMessage {
@@ -208,11 +210,14 @@ export class TestBot {
       auth: "offline",
       hideErrors: true,
       checkTimeoutInterval: 120_000,
+      respawn: this.target.staysDead !== true,
+      ...(this.target.forwardedAs === undefined ? {} : { fakeHost: this.target.forwardedAs }),
     };
     const bot = mineflayer.createBot(options);
     this.bot = bot;
     this.answerConfigurationOncePerPhase(bot);
     this.wire(bot);
+    bot.once("login", () => { new CombatPackets(bot).receivePushes(); });
     await this.awaitSpawn(bot);
     this.online = true;
     this.logger.info(`bot ${this.username} joined ${this.target.host}:${this.target.port}`);
@@ -730,6 +735,14 @@ export class TestBot {
     bot.clearControlStates();
   }
 
+  bodyFacing(opponent: string): PlayerBody {
+    return new PlayerBody(this.require(), opponent);
+  }
+
+  respawn(): void {
+    this.require().respawn();
+  }
+
   async lookAround(): Promise<void> {
     await this.whileConnected(this.require().look(Math.random() * 2 * Math.PI, (Math.random() - 0.5) * 0.6, false));
   }
@@ -748,17 +761,6 @@ export class TestBot {
     bot.setControlState("sprint", distance > ATTACK_REACH + 1);
     if (distance <= ATTACK_REACH) bot.attack(target);
     return target.username ?? null;
-  }
-
-  async duel(range: number): Promise<string | null> {
-    const target = await this.attackNearestPlayer(range);
-    if (target === null) return null;
-    const bot = this.require();
-    const strafeLeft = Math.floor(Date.now() / DUEL_STRAFE_MS) % 2 === 0;
-    bot.setControlState("left", strafeLeft);
-    bot.setControlState("right", !strafeLeft);
-    bot.setControlState("jump", Math.random() < DUEL_JUMP_CHANCE);
-    return target;
   }
 
   listPlayers(): PlayerInfo[] {
