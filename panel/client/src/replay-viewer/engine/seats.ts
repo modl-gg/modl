@@ -1,4 +1,5 @@
 import { bareName } from '../format/ids.ts';
+import { angleDelta } from './angles.ts';
 
 const DEFAULT_ATTACHMENT = 1;
 const BOAT_ATTACHMENT = 0.1875;
@@ -28,6 +29,21 @@ function attachmentOf(vehicle: string): number {
 function ridingOffsetOf(rider: string): number {
   if (rider === 'player') return PLAYER_OFFSET;
   return UNDEAD_RIDERS.has(rider) ? UNDEAD_OFFSET : 0;
+}
+
+const LOOSE_SEATS: ReadonlySet<string> = new Set(['marker', 'block_display', 'item_display', 'text_display', 'interaction', 'area_effect_cloud']);
+const MAX_RIDER_HEAD_TURN = 85;
+const COMFORTABLE_HEAD_TURN = 50;
+const RIDER_LEAN = 0.2;
+
+function turnsItsRider(vehicle: string): boolean {
+  return !LOOSE_SEATS.has(vehicle) && vehicle !== 'minecart' && !vehicle.endsWith('_minecart');
+}
+
+export function riderBodyYaw(vehicleType: string, vehicleYaw: number, bodyYaw: number, headYaw: number): number {
+  if (!turnsItsRider(bareName(vehicleType))) return bodyYaw;
+  const head = Math.max(-MAX_RIDER_HEAD_TURN, Math.min(MAX_RIDER_HEAD_TURN, angleDelta(vehicleYaw, headYaw)));
+  return headYaw - head + (Math.abs(head) > COMFORTABLE_HEAD_TURN ? head * RIDER_LEAN : 0);
 }
 
 export function seatOffset(vehicleType: string, riderType: string): number {

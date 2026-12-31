@@ -65,6 +65,8 @@ export interface TrackData {
   readonly vehicle: TimelineSeries<number | null>;
   readonly swings: Float64Array<ArrayBuffer>;
   readonly offhandSwings: Float64Array<ArrayBuffer>;
+  readonly bodyTimes: Float64Array<ArrayBuffer>;
+  readonly bodyYaws: Float64Array<ArrayBuffer>;
   readonly hurts: Float64Array<ArrayBuffer>;
   readonly deaths: Float64Array<ArrayBuffer>;
 }
@@ -213,7 +215,9 @@ const isTrack: Guard<TrackData> = (value): value is TrackData => isRecord(value)
   && value['positions'].length === value['positionTimes'].length * POSITION_STRIDE
   && series(isMetadata)(value['metadata']) && series(isEquipment)(value['equipment']) && series(arrayOf(isEffect))(value['effects'])
   && series(nullable(isAnyNumber))(value['vehicle'])
-  && isFloats(value['swings']) && isFloats(value['offhandSwings']) && isFloats(value['hurts']) && isIntervals(value['deaths']);
+  && isFloats(value['swings']) && isFloats(value['offhandSwings'])
+  && isFloats(value['bodyTimes']) && isFloats(value['bodyYaws']) && value['bodyTimes'].length === value['bodyYaws'].length
+  && isFloats(value['hurts']) && isIntervals(value['deaths']);
 
 const isBlocks: Guard<BlockChangeData> = (value): value is BlockChangeData => isRecord(value) && isFloats(value['times'])
   && value['cells'] instanceof Int32Array && value['cells'].buffer instanceof ArrayBuffer && value['cells'].length === value['times'].length * BLOCK_STRIDE;
@@ -234,7 +238,7 @@ export function timelineTransfers(data: TimelineData): ArrayBuffer[] {
   const buffers: ArrayBuffer[] = [data.blocks.times.buffer, data.blocks.cells.buffer, data.target.times.buffer, data.worlds.times.buffer, data.day.times.buffer];
   for (const track of data.tracks) {
     buffers.push(track.presence.buffer, track.positionTimes.buffer, track.positions.buffer, track.metadata.times.buffer, track.equipment.times.buffer,
-      track.effects.times.buffer, track.vehicle.times.buffer, track.swings.buffer, track.offhandSwings.buffer, track.hurts.buffer, track.deaths.buffer);
+      track.effects.times.buffer, track.vehicle.times.buffer, track.swings.buffer, track.offhandSwings.buffer, track.bodyTimes.buffer, track.bodyYaws.buffer, track.hurts.buffer, track.deaths.buffer);
   }
   for (const player of data.players.values()) buffers.push(player.times.buffer);
   return buffers;

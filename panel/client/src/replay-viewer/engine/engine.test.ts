@@ -119,6 +119,81 @@ void test('the aim of the target snaps where it was recorded, not over the idle 
   assert.equal(track.pose(2025)?.x, 0.5);
 });
 
+function look(timeMs: number, yaw: number): ReplayEventData {
+  return moveBy(timeMs, 1, 0, yaw);
+}
+
+function swing(timeMs: number, animation: 'swing_main' | 'swing_off' = 'swing_main'): ReplayEventData {
+  return { kind: 'animation', timeMs, entityId: 1, animation };
+}
+
+void test('the body of a standing player stays until the head has turned far enough', () => {
+  const track = trackOf(recorded([
+    { kind: 'spawn', timeMs: 0, entity: targetEntity() },
+    look(1000, 40),
+    look(2000, 90),
+  ]), 1);
+  assert.deepEqual([track.pose(1500)?.yaw, track.pose(1500)?.headYaw], [0, 40]);
+  assert.deepEqual([track.pose(2500)?.yaw, track.pose(2500)?.headYaw], [40, 90]);
+});
+
+void test('the body of a player turns to where they walk, forwards when they walk back', () => {
+  const steps = (dx: number): ReplayEventData[] => Array.from({ length: 40 }, (_, step) => moveBy((step + 1) * 50, 1, dx));
+  const bodyAfter = (dx: number): number => trackOf(recorded([
+    { kind: 'spawn', timeMs: 0, entity: targetEntity({ yaw: -70, headYaw: -70 }) },
+    ...steps(dx),
+  ]), 1).pose(2000)?.yaw ?? Number.NaN;
+  assert.ok(Math.abs(bodyAfter(0.2) + 90) < 0.1);
+  assert.ok(Math.abs(bodyAfter(-0.2) + 90) < 0.1);
+});
+
+void test('a swing turns the body to the aim, and the body is the same however the time was reached', () => {
+  const track = trackOf(recorded([
+    { kind: 'spawn', timeMs: 0, entity: targetEntity() },
+    look(1000, 40),
+    swing(2000),
+    look(4000, 41),
+  ]), 1);
+  const before = track.pose(1900)?.yaw;
+  assert.ok(Math.abs((track.pose(3000)?.yaw ?? 0) - 40) < 10);
+  assert.equal(track.pose(1900)?.yaw, before);
+  assert.equal(before, 0);
+});
+
+void test('the last look of a player still pulls the body along when it falls between two ticks', () => {
+  const track = trackOf(recorded([{ kind: 'spawn', timeMs: 0, entity: targetEntity() }, look(1000, 60), look(1037, 120)]), 1);
+  assert.equal(track.pose(5000)?.yaw, 70);
+});
+
+void test('the body of a removed player does not turn towards the one who comes back', () => {
+  const track = trackOf(recorded([
+    { kind: 'spawn', timeMs: 0, entity: targetEntity() },
+    { kind: 'remove', timeMs: 700, entityIds: [1] },
+    { kind: 'spawn', timeMs: 700, entity: targetEntity({ yaw: 170, headYaw: 170 }) },
+  ]), 1);
+  assert.equal(track.pose(690)?.yaw, 0);
+  assert.equal(track.pose(700)?.yaw, 170);
+});
+
+void test('a body turn after a very long rest is worked out without visiting the rest', () => {
+  const late = 4_000_000_000;
+  const started = performance.now();
+  const track = trackOf(recorded([{ kind: 'spawn', timeMs: 0, entity: targetEntity() }, look(late, 90)]), 1);
+  assert.equal(track.pose(late + 100)?.yaw, 40);
+  assert.ok(performance.now() - started < 1000);
+});
+
+void test('a held mining swing starts again only once it is halfway', () => {
+  const track = trackOf(recorded([
+    { kind: 'spawn', timeMs: 0, entity: targetEntity() },
+    ...Array.from({ length: 5 }, (_, tick) => swing(1000 + tick * 50)),
+    swing(1210, 'swing_off'),
+  ]), 1);
+  assert.equal(track.swingProgress(1150, false), 0.5);
+  assert.equal(track.swingProgress(1200, false), 0);
+  assert.equal(track.swingProgress(1210, true), null);
+});
+
 void test('an entity id used again for another entity gives two tracks', () => {
   const timeline = timelineOf([
     { kind: 'spawn', timeMs: 0, entity: entity(7, 0, { uuid: 'a' }) },
@@ -228,7 +303,7 @@ function assertNear(actual: number | undefined, expected: number): void {
   assert.ok(actual !== undefined && Math.abs(actual - expected) < 1e-9, `${String(actual)} is not ${String(expected)}`);
 }
 
-void test('a rider moves with its vehicle and keeps its own look', () => {
+void test('a rider moves and turns with its vehicle and keeps its own look', () => {
   const timeline = recorded([
     { kind: 'spawn', timeMs: 0, entity: horse() },
     { kind: 'spawn', timeMs: 0, entity: targetEntity({ yaw: 10, headYaw: 20 }) },
@@ -239,7 +314,7 @@ void test('a rider moves with its vehicle and keeps its own look', () => {
   assert.ok(pose !== null);
   assert.equal(pose.x, 5);
   assertNear(pose.y, HORSE_SEAT);
-  assert.deepEqual([pose.yaw, pose.headYaw, pose.riding, pose.onGround, pose.speed], [10, 20, true, false, 0]);
+  assert.deepEqual([pose.yaw, pose.headYaw, pose.riding, pose.onGround, pose.speed], [45, 20, true, false, 0]);
   assert.equal(timeline.entityPose(trackOf(timeline, 1), 50)?.riding, false);
 });
 

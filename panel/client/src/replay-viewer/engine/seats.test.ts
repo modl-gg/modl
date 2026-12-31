@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seatOffset } from './seats.ts';
+import { riderBodyYaw, seatOffset } from './seats.ts';
 
 const ATTACHMENTS: readonly (readonly [vehicle: string, height: number])[] = [
   ['boat', 0.1875], ['oak_boat', 0.1875], ['oak_chest_boat', 0.1875], ['bamboo_raft', 0.5], ['bamboo_chest_raft', 0.5],
@@ -16,4 +16,11 @@ void test('every vehicle family has its seat height', () => {
 void test('players and undead riders sit lower', () => {
   assert.ok(Math.abs(seatOffset('oak_boat', 'minecraft:player') - (0.1875 - 0.6)) < 1e-9);
   assert.ok(Math.abs(seatOffset('spider', 'minecraft:skeleton') - (0.77 - 0.7)) < 1e-9);
+});
+
+void test('a rider sits the way a horse or boat faces, and turns freely in a minecart', () => {
+  assert.equal(riderBodyYaw('minecraft:horse', 180, 0, 170), 180);
+  assert.equal(riderBodyYaw('oak_boat', 90, 0, 60), 90);
+  assert.equal(riderBodyYaw('minecart', 90, 10, 60), 10);
+  assert.equal(riderBodyYaw('horse', 0, 0, 120), 120 - 85 + 85 * 0.2);
 });

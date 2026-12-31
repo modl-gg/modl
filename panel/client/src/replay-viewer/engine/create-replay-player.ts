@@ -516,7 +516,7 @@ class ReplayPlayerImpl implements ReplayPlayer {
     const fogNear = uniforms.uFogNear.value;
     const viewHeight = visual.height * 1.25;
     const camera = new OrthographicCamera(-viewHeight * pixelWidth / pixelHeight / 2, viewHeight * pixelWidth / pixelHeight / 2, viewHeight / 2, -viewHeight / 2, 0.05, 32);
-    const [dx, , dz] = lookDirection(pose.yaw + PORTRAIT_TURN, 0);
+    const [dx, , dz] = lookDirection(pose.headYaw + PORTRAIT_TURN, 0);
     const center = { x: root.position.x, y: root.position.y + visual.height * 0.56, z: root.position.z };
     camera.position.set(center.x + dx * 8, center.y + 0.5, center.z + dz * 8);
     camera.lookAt(center.x, center.y, center.z);

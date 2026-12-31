@@ -13,6 +13,7 @@ import type {
 } from '../format/replay-model.ts';
 import { SparseBlockMap } from '../format/world-layout.ts';
 import type { MarkerKind, ReplayMarker } from './replay-player.ts';
+import { withBodyTurns } from './body-turns.ts';
 import { EMPTY_TARGET, NOON, TELEPORT_DISTANCE } from './replay-timeline.ts';
 import { sampleWindowMs } from './sample-window.ts';
 import { TimelineBuilder, type TimelineSeries } from './timeline.ts';
@@ -43,6 +44,7 @@ interface PositionSample {
 }
 
 const MAX_MARKERS_PER_KIND = 600;
+const SWING_REPEAT_MS = 175;
 
 function dayTime(recorded: number): number {
   if (!Number.isFinite(recorded) || recorded === -1) return NOON;
@@ -68,8 +70,9 @@ class TrackBuilder {
   readonly equipment = new TimelineBuilder<EquipmentState>();
   readonly effects = new TimelineBuilder<readonly EffectData[]>();
   readonly vehicle = new TimelineBuilder<number | null>();
-  readonly swings: number[] = [];
-  readonly offhandSwings: number[] = [];
+  private readonly swings: number[] = [];
+  private readonly offhandSwings: number[] = [];
+  private lastSwing = -Infinity;
   readonly hurts: number[] = [];
   private readonly deaths: number[] = [];
   private readonly presence: number[] = [];
@@ -95,6 +98,12 @@ class TrackBuilder {
     if (this.isOpen()) return;
     this.presence.push(time, Infinity);
     this.revive(time);
+  }
+
+  swing(time: number, offhand: boolean): void {
+    if (time - this.lastSwing < SWING_REPEAT_MS) return;
+    this.lastSwing = time;
+    (offhand ? this.offhandSwings : this.swings).push(time);
   }
 
   die(time: number): void {
@@ -151,7 +160,7 @@ class TrackBuilder {
   }
 
   build(): TrackData {
-    return {
+    return withBodyTurns({
       id: this.id,
       type: this.type,
       uuid: this.uuid,
@@ -165,9 +174,11 @@ class TrackBuilder {
       vehicle: this.vehicle.build(),
       swings: Float64Array.from(this.swings),
       offhandSwings: Float64Array.from(this.offhandSwings),
+      bodyTimes: new Float64Array(),
+      bodyYaws: new Float64Array(),
       hurts: Float64Array.from(this.hurts),
       deaths: Float64Array.from(this.deaths),
-    };
+    });
   }
 }
 
@@ -387,8 +398,8 @@ class TimelineAssembler {
       }
       case 'animation': {
         const track = this.current.get(event.entityId);
-        if (event.animation === 'swing_main') track?.swings.push(time);
-        if (event.animation === 'swing_off') track?.offhandSwings.push(time);
+        if (event.animation === 'swing_main') track?.swing(time, false);
+        if (event.animation === 'swing_off') track?.swing(time, true);
         return world;
       }
       case 'hurt':

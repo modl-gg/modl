@@ -2,7 +2,7 @@ import type { EffectData, EntityMetadataData, EquipmentSlotName, ItemStackData, 
 import type { ReplayMarker } from './replay-player.ts';
 import { Timeline, searchTimes } from './timeline.ts';
 import { angleDelta } from './angles.ts';
-import { seatOffset } from './seats.ts';
+import { riderBodyYaw, seatOffset } from './seats.ts';
 import {
   BLOCK_STRIDE,
   type BlockChangeData,
@@ -56,12 +56,13 @@ export interface TimedBlockChange {
   readonly previous: number;
 }
 
+export const TICK_MS = 50;
 export const TELEPORT_DISTANCE = 8;
-const SWING_MS = 300;
+export const SWING_MS = 300;
 const HURT_MS = 500;
 const MAX_RIDE_DEPTH = 8;
 const DISMOUNT_HOLD_MS = 1000;
-const MINECRAFT_PLAYER = 'minecraft:player';
+export const MINECRAFT_PLAYER = 'minecraft:player';
 export const NOON = 6000;
 
 export const EMPTY_TARGET: TargetSnapshot = {
@@ -105,6 +106,8 @@ export class EntityTrack {
   private readonly positions: Float64Array;
   private readonly swings: Float64Array;
   private readonly offhandSwings: Float64Array;
+  private readonly bodyTimes: Float64Array;
+  private readonly bodyYaws: Float64Array;
   private readonly hurts: Float64Array;
   private readonly deaths: Float64Array;
 
@@ -122,6 +125,8 @@ export class EntityTrack {
     this.vehicle = new Timeline(data.vehicle);
     this.swings = data.swings;
     this.offhandSwings = data.offhandSwings;
+    this.bodyTimes = data.bodyTimes;
+    this.bodyYaws = data.bodyYaws;
     this.hurts = data.hurts;
     this.deaths = data.deaths;
   }
@@ -170,7 +175,7 @@ export class EntityTrack {
       x: this.column(index, 0),
       y: this.column(index, 1),
       z: this.column(index, 2),
-      yaw: this.column(index, 3),
+      yaw: this.bodyYaw(time) ?? this.column(index, 3),
       pitch: this.column(index, 4),
       headYaw: this.column(index, 5),
       onGround: this.flag(index, POSITION_ON_GROUND),
@@ -194,7 +199,7 @@ export class EntityTrack {
       x: this.column(index, 0) + dx * t,
       y: this.column(index, 1) + dy * t,
       z: this.column(index, 2) + dz * t,
-      yaw: lerpAngle(this.column(index, 3), this.column(next, 3), t),
+      yaw: this.bodyYaw(time) ?? lerpAngle(this.column(index, 3), this.column(next, 3), t),
       pitch: this.column(index, 4) + (this.column(next, 4) - this.column(index, 4)) * t,
       headYaw: lerpAngle(this.column(index, 5), this.column(next, 5), t),
       onGround: this.flag(next, POSITION_ON_GROUND),
@@ -202,6 +207,15 @@ export class EntityTrack {
       walkDistance: distance + horizontal * t,
       riding: false,
     };
+  }
+
+  private bodyYaw(time: number): number | null {
+    const index = Math.max(0, searchTimes(this.bodyTimes, time));
+    const yaw = this.bodyYaws[index];
+    if (yaw === undefined) return null;
+    const nextTime = this.bodyTimes[index + 1];
+    const elapsed = nextTime === undefined ? 0 : time - (nextTime - TICK_MS);
+    return elapsed <= 0 ? yaw : lerpAngle(yaw, this.bodyYaws[index + 1] ?? yaw, elapsed / TICK_MS);
   }
 
   swingProgress(time: number, offhand: boolean): number | null {
@@ -324,10 +338,17 @@ export class ReplayTimeline {
   entityPose(track: EntityTrack, time: number): EntityPose | null {
     const own = track.pose(time);
     if (own === null) return null;
-    const seat = this.seatPosition(track, track.vehicle.at(time) ?? null, time, true);
-    if (seat !== null) return { ...own, ...seat, onGround: false, speed: 0, riding: true };
+    const vehicleId = track.vehicle.at(time) ?? null;
+    const seat = this.seatPosition(track, vehicleId, time, true);
+    if (seat !== null) return { ...own, ...seat, yaw: this.riderYaw(track, own, vehicleId, time), onGround: false, speed: 0, riding: true };
     const left = this.dismountPosition(track, time);
     return left === null ? own : { ...own, ...left, onGround: false, speed: 0 };
+  }
+
+  private riderYaw(rider: EntityTrack, own: EntityPose, vehicleId: number | null, time: number): number {
+    const vehicle = vehicleId === null || rider.type !== MINECRAFT_PLAYER ? null : this.entity(vehicleId, time);
+    const pose = vehicle?.pose(time) ?? null;
+    return vehicle === null || pose === null ? own.yaw : riderBodyYaw(vehicle.type, pose.yaw, own.yaw, own.headYaw);
   }
 
   private seatPosition(rider: EntityTrack, firstVehicle: number | null, time: number, presentOnly: boolean): Position | null {
