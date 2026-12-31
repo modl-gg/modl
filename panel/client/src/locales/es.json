@@ -527,6 +527,9 @@
       "editSection": "Editar sección",
       "addSection": "Añadir sección",
       "sectionTitle": "Título de la sección",
+      "section": "Sección",
+      "hiddenByDefault": "Oculto por defecto",
+      "hideByDefault": "Ocultar por defecto",
       "hideByDefaultDesc": "La sección permanece oculta hasta que una opción de campo la revele.",
       "bugReport": "Reporte de bug",
       "supportRequest": "Solicitud de soporte",
@@ -557,10 +560,8 @@
       "ticketTypes": "Tipos de ticket aplicables",
       "dropFieldHere": "Soltar campo aquí",
       "addField": "Añadir campo",
-      "optionNavigationOptional": "Navegación por opciones (Opcional)",
-      "optionNavigationDesc": "Configura qué sección oculta se mostrará cuando se seleccione cada opción.",
       "noNavigation": "Sin sección",
-      "checkedOption": "Marcado",
+      "showsSection": "Muestra la sección",
       "badgeClose": "Cierra",
       "badgePunish": "Sanciona",
       "badgePardon": "Perdona",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "¿Estás seguro de que quieres eliminar la sección \"{{title}}\"?",
       "deleteQuickResponseConfirm": "¿Estás seguro de que quieres eliminar la respuesta rápida \"{{name}}\"?",
       "removeAIPunishmentConfirm": "¿Estás seguro de que quieres eliminar \"{{name}}\" de los tipos de sanción de IA?",
-      "fieldDescriptionPlaceholder": "Descripción del campo...",
-      "fieldDialogDesc": "Configura un campo para este formulario de ticket.",
       "noLabels": "Aún no hay etiquetas.",
       "labelColor": "Color de la etiqueta",
       "customColor": "Color personalizado",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanente hasta que cambie el nombre",
       "permanentUntilSkinChange": "Permanente hasta que cambie la skin",
       "isAppealable": "Los jugadores pueden apelar",
-      "addSection": "Agregar sección",
       "defaultAppealFormNote": "Los jugadores usarán el formulario de apelación predeterminado",
       "updatePunishmentTypeFailed": "No se pudo actualizar el tipo de sanción",
       "uploadFailed": "Error al subir",
@@ -951,22 +949,6 @@
       "lengthBan": "Ban de {{length}}",
       "lengthMute": "Silenciamiento de {{length}}",
       "lengthNotSet": "Sin definir"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Oculto por defecto",
-      "addFieldTitle": "Añadir campo al formulario de apelación",
-      "editFieldTitle": "Editar campo del formulario de apelación",
-      "fieldDialogDesc": "Configura un campo personalizado para el formulario de apelación de este tipo de sanción.",
-      "fieldLabelPlaceholder": "ej. Motivo de la apelación",
-      "fieldDescriptionPlaceholder": "Texto de ayuda para este campo",
-      "section": "Sección",
-      "selectSection": "Selecciona una sección",
-      "optionNavigationDesc": "Configura qué sección se mostrará cuando se seleccione cada opción.",
-      "noNavigation": "Sin navegación",
-      "updateField": "Actualizar campo",
-      "sectionTitlePlaceholder": "Introduce el título de la sección",
-      "sectionDescriptionPlaceholder": "Introduce la descripción de la sección",
-      "hideByDefault": "Ocultar por defecto"
     },
     "password": {
       "title": "Contraseña",
@@ -1793,7 +1775,8 @@
       "fields": "Rellena primero los campos.",
       "turnOn": "Activa primero «{{name}}».",
       "newOption": "Escribe primero una opción nueva.",
-      "noComma": "Las opciones de casillas no pueden contener una coma."
+      "noComma": "Las opciones de casillas no pueden contener una coma.",
+      "duplicateOption": "Esta opción ya está en la lista."
     }
   },
   "dashboard": {

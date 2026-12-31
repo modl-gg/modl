@@ -527,6 +527,9 @@
       "editSection": "セクションを編集",
       "addSection": "セクションを追加",
       "sectionTitle": "セクションのタイトル",
+      "section": "セクション",
+      "hiddenByDefault": "デフォルトで非表示",
+      "hideByDefault": "デフォルトで非表示にする",
       "hideByDefaultDesc": "セクションはフィールドオプションによって開示されるまで非表示のままになります。",
       "bugReport": "バグ報告",
       "supportRequest": "サポート依頼",
@@ -557,10 +560,8 @@
       "ticketTypes": "適用可能なチケットタイプ",
       "dropFieldHere": "ここにフィールドをドロップ",
       "addField": "フィールドを追加",
-      "optionNavigationOptional": "オプションによるナビゲーション (任意)",
-      "optionNavigationDesc": "各オプションが選択されたときに、どの非表示セクションを開示するかを設定します。",
       "noNavigation": "セクションなし",
-      "checkedOption": "選択済み",
+      "showsSection": "表示するセクション",
       "badgeClose": "クローズ",
       "badgePunish": "処罰",
       "badgePardon": "解除",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "本当にセクション「{{title}}」を削除しますか？",
       "deleteQuickResponseConfirm": "本当にクイック返信「{{name}}」を削除しますか？",
       "removeAIPunishmentConfirm": "本当に「{{name}}」を AI 処罰タイプから削除しますか？",
-      "fieldDescriptionPlaceholder": "フィールドの説明...",
-      "fieldDialogDesc": "このチケットフォームのフィールドを設定します。",
       "noLabels": "ラベルはまだありません。",
       "labelColor": "ラベルの色",
       "customColor": "カスタムカラー",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "名前が変わるまで永久",
       "permanentUntilSkinChange": "スキンが変わるまで永久",
       "isAppealable": "プレイヤーは異議申し立てができる",
-      "addSection": "セクションを追加",
       "defaultAppealFormNote": "プレイヤーはデフォルトの異議申し立てフォームを使用します。",
       "updatePunishmentTypeFailed": "処罰タイプを更新できませんでした",
       "uploadFailed": "アップロード失敗",
@@ -951,22 +949,6 @@
       "lengthBan": "{{length}}のBAN",
       "lengthMute": "{{length}}のミュート",
       "lengthNotSet": "未設定"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "デフォルトで非表示",
-      "addFieldTitle": "異議申し立てフォームのフィールドを追加",
-      "editFieldTitle": "異議申し立てフォームのフィールドを編集",
-      "fieldDialogDesc": "この処罰タイプの異議申し立てフォームにカスタムフィールドを設定します。",
-      "fieldLabelPlaceholder": "例: 異議申し立ての理由",
-      "fieldDescriptionPlaceholder": "このフィールドのヘルプテキスト",
-      "section": "セクション",
-      "selectSection": "セクションを選択",
-      "optionNavigationDesc": "各オプションが選択されたときに表示するセクションを設定します。",
-      "noNavigation": "ナビゲーションなし",
-      "updateField": "フィールドを更新",
-      "sectionTitlePlaceholder": "セクションのタイトルを入力",
-      "sectionDescriptionPlaceholder": "セクションの説明を入力",
-      "hideByDefault": "デフォルトで非表示にする"
     },
     "password": {
       "title": "パスワード",
@@ -1792,7 +1774,8 @@
       "fields": "先に項目を入力してください。",
       "turnOn": "先に「{{name}}」をオンにしてください。",
       "newOption": "先に新しい選択肢を入力してください。",
-      "noComma": "チェックボックスの選択肢にカンマは使えません。"
+      "noComma": "チェックボックスの選択肢にカンマは使えません。",
+      "duplicateOption": "この選択肢はすでにリストにあります。"
     }
   },
   "dashboard": {

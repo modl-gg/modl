@@ -527,6 +527,9 @@
       "editSection": "编辑版块",
       "addSection": "添加版块",
       "sectionTitle": "版块标题",
+      "section": "版块",
+      "hiddenByDefault": "默认隐藏",
+      "hideByDefault": "默认隐藏",
       "hideByDefaultDesc": "版块保持隐藏状态，直到通过字段选项显现出来。",
       "bugReport": "Bug 报告",
       "supportRequest": "支持请求",
@@ -557,10 +560,8 @@
       "ticketTypes": "适用的工单类型",
       "dropFieldHere": "拖放字段到此处",
       "addField": "添加字段",
-      "optionNavigationOptional": "选项跳转（可选）",
-      "optionNavigationDesc": "配置选中每个选项时要显现的隐藏版块。",
       "noNavigation": "无版块",
-      "checkedOption": "已勾选",
+      "showsSection": "显示版块",
       "badgeClose": "关闭",
       "badgePunish": "处罚",
       "badgePardon": "撤销",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "你确定要删除版块“{{title}}”吗？",
       "deleteQuickResponseConfirm": "你确定要删除快捷回复“{{name}}”吗？",
       "removeAIPunishmentConfirm": "你确定要将“{{name}}”从 AI 处罚类型中移除吗？",
-      "fieldDescriptionPlaceholder": "字段描述...",
-      "fieldDialogDesc": "为此工单表单配置一个字段。",
       "noLabels": "暂无标签。",
       "labelColor": "标签颜色",
       "customColor": "自定义颜色",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "永久，直至更改名称",
       "permanentUntilSkinChange": "永久，直至更改皮肤",
       "isAppealable": "玩家可以申诉",
-      "addSection": "添加版块",
       "defaultAppealFormNote": "玩家使用默认的申诉表单。",
       "updatePunishmentTypeFailed": "无法更新处罚类型",
       "uploadFailed": "上传失败",
@@ -951,22 +949,6 @@
       "lengthBan": "封禁 {{length}}",
       "lengthMute": "禁言 {{length}}",
       "lengthNotSet": "未设置"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "默认隐藏",
-      "addFieldTitle": "添加申诉表单字段",
-      "editFieldTitle": "编辑申诉表单字段",
-      "fieldDialogDesc": "为此处罚类型的申诉表单配置自定义字段。",
-      "fieldLabelPlaceholder": "例如：申诉理由",
-      "fieldDescriptionPlaceholder": "此字段的帮助文本",
-      "section": "版块",
-      "selectSection": "选择版块",
-      "optionNavigationDesc": "配置选中每个选项时要显示的版块。",
-      "noNavigation": "无跳转",
-      "updateField": "更新字段",
-      "sectionTitlePlaceholder": "输入版块标题",
-      "sectionDescriptionPlaceholder": "输入版块描述",
-      "hideByDefault": "默认隐藏"
     },
     "password": {
       "title": "密码",
@@ -1792,7 +1774,8 @@
       "fields": "请先填写各字段。",
       "turnOn": "请先开启“{{name}}”。",
       "newOption": "请先输入新选项。",
-      "noComma": "复选框的选项不能包含逗号。"
+      "noComma": "复选框的选项不能包含逗号。",
+      "duplicateOption": "该选项已在列表中。"
     }
   },
   "dashboard": {

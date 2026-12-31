@@ -43,8 +43,17 @@ function fitsFieldType(type: FormFieldType, option: string): boolean {
   return type !== 'checkboxes' || !option.includes(CHECKBOX_VALUE_SEPARATOR);
 }
 
+export type OptionProblem = 'duplicateOption' | 'noComma';
+
+export function optionProblem(type: FormFieldType, options: readonly string[], index: number): OptionProblem | null {
+  const option = options[index]?.trim() ?? '';
+  if (option === '') return null;
+  if (options.slice(0, index).some((earlier) => earlier.trim() === option)) return 'duplicateOption';
+  return fitsFieldType(type, option) ? null : 'noComma';
+}
+
 export function optionsAcceptable(type: FormFieldType, options: readonly string[]): boolean {
-  return options.length > 0 && options.every((option) => fitsFieldType(type, option));
+  return normalizedOptions(options).length > 0 && options.every((_, index) => optionProblem(type, options, index) === null);
 }
 
 export type NewOptionProblem = 'newOption' | 'noComma';
@@ -60,13 +69,23 @@ export function navigationChoiceValues(type: FormFieldType, options: readonly st
   return hasChoices(type) ? normalizedOptions(options) : [];
 }
 
+function keptTargets(
+  mapping: Readonly<Record<string, string>>,
+  keeps: (choice: string, sectionId: string) => boolean,
+): Record<string, string> | undefined {
+  const entries = Object.entries(mapping).filter(([choice, sectionId]) => keeps(choice, sectionId));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+export function withoutTarget(mapping: Readonly<Record<string, string>>, removed: string): Record<string, string> | undefined {
+  return keptTargets(mapping, (_, sectionId) => sectionId !== removed);
+}
+
 export function navigationTargets(
   mapping: Readonly<Record<string, string>>,
   choiceValues: readonly string[],
 ): Record<string, string> | undefined {
-  const entries = Object.entries(mapping).filter(([choice, sectionId]) =>
-    choiceValues.includes(choice) && sectionId !== '' && sectionId !== NO_NAVIGATION);
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+  return keptTargets(mapping, (choice, sectionId) => choiceValues.includes(choice) && sectionId !== '' && sectionId !== NO_NAVIGATION);
 }
 
 export interface NavigableOption {
@@ -95,7 +114,7 @@ export function optionNavigationOf(
 
 export function isFieldDraftComplete(draft: FormFieldDraft<FormFieldType>): boolean {
   if (draft.label.trim() === '') return false;
-  return !hasChoices(draft.type) || optionsAcceptable(draft.type, normalizedOptions(draft.options));
+  return !hasChoices(draft.type) || optionsAcceptable(draft.type, draft.options);
 }
 
 export function submittedFormField<Type extends FormFieldType>(draft: FormFieldDraft<Type>): FormFieldShape<Type> {
@@ -109,7 +128,10 @@ export function submittedFormField<Type extends FormFieldType>(draft: FormFieldD
     options: hasChoices(draft.type) ? options : undefined,
     order: draft.order,
     sectionId: draft.sectionId || undefined,
-    optionSectionMapping: navigationTargets(draft.optionNavigation, navigationChoiceValues(draft.type, options)),
+    optionSectionMapping: navigationTargets(
+      withoutTarget(draft.optionNavigation, draft.sectionId) ?? {},
+      navigationChoiceValues(draft.type, options),
+    ),
   };
 }
 

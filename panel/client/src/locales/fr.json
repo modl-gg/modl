@@ -527,6 +527,9 @@
       "editSection": "Modifier la section",
       "addSection": "Ajouter une section",
       "sectionTitle": "Titre de la section",
+      "section": "Section",
+      "hiddenByDefault": "Masqué par défaut",
+      "hideByDefault": "Masquer par défaut",
       "hideByDefaultDesc": "La section reste masquée jusqu'à ce qu'elle soit révélée par l'option d'un champ.",
       "bugReport": "Rapport de bug",
       "supportRequest": "Demande de support",
@@ -557,10 +560,8 @@
       "ticketTypes": "Types de tickets applicables",
       "dropFieldHere": "Déposer le champ ici",
       "addField": "Ajouter un champ",
-      "optionNavigationOptional": "Navigation d'option (facultatif)",
-      "optionNavigationDesc": "Configurez quelle section masquée révéler lorsque chaque option est sélectionnée.",
       "noNavigation": "Aucune section",
-      "checkedOption": "Coché",
+      "showsSection": "Affiche la section",
       "badgeClose": "Ferme",
       "badgePunish": "Sanctionne",
       "badgePardon": "Gracie",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Êtes-vous sûr de vouloir supprimer la section \"{{title}}\" ?",
       "deleteQuickResponseConfirm": "Êtes-vous sûr de vouloir supprimer la réponse rapide \"{{name}}\" ?",
       "removeAIPunishmentConfirm": "Êtes-vous sûr de vouloir retirer \"{{name}}\" des types de sanctions IA ?",
-      "fieldDescriptionPlaceholder": "Description du champ...",
-      "fieldDialogDesc": "Configurez un champ pour ce formulaire de ticket.",
       "noLabels": "Aucune étiquette pour le moment.",
       "labelColor": "Couleur de l'étiquette",
       "customColor": "Couleur personnalisée",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanent jusqu'au changement de pseudo",
       "permanentUntilSkinChange": "Permanent jusqu'au changement de skin",
       "isAppealable": "Les joueurs peuvent faire appel",
-      "addSection": "Ajouter une section",
       "defaultAppealFormNote": "Les joueurs utilisent le formulaire d'appel par défaut.",
       "updatePunishmentTypeFailed": "Impossible de mettre à jour le type de sanction",
       "uploadFailed": "Échec du téléversement",
@@ -951,22 +949,6 @@
       "lengthBan": "Bannissement de {{length}}",
       "lengthMute": "Mute de {{length}}",
       "lengthNotSet": "Non définie"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Masqué par défaut",
-      "addFieldTitle": "Ajouter un champ au formulaire d'appel",
-      "editFieldTitle": "Modifier un champ du formulaire d'appel",
-      "fieldDialogDesc": "Configurez un champ personnalisé pour le formulaire d'appel de ce type de sanction.",
-      "fieldLabelPlaceholder": "ex : Motif de l'appel",
-      "fieldDescriptionPlaceholder": "Texte d'aide pour ce champ",
-      "section": "Section",
-      "selectSection": "Sélectionner une section",
-      "optionNavigationDesc": "Configurez quelle section afficher lorsque chaque option est sélectionnée.",
-      "noNavigation": "Aucune navigation",
-      "updateField": "Mettre à jour le champ",
-      "sectionTitlePlaceholder": "Saisissez le titre de la section",
-      "sectionDescriptionPlaceholder": "Saisissez la description de la section",
-      "hideByDefault": "Masquer par défaut"
     },
     "password": {
       "title": "Mot de passe",
@@ -1793,7 +1775,8 @@
       "fields": "Remplissez d'abord les champs.",
       "turnOn": "Activez d'abord « {{name}} ».",
       "newOption": "Saisissez d'abord une nouvelle option.",
-      "noComma": "Les options des cases à cocher ne peuvent pas contenir de virgule."
+      "noComma": "Les options des cases à cocher ne peuvent pas contenir de virgule.",
+      "duplicateOption": "Cette option est déjà dans la liste."
     }
   },
   "dashboard": {

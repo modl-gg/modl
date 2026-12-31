@@ -1,3 +1,4 @@
+import { withoutTarget } from '@/features/form/form-field-editing.ts';
 import { movedItem, renumbered } from '@/lib/sorting/move-item.ts';
 
 export const UNSECTIONED = '';
@@ -72,7 +73,7 @@ export function moveFieldToSection<Field extends LayoutField, Section extends La
   const source = sectionFields(form, sectionOf(moved)).filter((field) => field.id !== fieldId);
   const target = sectionFields(form, toSectionId);
   const insertAt = Math.min(targetIndex ?? target.length, target.length);
-  const placedTarget = [...target.slice(0, insertAt), { ...moved, sectionId: toSectionId }, ...target.slice(insertAt)];
+  const placedTarget = [...target.slice(0, insertAt), { ...withoutSectionTarget(moved, toSectionId), sectionId: toSectionId }, ...target.slice(insertAt)];
   return withSectionFields(form, [...renumbered(source), ...renumbered(placedTarget)]);
 }
 
@@ -93,8 +94,7 @@ function endOfSection(form: FormLayout<LayoutField, LayoutSection>, sectionId: s
 function withoutSectionTarget<Field extends LayoutField>(field: Field, sectionId: string): Field {
   const mapping = field.optionSectionMapping;
   if (mapping === undefined || !Object.values(mapping).includes(sectionId)) return field;
-  const kept = Object.entries(mapping).filter(([, target]) => target !== sectionId);
-  return { ...field, optionSectionMapping: kept.length > 0 ? Object.fromEntries(kept) : undefined };
+  return { ...field, optionSectionMapping: withoutTarget(mapping, sectionId) };
 }
 
 export function removeSection<Field extends LayoutField, Section extends LayoutSection, Form extends FormLayout<Field, Section>>(

@@ -1331,20 +1331,6 @@ settings.ai.statusReady ea304159bd409cd3
 settings.ai.tabs.reports dacca3cba3f346a4
 settings.ai.test 5bcf311b19d80c56
 settings.ai.title 8791254537f430ca
-settings.appealFormEditor.addFieldTitle ca28175c425f8990
-settings.appealFormEditor.editFieldTitle 3163500d3b989703
-settings.appealFormEditor.fieldDescriptionPlaceholder 07b9a9d5009dbb0d
-settings.appealFormEditor.fieldDialogDesc 10a9808f14008c63
-settings.appealFormEditor.fieldLabelPlaceholder 9fc12e99b230efdf
-settings.appealFormEditor.hiddenByDefault 0f50d333aaf17a18
-settings.appealFormEditor.hideByDefault c9591037bcb03d9e
-settings.appealFormEditor.noNavigation b27b3ef047cd8c82
-settings.appealFormEditor.optionNavigationDesc 79cc8125399d50c0
-settings.appealFormEditor.section dfca5da56b8cdb62
-settings.appealFormEditor.sectionDescriptionPlaceholder a01506c51b3a5f4e
-settings.appealFormEditor.sectionTitlePlaceholder 1a037ec297d91c2a
-settings.appealFormEditor.selectSection 61f8cdc42f88166b
-settings.appealFormEditor.updateField 69be9513aaef6d66
 settings.authenticator.codesDesc ca78950db84a1de0
 settings.authenticator.codesRemaining_one ccdaecaaba4eb601
 settings.authenticator.codesRemaining_other f43f61ba5b49e21d
@@ -1769,6 +1755,7 @@ settings.needs.aiProvider ebfa94dccdc66baa
 settings.needs.chatLogging 40ed4d6ad04ce40b
 settings.needs.connectionTest 993e07bfbe2ea5b3
 settings.needs.defaultTheme 41935a995a31654d
+settings.needs.duplicateOption a9ac4e9d3311ad35
 settings.needs.fields 21610d89a29438ef
 settings.needs.includedIn e0b667d8f1d4eeb8
 settings.needs.lastingType e6def6c4816c10cf
@@ -1795,7 +1782,6 @@ settings.needs.webhookOn 1765a06f1306c0aa
 settings.needs.webhookSaved 82ce43b0ea5f3c99
 settings.needs.webhookUrl 0668eef140bd9d8c
 settings.operatorLimits.managedBy cdb6465702edd8e2
-settings.page.addSection 7c3690997f72c2ea
 settings.page.apiKey 16f0ee47f993d627
 settings.page.appealForm 92211af1642155aa
 settings.page.canBeAltBlocking 246bf2c759b59d17
@@ -2433,7 +2419,6 @@ settings.tickets.badgeReject 5134a4ef3ae0843b
 settings.tickets.bugReport a79b02e8595f17a8
 settings.tickets.categoryName 73ddd937c98b5494
 settings.tickets.categoryNamePlaceholder 68b8fe6e8a3665b5
-settings.tickets.checkedOption 0efd92a335901ac9
 settings.tickets.choosePunishmentType 1c747943ea556351
 settings.tickets.closeTicketOnResponse 18d825d2bf24c3e9
 settings.tickets.customColor a5f69a181be08410
@@ -2457,8 +2442,6 @@ settings.tickets.editQuickResponse 6ecbd523183df011
 settings.tickets.editSection 6c8eba1ca67ee406
 settings.tickets.enableAIModeration 8c553a3aa17a18ec
 settings.tickets.enableAutomatedActions 357a5ec282785e81
-settings.tickets.fieldDescriptionPlaceholder 0e1063e40ffc0943
-settings.tickets.fieldDialogDesc 0086001a4a7a0111
 settings.tickets.fieldLabel 8f5e3a6a7a8aef4d
 settings.tickets.fieldLabelPlaceholder dbdd9d739b14f852
 settings.tickets.fieldType 01f04ff7af85bc8c
@@ -2470,6 +2453,8 @@ settings.tickets.fieldTypeFileUpload e6ea204fbcb07682
 settings.tickets.fieldTypeMultipleChoice 45a76a9d2e7af252
 settings.tickets.fieldTypeText 71988c4d8e0803ba
 settings.tickets.fieldTypeTextarea baa4ea8fcdcb8eec
+settings.tickets.hiddenByDefault 0f50d333aaf17a18
+settings.tickets.hideByDefault c9591037bcb03d9e
 settings.tickets.hideByDefaultDesc a38d9b180cdd565d
 settings.tickets.labelColor 879aa72b2d84b8c2
 settings.tickets.labelNamePlaceholder a11453625d54589f
@@ -2479,8 +2464,6 @@ settings.tickets.noLabels a3a46c677b678867
 settings.tickets.noNavigation c02b9689b3e17948
 settings.tickets.noSectionsYet c36af85b57b103cd
 settings.tickets.optionN 8eddcc618b6c3176
-settings.tickets.optionNavigationDesc d672b250a5d22bcc
-settings.tickets.optionNavigationOptional 5e9593cb3948d4e7
 settings.tickets.options d0db8b5e364b6989
 settings.tickets.removeAIPunishmentConfirm 861b76988ab05af8
 settings.tickets.removeAIPunishmentTitle d47f2fc931f49113
@@ -2490,9 +2473,11 @@ settings.tickets.requireEmailForCreation aa74f2cd39b339e6
 settings.tickets.required 4850b174b713d88c
 settings.tickets.responseMessage 2f77668a9dfbf8d5
 settings.tickets.responseMessagePlaceholder e9b11e0d90071446
+settings.tickets.section dfca5da56b8cdb62
 settings.tickets.sectionTitle 13666ca7642bf869
 settings.tickets.selectPunishmentType c410f6844b5481f6
 settings.tickets.showPunishmentInterface 0556ea43b00acdb1
+settings.tickets.showsSection b2007243dc699ceb
 settings.tickets.staffApplication fcb4d6008a525430
 settings.tickets.supportRequest 5fa83e47d19e13ea
 settings.tickets.ticketTypes 4b3d0f8026ec3749

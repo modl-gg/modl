@@ -97,7 +97,7 @@ export function ListRow({ ref, number, title, description, href, onOpen, column,
       {number !== undefined && <span className="w-6 shrink-0 text-right font-mono text-label text-muted-foreground">{number}</span>}
       <div className="min-w-0 flex-1 wrap-anywhere">
         <div className="text-sm font-medium"><RowTitle title={title} href={href} onOpen={onOpen} /></div>
-        {description !== undefined && description !== '' && <p className="line-clamp-2 text-label text-muted-foreground">{description}</p>}
+        {description !== undefined && description !== '' && <p className="line-clamp-2 max-w-2xl text-label text-muted-foreground">{description}</p>}
       </div>
       <div className={cn('flex items-center justify-between gap-3', column === undefined ? 'shrink-0' : COLUMN_CLASSES)}>
         {column !== undefined && <div className="flex min-w-0 flex-wrap gap-x-2 wrap-anywhere text-label text-muted-foreground max-sm:justify-end">{column}</div>}

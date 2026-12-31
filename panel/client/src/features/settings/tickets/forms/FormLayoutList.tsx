@@ -23,7 +23,6 @@ export interface CardField extends LayoutField {
 export interface CardSection {
   id: string;
   title: string;
-  description?: string | undefined;
   hideByDefault?: boolean | undefined;
 }
 
@@ -190,8 +189,8 @@ export function FormSectionGroup<Field extends CardField, Section extends CardSe
       dragging={sortable.isDragging}
       title={section.title}
       count={fields.length}
-      meta={section.hideByDefault === true && <Badge variant="outline">{t('settings.appealFormEditor.hiddenByDefault')}</Badge>}
-      description={section.description}
+      meta={section.hideByDefault === true && <Badge variant="outline">{t('settings.tickets.hiddenByDefault')}</Badge>}
+      column={fields.length > 0 ? t('table.type') : undefined}
       actions={canModify && (
         <div className="flex shrink-0 gap-2">
           <IconAction variant="secondary" icon={Plus} label={t('settings.tickets.addField')} onClick={() => { onAddField(section.id); }} />

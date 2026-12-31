@@ -527,6 +527,9 @@
       "editSection": "Sectie bewerken",
       "addSection": "Sectie toevoegen",
       "sectionTitle": "Sectietitel",
+      "section": "Sectie",
+      "hiddenByDefault": "Standaard verborgen",
+      "hideByDefault": "Standaard verbergen",
       "hideByDefaultDesc": "De sectie blijft verborgen totdat een veldoptie deze zichtbaar maakt.",
       "bugReport": "Bugrapport",
       "supportRequest": "Ondersteuningsverzoek",
@@ -557,10 +560,8 @@
       "ticketTypes": "Van toepassing zijnde tickettypes",
       "dropFieldHere": "Veld hier neerzetten",
       "addField": "Veld toevoegen",
-      "optionNavigationOptional": "Optienavigatie (Optioneel)",
-      "optionNavigationDesc": "Stel in welke verborgen sectie zichtbaar wordt wanneer een optie wordt geselecteerd.",
       "noNavigation": "Geen sectie",
-      "checkedOption": "Aangevinkt",
+      "showsSection": "Toont sectie",
       "badgeClose": "Sluit",
       "badgePunish": "Bestraft",
       "badgePardon": "Scheldt kwijt",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Weet je zeker dat je de sectie \"{{title}}\" wilt verwijderen?",
       "deleteQuickResponseConfirm": "Weet je zeker dat je het snelle antwoord \"{{name}}\" wilt verwijderen?",
       "removeAIPunishmentConfirm": "Weet je zeker dat je \"{{name}}\" wilt verwijderen uit de AI-straftypen?",
-      "fieldDescriptionPlaceholder": "Veldbeschrijving...",
-      "fieldDialogDesc": "Configureer een veld voor dit ticketformulier.",
       "noLabels": "Nog geen labels.",
       "labelColor": "Labelkleur",
       "customColor": "Aangepaste kleur",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanent totdat de naam verandert",
       "permanentUntilSkinChange": "Permanent totdat de skin verandert",
       "isAppealable": "Spelers kunnen in beroep gaan",
-      "addSection": "Sectie toevoegen",
       "defaultAppealFormNote": "Spelers gebruiken het standaard beroepsformulier.",
       "updatePunishmentTypeFailed": "Straftype kon niet worden bijgewerkt",
       "uploadFailed": "Upload mislukt",
@@ -951,22 +949,6 @@
       "lengthBan": "{{length}} ban",
       "lengthMute": "{{length}} mute",
       "lengthNotSet": "Niet ingesteld"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Standaard verborgen",
-      "addFieldTitle": "Veld aan beroepsformulier toevoegen",
-      "editFieldTitle": "Veld van beroepsformulier bewerken",
-      "fieldDialogDesc": "Stel een aangepast veld in voor het beroepsformulier van dit straftype.",
-      "fieldLabelPlaceholder": "bijv. Reden van beroep",
-      "fieldDescriptionPlaceholder": "Hulptekst voor dit veld",
-      "section": "Sectie",
-      "selectSection": "Sectie selecteren",
-      "optionNavigationDesc": "Stel in welke sectie wordt getoond wanneer een optie wordt geselecteerd.",
-      "noNavigation": "Geen navigatie",
-      "updateField": "Veld bijwerken",
-      "sectionTitlePlaceholder": "Voer een sectietitel in",
-      "sectionDescriptionPlaceholder": "Voer een sectiebeschrijving in",
-      "hideByDefault": "Standaard verbergen"
     },
     "password": {
       "title": "Wachtwoord",
@@ -1792,7 +1774,8 @@
       "fields": "Vul eerst de velden in.",
       "turnOn": "Zet eerst ‘{{name}}’ aan.",
       "newOption": "Typ eerst een nieuwe optie.",
-      "noComma": "Opties voor selectievakjes mogen geen komma bevatten."
+      "noComma": "Opties voor selectievakjes mogen geen komma bevatten.",
+      "duplicateOption": "Deze optie staat al in de lijst."
     }
   },
   "dashboard": {

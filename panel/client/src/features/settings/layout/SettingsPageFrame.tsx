@@ -10,6 +10,7 @@ import type { WikiLink } from '@/lib/wiki-links';
 
 interface PageFrame {
   actionSlot: HTMLElement | null;
+  destructiveSlot: HTMLElement | null;
   canModify: boolean;
 }
 
@@ -32,7 +33,8 @@ interface SettingsPageFrameProps {
 export function SettingsPageFrame({ title, help, back, canModify, children }: SettingsPageFrameProps) {
   const { t } = useTranslation();
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
-  const frame = useMemo(() => ({ actionSlot, canModify }), [actionSlot, canModify]);
+  const [destructiveSlot, setDestructiveSlot] = useState<HTMLDivElement | null>(null);
+  const frame = useMemo(() => ({ actionSlot, destructiveSlot, canModify }), [actionSlot, destructiveSlot, canModify]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -50,7 +52,10 @@ export function SettingsPageFrame({ title, help, back, canModify, children }: Se
           <h2 className="min-w-0 break-words text-xl font-semibold">{title}</h2>
           {help !== undefined && <WikiHelpLink link={help} />}
         </div>
-        <div ref={setActionSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
+        <div className="flex shrink-0 items-center gap-2">
+          <div ref={setActionSlot} className="contents" />
+          <div ref={setDestructiveSlot} className="contents" />
+        </div>
       </div>
       {!canModify && <p className="mb-6 text-label text-muted-foreground">{t('settings.needs.viewOnly')}</p>}
       <PageFrameContext value={frame}>{children}</PageFrameContext>
@@ -65,12 +70,14 @@ export function useSettingsPageCanModify(): boolean {
 interface SettingsPageActionProps {
   children: ReactNode;
   requiresModify?: boolean;
+  destructive?: boolean;
 }
 
-export function SettingsPageAction({ children, requiresModify = true }: SettingsPageActionProps) {
-  const { actionSlot, canModify } = usePageFrame();
-  if (actionSlot === null || (requiresModify && !canModify)) return null;
-  return createPortal(children, actionSlot);
+export function SettingsPageAction({ children, requiresModify = true, destructive = false }: SettingsPageActionProps) {
+  const { actionSlot, destructiveSlot, canModify } = usePageFrame();
+  const slot = destructive ? destructiveSlot : actionSlot;
+  if (slot === null || (requiresModify && !canModify)) return null;
+  return createPortal(children, slot);
 }
 
 export function SettingsPageActionButton(props: Omit<ComponentProps<typeof IconAction>, 'variant'>) {

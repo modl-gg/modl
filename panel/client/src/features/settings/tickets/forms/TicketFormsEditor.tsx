@@ -85,12 +85,11 @@ export default function TicketFormsEditor({ ticketForms, onTicketFormsChange }: 
 
         <FormStructureEditor
           key={formType}
-          kind="ticket"
+          unsectionedFirst
           form={form}
           fieldTypes={TICKET_FORM_FIELD_TYPES}
           defaultType="text"
           dragTypes={TICKET_DRAG_TYPES}
-          addSectionLabel={t('settings.tickets.addSection')}
           emptyText={t('settings.tickets.noSectionsYet')}
           onChange={updateForm}
         />

@@ -527,6 +527,9 @@
       "editSection": "Editar Seção",
       "addSection": "Adicionar Seção",
       "sectionTitle": "Título da Seção",
+      "section": "Seção",
+      "hiddenByDefault": "Oculta por padrão",
+      "hideByDefault": "Ocultar por padrão",
       "hideByDefaultDesc": "A seção permanece oculta até que seja revelada por uma opção de campo.",
       "bugReport": "Relatório de Bug",
       "supportRequest": "Solicitação de Suporte",
@@ -557,10 +560,8 @@
       "ticketTypes": "Tipos de Ticket Aplicáveis",
       "dropFieldHere": "Solte o campo aqui",
       "addField": "Adicionar Campo",
-      "optionNavigationOptional": "Navegação por Opção (Opcional)",
-      "optionNavigationDesc": "Configure qual seção oculta revelar quando cada opção for selecionada.",
       "noNavigation": "Nenhuma seção",
-      "checkedOption": "Marcado",
+      "showsSection": "Mostra a seção",
       "badgeClose": "Fecha",
       "badgePunish": "Pune",
       "badgePardon": "Perdoa",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Tem certeza de que deseja excluir a seção \"{{title}}\"?",
       "deleteQuickResponseConfirm": "Tem certeza de que deseja excluir a resposta rápida \"{{name}}\"?",
       "removeAIPunishmentConfirm": "Tem certeza de que deseja remover \"{{name}}\" dos tipos de punição por IA?",
-      "fieldDescriptionPlaceholder": "Descrição do campo...",
-      "fieldDialogDesc": "Configure um campo para este formulário de ticket.",
       "noLabels": "Ainda não há etiquetas.",
       "labelColor": "Cor da etiqueta",
       "customColor": "Cor personalizada",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanente até o nome mudar",
       "permanentUntilSkinChange": "Permanente até a skin mudar",
       "isAppealable": "Os jogadores podem apelar",
-      "addSection": "Adicionar Seção",
       "defaultAppealFormNote": "Os jogadores usarão o formulário de apelação padrão",
       "updatePunishmentTypeFailed": "Não foi possível atualizar o tipo de punição",
       "uploadFailed": "Falha no Envio",
@@ -951,22 +949,6 @@
       "lengthBan": "Banimento de {{length}}",
       "lengthMute": "Silenciamento de {{length}}",
       "lengthNotSet": "Não definida"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Oculta por padrão",
-      "addFieldTitle": "Adicionar Campo ao Formulário de Apelação",
-      "editFieldTitle": "Editar Campo do Formulário de Apelação",
-      "fieldDialogDesc": "Configure um campo personalizado para o formulário de apelação deste tipo de punição.",
-      "fieldLabelPlaceholder": "ex: Motivo da apelação",
-      "fieldDescriptionPlaceholder": "Texto de ajuda para este campo",
-      "section": "Seção",
-      "selectSection": "Selecione a seção",
-      "optionNavigationDesc": "Configure qual seção mostrar quando cada opção for selecionada.",
-      "noNavigation": "Sem navegação",
-      "updateField": "Atualizar Campo",
-      "sectionTitlePlaceholder": "Digite o título da seção",
-      "sectionDescriptionPlaceholder": "Digite a descrição da seção",
-      "hideByDefault": "Ocultar por padrão"
     },
     "password": {
       "title": "Senha",
@@ -1793,7 +1775,8 @@
       "fields": "Preencha os campos primeiro.",
       "turnOn": "Ative “{{name}}” primeiro.",
       "newOption": "Digite uma nova opção primeiro.",
-      "noComma": "As opções das caixas de seleção não podem conter vírgula."
+      "noComma": "As opções das caixas de seleção não podem conter vírgula.",
+      "duplicateOption": "Esta opção já está na lista."
     }
   },
   "dashboard": {

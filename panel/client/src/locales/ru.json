@@ -531,6 +531,9 @@
       "editSection": "Редактировать раздел",
       "addSection": "Добавить раздел",
       "sectionTitle": "Название раздела",
+      "section": "Раздел",
+      "hiddenByDefault": "Скрыт по умолчанию",
+      "hideByDefault": "Скрывать по умолчанию",
       "hideByDefaultDesc": "Раздел остается скрытым, пока не будет раскрыт опцией поля.",
       "bugReport": "Отчет о баге",
       "supportRequest": "Запрос поддержки",
@@ -561,10 +564,8 @@
       "ticketTypes": "Применимые типы тикетов",
       "dropFieldHere": "Перетащите поле сюда",
       "addField": "Добавить поле",
-      "optionNavigationOptional": "Навигация по опциям (необязательно)",
-      "optionNavigationDesc": "Настройте, какой скрытый раздел раскрывать при выборе каждой опции.",
       "noNavigation": "Нет раздела",
-      "checkedOption": "Отмечено",
+      "showsSection": "Показывает раздел",
       "badgeClose": "Закрывает",
       "badgePunish": "Наказывает",
       "badgePardon": "Снимает наказание",
@@ -573,8 +574,6 @@
       "deleteSectionConfirm": "Вы уверены, что хотите удалить раздел \"{{title}}\"?",
       "deleteQuickResponseConfirm": "Вы уверены, что хотите удалить быстрый ответ \"{{name}}\"?",
       "removeAIPunishmentConfirm": "Вы уверены, что хотите удалить \"{{name}}\" из типов наказаний ИИ?",
-      "fieldDescriptionPlaceholder": "Описание поля...",
-      "fieldDialogDesc": "Настройте поле для этой формы тикета.",
       "noLabels": "Меток пока нет.",
       "labelColor": "Цвет метки",
       "customColor": "Свой цвет",
@@ -697,7 +696,6 @@
       "permanentUntilUsernameChange": "Навсегда до смены имени",
       "permanentUntilSkinChange": "Навсегда до смены скина",
       "isAppealable": "Игроки могут подать апелляцию",
-      "addSection": "Добавить раздел",
       "defaultAppealFormNote": "Игроки будут использовать форму апелляции по умолчанию",
       "updatePunishmentTypeFailed": "Не удалось обновить тип наказания",
       "uploadFailed": "Загрузка не удалась",
@@ -955,22 +953,6 @@
       "lengthBan": "Бан: {{length}}",
       "lengthMute": "Мут: {{length}}",
       "lengthNotSet": "Не задано"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Скрыт по умолчанию",
-      "addFieldTitle": "Добавить поле формы апелляции",
-      "editFieldTitle": "Редактировать поле формы апелляции",
-      "fieldDialogDesc": "Настройте пользовательское поле для формы апелляции этого типа наказания.",
-      "fieldLabelPlaceholder": "например, Причина апелляции",
-      "fieldDescriptionPlaceholder": "Подсказка для этого поля",
-      "section": "Раздел",
-      "selectSection": "Выберите раздел",
-      "optionNavigationDesc": "Настройте, какой раздел показывать при выборе каждой опции.",
-      "noNavigation": "Без перехода",
-      "updateField": "Обновить поле",
-      "sectionTitlePlaceholder": "Введите название раздела",
-      "sectionDescriptionPlaceholder": "Введите описание раздела",
-      "hideByDefault": "Скрывать по умолчанию"
     },
     "password": {
       "title": "Пароль",
@@ -1814,7 +1796,8 @@
       "fields": "Сначала заполните поля.",
       "turnOn": "Сначала включите «{{name}}».",
       "newOption": "Сначала введите новый вариант.",
-      "noComma": "Варианты для флажков не могут содержать запятую."
+      "noComma": "Варианты для флажков не могут содержать запятую.",
+      "duplicateOption": "Этот вариант уже есть в списке."
     }
   },
   "dashboard": {

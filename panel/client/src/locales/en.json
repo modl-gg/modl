@@ -527,6 +527,9 @@
       "editSection": "Edit section",
       "addSection": "Add section",
       "sectionTitle": "Section title",
+      "section": "Section",
+      "hiddenByDefault": "Hidden by default",
+      "hideByDefault": "Hide by default",
       "hideByDefaultDesc": "Section stays hidden until revealed by a field option.",
       "bugReport": "Bug report",
       "supportRequest": "Support request",
@@ -557,10 +560,8 @@
       "ticketTypes": "Applicable ticket types",
       "dropFieldHere": "Drop field here",
       "addField": "Add field",
-      "optionNavigationOptional": "Option navigation (optional)",
-      "optionNavigationDesc": "Configure which hidden section to reveal when each option is selected.",
       "noNavigation": "No section",
-      "checkedOption": "Checked",
+      "showsSection": "Shows section",
       "badgeClose": "Closes",
       "badgePunish": "Punishes",
       "badgePardon": "Pardons",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Are you sure you want to delete the section \"{{title}}\"?",
       "deleteQuickResponseConfirm": "Are you sure you want to delete the quick reply \"{{name}}\"?",
       "removeAIPunishmentConfirm": "Are you sure you want to remove \"{{name}}\" from AI punishment types?",
-      "fieldDescriptionPlaceholder": "Field description...",
-      "fieldDialogDesc": "Configure a field for this ticket form.",
       "noLabels": "No labels yet.",
       "labelColor": "Label color",
       "customColor": "Custom color",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanent until the name changes",
       "permanentUntilSkinChange": "Permanent until the skin changes",
       "isAppealable": "Players can appeal",
-      "addSection": "Add section",
       "defaultAppealFormNote": "Players use the default appeal form.",
       "updatePunishmentTypeFailed": "Could not update the punishment type",
       "uploadFailed": "Upload failed",
@@ -951,22 +949,6 @@
       "lengthBan": "{{length}} ban",
       "lengthMute": "{{length}} mute",
       "lengthNotSet": "Not set"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Hidden by default",
-      "addFieldTitle": "Add appeal form field",
-      "editFieldTitle": "Edit appeal form field",
-      "fieldDialogDesc": "Configure a custom field for the appeal form of this punishment type.",
-      "fieldLabelPlaceholder": "e.g. Reason for appeal",
-      "fieldDescriptionPlaceholder": "Help text for this field",
-      "section": "Section",
-      "selectSection": "Select section",
-      "optionNavigationDesc": "Configure which section to show when each option is selected.",
-      "noNavigation": "No navigation",
-      "updateField": "Update field",
-      "sectionTitlePlaceholder": "Enter section title",
-      "sectionDescriptionPlaceholder": "Enter section description",
-      "hideByDefault": "Hide by default"
     },
     "password": {
       "title": "Password",
@@ -1792,7 +1774,8 @@
       "fields": "Fill in the fields first.",
       "turnOn": "Turn on “{{name}}” first.",
       "newOption": "Type a new option first.",
-      "noComma": "Options for checkboxes can't contain a comma."
+      "noComma": "Options for checkboxes can't contain a comma.",
+      "duplicateOption": "This option is already in the list."
     }
   },
   "dashboard": {

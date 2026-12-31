@@ -232,7 +232,7 @@ function PunishmentTypeForm({ type }: { type: PunishmentTypeConfig }) {
   return (
     <>
       {isCustomPunishmentOrdinal(type.ordinal) && (
-        <SettingsPageAction>
+        <SettingsPageAction destructive>
           <SettingsPageActionButton
             icon={TrashSolid}
             label={t('settings.punishment.deletePunishmentType')}

@@ -16,12 +16,10 @@ export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, onCha
 
   return (
     <FormStructureEditor
-      kind="appeal"
       form={appealForm}
       fieldTypes={APPEAL_FORM_FIELD_TYPES}
       defaultType="text"
       dragTypes={APPEAL_DRAG_TYPES}
-      addSectionLabel={t('settings.page.addSection')}
       emptyText={t('settings.page.defaultAppealFormNote')}
       onChange={onChange}
     />

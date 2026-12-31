@@ -527,6 +527,9 @@
       "editSection": "अनुभाग संपादित करें",
       "addSection": "अनुभाग जोड़ें",
       "sectionTitle": "अनुभाग का शीर्षक",
+      "section": "अनुभाग",
+      "hiddenByDefault": "डिफ़ॉल्ट रूप से छिपा हुआ",
+      "hideByDefault": "डिफ़ॉल्ट रूप से छिपाएँ",
       "hideByDefaultDesc": "अनुभाग तब तक छिपा रहता है जब तक कि फ़ील्ड विकल्प द्वारा इसे प्रकट न किया जाए।",
       "bugReport": "बग रिपोर्ट",
       "supportRequest": "सहायता अनुरोध",
@@ -557,10 +560,8 @@
       "ticketTypes": "लागू होने वाले टिकट प्रकार",
       "dropFieldHere": "फ़ील्ड को यहाँ छोड़ें",
       "addField": "फ़ील्ड जोड़ें",
-      "optionNavigationOptional": "विकल्प नेविगेशन (वैकल्पिक)",
-      "optionNavigationDesc": "कॉन्फ़िगर करें कि प्रत्येक विकल्प चुने जाने पर कौन सा छिपा हुआ अनुभाग दिखाया जाए।",
       "noNavigation": "कोई अनुभाग नहीं",
-      "checkedOption": "चेक किया गया",
+      "showsSection": "अनुभाग दिखाता है",
       "badgeClose": "बंद करता है",
       "badgePunish": "सज़ा देता है",
       "badgePardon": "माफ़ करता है",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "क्या आप वाकई अनुभाग \"{{title}}\" को हटाना चाहते हैं?",
       "deleteQuickResponseConfirm": "क्या आप वाकई त्वरित उत्तर \"{{name}}\" को हटाना चाहते हैं?",
       "removeAIPunishmentConfirm": "क्या आप वाकई AI सज़ा प्रकारों से \"{{name}}\" को हटाना चाहते हैं?",
-      "fieldDescriptionPlaceholder": "फ़ील्ड का विवरण...",
-      "fieldDialogDesc": "इस टिकट फ़ॉर्म के लिए एक फ़ील्ड कॉन्फ़िगर करें।",
       "noLabels": "अभी कोई लेबल नहीं है।",
       "labelColor": "लेबल का रंग",
       "customColor": "कस्टम रंग",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "नाम बदलने तक स्थायी",
       "permanentUntilSkinChange": "स्किन बदलने तक स्थायी",
       "isAppealable": "खिलाड़ी अपील कर सकते हैं",
-      "addSection": "अनुभाग जोड़ें",
       "defaultAppealFormNote": "खिलाड़ी डिफ़ॉल्ट अपील फ़ॉर्म का उपयोग करेंगे",
       "updatePunishmentTypeFailed": "सज़ा का प्रकार अपडेट नहीं किया जा सका",
       "uploadFailed": "अपलोड विफल",
@@ -951,22 +949,6 @@
       "lengthBan": "{{length}} का बैन",
       "lengthMute": "{{length}} का म्यूट",
       "lengthNotSet": "सेट नहीं है"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "डिफ़ॉल्ट रूप से छिपा हुआ",
-      "addFieldTitle": "अपील फ़ॉर्म फ़ील्ड जोड़ें",
-      "editFieldTitle": "अपील फ़ॉर्म फ़ील्ड संपादित करें",
-      "fieldDialogDesc": "सज़ा के इस प्रकार के अपील फ़ॉर्म के लिए एक कस्टम फ़ील्ड कॉन्फ़िगर करें।",
-      "fieldLabelPlaceholder": "जैसे अपील का कारण",
-      "fieldDescriptionPlaceholder": "इस फ़ील्ड के लिए सहायता पाठ",
-      "section": "अनुभाग",
-      "selectSection": "अनुभाग चुनें",
-      "optionNavigationDesc": "कॉन्फ़िगर करें कि प्रत्येक विकल्प चुने जाने पर कौन सा अनुभाग दिखाया जाए।",
-      "noNavigation": "कोई नेविगेशन नहीं",
-      "updateField": "फ़ील्ड अपडेट करें",
-      "sectionTitlePlaceholder": "अनुभाग का शीर्षक दर्ज करें",
-      "sectionDescriptionPlaceholder": "अनुभाग का विवरण दर्ज करें",
-      "hideByDefault": "डिफ़ॉल्ट रूप से छिपाएँ"
     },
     "password": {
       "title": "पासवर्ड",
@@ -1792,7 +1774,8 @@
       "fields": "पहले फ़ील्ड भरें।",
       "turnOn": "पहले “{{name}}” चालू करें।",
       "newOption": "पहले नया विकल्प लिखें।",
-      "noComma": "चेकबॉक्स के विकल्पों में कॉमा नहीं हो सकता।"
+      "noComma": "चेकबॉक्स के विकल्पों में कॉमा नहीं हो सकता।",
+      "duplicateOption": "यह विकल्प पहले से सूची में है।"
     }
   },
   "dashboard": {

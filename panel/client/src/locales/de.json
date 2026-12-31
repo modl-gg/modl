@@ -527,6 +527,9 @@
       "editSection": "Abschnitt bearbeiten",
       "addSection": "Abschnitt hinzufügen",
       "sectionTitle": "Abschnittstitel",
+      "section": "Abschnitt",
+      "hiddenByDefault": "Standardmäßig ausgeblendet",
+      "hideByDefault": "Standardmäßig ausblenden",
       "hideByDefaultDesc": "Der Abschnitt bleibt ausgeblendet, bis er durch eine Feldoption eingeblendet wird.",
       "bugReport": "Fehlerbericht",
       "supportRequest": "Support-Anfrage",
@@ -557,10 +560,8 @@
       "ticketTypes": "Anwendbare Ticket-Typen",
       "dropFieldHere": "Feld hier ablegen",
       "addField": "Feld hinzufügen",
-      "optionNavigationOptional": "Optionsnavigation (Optional)",
-      "optionNavigationDesc": "Lege fest, welcher ausgeblendete Abschnitt angezeigt wird, wenn eine Option ausgewählt wird.",
       "noNavigation": "Kein Abschnitt",
-      "checkedOption": "Aktiviert",
+      "showsSection": "Zeigt Abschnitt",
       "badgeClose": "Schließt",
       "badgePunish": "Bestraft",
       "badgePardon": "Hebt auf",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Bist du sicher, dass du den Abschnitt \"{{title}}\" löschen möchtest?",
       "deleteQuickResponseConfirm": "Bist du sicher, dass du die Schnellantwort \"{{name}}\" löschen möchtest?",
       "removeAIPunishmentConfirm": "Bist du sicher, dass du \"{{name}}\" aus den KI-Straftypen entfernen möchtest?",
-      "fieldDescriptionPlaceholder": "Feldbeschreibung...",
-      "fieldDialogDesc": "Konfiguriere ein Feld für dieses Ticketformular.",
       "noLabels": "Noch keine Labels.",
       "labelColor": "Labelfarbe",
       "customColor": "Eigene Farbe",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanent bis zur Namensänderung",
       "permanentUntilSkinChange": "Permanent bis zur Skin-Änderung",
       "isAppealable": "Spieler können Einspruch einlegen",
-      "addSection": "Abschnitt hinzufügen",
       "defaultAppealFormNote": "Spieler verwenden das Standardformular für Einsprüche.",
       "updatePunishmentTypeFailed": "Straftyp konnte nicht aktualisiert werden",
       "uploadFailed": "Upload fehlgeschlagen",
@@ -951,22 +949,6 @@
       "lengthBan": "{{length}} Bann",
       "lengthMute": "{{length}} Mute",
       "lengthNotSet": "Nicht festgelegt"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Standardmäßig ausgeblendet",
-      "addFieldTitle": "Feld zum Einspruchsformular hinzufügen",
-      "editFieldTitle": "Feld des Einspruchsformulars bearbeiten",
-      "fieldDialogDesc": "Konfiguriere ein eigenes Feld für das Einspruchsformular dieses Straftyps.",
-      "fieldLabelPlaceholder": "z. B. Grund für den Einspruch",
-      "fieldDescriptionPlaceholder": "Hilfetext für dieses Feld",
-      "section": "Abschnitt",
-      "selectSection": "Abschnitt auswählen",
-      "optionNavigationDesc": "Lege fest, welcher Abschnitt angezeigt wird, wenn eine Option ausgewählt wird.",
-      "noNavigation": "Keine Navigation",
-      "updateField": "Feld aktualisieren",
-      "sectionTitlePlaceholder": "Abschnittstitel eingeben",
-      "sectionDescriptionPlaceholder": "Abschnittsbeschreibung eingeben",
-      "hideByDefault": "Standardmäßig ausblenden"
     },
     "password": {
       "title": "Passwort",
@@ -1792,7 +1774,8 @@
       "fields": "Fülle zuerst die Felder aus.",
       "turnOn": "Schalte zuerst „{{name}}“ ein.",
       "newOption": "Gib zuerst eine neue Option ein.",
-      "noComma": "Optionen für Kontrollkästchen dürfen kein Komma enthalten."
+      "noComma": "Optionen für Kontrollkästchen dürfen kein Komma enthalten.",
+      "duplicateOption": "Diese Option steht schon in der Liste."
     }
   },
   "dashboard": {

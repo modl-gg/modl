@@ -527,6 +527,9 @@
       "editSection": "Modifica sezione",
       "addSection": "Aggiungi sezione",
       "sectionTitle": "Titolo sezione",
+      "section": "Sezione",
+      "hiddenByDefault": "Nascosta per impostazione predefinita",
+      "hideByDefault": "Nascondi per impostazione predefinita",
       "hideByDefaultDesc": "La sezione resta nascosta finché non viene rivelata da un'opzione di campo.",
       "bugReport": "Segnalazione bug",
       "supportRequest": "Richiesta di supporto",
@@ -557,10 +560,8 @@
       "ticketTypes": "Tipi di ticket applicabili",
       "dropFieldHere": "Rilascia il campo qui",
       "addField": "Aggiungi campo",
-      "optionNavigationOptional": "Navigazione opzioni (facoltativo)",
-      "optionNavigationDesc": "Configura quale sezione nascosta rivelare quando viene selezionata ciascuna opzione.",
       "noNavigation": "Nessuna sezione",
-      "checkedOption": "Selezionata",
+      "showsSection": "Mostra la sezione",
       "badgeClose": "Chiude",
       "badgePunish": "Punisce",
       "badgePardon": "Revoca",
@@ -569,8 +570,6 @@
       "deleteSectionConfirm": "Sei sicuro di voler eliminare la sezione \"{{title}}\"?",
       "deleteQuickResponseConfirm": "Sei sicuro di voler eliminare la risposta rapida \"{{name}}\"?",
       "removeAIPunishmentConfirm": "Sei sicuro di voler rimuovere \"{{name}}\" dai tipi di punizione IA?",
-      "fieldDescriptionPlaceholder": "Descrizione del campo...",
-      "fieldDialogDesc": "Configura un campo per questo modulo del ticket.",
       "noLabels": "Ancora nessuna etichetta.",
       "labelColor": "Colore dell'etichetta",
       "customColor": "Colore personalizzato",
@@ -693,7 +692,6 @@
       "permanentUntilUsernameChange": "Permanente fino al cambio di nome",
       "permanentUntilSkinChange": "Permanente fino al cambio di skin",
       "isAppealable": "I giocatori possono fare appello",
-      "addSection": "Aggiungi sezione",
       "defaultAppealFormNote": "I giocatori usano il modulo di appello predefinito.",
       "updatePunishmentTypeFailed": "Impossibile aggiornare il tipo di punizione",
       "uploadFailed": "Caricamento non riuscito",
@@ -951,22 +949,6 @@
       "lengthBan": "Ban di {{length}}",
       "lengthMute": "Mute di {{length}}",
       "lengthNotSet": "Non impostata"
-    },
-    "appealFormEditor": {
-      "hiddenByDefault": "Nascosta per impostazione predefinita",
-      "addFieldTitle": "Aggiungi campo al modulo di appello",
-      "editFieldTitle": "Modifica campo del modulo di appello",
-      "fieldDialogDesc": "Configura un campo personalizzato per il modulo di appello di questo tipo di punizione.",
-      "fieldLabelPlaceholder": "es. Motivo dell'appello",
-      "fieldDescriptionPlaceholder": "Testo di aiuto per questo campo",
-      "section": "Sezione",
-      "selectSection": "Seleziona una sezione",
-      "optionNavigationDesc": "Configura quale sezione mostrare quando viene selezionata ciascuna opzione.",
-      "noNavigation": "Nessuna navigazione",
-      "updateField": "Aggiorna campo",
-      "sectionTitlePlaceholder": "Inserisci il titolo della sezione",
-      "sectionDescriptionPlaceholder": "Inserisci la descrizione della sezione",
-      "hideByDefault": "Nascondi per impostazione predefinita"
     },
     "password": {
       "title": "Password",
@@ -1793,7 +1775,8 @@
       "fields": "Compila prima i campi.",
       "turnOn": "Attiva prima «{{name}}».",
       "newOption": "Scrivi prima una nuova opzione.",
-      "noComma": "Le opzioni delle caselle non possono contenere una virgola."
+      "noComma": "Le opzioni delle caselle non possono contenere una virgola.",
+      "duplicateOption": "Questa opzione è già nell'elenco."
     }
   },
   "dashboard": {

@@ -30,6 +30,14 @@ await test('moving a field to another section inserts it at the target index and
   assert.equal(moveFieldToSection(FORM, 'a', 's1', 2), FORM);
 });
 
+await test('a field moved into a section one of its options shows no longer shows that section', () => {
+  const form = {
+    sections: FORM.sections,
+    fields: [{ id: 'a', order: 0, sectionId: 's1', optionSectionMapping: { Yes: 's2', No: 's3' } }],
+  };
+  assert.deepEqual(moveFieldToSection(form, 'a', 's2').fields[0]?.optionSectionMapping, { No: 's3' });
+});
+
 await test('removing a field keeps the order of earlier moves in every section', () => {
   const reordered = moveFieldInSection(moveFieldInSection(FORM, 0, 2, 's1'), 0, 1, 's2');
   const removed = removeField(reordered, 'c');

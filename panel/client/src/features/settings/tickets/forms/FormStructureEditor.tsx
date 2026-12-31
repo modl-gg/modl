@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
-import { ListRows } from '@/components/ui/List';
+import { Plus } from 'lucide-react';
+import { IconAction } from '@/components/ui/IconAction';
+import { ListGroup, ListRows } from '@/components/ui/List';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { useFlipList } from '@/lib/browser/use-flip';
 import type { FormFieldType } from '@/features/form/form-field-editing';
 import type { FormFieldShape, FormSection } from '@/features/form/forms';
-import FormFieldDialog, { formFieldTypeLabelKey, type FormFieldDialogKind } from './FormFieldDialog';
+import FormFieldDialog, { formFieldTypeLabelKey } from './FormFieldDialog';
 import {
   FormFieldRow,
   FormSectionGroup,
@@ -16,7 +17,7 @@ import {
   type FormDragTypes,
 } from './FormLayoutList';
 import FormSectionDialog from './FormSectionDialog';
-import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
+import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { SettingsDndProvider } from '../../save/SettingsDndProvider';
 import {
   UNSECTIONED,
@@ -42,23 +43,21 @@ interface SectionEditorState {
 }
 
 interface FormStructureEditorProps<Type extends FormFieldType, Form extends FormLayout<FormFieldShape<Type>, FormSection>> {
-  kind: FormFieldDialogKind;
+  unsectionedFirst?: boolean;
   form: Form;
   fieldTypes: readonly Type[];
   defaultType: Type;
   dragTypes: FormDragTypes;
-  addSectionLabel: string;
   emptyText: string;
   onChange: (update: (form: Form) => Form) => void;
 }
 
 export default function FormStructureEditor<Type extends FormFieldType, Form extends FormLayout<FormFieldShape<Type>, FormSection>>({
-  kind,
+  unsectionedFirst = false,
   form,
   fieldTypes,
   defaultType,
   dragTypes,
-  addSectionLabel,
   emptyText,
   onChange,
 }: FormStructureEditorProps<Type, Form>) {
@@ -95,25 +94,39 @@ export default function FormStructureEditor<Type extends FormFieldType, Form ext
   };
 
   const unsectioned = unsectionedFields.length > 0 && (
-    <ListRows ref={unsectionedList.ref}>
-      {unsectionedFields.map((field, index) => (
-        <FormFieldRow
-          key={field.id}
-          field={field}
-          index={index}
-          count={unsectionedFields.length}
-          sectionId={UNSECTIONED}
-          isSettling={unsectionedList.isSettling}
-          {...fieldActions}
+    <ListGroup
+      title={t('settings.tickets.noNavigation')}
+      count={unsectionedFields.length}
+      column={t('table.type')}
+      actions={canModify && (
+        <IconAction
+          variant="secondary"
+          icon={Plus}
+          label={t('settings.tickets.addField')}
+          onClick={() => { setFieldEditor({ field: null, sectionId: UNSECTIONED }); }}
         />
-      ))}
-    </ListRows>
+      )}
+    >
+      <ListRows ref={unsectionedList.ref}>
+        {unsectionedFields.map((field, index) => (
+          <FormFieldRow
+            key={field.id}
+            field={field}
+            index={index}
+            count={unsectionedFields.length}
+            sectionId={UNSECTIONED}
+            isSettling={unsectionedList.isSettling}
+            {...fieldActions}
+          />
+        ))}
+      </ListRows>
+    </ListGroup>
   );
 
   return (
     <div className="space-y-8">
       <SettingsDndProvider>
-        {kind === 'ticket' && unsectioned}
+        {unsectionedFirst && unsectioned}
         {sections.length > 0 && (
           <div ref={sectionList.ref} className="space-y-8">
             {sections.map((section, index) => (
@@ -133,16 +146,19 @@ export default function FormStructureEditor<Type extends FormFieldType, Form ext
             ))}
           </div>
         )}
-        {kind === 'appeal' && unsectioned}
+        {!unsectionedFirst && unsectioned}
       </SettingsDndProvider>
       {sections.length === 0 && form.fields.length === 0 && <p className="text-sm text-muted-foreground">{emptyText}</p>}
-      {canModify && (
-        <Button variant="secondary" size="sm" onClick={() => { setSectionEditor({ section: null }); }}>{addSectionLabel}</Button>
-      )}
+      <SettingsPageAction>
+        <SettingsPageActionButton
+          icon={Plus}
+          label={t('settings.tickets.addSection')}
+          onClick={() => { setSectionEditor({ section: null }); }}
+        />
+      </SettingsPageAction>
 
       {fieldEditor !== null && (
         <FormFieldDialog
-          kind={kind}
           fieldTypes={fieldTypes}
           defaultType={defaultType}
           field={fieldEditor.field}
