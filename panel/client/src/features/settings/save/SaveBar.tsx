@@ -77,7 +77,7 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
       <div
         ref={alert.barRef}
         className={cn(
-          'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-popover py-2.5 pl-4 pr-2.5 text-popover-foreground shadow-lg transition-colors duration-200',
+          'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-popover py-2.5 pl-4 pr-2.5 text-popover-foreground shadow-floating transition-colors duration-200',
           leaving
             ? 'animate-out fade-out slide-out-to-bottom-4 fill-mode-forwards duration-200 ease-in'
             : 'animate-in fade-in slide-in-from-bottom-2',

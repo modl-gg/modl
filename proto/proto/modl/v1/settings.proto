@@ -831,6 +831,7 @@ message PublicThemeBackgroundResponse {
 
 message PublicCustomCss {
   string css = 1;
+  bool enabled = 2;
 }
 
 message PublicCustomCssEnvelope {
@@ -844,6 +845,7 @@ message UpdatePublicCustomCssRequest {
     (buf.validate.field).int64.gte = 0
   ];
   string css = 2;
+  optional bool enabled = 3;
 }
 
 enum HomepageFooterLinkKind {

@@ -120,8 +120,15 @@ export function useUploadThemeBackground() {
   });
 }
 
-function toVersionedCss(envelope: PublicCustomCssEnvelope): VersionedSettings<string> {
-  return { value: envelope.data?.css ?? '', version: settingsVersion(envelope.meta) };
+export interface PublicCustomCss {
+  css: string;
+  enabled: boolean;
+}
+
+export const DEFAULT_PUBLIC_CUSTOM_CSS: PublicCustomCss = { css: '', enabled: true };
+
+function toVersionedCss({ data, meta }: PublicCustomCssEnvelope): VersionedSettings<PublicCustomCss> {
+  return { value: data === undefined ? DEFAULT_PUBLIC_CUSTOM_CSS : { css: data.css, enabled: data.enabled }, version: settingsVersion(meta) };
 }
 
 const publicCustomCssQuery = queryOptions({
@@ -135,12 +142,12 @@ export function usePublicCustomCss() {
 }
 
 export function useSavePublicCustomCss() {
-  return useVersionedSettingsSave(publicCustomCssQuery.queryKey, async ({ expectedVersion, value }: SettingsWrite<string>) =>
+  return useVersionedSettingsSave(publicCustomCssQuery.queryKey, async ({ expectedVersion, value }: SettingsWrite<PublicCustomCss>) =>
     toVersionedCss(await protoSend(
       'PUT',
       PUBLIC_CUSTOM_CSS_PATH,
       UpdatePublicCustomCssRequestSchema,
-      create(UpdatePublicCustomCssRequestSchema, { expectedVersion: BigInt(expectedVersion), css: value }),
+      create(UpdatePublicCustomCssRequestSchema, { expectedVersion: BigInt(expectedVersion), css: value.css, enabled: value.enabled }),
       PublicCustomCssEnvelopeSchema,
     )), [PUBLIC_SETTINGS_QUERY_KEY]);
 }

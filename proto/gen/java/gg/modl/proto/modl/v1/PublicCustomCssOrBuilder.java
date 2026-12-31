@@ -21,4 +21,10 @@ public interface PublicCustomCssOrBuilder extends
    */
   com.google.protobuf.ByteString
       getCssBytes();
+
+  /**
+   * <code>bool enabled = 2 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  boolean getEnabled();
 }

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { Textarea } from '@/components/ui/Textarea';
+import { DepthSlide } from '@/components/ui/Slide';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import type { ProfileLoad } from '@/features/player/profile/use-player-profile';
@@ -120,7 +121,7 @@ const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
   attachReports: [],
 };
 
-const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
+const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
   playerId,
   isOnline,
   data,
@@ -568,16 +569,16 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
   if (!currentPunishmentType) {
     return (
-      <div className="space-y-4">
+      <DepthSlide depth={0} className="space-y-4">
         {punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
-      </div>
+      </DepthSlide>
     );
   }
 
   const punishmentDescription = describePunishment(currentPunishmentType, appliedSelection, getSelectedSeverityPreview(), t);
 
   return (
-    <div className="space-y-4">
+    <DepthSlide depth={1} className="space-y-4">
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -614,8 +615,14 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
           {t('punishment.offlineTimerNotice')}
         </p>
       )}
-    </div>
+    </DepthSlide>
   );
 };
+
+const PlayerPunishment = (props: PlayerPunishmentProps) => (
+  <div className="-mx-3 overflow-x-clip px-3">
+    <PunishmentSteps {...props} />
+  </div>
+);
 
 export default PlayerPunishment;

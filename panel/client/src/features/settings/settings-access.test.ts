@@ -35,7 +35,7 @@ await test('the owner sees every group and page in the agreed order', () => {
     { id: 'staff', pages: ['members', 'roles', 'sign-in'] },
     { id: 'moderation', pages: ['punishment-types', 'player-addresses', 'replays', 'transcription', 'voice-chat', 'live-moderation'] },
     { id: 'tickets', pages: ['forms', 'labels', 'quick-replies', 'ai-moderation'] },
-    { id: 'public-site', pages: ['homepage', 'knowledgebase', 'theme', 'custom-css'] },
+    { id: 'public-site', pages: ['homepage', 'knowledgebase', 'theme'] },
     { id: 'system', pages: ['storage', 'database', 'data-retention', 'updates', 'status'] },
   ]);
 });

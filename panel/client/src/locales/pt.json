@@ -206,13 +206,11 @@
       "noCards": "Nenhum cartão ainda.",
       "deleteCardTitle": "Excluir Cartão",
       "urlPlaceholder": "https://example.com ou /pagina-interna",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Categoria: {{name}}",
       "hidden": "Oculto",
       "editCard": "Editar cartão",
       "cards": "Cartões",
       "enabled": "Mostrar a página inicial",
-      "header": "Cabeçalho",
       "footerLinks": "Links do rodapé",
       "tagline": "Slogan",
       "serverAddress": "Endereço do servidor",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Não foi possível carregar o artigo para edição.",
       "editArticle": "Editar artigo",
       "articleTitle": "Título",
-      "articleContent": "Conteúdo",
       "visibleToUsers": "Visível para usuários",
       "deleteCategoryTitle": "Excluir Categoria",
       "deleteCategoryConfirm_one": "Tem certeza de que deseja excluir '{{name}}'? Isso também excluirá {{count}} artigo. Esta ação não pode ser desfeita.",
@@ -1436,6 +1433,8 @@
       "conflict": "Estas configurações foram alteradas em outro lugar. Redefina para carregar a versão mais recente."
     },
     "theme": {
+      "colors": "Cores",
+      "style": "Estilo",
       "primaryColor": "Cor da marca",
       "accentColor": "Cor de destaque",
       "backgroundColor": "Cor de fundo",
@@ -1476,7 +1475,19 @@
       "invalidCharacter": "O CSS personalizado não pode conter caracteres NUL.",
       "import": "@import não é permitido.",
       "markup": "</style não é permitido.",
-      "script": "URLs javascript: e vbscript:, expression(), behavior e -moz-binding não são permitidos."
+      "script": "URLs javascript: e vbscript:, expression(), behavior e -moz-binding não são permitidos.",
+      "enabled": "Usar CSS personalizado",
+      "examples": "Exemplos",
+      "replaceTitle": "Substituir o CSS?",
+      "replaceDescription": "{{preset}} substitui tudo na caixa de texto.",
+      "replace": "Substituir",
+      "presetLoadFailed": "Não foi possível carregar o exemplo.",
+      "presets": {
+        "split": "Dividido",
+        "tiles": "Blocos",
+        "list": "Lista simples",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Gravar replays",
@@ -2204,7 +2215,6 @@
     "rateLimitWait": "Tente novamente em {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "Isto foi alterado em outro lugar. Feche e abra de novo para carregar a versão mais recente.",
     "verificationCooldown": "Você ainda não pode solicitar outro código. Tente novamente em {{time}}.",
     "verificationLocked": "Muitos códigos incorretos. Tente novamente em {{time}}.",
     "uploadNotAllowed": "Este arquivo não pode ser enviado aqui.",

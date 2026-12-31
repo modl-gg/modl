@@ -10,6 +10,7 @@ import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.theme.data.CustomStylesheet;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +23,7 @@ public class CustomCssService {
 
     public CustomCssService(SettingsDocumentService documents, UnitOfWork unitOfWork, PanelActionAuditor auditor) {
         this.document = new CachedSettingsDocument<>(SettingsType.PUBLIC_CUSTOM_CSS,
-            SettingsCodec.withoutDefaults(CustomStylesheet.class, () -> CustomStylesheet.EMPTY), documents, unitOfWork);
+            SettingsCodec.withDefaults(CustomStylesheet.class, () -> CustomStylesheet.EMPTY), documents, unitOfWork);
         this.auditor = auditor;
         this.unitOfWork = unitOfWork;
     }
@@ -32,12 +33,12 @@ public class CustomCssService {
     }
 
     public PublishedStylesheet published() {
-        CustomStylesheet current = document.current();
+        CustomStylesheet live = document.current().live();
         PublishedStylesheet cached = published.get();
-        if (cached != null && cached.stylesheet().equals(current)) {
+        if (cached != null && cached.stylesheet().equals(live)) {
             return cached;
         }
-        PublishedStylesheet next = new PublishedStylesheet(current, current.revision());
+        PublishedStylesheet next = new PublishedStylesheet(live, live.revision());
         published.set(next);
         return next;
     }
@@ -45,20 +46,31 @@ public class CustomCssService {
     public record PublishedStylesheet(CustomStylesheet stylesheet, String revision) {
     }
 
-    public VersionedSettings<CustomStylesheet> change(Server server, String actorEmail, long expectedVersion, String css) {
-        CustomStylesheet requested = CustomCssPolicy.accepted(css);
+    public VersionedSettings<CustomStylesheet> change(Server server, String actorEmail, long expectedVersion, String css,
+                                                       Optional<Boolean> enabled) {
+        CustomStylesheet accepted = CustomCssPolicy.accepted(css);
         return unitOfWork.write(() -> {
-            SettingsWrite<CustomStylesheet> written = document.changeExpecting(expectedVersion, stored -> requested);
-            if (!written.after().data().equals(written.before())) {
-                auditor.recordStaffAction(server, actorEmail, auditDescription(written.after().data()));
+            SettingsWrite<CustomStylesheet> written = document.changeExpecting(expectedVersion,
+                stored -> accepted.withEnabled(enabled.orElse(stored.enabled())));
+            CustomStylesheet before = written.before();
+            CustomStylesheet after = written.after().data();
+            if (!after.css().equals(before.css())) {
+                auditor.recordStaffAction(server, actorEmail, changeDescription(after));
+            }
+            if (after.enabled() != before.enabled()) {
+                auditor.recordStaffAction(server, actorEmail, switchDescription(after));
             }
             return written.after();
         });
     }
 
-    private static String auditDescription(CustomStylesheet saved) {
+    private static String changeDescription(CustomStylesheet saved) {
         return saved.empty()
             ? "Removed the custom CSS of the public site"
             : "Changed the custom CSS of the public site (" + saved.bytes().length + " bytes)";
+    }
+
+    private static String switchDescription(CustomStylesheet saved) {
+        return saved.enabled() ? "Turned on the custom CSS of the public site" : "Turned off the custom CSS of the public site";
     }
 }

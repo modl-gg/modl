@@ -1,20 +1,22 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Plus } from 'lucide-react';
+import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
-import { Switch } from '@/components/ui/Switch';
 import {
   DEFAULT_HOMEPAGE_SETTINGS,
   useHomepageSettings,
   useSaveHomepageSettings,
 } from '@/features/homepage/homepage-settings';
-import { HOMEPAGE_TEXT_LIMITS } from '@/features/settings/limits';
-import { FooterLinkSettings } from './FooterLinkSettings';
+import { HOMEPAGE_CARD_LIMITS, HOMEPAGE_TEXT_LIMITS } from '@/features/settings/limits';
+import { FooterLinkList, type FooterLinkEditorState } from './FooterLinkList';
 import { homepageDraftOf, homepageSettingsOf, isHomepageDraftValid, type HomepageDraft } from './homepage-draft';
-import { HomepageCardList } from './HomepageCardSettings';
+import { HomepageCardList, type HomepageCardEditorState } from './HomepageCardList';
 import { OpenHomepageButton } from './OpenPublicPageButton';
-import { SettingsPageAction, useSettingsPageCanModify } from '../layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../layout/SettingsSections';
+import { SwitchRow } from '../layout/SettingFields';
+import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../layout/SettingsPageFrame';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection } from '../layout/SettingsSections';
+import { SettingsTabs } from '../layout/SettingsTabs';
 import { SettingsDndProvider } from '../save/SettingsDndProvider';
 import { rejectionTextOf } from '../save/rejection-text';
 import { useVersionedSettingsDraft } from '../save/use-settings-draft';
@@ -30,61 +32,59 @@ const REJECTION_KEYS: Readonly<Record<string, string>> = {
 
 const EMPTY_DRAFT: HomepageDraft = { ...DEFAULT_HOMEPAGE_SETTINGS, footerLinks: [], cards: [] };
 
-interface HeaderFieldsProps {
+interface GeneralFieldsProps {
   settings: HomepageDraft;
   disabled: boolean;
   onChange: (patch: Partial<HomepageDraft>) => void;
 }
 
-function HeaderFields({ settings, disabled, onChange }: HeaderFieldsProps) {
+function GeneralFields({ settings, disabled, onChange }: GeneralFieldsProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   return (
-    <SettingsSection title={t('settings.homepage.header')}>
-      <div className="flex items-center gap-3">
-        <Switch
-          id={`${fieldId}-enabled`}
-          checked={settings.enabled}
-          disabled={disabled}
-          onCheckedChange={(enabled) => { onChange({ enabled }); }}
-        />
-        <Label htmlFor={`${fieldId}-enabled`}>{t('settings.homepage.enabled')}</Label>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${fieldId}-tagline`}>{t('settings.homepage.tagline')}</Label>
-        <Input
-          id={`${fieldId}-tagline`}
-          className={FIELD_WIDTH.wide}
-          value={settings.tagline}
-          maxLength={HOMEPAGE_TEXT_LIMITS.taglineLength}
-          disabled={disabled}
-          onChange={(event) => { onChange({ tagline: event.target.value }); }}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${fieldId}-address`}>{t('settings.homepage.serverAddress')}</Label>
-        <Input
-          id={`${fieldId}-address`}
-          className={`${FIELD_WIDTH.text} font-mono`}
-          value={settings.serverAddress}
-          placeholder={t('settings.homepage.serverAddressPlaceholder')}
-          maxLength={HOMEPAGE_TEXT_LIMITS.serverAddressLength}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          disabled={disabled}
-          onChange={(event) => { onChange({ serverAddress: event.target.value.replace(WHITESPACE, '') }); }}
-        />
-      </div>
-      <div className="flex items-center gap-3">
-        <Switch
-          id={`${fieldId}-players`}
-          checked={settings.showPlayerCount}
-          disabled={disabled}
-          onCheckedChange={(showPlayerCount) => { onChange({ showPlayerCount }); }}
-        />
-        <Label htmlFor={`${fieldId}-players`}>{t('settings.homepage.showPlayerCount')}</Label>
-      </div>
+    <SettingsSection>
+      <SwitchRow
+        id={`${fieldId}-enabled`}
+        label={t('settings.homepage.enabled')}
+        checked={settings.enabled}
+        disabled={disabled}
+        onChange={(enabled) => { onChange({ enabled }); }}
+      />
+      <SwitchRow
+        id={`${fieldId}-players`}
+        label={t('settings.homepage.showPlayerCount')}
+        checked={settings.showPlayerCount}
+        disabled={disabled}
+        onChange={(showPlayerCount) => { onChange({ showPlayerCount }); }}
+      />
+      <Field label={t('settings.homepage.tagline')}>
+        {(control) => (
+          <Input
+            {...control}
+            className={FIELD_WIDTH.wide}
+            value={settings.tagline}
+            maxLength={HOMEPAGE_TEXT_LIMITS.taglineLength}
+            disabled={disabled}
+            onChange={(event) => { onChange({ tagline: event.target.value }); }}
+          />
+        )}
+      </Field>
+      <Field label={t('settings.homepage.serverAddress')}>
+        {(control) => (
+          <Input
+            {...control}
+            className={`${FIELD_WIDTH.text} font-mono`}
+            value={settings.serverAddress}
+            placeholder={t('settings.homepage.serverAddressPlaceholder')}
+            maxLength={HOMEPAGE_TEXT_LIMITS.serverAddressLength}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            disabled={disabled}
+            onChange={(event) => { onChange({ serverAddress: event.target.value.replace(WHITESPACE, '') }); }}
+          />
+        )}
+      </Field>
     </SettingsSection>
   );
 }
@@ -92,6 +92,8 @@ function HeaderFields({ settings, disabled, onChange }: HeaderFieldsProps) {
 export default function HomepageSettingsPage() {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
+  const [cardEditor, setCardEditor] = useState<HomepageCardEditorState>({ mode: 'closed' });
+  const [linkEditor, setLinkEditor] = useState<FooterLinkEditorState>({ mode: 'closed' });
   const settings = useHomepageSettings();
   const saveSettings = useSaveHomepageSettings();
   const persisted = useMemo(() => (settings.data === undefined ? undefined : homepageDraftOf(settings.data)), [settings.data]);
@@ -110,25 +112,62 @@ export default function HomepageSettingsPage() {
   const change = (patch: Partial<HomepageDraft>) => {
     draft.update((current) => ({ ...current, ...patch }));
   };
+  const { value } = draft;
 
   return (
     <SettingsDndProvider>
       <SettingsPageAction requiresModify={false}>
         <OpenHomepageButton />
       </SettingsPageAction>
-      <SettingsSections>
-        <HeaderFields settings={draft.value} disabled={!canModify} onChange={change} />
-        <HomepageCardList
-          cards={draft.value.cards}
-          canModify={canModify}
-          onChange={(update) => { draft.update((current) => ({ ...current, cards: update(current.cards) })); }}
-        />
-        <FooterLinkSettings
-          links={draft.value.footerLinks}
-          canModify={canModify}
-          onChange={(update) => { draft.update((current) => ({ ...current, footerLinks: update(current.footerLinks) })); }}
-        />
-      </SettingsSections>
+      <SettingsTabs
+        tabs={[
+          {
+            id: 'general',
+            label: t('settings.groups.general'),
+            content: <GeneralFields settings={value} disabled={!canModify} onChange={change} />,
+          },
+          {
+            id: 'cards',
+            label: t('settings.homepage.cards'),
+            action: (
+              <SettingsPageActionButton
+                icon={Plus}
+                label={t('settings.homepage.addNewCard')}
+                lockedReason={value.cards.length >= HOMEPAGE_CARD_LIMITS.cards ? t('settings.needs.limit', { max: HOMEPAGE_CARD_LIMITS.cards }) : undefined}
+                onClick={() => { setCardEditor({ mode: 'create' }); }}
+              />
+            ),
+            content: (
+              <HomepageCardList
+                cards={value.cards}
+                editor={cardEditor}
+                onEditorChange={setCardEditor}
+                onChange={(update) => { draft.update((current) => ({ ...current, cards: update(current.cards) })); }}
+              />
+            ),
+          },
+          {
+            id: 'footer-links',
+            label: t('settings.homepage.footerLinks'),
+            action: (
+              <SettingsPageActionButton
+                icon={Plus}
+                label={t('settings.homepage.addLink')}
+                lockedReason={value.footerLinks.length >= HOMEPAGE_TEXT_LIMITS.footerLinks ? t('settings.needs.limit', { max: HOMEPAGE_TEXT_LIMITS.footerLinks }) : undefined}
+                onClick={() => { setLinkEditor({ mode: 'create' }); }}
+              />
+            ),
+            content: (
+              <FooterLinkList
+                links={value.footerLinks}
+                editor={linkEditor}
+                onEditorChange={setLinkEditor}
+                onChange={(update) => { draft.update((current) => ({ ...current, footerLinks: update(current.footerLinks) })); }}
+              />
+            ),
+          },
+        ]}
+      />
     </SettingsDndProvider>
   );
 }

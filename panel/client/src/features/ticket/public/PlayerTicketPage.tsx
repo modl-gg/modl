@@ -250,7 +250,7 @@ const PlayerTicket = () => {
             {!ticketData.emailHint ? (
               <PrivateRecordNotice />
             ) : !codeSent ? (
-              <Button onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
+              <Button data-modl="submit-button" onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
                 {requestVerificationMutation.isPending ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.sending')}</>
                 ) : (
@@ -270,7 +270,7 @@ const PlayerTicket = () => {
                     className="text-center text-lg"
                   />
                 </div>
-                <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
+                <Button data-modl="submit-button" onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
                   {verifyCodeMutation.isPending ? (
                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.verifying')}</>
                   ) : (

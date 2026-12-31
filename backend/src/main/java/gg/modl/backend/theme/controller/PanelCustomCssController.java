@@ -8,6 +8,7 @@ import gg.modl.backend.theme.service.CustomCssService;
 import gg.modl.proto.modl.v1.PublicCustomCssEnvelope;
 import gg.modl.proto.modl.v1.UpdatePublicCustomCssRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,6 +31,7 @@ public class PanelCustomCssController {
     @PutMapping
     public PublicCustomCssEnvelope update(@RequestBody UpdatePublicCustomCssRequest body, HttpServletRequest request) {
         return PublicThemeProtoMapper.toCssEnvelope(stylesheets.change(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), body.getExpectedVersion(), body.getCss()));
+            RequestUtil.requireSessionEmail(request), body.getExpectedVersion(), body.getCss(),
+            body.hasEnabled() ? Optional.of(body.getEnabled()) : Optional.empty()));
     }
 }

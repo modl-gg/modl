@@ -2,7 +2,6 @@ backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java
 backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java
 backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java
 backend/src/main/java/gg/modl/backend/infrastructure/validation/RequestValidationLimits.java
-backend/src/main/java/gg/modl/backend/knowledgebase/service/KnowledgebaseArticleService.java
 backend/src/main/java/gg/modl/backend/punishment/service/EvidenceFileAttachments.java
 backend/src/main/java/gg/modl/backend/role/service/PermissionService.java
 backend/src/main/java/gg/modl/backend/role/service/RoleErrors.java

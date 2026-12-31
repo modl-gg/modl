@@ -27,4 +27,15 @@ public interface UpdatePublicCustomCssRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getCssBytes();
+
+  /**
+   * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+   * @return Whether the enabled field is set.
+   */
+  boolean hasEnabled();
+  /**
+   * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  boolean getEnabled();
 }

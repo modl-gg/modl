@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, MessageCircle } from 'lucide-react';
 import { BrandLogo } from '@/app/BrandLogo';
 import { HOME_ROW_ACTION_CLASS, HOME_ROW_CHEVRON_CLASS, HOME_ROW_CLASS, HomeRowBody } from '@/features/homepage/HomeRow';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { usePublicFont, useStyleVariables } from '@/features/public-theme/use-public-theme';
+import { usePublicFont } from '@/features/public-theme/use-public-theme';
 import { publicBackdropStyle, publicThemeVariables, type ColorScheme, type PublicTheme } from '@/features/public-theme/public-theme';
 import { cn } from '@/lib/utils';
 
@@ -13,16 +12,11 @@ const PREVIEW_SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 function PreviewPane({ theme, scheme }: { theme: PublicTheme; scheme: ColorScheme }) {
   const { t } = useTranslation();
-  const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const variables = useMemo(() => publicThemeVariables(theme, scheme), [theme, scheme]);
-  useStyleVariables(element, variables);
-
   return (
     <div
-      ref={setElement}
       inert
       className={cn(scheme, 'space-y-4 overflow-hidden rounded-lg border bg-background p-6 font-sans text-foreground')}
-      style={publicBackdropStyle(theme)}
+      style={{ ...publicThemeVariables(theme, scheme), ...publicBackdropStyle(theme) }}
     >
       <div className="mx-auto h-14 w-14">
         <BrandLogo icon="homepage" wordmarkClassName="flex h-full w-full items-center justify-center text-xl" imageClassName="h-full w-full object-contain" />

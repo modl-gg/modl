@@ -206,13 +206,11 @@
       "noCards": "No cards yet.",
       "deleteCardTitle": "Delete card",
       "urlPlaceholder": "https://example.com or /internal-page",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Category: {{name}}",
       "hidden": "Hidden",
       "editCard": "Edit card",
       "cards": "Cards",
       "enabled": "Show homepage",
-      "header": "Header",
       "footerLinks": "Footer links",
       "tagline": "Tagline",
       "serverAddress": "Server address",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Could not load the article for editing.",
       "editArticle": "Edit article",
       "articleTitle": "Title",
-      "articleContent": "Content",
       "visibleToUsers": "Visible to users",
       "deleteCategoryTitle": "Delete category",
       "deleteCategoryConfirm_one": "Are you sure you want to delete '{{name}}'? This will also delete {{count}} article. This action cannot be undone.",
@@ -1435,6 +1432,8 @@
       "conflict": "These settings were changed elsewhere. Reset to load the latest version."
     },
     "theme": {
+      "colors": "Colors",
+      "style": "Style",
       "primaryColor": "Brand color",
       "accentColor": "Accent color",
       "backgroundColor": "Background color",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "Custom CSS cannot contain NUL characters.",
       "import": "@import is not allowed.",
       "markup": "</style is not allowed.",
-      "script": "javascript: and vbscript: URLs, expression(), behavior, and -moz-binding are not allowed."
+      "script": "javascript: and vbscript: URLs, expression(), behavior, and -moz-binding are not allowed.",
+      "enabled": "Use custom CSS",
+      "examples": "Examples",
+      "replaceTitle": "Replace the CSS?",
+      "replaceDescription": "{{preset}} replaces everything in the text box.",
+      "replace": "Replace",
+      "presetLoadFailed": "Could not load the example.",
+      "presets": {
+        "split": "Split",
+        "tiles": "Tiles",
+        "list": "Plain list",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Record replays",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "Try again in {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "This was changed elsewhere. Close it and open it again to load the latest version.",
     "verificationCooldown": "You cannot request another code yet. Try again in {{time}}.",
     "verificationLocked": "Too many wrong codes. Try again in {{time}}.",
     "uploadNotAllowed": "This file cannot be uploaded here.",

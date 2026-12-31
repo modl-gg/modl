@@ -1,9 +1,9 @@
 import { lazy, type ComponentType } from 'react';
 import type { SettingsPageId } from '@/features/settings/settings-access';
 
-const CustomCssSettings = lazy(async () => import('./public-site/CustomCssSettings'));
 const DatabaseSettings = lazy(async () => import('./system/DatabaseSettings'));
 const DataRetentionSettings = lazy(async () => import('./system/DataRetentionSettings'));
+const ArticleEditor = lazy(async () => import('./public-site/ArticleEditor'));
 const HomepageSettingsPage = lazy(async () => import('./public-site/HomepageSettingsPage'));
 const LiveModerationSettings = lazy(async () => import('./moderation/live-moderation/LiveModerationSettings'));
 const KnowledgebaseSettings = lazy(async () => import('./public-site/KnowledgebaseSettings'));
@@ -55,7 +55,6 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   homepage: HomepageSettingsPage,
   knowledgebase: KnowledgebaseSettings,
   theme: PublicThemeSettings,
-  'custom-css': CustomCssSettings,
   storage: StorageSettings,
   database: DatabaseSettings,
   'data-retention': DataRetentionSettings,
@@ -69,6 +68,7 @@ export interface SettingsItemProps {
 }
 
 export const SETTINGS_ITEM_VIEWS: Partial<Record<SettingsPageId, ComponentType<SettingsItemProps>>> = {
+  knowledgebase: ArticleEditor,
   'punishment-types': PunishmentTypeEditor,
   roles: RoleEditor,
 };

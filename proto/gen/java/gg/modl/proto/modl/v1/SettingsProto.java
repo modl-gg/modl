@@ -950,113 +950,115 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       "B\007\272H\004\"\002(\000R\017expectedVersion\0222\n\005theme\030\002 \001(" +
       "\0132\024.modl.v1.PublicThemeB\006\272H\003\310\001\001R\005theme\"1" +
       "\n\035PublicThemeBackgroundResponse\022\020\n\003url\030\001" +
-      " \001(\tR\003url\"#\n\017PublicCustomCss\022\020\n\003css\030\001 \001(" +
-      "\tR\003css\"s\n\027PublicCustomCssEnvelope\022,\n\004dat" +
-      "a\030\001 \001(\0132\030.modl.v1.PublicCustomCssR\004data\022" +
-      "*\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_m" +
-      "eta\"d\n\034UpdatePublicCustomCssRequest\0222\n\020e" +
-      "xpected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017expected" +
-      "Version\022\020\n\003css\030\002 \001(\tR\003css\"}\n\022HomepageFoo" +
-      "terLink\022\024\n\005label\030\001 \001(\tR\005label\022\020\n\003url\030\002 \001" +
-      "(\tR\003url\022?\n\004kind\030\003 \001(\0162\037.modl.v1.Homepage" +
-      "FooterLinkKindB\n\272H\007\202\001\004\020\001 \000R\004kind\"\367\001\n\020Hom" +
-      "epageSettings\022\030\n\007tagline\030\001 \001(\tR\007tagline\022" +
-      "%\n\016server_address\030\002 \001(\tR\rserverAddress\022*" +
-      "\n\021show_player_count\030\003 \001(\010R\017showPlayerCou" +
-      "nt\022>\n\014footer_links\030\004 \003(\0132\033.modl.v1.Homep" +
-      "ageFooterLinkR\013footerLinks\022\035\n\007enabled\030\006 " +
-      "\001(\010H\000R\007enabled\210\001\001B\n\n\010_enabledJ\004\010\005\020\006R\005car" +
-      "ds\"\366\002\n\021HomepageCardDraft\022\027\n\002id\030\001 \001(\tB\007\272H" +
-      "\004r\002\030$R\002id\022\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\001R\005titl" +
-      "e\022*\n\013description\030\003 \001(\tB\010\272H\005r\003\030\364\003R\013descri" +
-      "ption\022\034\n\004icon\030\004 \001(\tB\010\272H\005r\003\030\200\001R\004icon\022L\n\013a" +
-      "ction_type\030\005 \001(\0162\037.modl.v1.HomepageCardA" +
-      "ctionTypeB\n\272H\007\202\001\004\020\001 \000R\nactionType\022\'\n\nact" +
-      "ion_url\030\006 \001(\tB\010\272H\005r\003\030\200\020R\tactionUrl\022(\n\013ca" +
-      "tegory_id\030\007 \001(\tB\007\272H\004r\002\030$R\ncategoryId\022\030\n\007" +
-      "enabled\030\010 \001(\010R\007enabled\022#\n\rcategory_name\030" +
-      "\t \001(\tR\014categoryName\"\247\001\n\030HomepageSettings" +
-      "Envelope\022-\n\004data\030\001 \001(\0132\031.modl.v1.Homepag" +
-      "eSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1." +
-      "SettingsMetaR\005_meta\0220\n\005cards\030\003 \003(\0132\032.mod" +
-      "l.v1.HomepageCardDraftR\005cards\"\323\001\n\035Update" +
-      "HomepageSettingsRequest\0222\n\020expected_vers" +
-      "ion\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\022=\n\010s" +
-      "ettings\030\002 \001(\0132\031.modl.v1.HomepageSettings" +
-      "B\006\272H\003\310\001\001R\010settings\022?\n\014cards_update\030\003 \001(\013" +
-      "2\034.modl.v1.HomepageCardsUpdateR\013cardsUpd" +
-      "ate\"Q\n\023HomepageCardsUpdate\022:\n\005cards\030\001 \003(" +
-      "\0132\032.modl.v1.HomepageCardDraftB\010\272H\005\222\001\002\0202R" +
-      "\005cards\"\330\001\n\026PublicHomepageResponse\022\030\n\007tag" +
-      "line\030\001 \001(\tR\007tagline\022%\n\016server_address\030\002 " +
-      "\001(\tR\rserverAddress\022*\n\016online_players\030\003 \001" +
-      "(\005H\000R\ronlinePlayers\210\001\001\022>\n\014footer_links\030\004" +
-      " \003(\0132\033.modl.v1.HomepageFooterLinkR\013foote" +
-      "rLinksB\021\n\017_online_players\"\204\002\n\031Processing" +
-      "Acknowledgement\022:\n\004kind\030\001 \001(\0162&.modl.v1." +
-      "ProcessingAcknowledgementKindR\004kind\022#\n\rt" +
-      "ext_revision\030\002 \001(\rR\014textRevision\022\'\n\017ackn" +
-      "owledged_by\030\003 \001(\tR\016acknowledgedBy\022C\n\017ack" +
-      "nowledged_at\030\004 \001(\0132\032.google.protobuf.Tim" +
-      "estampR\016acknowledgedAt\022\030\n\007subject\030\005 \001(\tR" +
-      "\007subject\"}\n\032AcknowledgementRequirement\022:" +
-      "\n\004kind\030\001 \001(\0162&.modl.v1.ProcessingAcknowl" +
-      "edgementKindR\004kind\022#\n\rtext_revision\030\002 \001(" +
-      "\rR\014textRevision\"\272\001\n\036ProcessingAcknowledg" +
-      "ementInput\022F\n\004kind\030\001 \001(\0162&.modl.v1.Proce" +
-      "ssingAcknowledgementKindB\n\272H\007\202\001\004\020\001 \000R\004ki" +
-      "nd\022,\n\rtext_revision\030\002 \001(\rB\007\272H\004*\002(\001R\014text" +
-      "Revision\022\"\n\007subject\030\003 \001(\tB\010\272H\005r\003\030\375\001R\007sub" +
-      "ject*\262\001\n\027ReportTranscriptionMode\022)\n%REPO" +
-      "RT_TRANSCRIPTION_MODE_UNSPECIFIED\020\000\022!\n\035R" +
-      "EPORT_TRANSCRIPTION_MODE_OFF\020\001\022%\n!REPORT" +
-      "_TRANSCRIPTION_MODE_ON_OPEN\020\002\022\"\n\036REPORT_" +
-      "TRANSCRIPTION_MODE_AUTO\020\003*n\n\nMailSource\022" +
-      "\033\n\027MAIL_SOURCE_UNSPECIFIED\020\000\022\024\n\020MAIL_SOU" +
-      "RCE_NONE\020\001\022\026\n\022MAIL_SOURCE_CONFIG\020\002\022\025\n\021MA" +
-      "IL_SOURCE_PANEL\020\003*\201\002\n\017MailTestOutcome\022!\n" +
-      "\035MAIL_TEST_OUTCOME_UNSPECIFIED\020\000\022\037\n\033MAIL" +
-      "_TEST_OUTCOME_DELIVERED\020\001\022$\n MAIL_TEST_O" +
-      "UTCOME_CONNECT_FAILED\020\002\022 \n\034MAIL_TEST_OUT" +
-      "COME_TLS_FAILED\020\003\022!\n\035MAIL_TEST_OUTCOME_A" +
-      "UTH_FAILED\020\004\022\036\n\032MAIL_TEST_OUTCOME_REJECT" +
-      "ED\020\005\022\037\n\033MAIL_TEST_OUTCOME_TIMED_OUT\020\006*\316\001" +
-      "\n\017PublicThemeFont\022!\n\035PUBLIC_THEME_FONT_U" +
-      "NSPECIFIED\020\000\022\034\n\030PUBLIC_THEME_FONT_SYSTEM" +
-      "\020\001\022\033\n\027PUBLIC_THEME_FONT_INTER\020\002\022\034\n\030PUBLI" +
-      "C_THEME_FONT_NUNITO\020\003\022\032\n\026PUBLIC_THEME_FO" +
-      "NT_LORA\020\004\022#\n\037PUBLIC_THEME_FONT_SPACE_GRO" +
-      "TESK\020\005*\264\001\n\021PublicThemeRadius\022#\n\037PUBLIC_T" +
-      "HEME_RADIUS_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEM" +
-      "E_RADIUS_NONE\020\001\022\035\n\031PUBLIC_THEME_RADIUS_S" +
-      "MALL\020\002\022\036\n\032PUBLIC_THEME_RADIUS_MEDIUM\020\003\022\035" +
-      "\n\031PUBLIC_THEME_RADIUS_LARGE\020\004*\225\001\n\021Public" +
-      "ColorScheme\022#\n\037PUBLIC_COLOR_SCHEME_UNSPE" +
-      "CIFIED\020\000\022\036\n\032PUBLIC_COLOR_SCHEME_SYSTEM\020\001" +
-      "\022\035\n\031PUBLIC_COLOR_SCHEME_LIGHT\020\002\022\034\n\030PUBLI" +
-      "C_COLOR_SCHEME_DARK\020\003*\377\001\n\026HomepageFooter" +
-      "LinkKind\022)\n%HOMEPAGE_FOOTER_LINK_KIND_UN" +
-      "SPECIFIED\020\000\022%\n!HOMEPAGE_FOOTER_LINK_KIND" +
-      "_DISCORD\020\001\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_" +
-      "STORE\020\002\022%\n!HOMEPAGE_FOOTER_LINK_KIND_WEB" +
-      "SITE\020\003\022\"\n\036HOMEPAGE_FOOTER_LINK_KIND_VOTE" +
-      "\020\004\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_OTHER\020\005*" +
-      "\217\001\n\026HomepageCardActionType\022)\n%HOMEPAGE_C" +
-      "ARD_ACTION_TYPE_UNSPECIFIED\020\000\022\"\n\036HOMEPAG" +
-      "E_CARD_ACTION_TYPE_LINK\020\001\022&\n\"HOMEPAGE_CA" +
-      "RD_ACTION_TYPE_CATEGORY\020\002*\343\002\n\035Processing" +
-      "AcknowledgementKind\022/\n+PROCESSING_ACKNOW" +
-      "LEDGEMENT_KIND_UNSPECIFIED\020\000\0222\n.PROCESSI" +
-      "NG_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE\020\001" +
-      "\0228\n4PROCESSING_ACKNOWLEDGEMENT_KIND_REPO" +
-      "RT_TRANSCRIPTION\020\002\0226\n2PROCESSING_ACKNOWL" +
-      "EDGEMENT_KIND_LIVE_TRANSCRIPTION\020\003\0224\n0PR" +
-      "OCESSING_ACKNOWLEDGEMENT_KIND_PUBLIC_SCR" +
-      "EENING\020\004\0225\n1PROCESSING_ACKNOWLEDGEMENT_K" +
-      "IND_PROVIDER_TRAINING\020\005Bc\n\025gg.modl.proto" +
-      ".modl.v1B\rSettingsProtoP\001\242\002\003MXX\252\002\007Modl.V" +
-      "1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl" +
-      "::V1b\006proto3"
+      " \001(\tR\003url\"=\n\017PublicCustomCss\022\020\n\003css\030\001 \001(" +
+      "\tR\003css\022\030\n\007enabled\030\002 \001(\010R\007enabled\"s\n\027Publ" +
+      "icCustomCssEnvelope\022,\n\004data\030\001 \001(\0132\030.modl" +
+      ".v1.PublicCustomCssR\004data\022*\n\004meta\030\002 \001(\0132" +
+      "\025.modl.v1.SettingsMetaR\005_meta\"\217\001\n\034Update" +
+      "PublicCustomCssRequest\0222\n\020expected_versi" +
+      "on\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\022\020\n\003cs" +
+      "s\030\002 \001(\tR\003css\022\035\n\007enabled\030\003 \001(\010H\000R\007enabled" +
+      "\210\001\001B\n\n\010_enabled\"}\n\022HomepageFooterLink\022\024\n" +
+      "\005label\030\001 \001(\tR\005label\022\020\n\003url\030\002 \001(\tR\003url\022?\n" +
+      "\004kind\030\003 \001(\0162\037.modl.v1.HomepageFooterLink" +
+      "KindB\n\272H\007\202\001\004\020\001 \000R\004kind\"\367\001\n\020HomepageSetti" +
+      "ngs\022\030\n\007tagline\030\001 \001(\tR\007tagline\022%\n\016server_" +
+      "address\030\002 \001(\tR\rserverAddress\022*\n\021show_pla" +
+      "yer_count\030\003 \001(\010R\017showPlayerCount\022>\n\014foot" +
+      "er_links\030\004 \003(\0132\033.modl.v1.HomepageFooterL" +
+      "inkR\013footerLinks\022\035\n\007enabled\030\006 \001(\010H\000R\007ena" +
+      "bled\210\001\001B\n\n\010_enabledJ\004\010\005\020\006R\005cards\"\366\002\n\021Hom" +
+      "epageCardDraft\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030$R\002id\022" +
+      "\036\n\005title\030\002 \001(\tB\010\272H\005r\003\030\200\001R\005title\022*\n\013descr" +
+      "iption\030\003 \001(\tB\010\272H\005r\003\030\364\003R\013description\022\034\n\004i" +
+      "con\030\004 \001(\tB\010\272H\005r\003\030\200\001R\004icon\022L\n\013action_type" +
+      "\030\005 \001(\0162\037.modl.v1.HomepageCardActionTypeB" +
+      "\n\272H\007\202\001\004\020\001 \000R\nactionType\022\'\n\naction_url\030\006 " +
+      "\001(\tB\010\272H\005r\003\030\200\020R\tactionUrl\022(\n\013category_id\030" +
+      "\007 \001(\tB\007\272H\004r\002\030$R\ncategoryId\022\030\n\007enabled\030\010 " +
+      "\001(\010R\007enabled\022#\n\rcategory_name\030\t \001(\tR\014cat" +
+      "egoryName\"\247\001\n\030HomepageSettingsEnvelope\022-" +
+      "\n\004data\030\001 \001(\0132\031.modl.v1.HomepageSettingsR" +
+      "\004data\022*\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMe" +
+      "taR\005_meta\0220\n\005cards\030\003 \003(\0132\032.modl.v1.Homep" +
+      "ageCardDraftR\005cards\"\323\001\n\035UpdateHomepageSe" +
+      "ttingsRequest\0222\n\020expected_version\030\001 \001(\003B" +
+      "\007\272H\004\"\002(\000R\017expectedVersion\022=\n\010settings\030\002 " +
+      "\001(\0132\031.modl.v1.HomepageSettingsB\006\272H\003\310\001\001R\010" +
+      "settings\022?\n\014cards_update\030\003 \001(\0132\034.modl.v1" +
+      ".HomepageCardsUpdateR\013cardsUpdate\"Q\n\023Hom" +
+      "epageCardsUpdate\022:\n\005cards\030\001 \003(\0132\032.modl.v" +
+      "1.HomepageCardDraftB\010\272H\005\222\001\002\0202R\005cards\"\330\001\n" +
+      "\026PublicHomepageResponse\022\030\n\007tagline\030\001 \001(\t" +
+      "R\007tagline\022%\n\016server_address\030\002 \001(\tR\rserve" +
+      "rAddress\022*\n\016online_players\030\003 \001(\005H\000R\ronli" +
+      "nePlayers\210\001\001\022>\n\014footer_links\030\004 \003(\0132\033.mod" +
+      "l.v1.HomepageFooterLinkR\013footerLinksB\021\n\017" +
+      "_online_players\"\204\002\n\031ProcessingAcknowledg" +
+      "ement\022:\n\004kind\030\001 \001(\0162&.modl.v1.Processing" +
+      "AcknowledgementKindR\004kind\022#\n\rtext_revisi" +
+      "on\030\002 \001(\rR\014textRevision\022\'\n\017acknowledged_b" +
+      "y\030\003 \001(\tR\016acknowledgedBy\022C\n\017acknowledged_" +
+      "at\030\004 \001(\0132\032.google.protobuf.TimestampR\016ac" +
+      "knowledgedAt\022\030\n\007subject\030\005 \001(\tR\007subject\"}" +
+      "\n\032AcknowledgementRequirement\022:\n\004kind\030\001 \001" +
+      "(\0162&.modl.v1.ProcessingAcknowledgementKi" +
+      "ndR\004kind\022#\n\rtext_revision\030\002 \001(\rR\014textRev" +
+      "ision\"\272\001\n\036ProcessingAcknowledgementInput" +
+      "\022F\n\004kind\030\001 \001(\0162&.modl.v1.ProcessingAckno" +
+      "wledgementKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022,\n\rtext" +
+      "_revision\030\002 \001(\rB\007\272H\004*\002(\001R\014textRevision\022\"" +
+      "\n\007subject\030\003 \001(\tB\010\272H\005r\003\030\375\001R\007subject*\262\001\n\027R" +
+      "eportTranscriptionMode\022)\n%REPORT_TRANSCR" +
+      "IPTION_MODE_UNSPECIFIED\020\000\022!\n\035REPORT_TRAN" +
+      "SCRIPTION_MODE_OFF\020\001\022%\n!REPORT_TRANSCRIP" +
+      "TION_MODE_ON_OPEN\020\002\022\"\n\036REPORT_TRANSCRIPT" +
+      "ION_MODE_AUTO\020\003*n\n\nMailSource\022\033\n\027MAIL_SO" +
+      "URCE_UNSPECIFIED\020\000\022\024\n\020MAIL_SOURCE_NONE\020\001" +
+      "\022\026\n\022MAIL_SOURCE_CONFIG\020\002\022\025\n\021MAIL_SOURCE_" +
+      "PANEL\020\003*\201\002\n\017MailTestOutcome\022!\n\035MAIL_TEST" +
+      "_OUTCOME_UNSPECIFIED\020\000\022\037\n\033MAIL_TEST_OUTC" +
+      "OME_DELIVERED\020\001\022$\n MAIL_TEST_OUTCOME_CON" +
+      "NECT_FAILED\020\002\022 \n\034MAIL_TEST_OUTCOME_TLS_F" +
+      "AILED\020\003\022!\n\035MAIL_TEST_OUTCOME_AUTH_FAILED" +
+      "\020\004\022\036\n\032MAIL_TEST_OUTCOME_REJECTED\020\005\022\037\n\033MA" +
+      "IL_TEST_OUTCOME_TIMED_OUT\020\006*\316\001\n\017PublicTh" +
+      "emeFont\022!\n\035PUBLIC_THEME_FONT_UNSPECIFIED" +
+      "\020\000\022\034\n\030PUBLIC_THEME_FONT_SYSTEM\020\001\022\033\n\027PUBL" +
+      "IC_THEME_FONT_INTER\020\002\022\034\n\030PUBLIC_THEME_FO" +
+      "NT_NUNITO\020\003\022\032\n\026PUBLIC_THEME_FONT_LORA\020\004\022" +
+      "#\n\037PUBLIC_THEME_FONT_SPACE_GROTESK\020\005*\264\001\n" +
+      "\021PublicThemeRadius\022#\n\037PUBLIC_THEME_RADIU" +
+      "S_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEME_RADIUS_N" +
+      "ONE\020\001\022\035\n\031PUBLIC_THEME_RADIUS_SMALL\020\002\022\036\n\032" +
+      "PUBLIC_THEME_RADIUS_MEDIUM\020\003\022\035\n\031PUBLIC_T" +
+      "HEME_RADIUS_LARGE\020\004*\225\001\n\021PublicColorSchem" +
+      "e\022#\n\037PUBLIC_COLOR_SCHEME_UNSPECIFIED\020\000\022\036" +
+      "\n\032PUBLIC_COLOR_SCHEME_SYSTEM\020\001\022\035\n\031PUBLIC" +
+      "_COLOR_SCHEME_LIGHT\020\002\022\034\n\030PUBLIC_COLOR_SC" +
+      "HEME_DARK\020\003*\377\001\n\026HomepageFooterLinkKind\022)" +
+      "\n%HOMEPAGE_FOOTER_LINK_KIND_UNSPECIFIED\020" +
+      "\000\022%\n!HOMEPAGE_FOOTER_LINK_KIND_DISCORD\020\001" +
+      "\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_STORE\020\002\022%\n" +
+      "!HOMEPAGE_FOOTER_LINK_KIND_WEBSITE\020\003\022\"\n\036" +
+      "HOMEPAGE_FOOTER_LINK_KIND_VOTE\020\004\022#\n\037HOME" +
+      "PAGE_FOOTER_LINK_KIND_OTHER\020\005*\217\001\n\026Homepa" +
+      "geCardActionType\022)\n%HOMEPAGE_CARD_ACTION" +
+      "_TYPE_UNSPECIFIED\020\000\022\"\n\036HOMEPAGE_CARD_ACT" +
+      "ION_TYPE_LINK\020\001\022&\n\"HOMEPAGE_CARD_ACTION_" +
+      "TYPE_CATEGORY\020\002*\343\002\n\035ProcessingAcknowledg" +
+      "ementKind\022/\n+PROCESSING_ACKNOWLEDGEMENT_" +
+      "KIND_UNSPECIFIED\020\000\0222\n.PROCESSING_ACKNOWL" +
+      "EDGEMENT_KIND_VOICE_EVIDENCE\020\001\0228\n4PROCES" +
+      "SING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCR" +
+      "IPTION\020\002\0226\n2PROCESSING_ACKNOWLEDGEMENT_K" +
+      "IND_LIVE_TRANSCRIPTION\020\003\0224\n0PROCESSING_A" +
+      "CKNOWLEDGEMENT_KIND_PUBLIC_SCREENING\020\004\0225" +
+      "\n1PROCESSING_ACKNOWLEDGEMENT_KIND_PROVID" +
+      "ER_TRAINING\020\005Bc\n\025gg.modl.proto.modl.v1B\r" +
+      "SettingsProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V" +
+      "1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006prot" +
+      "o3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1545,7 +1547,7 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PublicCustomCss_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PublicCustomCss_descriptor,
-        new java.lang.String[] { "Css", });
+        new java.lang.String[] { "Css", "Enabled", });
     internal_static_modl_v1_PublicCustomCssEnvelope_descriptor =
       getDescriptor().getMessageType(76);
     internal_static_modl_v1_PublicCustomCssEnvelope_fieldAccessorTable = new
@@ -1557,7 +1559,7 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_UpdatePublicCustomCssRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_UpdatePublicCustomCssRequest_descriptor,
-        new java.lang.String[] { "ExpectedVersion", "Css", });
+        new java.lang.String[] { "ExpectedVersion", "Css", "Enabled", });
     internal_static_modl_v1_HomepageFooterLink_descriptor =
       getDescriptor().getMessageType(78);
     internal_static_modl_v1_HomepageFooterLink_fieldAccessorTable = new

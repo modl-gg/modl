@@ -206,13 +206,11 @@
       "noCards": "Aún no hay tarjetas.",
       "deleteCardTitle": "Eliminar tarjeta",
       "urlPlaceholder": "https://example.com o /pagina-interna",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Categoría: {{name}}",
       "hidden": "Oculta",
       "editCard": "Editar tarjeta",
       "cards": "Tarjetas",
       "enabled": "Mostrar la página de inicio",
-      "header": "Encabezado",
       "footerLinks": "Enlaces del pie de página",
       "tagline": "Lema",
       "serverAddress": "Dirección del servidor",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "No se pudo cargar el artículo para editar.",
       "editArticle": "Editar artículo",
       "articleTitle": "Título",
-      "articleContent": "Contenido",
       "visibleToUsers": "Visible para los usuarios",
       "deleteCategoryTitle": "Eliminar categoría",
       "deleteCategoryConfirm_one": "¿Estás seguro de que quieres eliminar '{{name}}'? Esto también eliminará {{count}} artículo. Esta acción no se puede deshacer.",
@@ -1436,6 +1433,8 @@
       "conflict": "Estos ajustes se cambiaron en otro lugar. Restablece para cargar la versión más reciente."
     },
     "theme": {
+      "colors": "Colores",
+      "style": "Estilo",
       "primaryColor": "Color de marca",
       "accentColor": "Color de acento",
       "backgroundColor": "Color de fondo",
@@ -1476,7 +1475,19 @@
       "invalidCharacter": "El CSS personalizado no puede contener caracteres NUL.",
       "import": "@import no está permitido.",
       "markup": "</style no está permitido.",
-      "script": "No se permiten URLs javascript: ni vbscript:, expression(), behavior ni -moz-binding."
+      "script": "No se permiten URLs javascript: ni vbscript:, expression(), behavior ni -moz-binding.",
+      "enabled": "Usar CSS personalizado",
+      "examples": "Ejemplos",
+      "replaceTitle": "¿Reemplazar el CSS?",
+      "replaceDescription": "{{preset}} reemplaza todo lo que hay en el cuadro de texto.",
+      "replace": "Reemplazar",
+      "presetLoadFailed": "No se pudo cargar el ejemplo.",
+      "presets": {
+        "split": "Dividido",
+        "tiles": "Mosaico",
+        "list": "Lista simple",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Grabar repeticiones",
@@ -2204,7 +2215,6 @@
     "rateLimitWait": "Inténtalo de nuevo en {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "Esto se cambió en otro lugar. Ciérralo y ábrelo de nuevo para cargar la última versión.",
     "verificationCooldown": "Aún no puedes solicitar otro código. Inténtalo de nuevo en {{time}}.",
     "verificationLocked": "Demasiados códigos incorrectos. Inténtalo de nuevo en {{time}}.",
     "uploadNotAllowed": "Este archivo no se puede subir aquí.",

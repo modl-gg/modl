@@ -88,6 +88,17 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int ENABLED_FIELD_NUMBER = 2;
+  private boolean enabled_ = false;
+  /**
+   * <code>bool enabled = 2 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  @java.lang.Override
+  public boolean getEnabled() {
+    return enabled_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -105,12 +116,19 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(css_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, css_);
     }
+    if (enabled_ != false) {
+      output.writeBool(2, enabled_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(css_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, css_);
+    }
+    if (enabled_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(2, enabled_);
     }
     return size;
   }
@@ -138,6 +156,8 @@ private static final long serialVersionUID = 0L;
 
     if (!getCss()
         .equals(other.getCss())) return false;
+    if (getEnabled()
+        != other.getEnabled()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -151,6 +171,9 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + CSS_FIELD_NUMBER;
     hash = (53 * hash) + getCss().hashCode();
+    hash = (37 * hash) + ENABLED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getEnabled());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -283,6 +306,7 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       css_ = "";
+      enabled_ = false;
       return this;
     }
 
@@ -319,6 +343,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.css_ = css_;
       }
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.enabled_ = enabled_;
+      }
     }
 
     @java.lang.Override
@@ -337,6 +364,9 @@ private static final long serialVersionUID = 0L;
         css_ = other.css_;
         bitField0_ |= 0x00000001;
         onChanged();
+      }
+      if (other.getEnabled() != false) {
+        setEnabled(other.getEnabled());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -367,6 +397,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
+            case 16: {
+              enabled_ = input.readBool();
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 16
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -452,6 +487,38 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       css_ = value;
       bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+
+    private boolean enabled_ ;
+    /**
+     * <code>bool enabled = 2 [json_name = "enabled"];</code>
+     * @return The enabled.
+     */
+    @java.lang.Override
+    public boolean getEnabled() {
+      return enabled_;
+    }
+    /**
+     * <code>bool enabled = 2 [json_name = "enabled"];</code>
+     * @param value The enabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEnabled(boolean value) {
+
+      enabled_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool enabled = 2 [json_name = "enabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEnabled() {
+      bitField0_ = (bitField0_ & ~0x00000002);
+      enabled_ = false;
       onChanged();
       return this;
     }

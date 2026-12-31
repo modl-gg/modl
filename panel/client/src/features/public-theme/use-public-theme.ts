@@ -17,7 +17,6 @@ import {
   type ColorScheme,
   type PublicFontId,
   type PublicTheme,
-  type PublicThemeVariables,
 } from '@/features/public-theme/public-theme';
 
 const SAFE_MODE_PARAMETER = 'nocss';
@@ -50,17 +49,6 @@ export function usePublicColorScheme(): PublicColorSchemeControl {
       chooseVisitorColorScheme(scheme === 'dark' ? 'light' : 'dark');
     },
   };
-}
-
-export function useStyleVariables(element: HTMLElement | null, variables: PublicThemeVariables): void {
-  useLayoutEffect(() => {
-    if (element === null) return undefined;
-    const entries = Object.entries(variables);
-    for (const [name, value] of entries) element.style.setProperty(name, value);
-    return () => {
-      for (const [name] of entries) element.style.removeProperty(name);
-    };
-  }, [element, variables]);
 }
 
 export function useDocumentStyleRules(rules: readonly string[]): void {

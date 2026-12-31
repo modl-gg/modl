@@ -206,13 +206,11 @@
       "noCards": "Aucune carte pour l'instant.",
       "deleteCardTitle": "Supprimer la carte",
       "urlPlaceholder": "https://example.com ou /page-interne",
-      "cardUrlSummary": "URL : {{url}}",
       "cardCategorySummary": "Catégorie : {{name}}",
       "hidden": "Masquée",
       "editCard": "Modifier la carte",
       "cards": "Cartes",
       "enabled": "Afficher la page d'accueil",
-      "header": "En-tête",
       "footerLinks": "Liens du pied de page",
       "tagline": "Slogan",
       "serverAddress": "Adresse du serveur",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Impossible de charger l'article pour modification.",
       "editArticle": "Modifier l'article",
       "articleTitle": "Titre",
-      "articleContent": "Contenu",
       "visibleToUsers": "Visible pour les utilisateurs",
       "deleteCategoryTitle": "Supprimer la catégorie",
       "deleteCategoryConfirm_one": "Êtes-vous sûr de vouloir supprimer '{{name}}' ? Cela supprimera également {{count}} article. Cette action est irréversible.",
@@ -1436,6 +1433,8 @@
       "conflict": "Ces paramètres ont été modifiés ailleurs. Réinitialisez pour charger la dernière version."
     },
     "theme": {
+      "colors": "Couleurs",
+      "style": "Style",
       "primaryColor": "Couleur de marque",
       "accentColor": "Couleur d'accent",
       "backgroundColor": "Couleur de fond",
@@ -1476,7 +1475,19 @@
       "invalidCharacter": "Le CSS personnalisé ne peut pas contenir de caractères NUL.",
       "import": "@import n'est pas autorisé.",
       "markup": "</style n'est pas autorisé.",
-      "script": "Les URL javascript: et vbscript:, expression(), behavior et -moz-binding ne sont pas autorisés."
+      "script": "Les URL javascript: et vbscript:, expression(), behavior et -moz-binding ne sont pas autorisés.",
+      "enabled": "Utiliser le CSS personnalisé",
+      "examples": "Exemples",
+      "replaceTitle": "Remplacer le CSS ?",
+      "replaceDescription": "{{preset}} remplace tout le contenu de la zone de texte.",
+      "replace": "Remplacer",
+      "presetLoadFailed": "Impossible de charger l'exemple.",
+      "presets": {
+        "split": "Divisé",
+        "tiles": "Tuiles",
+        "list": "Liste simple",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Enregistrer des replays",
@@ -2204,7 +2215,6 @@
     "rateLimitWait": "Réessayez dans {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "Cet élément a été modifié ailleurs. Fermez-le et rouvrez-le pour charger la dernière version.",
     "verificationCooldown": "Vous ne pouvez pas encore demander un autre code. Réessayez dans {{time}}.",
     "verificationLocked": "Trop de codes incorrects. Réessayez dans {{time}}.",
     "uploadNotAllowed": "Ce fichier ne peut pas être téléversé ici.",

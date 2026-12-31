@@ -1,0 +1,103 @@
+@media (min-width: 900px) {
+  [data-modl="page"][data-modl-page="home"] {
+    isolation: isolate;
+  }
+
+  [data-modl="page"][data-modl-page="home"]::after {
+    content: "";
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: 45%;
+    background: color-mix(in oklab, hsl(var(--primary)) 13%, hsl(var(--background)));
+  }
+
+  [data-modl="page"][data-modl-page="home"] div:has(> [data-modl="hero"]) {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    max-width: none;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="hero"] {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    height: 100vh;
+    padding: 4rem clamp(2.5rem, 5vw, 6rem);
+    overflow-y: auto;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="hero"] > * {
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="hero"] > :first-child {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  [data-modl="page"][data-modl-page="home"] div:has(> [data-modl="server-address"]),
+  [data-modl="page"][data-modl-page="home"] div:has(> [data-modl="player-count"]) {
+    justify-content: flex-start;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="hero"] > :last-child > * {
+    position: relative;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="search-results"] {
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 1;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="server-name"] {
+    font-size: clamp(3rem, 5.2vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  [data-modl="page"][data-modl-page="home"] section:has(> [data-modl="card-grid"]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6rem clamp(2.5rem, 5vw, 6rem) 4rem;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="card-grid"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 40rem;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="card-button"] {
+    padding: 1.25rem 1.5rem;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="card-title"] {
+    font-size: 1.125rem;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="footer"] {
+    margin-left: 45%;
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="footer"] div:has(> div > nav) {
+    padding: 0 clamp(2.5rem, 5vw, 6rem);
+  }
+
+  [data-modl="page"][data-modl-page="home"] [data-modl="footer"] div:has(> nav) {
+    max-width: 40rem;
+  }
+}
+
+[data-modl="page"][data-modl-page="home"] [data-modl="card-title"],
+[data-modl="page"][data-modl-page="home"] [data-modl="card-description"] {
+  white-space: normal;
+}

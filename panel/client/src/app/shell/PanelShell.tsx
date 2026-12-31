@@ -10,6 +10,7 @@ import type { PagePathOf } from '@/app/routes/app-pages';
 import { isNavPathActive } from '@/app/routes/nav-active';
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 import { SETTINGS_ROOT_PATH } from '@/features/settings/settings-access';
+import { PageTrail } from '@/lib/navigation/page-trail';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import MobileNavbar from './MobileNavbar';
@@ -65,7 +66,9 @@ export default function PanelShell() {
           </ErrorBoundary>
         )}
         <main className={cn('flex-1 bg-background', isMobile ? 'pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]' : 'min-w-0 pl-24')}>
-          <PanelRoutes />
+          <PageTrail>
+            <PanelRoutes />
+          </PageTrail>
         </main>
         {isMobile && (
           <ErrorBoundary resetKey={location}>

@@ -1,10 +1,12 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Loader2, RotateCcw, Upload, X } from 'lucide-react';
+import { usePermissions } from '@/app/session/use-permissions';
+import { Field } from '@/components/ui/Field';
+import { IconAction } from '@/components/ui/IconAction';
 import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { TrashSolid } from '@/components/ui/solid-icons';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { toast } from '@/components/ui/use-toast';
 import { usePublicThemeSettings, useSavePublicTheme, useUploadThemeBackground } from '@/features/public-theme/use-public-theme-settings';
@@ -25,7 +27,9 @@ import {
 import { sameValue } from '@/features/settings/save/settings-save-model';
 import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from '../layout/SettingsPageFrame';
-import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../layout/SettingsSections';
+import { SettingsTabs } from '../layout/SettingsTabs';
+import { CustomCssTab } from './CustomCssTab';
 import { PublicThemePreview } from './PublicThemePreview';
 import { rejectionTextOf } from '../save/rejection-text';
 import { useVersionedSettingsDraft } from '../save/use-settings-draft';
@@ -81,7 +85,6 @@ function isSavableTheme(theme: PublicTheme): boolean {
 }
 
 interface ColorFieldProps {
-  id: string;
   label: string;
   value: string;
   fallback: string;
@@ -89,42 +92,36 @@ interface ColorFieldProps {
   onChange: (value: string) => void;
 }
 
-function ColorField({ id, label, value, fallback, disabled, onChange }: ColorFieldProps) {
+function ColorField({ label, value, fallback, disabled, onChange }: ColorFieldProps) {
   const { t } = useTranslation();
-  const invalid = !isColorDraft(value);
-  const errorId = `${id}-error`;
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={label}
-          value={isHexColor(value.trim()) ? value.trim().toLowerCase() : fallback}
-          disabled={disabled}
-          onChange={(event) => { onChange(event.target.value); }}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-md bg-field p-1 disabled:cursor-not-allowed disabled:opacity-50"
-        />
-        <Input
-          id={id}
-          value={value}
-          placeholder={fallback}
-          spellCheck={false}
-          maxLength={7}
-          disabled={disabled}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? errorId : undefined}
-          onChange={(event) => { onChange(event.target.value); }}
-          className={`${FIELD_WIDTH.number} font-mono`}
-        />
-        {value !== '' && !disabled && (
-          <Button type="button" variant="ghost" size="icon" aria-label={t('settings.theme.useDefault')} onClick={() => { onChange(''); }}>
-            <X className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        )}
-      </div>
-      {invalid && <p id={errorId} className="text-sm text-destructive-text">{t('settings.theme.colorInvalid')}</p>}
-    </div>
+    <Field layout="row" label={label} error={isColorDraft(value) ? undefined : t('settings.theme.colorInvalid')}>
+      {(control) => (
+        <div className="flex items-center gap-2">
+          {value !== '' && !disabled && (
+            <IconAction icon={X} label={t('settings.theme.useDefault')} onClick={() => { onChange(''); }} />
+          )}
+          <input
+            type="color"
+            aria-label={label}
+            value={isHexColor(value.trim()) ? value.trim().toLowerCase() : fallback}
+            disabled={disabled}
+            onChange={(event) => { onChange(event.target.value); }}
+            className="h-10 w-12 shrink-0 cursor-pointer rounded-md bg-field p-1 disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <Input
+            {...control}
+            value={value}
+            placeholder={fallback}
+            spellCheck={false}
+            maxLength={7}
+            disabled={disabled}
+            onChange={(event) => { onChange(event.target.value); }}
+            className="w-28 font-mono"
+          />
+        </div>
+      )}
+    </Field>
   );
 }
 
@@ -160,9 +157,9 @@ function BackgroundImageField({ url, disabled, onChange }: BackgroundImageFieldP
   };
 
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <div className="flex items-center gap-3">
+    <div className="flex min-h-10 items-center justify-between gap-4">
+      <span className="text-sm font-medium">{label}</span>
+      <div className="flex items-center gap-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -175,22 +172,25 @@ function BackgroundImageField({ url, disabled, onChange }: BackgroundImageFieldP
             if (file) void uploadFile(file);
           }}
         />
-        <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border bg-surface-2">
-          {url !== '' && <img src={url} alt={label} className="h-full w-full object-cover" />}
-          {upload.isPending && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/55">
-              <Loader2 className="h-5 w-5 animate-spin text-white" aria-hidden="true" />
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Button type="button" variant="secondary" size="icon" aria-label={t('common.upload')} disabled={disabled || upload.isPending} onClick={() => fileInputRef.current?.click()}>
-            <Upload className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button type="button" variant="secondary" size="icon" aria-label={t('common.remove')} disabled={disabled || url === '' || upload.isPending} onClick={() => { void confirmRemove(); }}>
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
+        {url !== '' && <img src={url} alt={label} className="h-14 w-24 rounded-md object-cover" />}
+        <IconAction
+          variant="secondary"
+          icon={upload.isPending ? Loader2 : Upload}
+          iconClassName={upload.isPending ? 'animate-spin' : undefined}
+          label={t('common.upload')}
+          disabled={disabled || upload.isPending}
+          onClick={() => fileInputRef.current?.click()}
+        />
+        {url !== '' && (
+          <IconAction
+            variant="secondary"
+            icon={TrashSolid}
+            label={t('common.remove')}
+            destructive
+            disabled={disabled || upload.isPending}
+            onClick={() => { void confirmRemove(); }}
+          />
+        )}
       </div>
       {confirmation.dialog}
     </div>
@@ -198,7 +198,6 @@ function BackgroundImageField({ url, disabled, onChange }: BackgroundImageFieldP
 }
 
 interface ChoiceFieldProps<Choice extends string> {
-  id: string;
   label: string;
   value: Choice;
   choices: readonly Choice[];
@@ -207,25 +206,83 @@ interface ChoiceFieldProps<Choice extends string> {
   onChange: (value: Choice) => void;
 }
 
-function ChoiceField<Choice extends string>({ id, label, value, choices, choiceLabel, disabled, onChange }: ChoiceFieldProps<Choice>) {
+function ChoiceField<Choice extends string>({ label, value, choices, choiceLabel, disabled, onChange }: ChoiceFieldProps<Choice>) {
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Select
-        value={value}
-        disabled={disabled}
-        onValueChange={(next) => {
-          const choice = choices.find((candidate) => candidate === next);
-          if (choice !== undefined) onChange(choice);
-        }}
-      >
-        <SelectTrigger id={id} className={FIELD_WIDTH.short}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {choices.map((choice) => <SelectItem key={choice} value={choice}>{choiceLabel(choice)}</SelectItem>)}
-        </SelectContent>
-      </Select>
+    <Field layout="row" label={label}>
+      {(control) => (
+        <Select
+          value={value}
+          disabled={disabled}
+          onValueChange={(next) => {
+            const choice = choices.find((candidate) => candidate === next);
+            if (choice !== undefined) onChange(choice);
+          }}
+        >
+          <SelectTrigger {...control} className="w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((choice) => <SelectItem key={choice} value={choice}>{choiceLabel(choice)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+interface ThemeFieldsProps {
+  theme: PublicTheme;
+  disabled: boolean;
+  onChange: (update: (theme: PublicTheme) => PublicTheme) => void;
+}
+
+function ThemeFields({ theme, disabled, onChange }: ThemeFieldsProps) {
+  const { t } = useTranslation();
+  const change = (patch: Partial<PublicTheme>) => { onChange((current) => ({ ...current, ...patch })); };
+  return (
+    <div className="space-y-8">
+      <PublicThemePreview theme={theme} />
+      <SettingsSections>
+        <SettingsSection title={t('settings.theme.colors')}>
+          {COLOR_FIELDS.map(({ key, labelKey, fallback }) => (
+            <ColorField
+              key={key}
+              label={t(labelKey)}
+              value={theme[key]}
+              fallback={fallback}
+              disabled={disabled}
+              onChange={(value) => { onChange((current) => withColor(current, key, value)); }}
+            />
+          ))}
+          <BackgroundImageField url={theme.backgroundImageUrl} disabled={disabled} onChange={(backgroundImageUrl) => { change({ backgroundImageUrl }); }} />
+        </SettingsSection>
+        <SettingsSection title={t('settings.theme.style')}>
+          <ChoiceField
+            label={t('settings.theme.font')}
+            value={theme.font}
+            choices={PUBLIC_FONT_IDS}
+            choiceLabel={(font) => t(FONT_LABEL_KEYS[font])}
+            disabled={disabled}
+            onChange={(font) => { change({ font }); }}
+          />
+          <ChoiceField
+            label={t('settings.theme.radius')}
+            value={theme.radius}
+            choices={PUBLIC_RADIUS_IDS}
+            choiceLabel={(radius) => t(RADIUS_LABEL_KEYS[radius])}
+            disabled={disabled}
+            onChange={(radius) => { change({ radius }); }}
+          />
+          <ChoiceField
+            label={t('settings.theme.colorScheme')}
+            value={theme.colorScheme}
+            choices={PUBLIC_SCHEME_DEFAULTS}
+            choiceLabel={(scheme) => t(SCHEME_LABEL_KEYS[scheme])}
+            disabled={disabled}
+            onChange={(colorScheme) => { change({ colorScheme }); }}
+          />
+        </SettingsSection>
+      </SettingsSections>
     </div>
   );
 }
@@ -233,6 +290,7 @@ function ChoiceField<Choice extends string>({ id, label, value, choices, choiceL
 const PublicThemeSettings = () => {
   const { t } = useTranslation();
   const canModify = useSettingsPageCanModify();
+  const { settingsAccess } = usePermissions();
   const settings = usePublicThemeSettings();
   const saveTheme = useSavePublicTheme();
   const confirmation = useConfirmation();
@@ -247,11 +305,6 @@ const PublicThemeSettings = () => {
   if (settings.data === undefined) return <SettingsLoadPlaceholder loads={[settings]} />;
 
   const theme = draft.value;
-  const disabled = !canModify;
-  const change = (patch: Partial<PublicTheme>) => {
-    draft.update((current) => ({ ...current, ...patch }));
-  };
-
   const confirmReset = async () => {
     const confirmed = await confirmation.confirm({
       title: t('settings.theme.resetTitle'),
@@ -262,67 +315,34 @@ const PublicThemeSettings = () => {
     if (confirmed) draft.update(DEFAULT_PUBLIC_THEME);
   };
 
+  const fields = <ThemeFields theme={theme} disabled={!canModify} onChange={draft.update} />;
+  const resetAction = (
+    <SettingsPageActionButton
+      icon={RotateCcw}
+      label={t('settings.theme.resetDefaults')}
+      lockedReason={sameValue(theme, DEFAULT_PUBLIC_THEME) ? t('settings.needs.defaultTheme') : undefined}
+      onClick={() => { void confirmReset(); }}
+    />
+  );
+
   return (
     <>
-      <SettingsPageAction>
+      <SettingsPageAction requiresModify={false}>
         <OpenPublicSiteButton />
-        <SettingsPageActionButton
-          icon={RotateCcw}
-          label={t('settings.theme.resetDefaults')}
-          lockedReason={sameValue(theme, DEFAULT_PUBLIC_THEME) ? t('settings.needs.defaultTheme') : undefined}
-          onClick={() => { void confirmReset(); }}
-        />
       </SettingsPageAction>
-      <SettingsSections>
-        <SettingsSection>
-          <PublicThemePreview theme={theme} />
-        </SettingsSection>
-        <SettingsSection>
-          <div className="grid gap-6 md:grid-cols-3">
-            {COLOR_FIELDS.map(({ key, labelKey, fallback }) => (
-              <ColorField
-                key={key}
-                id={`public-theme-${key}`}
-                label={t(labelKey)}
-                value={theme[key]}
-                fallback={fallback}
-                disabled={disabled}
-                onChange={(value) => { draft.update((current) => withColor(current, key, value)); }}
-              />
-            ))}
-          </div>
-          <BackgroundImageField url={theme.backgroundImageUrl} disabled={disabled} onChange={(backgroundImageUrl) => { change({ backgroundImageUrl }); }} />
-        </SettingsSection>
-        <SettingsSection>
-          <ChoiceField
-            id="public-theme-font"
-            label={t('settings.theme.font')}
-            value={theme.font}
-            choices={PUBLIC_FONT_IDS}
-            choiceLabel={(font) => t(FONT_LABEL_KEYS[font])}
-            disabled={disabled}
-            onChange={(font) => { change({ font }); }}
-          />
-          <ChoiceField
-            id="public-theme-radius"
-            label={t('settings.theme.radius')}
-            value={theme.radius}
-            choices={PUBLIC_RADIUS_IDS}
-            choiceLabel={(radius) => t(RADIUS_LABEL_KEYS[radius])}
-            disabled={disabled}
-            onChange={(radius) => { change({ radius }); }}
-          />
-          <ChoiceField
-            id="public-theme-scheme"
-            label={t('settings.theme.colorScheme')}
-            value={theme.colorScheme}
-            choices={PUBLIC_SCHEME_DEFAULTS}
-            choiceLabel={(scheme) => t(SCHEME_LABEL_KEYS[scheme])}
-            disabled={disabled}
-            onChange={(colorScheme) => { change({ colorScheme }); }}
-          />
-        </SettingsSection>
-      </SettingsSections>
+      {settingsAccess.isSuperAdmin ? (
+        <SettingsTabs
+          tabs={[
+            { id: 'theme', label: t('settings.pages.theme'), invalid: !draft.isValid, action: resetAction, content: fields },
+            { id: 'custom-css', label: t('settings.pages.customCss'), content: <CustomCssTab /> },
+          ]}
+        />
+      ) : (
+        <>
+          <SettingsPageAction>{resetAction}</SettingsPageAction>
+          {fields}
+        </>
+      )}
       {confirmation.dialog}
     </>
   );

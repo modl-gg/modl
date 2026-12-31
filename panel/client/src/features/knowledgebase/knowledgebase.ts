@@ -1,4 +1,4 @@
-import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import {
   CreateArticleRequestSchema,
@@ -73,7 +73,7 @@ const mapCategory = (category: PanelKnowledgebaseCategoryWithArticlesResponse): 
   articles: category.articleStubs.map(mapArticleStub),
 });
 
-const ARTICLE_CHANGED_CODE = 'KNOWLEDGEBASE_ARTICLE_CHANGED';
+export const ARTICLE_CHANGED_CODE = 'KNOWLEDGEBASE_ARTICLE_CHANGED';
 
 const knowledgebaseCategoriesPath = '/v1/panel/knowledgebase/categories';
 
@@ -90,7 +90,7 @@ const knowledgebaseArticlesPath = (categoryId: string): string => `${knowledgeba
 const knowledgebaseArticlePath = (categoryId: string, articleId: string): string =>
   `${knowledgebaseArticlesPath(categoryId)}/${encodeURIComponent(articleId)}`;
 
-export async function fetchPanelKnowledgebaseArticle(categoryId: string, articleId: string): Promise<PanelKnowledgebaseArticle> {
+async function fetchPanelKnowledgebaseArticle(categoryId: string, articleId: string): Promise<PanelKnowledgebaseArticle> {
   return mapArticle(await protoFetch(KnowledgebaseArticleResponseSchema, knowledgebaseArticlePath(categoryId, articleId)));
 }
 
@@ -103,7 +103,20 @@ export function useKnowledgebaseCategories() {
   });
 }
 
-function useKnowledgebaseMutation<TInput>(send: (input: TInput) => Promise<unknown>) {
+type ArticleReference = Pick<KnowledgebaseArticleStub, 'categoryId' | 'id'>;
+
+const articleQueryKey = ({ categoryId, id }: ArticleReference) => [...KNOWLEDGEBASE_CATEGORIES_QUERY_KEY, categoryId, id];
+
+export function usePanelKnowledgebaseArticle({ categoryId, id }: ArticleReference) {
+  return useQuery<PanelKnowledgebaseArticle>({
+    queryKey: articleQueryKey({ categoryId, id }),
+    queryFn: async () => fetchPanelKnowledgebaseArticle(categoryId, id),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+function useKnowledgebaseMutation<TInput, TResult>(send: (input: TInput) => Promise<TResult>) {
   return useInvalidatingMutation(KNOWLEDGEBASE_CONTENT_QUERY_KEYS, send, { staleRecordCode: ARTICLE_CHANGED_CODE });
 }
 
@@ -183,26 +196,31 @@ export function useReorderKnowledgebaseCategories() {
 }
 
 export function useCreateKnowledgebaseArticle() {
-  return useKnowledgebaseMutation(async ({ categoryId, title, content, isVisible }: KnowledgebaseArticleInput) => protoSend(
+  return useKnowledgebaseMutation(async ({ categoryId, title, content, isVisible }: KnowledgebaseArticleInput) => mapArticle(await protoSend(
     'POST',
     knowledgebaseArticlesPath(categoryId),
     CreateArticleRequestSchema,
     create(CreateArticleRequestSchema, { title, content, isVisible }),
     KnowledgebaseArticleResponseSchema,
-  ));
+  )));
 }
 
 export function useUpdateKnowledgebaseArticle() {
-  return useKnowledgebaseMutation(async ({ opened, edited }: KnowledgebaseArticleUpdate) => protoSend(
-    'PUT',
-    knowledgebaseArticlePath(opened.categoryId, opened.id),
-    UpdateArticleRequestSchema,
-    create(UpdateArticleRequestSchema, {
-      ...changedFields({ title: opened.title, content: opened.content, isVisible: opened.isVisible }, edited),
-      expectedUpdatedAt: isoToMillis(opened.updatedAt),
-    }),
-    KnowledgebaseArticleResponseSchema,
-  ));
+  const queryClient = useQueryClient();
+  return useKnowledgebaseMutation(async ({ opened, edited }: KnowledgebaseArticleUpdate) => {
+    const saved = mapArticle(await protoSend(
+      'PUT',
+      knowledgebaseArticlePath(opened.categoryId, opened.id),
+      UpdateArticleRequestSchema,
+      create(UpdateArticleRequestSchema, {
+        ...changedFields({ title: opened.title, content: opened.content, isVisible: opened.isVisible }, edited),
+        expectedUpdatedAt: isoToMillis(opened.updatedAt),
+      }),
+      KnowledgebaseArticleResponseSchema,
+    ));
+    queryClient.setQueryData(articleQueryKey(saved), saved);
+    return saved;
+  });
 }
 
 export function useDeleteKnowledgebaseArticle() {

@@ -1,9 +1,11 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Textarea } from '@/components/ui/Textarea';
-import { usePublicCustomCss, useSavePublicCustomCss } from '@/features/public-theme/use-public-theme-settings';
+import { DEFAULT_PUBLIC_CUSTOM_CSS, usePublicCustomCss, useSavePublicCustomCss } from '@/features/public-theme/use-public-theme-settings';
 import { customCssFits } from '@/features/settings/public-site/custom-css';
-import { OpenPublicSiteButton } from './OpenPublicPageButton';
-import { SettingsPageAction, useSettingsPageCanModify } from '../layout/SettingsPageFrame';
+import { CssPresetPicker } from './CssPresetPicker';
+import { FoldedSettings } from '../layout/FoldedSettings';
+import { SwitchRow } from '../layout/SettingFields';
 import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { rejectionTextOf } from '../save/rejection-text';
 import { useVersionedSettingsDraft } from '../save/use-settings-draft';
@@ -16,34 +18,41 @@ const REJECTION_KEYS: Readonly<Record<string, string>> = {
   CUSTOM_CSS_SCRIPT: 'settings.customCss.script',
 };
 
-const CustomCssSettings = () => {
+export function CustomCssTab() {
   const { t } = useTranslation();
-  const canModify = useSettingsPageCanModify();
+  const id = useId();
   const stylesheet = usePublicCustomCss();
   const saveStylesheet = useSavePublicCustomCss();
   const draft = useVersionedSettingsDraft({
     persisted: stylesheet.data,
-    fallback: '',
+    fallback: DEFAULT_PUBLIC_CUSTOM_CSS,
     save: async (write) => ({ saved: await saveStylesheet.mutateAsync(write) }),
-    isValid: customCssFits,
+    isValid: ({ css }) => customCssFits(css),
     describeRejection: rejectionTextOf(REJECTION_KEYS, t),
   });
 
   if (stylesheet.data === undefined) return <SettingsLoadPlaceholder loads={[stylesheet]} />;
 
-  const tooLarge = !customCssFits(draft.value);
+  const { css, enabled } = draft.value;
+  const changeCss = (next: string) => { draft.update((current) => ({ ...current, css: next })); };
+  const tooLarge = !customCssFits(css);
 
   return (
-    <div className="space-y-2">
-      <SettingsPageAction>
-        <OpenPublicSiteButton />
-      </SettingsPageAction>
+    <div className="space-y-6">
+      <SwitchRow
+        id={`${id}-enabled`}
+        label={t('settings.customCss.enabled')}
+        checked={enabled}
+        onChange={(turnedOn) => { draft.update((current) => ({ ...current, enabled: turnedOn })); }}
+      />
+      <FoldedSettings label={t('settings.customCss.examples')}>
+        <CssPresetPicker css={css} onPick={changeCss} />
+      </FoldedSettings>
       <Textarea
-        value={draft.value}
-        onChange={(event) => { draft.update(event.target.value); }}
+        value={css}
+        onChange={(event) => { changeCss(event.target.value); }}
         aria-label={t('settings.pages.customCss')}
         aria-invalid={tooLarge}
-        disabled={!canModify}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
@@ -54,6 +63,4 @@ const CustomCssSettings = () => {
       {tooLarge && <p className="text-sm text-destructive-text">{t('settings.customCss.tooLarge')}</p>}
     </div>
   );
-};
-
-export default CustomCssSettings;
+}

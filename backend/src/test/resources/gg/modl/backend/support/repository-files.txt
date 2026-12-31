@@ -3,3 +3,4 @@ Dockerfile
 backend/build.gradle.kts
 docker-compose.yml
 gradle/libs.versions.toml
+panel/client/src/features/settings/public-site/css-presets

@@ -6,6 +6,7 @@ path THIRD_PARTY_NOTICES.md build-logic image harness
 path licenses/* build-logic image harness
 path panel/* panel harness
 path panel/client/src/* panel-source
+path panel/client/src/features/settings/public-site/css-presets* backend
 path package.json panel harness
 path package-lock.json panel harness
 path tsconfig.strict.json panel harness
@@ -37,7 +38,6 @@ path backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java pan
 path backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java panel
 path backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java panel
 path backend/src/main/java/gg/modl/backend/infrastructure/validation/RequestValidationLimits.java panel
-path backend/src/main/java/gg/modl/backend/knowledgebase/service/KnowledgebaseArticleService.java panel
 path backend/src/main/java/gg/modl/backend/punishment/service/EvidenceFileAttachments.java panel
 path backend/src/main/java/gg/modl/backend/role/service/PermissionService.java panel
 path backend/src/main/java/gg/modl/backend/role/service/RoleErrors.java panel

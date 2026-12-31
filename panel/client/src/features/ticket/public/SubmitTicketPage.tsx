@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'wouter';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { toInAppPath } from '@/lib/utils';
+import { DepthSlide } from '@/components/ui/Slide';
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -259,7 +260,7 @@ const SubmitTicketPage = () => {
   if (effectiveType !== undefined) {
 
     return (
-      <div className="min-h-screen p-6">
+      <DepthSlide depth={1} className="min-h-screen p-6">
         <div className="max-w-5xl mx-auto">
           <Card data-modl="form-card" className="mb-6 shadow-card">
             <CardHeader>
@@ -281,12 +282,12 @@ const SubmitTicketPage = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </DepthSlide>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <DepthSlide depth={0} className="min-h-screen flex items-center justify-center p-4">
       <Card data-modl="ticket-types" className="w-full max-w-lg shadow-card">
         <CardHeader>
           <CardTitle>{t('submitTicket.submitATicket')}</CardTitle>
@@ -305,7 +306,7 @@ const SubmitTicketPage = () => {
           ))}
         </CardContent>
       </Card>
-    </div>
+    </DepthSlide>
   );
 };
 

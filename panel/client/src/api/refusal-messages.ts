@@ -25,7 +25,6 @@ export const REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([
   ['STAFF_INVITE_ALREADY_STAFF', 'refusals.inviteAlreadyStaff'],
   ['STAFF_INVITE_PENDING', 'refusals.invitePending'],
   ['STAFF_INVITE_NONE_SENT', 'refusals.inviteNoneSent'],
-  ['KNOWLEDGEBASE_ARTICLE_CHANGED', 'refusals.changedElsewhere'],
 ]);
 
 export const TIMED_REFUSAL_KEYS: ReadonlyMap<string, string> = new Map([

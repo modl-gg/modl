@@ -45,7 +45,7 @@ class PublicSettingsControllerTest {
         when(forms.getTicketFormSettings(any())).thenReturn(TicketFormSettings.builder().build());
         when(signIn.current()).thenReturn(SignInSettings.DEFAULTS);
         when(themes.current()).thenReturn(PublicSiteTheme.DEFAULT);
-        when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet(""), "0123456789abcdef"));
+        when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet("", true), "0123456789abcdef"));
         when(passkeys.relyingPartyId()).thenReturn(Optional.empty());
         EmailCapability email = () -> false;
         controller = new PublicSettingsController(general, forms, email, signIn, themes, stylesheets, passkeys, homepage);

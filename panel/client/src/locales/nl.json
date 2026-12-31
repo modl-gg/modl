@@ -206,13 +206,11 @@
       "noCards": "Nog geen kaarten.",
       "deleteCardTitle": "Kaart verwijderen",
       "urlPlaceholder": "https://example.com of /interne-pagina",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Categorie: {{name}}",
       "hidden": "Verborgen",
       "editCard": "Kaart bewerken",
       "cards": "Kaarten",
       "enabled": "Startpagina tonen",
-      "header": "Koptekst",
       "footerLinks": "Links in de voettekst",
       "tagline": "Slogan",
       "serverAddress": "Serveradres",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Kan het artikel niet laden om te bewerken.",
       "editArticle": "Artikel bewerken",
       "articleTitle": "Titel",
-      "articleContent": "Inhoud",
       "visibleToUsers": "Zichtbaar voor gebruikers",
       "deleteCategoryTitle": "Categorie verwijderen",
       "deleteCategoryConfirm_one": "Weet je zeker dat je '{{name}}' wilt verwijderen? Dit verwijdert ook {{count}} artikel. Deze actie kan niet ongedaan worden gemaakt.",
@@ -1435,6 +1432,8 @@
       "conflict": "Deze instellingen zijn elders gewijzigd. Herstel om de nieuwste versie te laden."
     },
     "theme": {
+      "colors": "Kleuren",
+      "style": "Stijl",
       "primaryColor": "Merkkleur",
       "accentColor": "Accentkleur",
       "backgroundColor": "Achtergrondkleur",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "Eigen CSS mag geen NUL-tekens bevatten.",
       "import": "@import is niet toegestaan.",
       "markup": "</style is niet toegestaan.",
-      "script": "javascript:- en vbscript:-URL's, expression(), behavior en -moz-binding zijn niet toegestaan."
+      "script": "javascript:- en vbscript:-URL's, expression(), behavior en -moz-binding zijn niet toegestaan.",
+      "enabled": "Eigen CSS gebruiken",
+      "examples": "Voorbeelden",
+      "replaceTitle": "CSS vervangen?",
+      "replaceDescription": "{{preset}} vervangt alles in het tekstvak.",
+      "replace": "Vervangen",
+      "presetLoadFailed": "Kon het voorbeeld niet laden.",
+      "presets": {
+        "split": "Gesplitst",
+        "tiles": "Tegels",
+        "list": "Eenvoudige lijst",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Replays opnemen",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "Probeer het over {{time}} opnieuw."
   },
   "refusals": {
-    "changedElsewhere": "Dit is elders gewijzigd. Sluit het en open het opnieuw om de nieuwste versie te laden.",
     "verificationCooldown": "Je kunt nog geen nieuwe code aanvragen. Probeer het over {{time}} opnieuw.",
     "verificationLocked": "Te veel onjuiste codes. Probeer het over {{time}} opnieuw.",
     "uploadNotAllowed": "Dit bestand kan hier niet worden geüpload.",

@@ -49,6 +49,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.UpdatePublicCustomCssRequest.class, gg.modl.proto.modl.v1.UpdatePublicCustomCssRequest.Builder.class);
   }
 
+  private int bitField0_;
   public static final int EXPECTED_VERSION_FIELD_NUMBER = 1;
   private long expectedVersion_ = 0L;
   /**
@@ -99,6 +100,25 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int ENABLED_FIELD_NUMBER = 3;
+  private boolean enabled_ = false;
+  /**
+   * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+   * @return Whether the enabled field is set.
+   */
+  @java.lang.Override
+  public boolean hasEnabled() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  @java.lang.Override
+  public boolean getEnabled() {
+    return enabled_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -119,6 +139,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(css_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, css_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeBool(3, enabled_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -129,6 +152,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(css_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, css_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(3, enabled_);
     }
     return size;
   }
@@ -158,6 +185,11 @@ private static final long serialVersionUID = 0L;
         != other.getExpectedVersion()) return false;
     if (!getCss()
         .equals(other.getCss())) return false;
+    if (hasEnabled() != other.hasEnabled()) return false;
+    if (hasEnabled()) {
+      if (getEnabled()
+          != other.getEnabled()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -174,6 +206,11 @@ private static final long serialVersionUID = 0L;
         getExpectedVersion());
     hash = (37 * hash) + CSS_FIELD_NUMBER;
     hash = (53 * hash) + getCss().hashCode();
+    if (hasEnabled()) {
+      hash = (37 * hash) + ENABLED_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getEnabled());
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -307,6 +344,7 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       expectedVersion_ = 0L;
       css_ = "";
+      enabled_ = false;
       return this;
     }
 
@@ -346,6 +384,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.css_ = css_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.enabled_ = enabled_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -367,6 +411,9 @@ private static final long serialVersionUID = 0L;
         css_ = other.css_;
         bitField0_ |= 0x00000002;
         onChanged();
+      }
+      if (other.hasEnabled()) {
+        setEnabled(other.getEnabled());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -402,6 +449,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 24: {
+              enabled_ = input.readBool();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -519,6 +571,46 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       css_ = value;
       bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+
+    private boolean enabled_ ;
+    /**
+     * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+     * @return Whether the enabled field is set.
+     */
+    @java.lang.Override
+    public boolean hasEnabled() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+     * @return The enabled.
+     */
+    @java.lang.Override
+    public boolean getEnabled() {
+      return enabled_;
+    }
+    /**
+     * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+     * @param value The enabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEnabled(boolean value) {
+
+      enabled_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool enabled = 3 [json_name = "enabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEnabled() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      enabled_ = false;
       onChanged();
       return this;
     }

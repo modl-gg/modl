@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.support.RepositoryFiles;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,6 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CustomCssPolicyTest {
+    private static final String PRESETS = "panel/client/src/features/settings/public-site/css-presets";
 
     static Stream<Arguments> rejectedStylesheets() {
         return Stream.of(
@@ -64,6 +69,14 @@ class CustomCssPolicyTest {
     void ordinaryStylesheetsAreAccepted(String css) {
         assertThat(CustomCssPolicy.violation(css)).isEmpty();
         assertThat(CustomCssPolicy.accepted(css).css()).isEqualTo(css);
+    }
+
+    @Test
+    void thePresetsOfThePanelCanBeSaved() throws IOException {
+        try (Stream<Path> files = Files.list(RepositoryFiles.path(PRESETS))) {
+            assertThat(files.filter(file -> file.toString().endsWith(".css")).toList()).isNotEmpty().allSatisfy(preset ->
+                assertThat(CustomCssPolicy.violation(Files.readString(preset))).as(preset.toString()).isEmpty());
+        }
     }
 
     @Test

@@ -3,6 +3,7 @@ package gg.modl.backend.theme.service;
 import gg.modl.backend.database.text.StorableText;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.theme.data.CustomStylesheet;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -31,11 +32,11 @@ public final class CustomCssPolicy {
         if (violation.isPresent()) {
             throw new ValidationException(violation.get().message(), violation.get().code());
         }
-        return new CustomStylesheet(css);
+        return new CustomStylesheet(css, true);
     }
 
     public static Optional<CustomCssViolation> violation(String css) {
-        if (new CustomStylesheet(css).bytes().length > MAX_BYTES) {
+        if (css.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             return Optional.of(CustomCssViolation.TOO_LARGE);
         }
         if (!StorableText.isStorable(css)) {

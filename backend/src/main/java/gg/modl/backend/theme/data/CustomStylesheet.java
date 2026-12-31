@@ -5,12 +5,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.Objects;
 
-public record CustomStylesheet(String css) {
-    public static final CustomStylesheet EMPTY = new CustomStylesheet("");
+public record CustomStylesheet(String css, boolean enabled) {
+    public static final CustomStylesheet EMPTY = new CustomStylesheet("", true);
     private static final int REVISION_BYTES = 8;
 
     public CustomStylesheet {
         css = Objects.requireNonNullElse(css, "");
+    }
+
+    public CustomStylesheet withEnabled(boolean turnedOn) {
+        return new CustomStylesheet(css, turnedOn);
+    }
+
+    public CustomStylesheet live() {
+        return enabled ? this : EMPTY;
     }
 
     public boolean empty() {

@@ -426,7 +426,7 @@ export const SERVER_ROLLOUT: Flow = {
 };
 
 type SettingsEdit =
-  | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
+  | { page: string; item?: string; tab?: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "advanced"; tab?: string; label: string; value: string }
   | { page: string; role: "cell"; tab: string; label: string; value: string }
   | { page: string; role: "switch"; label: string }
@@ -449,7 +449,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "transcription", role: "advanced", label: "settings.transcription.limits.maxMinutesPerClip", value: "9" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
-  { page: "custom-css", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
+  { page: "theme", tab: "settings.pages.customCss", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
   { page: "storage", role: "spinbutton", label: "settings.storage.limits.maxUploadMb.label", value: "90" },
   { page: "data-retention", role: "spinbutton", label: "settings.dataRetention.auditLog", value: "400" },
   { page: "updates", role: "switch", label: "settings.updates.prereleases" },
@@ -490,9 +490,11 @@ async function openField(page: Page, context: FlowContext, edit: SettingsEdit): 
     case "cell":
       await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
       return page.getByRole("row").filter({ hasText: context.t(edit.label) }).getByRole("button").first();
-    case "switch":
     case "textbox":
     case "spinbutton":
+      if (edit.tab !== undefined) await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
+      return page.getByRole(edit.role, { name: context.t(edit.label), exact: true }).first();
+    case "switch":
       return page.getByRole(edit.role, { name: context.t(edit.label), exact: true }).first();
   }
 }

@@ -8,6 +8,7 @@ export interface ScreenContext {
   publicTicketPath: string | null;
   voiceClipId: string | null;
   automodTicketId: string | null;
+  articleId: string | null;
 }
 
 export interface Screen {
@@ -36,7 +37,7 @@ export const SETTINGS_PAGES = [
   "members", "roles", "sign-in",
   "punishment-types", "player-addresses", "replays", "transcription", "voice-chat", "live-moderation",
   "forms", "labels", "quick-replies", "ai-moderation",
-  "homepage", "knowledgebase", "theme", "custom-css",
+  "homepage", "knowledgebase", "theme",
   "storage", "database", "data-retention", "updates", "status",
 ] as const;
 
@@ -69,11 +70,19 @@ export const PANEL_SCREENS: readonly Screen[] = [
   { ...fixed("punishment-types-general", "owner", "/panel/settings/punishment-types"), tab: "settings.groups.general" },
   fixed("punishment-type", "owner", "/panel/settings/punishment-types/6"),
   { ...fixed("punishment-type-lengths", "owner", "/panel/settings/punishment-types/6"), tab: "settings.page.lengths" },
+  {
+    id: "knowledgebase-article",
+    access: "owner",
+    path: (context) => (context.articleId === null ? null : `/panel/settings/knowledgebase/${encodeURIComponent(context.articleId)}`),
+  },
   { ...fixed("role-permissions", "owner", "/panel/settings/roles/moderator"), tab: "settings.roles.permissions" },
   { ...fixed("live-moderation-rules", "owner", "/panel/settings/live-moderation"), tab: "settings.live.tabs.rules" },
   { ...fixed("live-moderation-ai", "owner", "/panel/settings/live-moderation"), tab: "settings.live.tabs.ai" },
   { ...fixed("live-moderation-actions", "owner", "/panel/settings/live-moderation"), tab: "settings.live.tabs.actions" },
   { ...fixed("ai-moderation-reports", "owner", "/panel/settings/ai-moderation"), tab: "settings.ai.tabs.reports" },
+  { ...fixed("homepage-cards", "owner", "/panel/settings/homepage"), tab: "settings.homepage.cards" },
+  { ...fixed("homepage-footer-links", "owner", "/panel/settings/homepage"), tab: "settings.homepage.footerLinks" },
+  { ...fixed("theme-custom-css", "owner", "/panel/settings/theme"), tab: "settings.pages.customCss" },
   fixed("public-home", "anonymous", "/"),
   fixed("public-knowledgebase", "anonymous", "/knowledgebase"),
   fixed("public-article", "anonymous", "/article/server-rules"),

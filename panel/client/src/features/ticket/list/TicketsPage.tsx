@@ -26,9 +26,10 @@ import {
 } from '@/features/ticket/tickets';
 import { useIsMobile } from '@/lib/browser/use-mobile';
 import PageContainer from '@/components/ui/PageContainer';
+import { PageSlide } from '@/components/ui/Slide';
 import { FilterDropdown } from '@/features/ticket/list/FilterDropdown';
 import { OPENED_FROM_TICKET_LIST } from '@/features/ticket/list/ticket-list-return';
-import { ticketRoutePath } from '@/features/ticket/ticket-view';
+import { ticketRoutePath, ticketsDepth } from '@/features/ticket/ticket-view';
 import { useTicketListFilters } from '@/features/ticket/list/use-ticket-list-filters';
 import { useTicketSearchText } from '@/features/ticket/list/use-ticket-search-text';
 import { BulkActionBar } from '@/features/ticket/list/BulkActionBar';
@@ -268,7 +269,7 @@ const TableLoadingSkeleton = () => (
   </div>
 );
 
-const Tickets = () => {
+function Tickets() {
   const [, setLocation] = useLocation();
   const isMobile = useIsMobile();
   const { t } = useTranslation();
@@ -670,6 +671,8 @@ const Tickets = () => {
       </div>
     </PageContainer>
   );
-};
+}
 
-export default Tickets;
+const TicketsPage = () => <PageSlide depthOf={ticketsDepth}><Tickets /></PageSlide>;
+
+export default TicketsPage;

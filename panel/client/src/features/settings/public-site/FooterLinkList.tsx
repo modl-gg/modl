@@ -1,26 +1,26 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle, EditorDialogContent } from '@/components/ui/Dialog';
 import { FooterLinkIcon } from '@/features/homepage/FooterLinkIcon';
-import { GroupRow, GroupRows } from '@/components/ui/GroupList';
 import { IconAction } from '@/components/ui/IconAction';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
+import { ListRow, ListRows } from '@/components/ui/List';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import {
   FOOTER_LINK_KINDS,
   type FooterLink,
   type FooterLinkKind,
 } from '@/features/homepage/homepage-settings';
+import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { useFlipList } from '@/lib/browser/use-flip';
 import { useSortable } from '@/lib/sorting/use-sortable';
 import { HOMEPAGE_TEXT_LIMITS } from '@/features/settings/limits';
 import { movedItem } from '@/lib/sorting/move-item';
 import { isFooterLinkValid, type EditableFooterLink } from './homepage-draft';
-import { SettingsSection } from '../layout/SettingsSections';
+import { useSettingsPageCanModify } from '../layout/SettingsPageFrame';
 
 const ITEM_TYPE_FOOTER_LINK = 'footer-link';
 const EMPTY_LINK: FooterLink = { label: '', url: '', kind: 'discord' };
@@ -42,15 +42,16 @@ interface FooterLinkRowProps {
   link: EditableFooterLink;
   index: number;
   count: number;
-  canModify: boolean;
   isSettling: () => boolean;
   onMove: (dragIndex: number, hoverIndex: number) => void;
   onEdit: (link: EditableFooterLink) => void;
   onDelete: (link: EditableFooterLink) => void;
 }
 
-function FooterLinkRow({ link, index, count, canModify, isSettling, onMove, onEdit, onDelete }: FooterLinkRowProps) {
+function FooterLinkRow({ link, index, count, isSettling, onMove, onEdit, onDelete }: FooterLinkRowProps) {
   const { t } = useTranslation();
+  const canModify = useSettingsPageCanModify();
+  const edit = () => { onEdit(link); };
   const sortable = useSortable<HTMLDivElement>({
     type: ITEM_TYPE_FOOTER_LINK,
     id: link.id,
@@ -62,17 +63,22 @@ function FooterLinkRow({ link, index, count, canModify, isSettling, onMove, onEd
     onMove,
   });
   return (
-    <GroupRow
+    <ListRow
       ref={sortable.ref}
       handle={sortable.handle}
       dragging={sortable.isDragging}
-      leading={<FooterLinkIcon kind={link.kind} className="text-muted-foreground" />}
-      title={link.label}
-      detail={link.url}
+      title={(
+        <span className="flex items-center gap-3">
+          <FooterLinkIcon kind={link.kind} className="shrink-0 text-muted-foreground" />
+          <span className="min-w-0">{link.label}</span>
+        </span>
+      )}
+      onOpen={canModify ? edit : undefined}
+      column={link.url}
       actions={canModify && (
         <>
-          <IconAction icon={Pencil} label={t('settings.homepage.editLink')} onClick={() => { onEdit(link); }} />
-          <IconAction icon={Trash2} label={t('settings.homepage.deleteLinkTitle')} destructive onClick={() => { onDelete(link); }} />
+          <IconAction variant="secondary" icon={PencilSolid} label={t('settings.homepage.editLink')} onClick={edit} />
+          <IconAction variant="secondary" icon={TrashSolid} label={t('settings.homepage.deleteLinkTitle')} destructive onClick={() => { onDelete(link); }} />
         </>
       )}
     />
@@ -157,22 +163,22 @@ function FooterLinkDialog({ editing, onClose, onSubmit }: FooterLinkDialogProps)
   );
 }
 
-interface FooterLinkSettingsProps {
+interface FooterLinkListProps {
   links: EditableFooterLink[];
-  canModify: boolean;
+  editor: FooterLinkEditorState;
+  onEditorChange: (editor: FooterLinkEditorState) => void;
   onChange: (update: (links: EditableFooterLink[]) => EditableFooterLink[]) => void;
 }
 
-type EditorState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; link: EditableFooterLink };
+export type FooterLinkEditorState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; link: EditableFooterLink };
 
-export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSettingsProps) {
+export function FooterLinkList({ links, editor, onEditorChange, onChange }: FooterLinkListProps) {
   const { t } = useTranslation();
   const confirmation = useConfirmation();
-  const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
   const nextLinkIdRef = useRef(0);
   const linkList = useFlipList<HTMLDivElement>(links.map((link) => link.id));
 
-  const closeEditor = () => { setEditor({ mode: 'closed' }); };
+  const closeEditor = () => { onEditorChange({ mode: 'closed' }); };
 
   const submit = (link: FooterLink) => {
     if (editor.mode === 'edit') {
@@ -201,35 +207,24 @@ export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSet
   };
 
   return (
-    <SettingsSection
-      title={t('settings.homepage.footerLinks')}
-      action={canModify && (
-        <IconAction
-          icon={Plus}
-          label={t('settings.homepage.addLink')}
-          lockedReason={links.length >= HOMEPAGE_TEXT_LIMITS.footerLinks ? t('settings.needs.limit', { max: HOMEPAGE_TEXT_LIMITS.footerLinks }) : undefined}
-          onClick={() => { setEditor({ mode: 'create' }); }}
-        />
-      )}
-    >
+    <>
       {links.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">{t('settings.homepage.noLinks')}</p>
+        <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.homepage.noLinks')}</p>
       ) : (
-        <GroupRows ref={linkList.ref}>
+        <ListRows ref={linkList.ref}>
           {links.map((link, index) => (
             <FooterLinkRow
               key={link.id}
               link={link}
               index={index}
               count={links.length}
-              canModify={canModify}
               isSettling={linkList.isSettling}
               onMove={move}
-              onEdit={(edited) => { setEditor({ mode: 'edit', link: edited }); }}
+              onEdit={(edited) => { onEditorChange({ mode: 'edit', link: edited }); }}
               onDelete={(deleted) => { void remove(deleted); }}
             />
           ))}
-        </GroupRows>
+        </ListRows>
       )}
       {editor.mode !== 'closed' && (
         <FooterLinkDialog
@@ -239,6 +234,6 @@ export function FooterLinkSettings({ links, canModify, onChange }: FooterLinkSet
         />
       )}
       {confirmation.dialog}
-    </SettingsSection>
+    </>
   );
 }

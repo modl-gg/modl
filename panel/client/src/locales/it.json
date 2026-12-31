@@ -206,13 +206,11 @@
       "noCards": "Nessuna scheda.",
       "deleteCardTitle": "Elimina scheda",
       "urlPlaceholder": "https://example.com oppure /pagina-interna",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Categoria: {{name}}",
       "hidden": "Nascosta",
       "editCard": "Modifica scheda",
       "cards": "Schede",
       "enabled": "Mostra la home page",
-      "header": "Intestazione",
       "footerLinks": "Link del piè di pagina",
       "tagline": "Slogan",
       "serverAddress": "Indirizzo del server",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Impossibile caricare l'articolo per la modifica.",
       "editArticle": "Modifica articolo",
       "articleTitle": "Titolo",
-      "articleContent": "Contenuto",
       "visibleToUsers": "Visibile agli utenti",
       "deleteCategoryTitle": "Elimina categoria",
       "deleteCategoryConfirm_one": "Sei sicuro di voler eliminare '{{name}}'? Verrà eliminato anche {{count}} articolo. Questa azione non può essere annullata.",
@@ -1436,6 +1433,8 @@
       "conflict": "Queste impostazioni sono state modificate altrove. Ripristina per caricare la versione più recente."
     },
     "theme": {
+      "colors": "Colori",
+      "style": "Stile",
       "primaryColor": "Colore del brand",
       "accentColor": "Colore di accento",
       "backgroundColor": "Colore di sfondo",
@@ -1476,7 +1475,19 @@
       "invalidCharacter": "Il CSS personalizzato non può contenere caratteri NUL.",
       "import": "@import non è consentito.",
       "markup": "</style non è consentito.",
-      "script": "Non sono consentiti URL javascript: e vbscript:, expression(), behavior e -moz-binding."
+      "script": "Non sono consentiti URL javascript: e vbscript:, expression(), behavior e -moz-binding.",
+      "enabled": "Usa il CSS personalizzato",
+      "examples": "Esempi",
+      "replaceTitle": "Sostituire il CSS?",
+      "replaceDescription": "{{preset}} sostituisce tutto il contenuto della casella di testo.",
+      "replace": "Sostituisci",
+      "presetLoadFailed": "Impossibile caricare l'esempio.",
+      "presets": {
+        "split": "Diviso",
+        "tiles": "Riquadri",
+        "list": "Elenco semplice",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Registra i replay",
@@ -2204,7 +2215,6 @@
     "rateLimitWait": "Riprova tra {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "Questo elemento è stato modificato altrove. Chiudilo e riaprilo per caricare l'ultima versione.",
     "verificationCooldown": "Non puoi ancora richiedere un altro codice. Riprova tra {{time}}.",
     "verificationLocked": "Troppi codici errati. Riprova tra {{time}}.",
     "uploadNotAllowed": "Questo file non può essere caricato qui.",

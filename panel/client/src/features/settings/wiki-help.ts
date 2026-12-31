@@ -15,7 +15,6 @@ export const SETTINGS_PAGE_HELP: Readonly<Partial<Record<SettingsPageId, WikiLin
   'ai-moderation': { page: 'AI-Moderation' },
   homepage: { page: 'Customizing-the-Public-Pages', section: 'homepage' },
   theme: { page: 'Customizing-the-Public-Pages', section: 'theme' },
-  'custom-css': { page: 'Custom-CSS' },
   storage: { page: 'Database-and-Storage', section: 'uploads' },
   database: { page: 'Database-and-Storage', section: 'mysql-mariadb-postgresql' },
   'data-retention': { page: 'Database-and-Storage', section: 'retention' },

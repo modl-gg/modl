@@ -206,13 +206,11 @@
       "noCards": "カードはまだありません。",
       "deleteCardTitle": "カードを削除",
       "urlPlaceholder": "https://example.com または /internal-page",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "カテゴリ: {{name}}",
       "hidden": "非表示",
       "editCard": "カードを編集",
       "cards": "カード",
       "enabled": "ホームページを表示",
-      "header": "ヘッダー",
       "footerLinks": "フッターのリンク",
       "tagline": "キャッチフレーズ",
       "serverAddress": "サーバーアドレス",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "編集用の記事を読み込めませんでした。",
       "editArticle": "記事を編集",
       "articleTitle": "タイトル",
-      "articleContent": "本文",
       "visibleToUsers": "ユーザーに表示する",
       "deleteCategoryTitle": "カテゴリを削除",
       "deleteCategoryConfirm_one": "'{{name}}'を削除してもよろしいですか？これにより{{count}}件の記事も削除されます。この操作は取り消せません。",
@@ -1435,6 +1432,8 @@
       "conflict": "これらの設定は別の場所で変更されました。リセットして最新の内容を読み込んでください。"
     },
     "theme": {
+      "colors": "色",
+      "style": "スタイル",
       "primaryColor": "ブランドカラー",
       "accentColor": "アクセントカラー",
       "backgroundColor": "背景色",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "カスタム CSS に NUL 文字は使用できません。",
       "import": "@import は使用できません。",
       "markup": "</style は使用できません。",
-      "script": "javascript: と vbscript: の URL、expression()、behavior、-moz-binding は使用できません。"
+      "script": "javascript: と vbscript: の URL、expression()、behavior、-moz-binding は使用できません。",
+      "enabled": "カスタム CSS を使う",
+      "examples": "サンプル",
+      "replaceTitle": "CSS を置き換えますか？",
+      "replaceDescription": "テキスト欄の内容がすべて「{{preset}}」に置き換わります。",
+      "replace": "置き換える",
+      "presetLoadFailed": "サンプルを読み込めませんでした。",
+      "presets": {
+        "split": "分割",
+        "tiles": "タイル",
+        "list": "シンプルなリスト",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "リプレイを記録",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "{{time}}後にもう一度お試しください。"
   },
   "refusals": {
-    "changedElsewhere": "別の場所で変更されました。最新の内容を読み込むには、閉じてからもう一度開いてください。",
     "verificationCooldown": "まだ新しいコードをリクエストできません。{{time}}後にもう一度お試しください。",
     "verificationLocked": "間違ったコードの入力が多すぎます。{{time}}後にもう一度お試しください。",
     "uploadNotAllowed": "このファイルはここにはアップロードできません。",

@@ -18,14 +18,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class PublicThemeStylesheetControllerTest {
     private static final String PATH = "/v1/public/theme.css";
     private static final String CSS = "[data-modl=\"card\"]{color:red}";
-    private static final String REVISION = new CustomStylesheet(CSS).revision();
+    private static final String REVISION = new CustomStylesheet(CSS, true).revision();
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         CustomCssService stylesheets = mock(CustomCssService.class);
-        when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet(CSS), REVISION));
+        when(stylesheets.published()).thenReturn(new PublishedStylesheet(new CustomStylesheet(CSS, true), REVISION));
         mvc = MockMvcBuilders.standaloneSetup(new PublicThemeStylesheetController(stylesheets)).build();
     }
 

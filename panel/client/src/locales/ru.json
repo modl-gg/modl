@@ -208,13 +208,11 @@
       "noCards": "Карточек пока нет.",
       "deleteCardTitle": "Удалить карточку",
       "urlPlaceholder": "https://example.com или /internal-page",
-      "cardUrlSummary": "URL-адрес: {{url}}",
       "cardCategorySummary": "Категория: {{name}}",
       "hidden": "Скрыто",
       "editCard": "Изменить карточку",
       "cards": "Карточки",
       "enabled": "Показывать главную страницу",
-      "header": "Шапка",
       "footerLinks": "Ссылки в подвале",
       "tagline": "Слоган",
       "serverAddress": "Адрес сервера",
@@ -250,7 +248,6 @@
       "articleLoadFailed": "Не удалось загрузить статью для редактирования.",
       "editArticle": "Изменить статью",
       "articleTitle": "Заголовок",
-      "articleContent": "Содержание",
       "visibleToUsers": "Видимо для пользователей",
       "deleteCategoryTitle": "Удалить категорию",
       "deleteCategoryConfirm_one": "Вы уверены, что хотите удалить «{{name}}»? Вместе с категорией будет удалена {{count}} статья. Это действие нельзя отменить.",
@@ -1445,6 +1442,8 @@
       "conflict": "Эти настройки были изменены в другом месте. Сбросьте, чтобы загрузить последнюю версию."
     },
     "theme": {
+      "colors": "Цвета",
+      "style": "Стиль",
       "primaryColor": "Цвет бренда",
       "accentColor": "Акцентный цвет",
       "backgroundColor": "Цвет фона",
@@ -1485,7 +1484,19 @@
       "invalidCharacter": "Свой CSS не может содержать символы NUL.",
       "import": "@import запрещён.",
       "markup": "</style запрещён.",
-      "script": "URL javascript: и vbscript:, expression(), behavior и -moz-binding запрещены."
+      "script": "URL javascript: и vbscript:, expression(), behavior и -moz-binding запрещены.",
+      "enabled": "Использовать свой CSS",
+      "examples": "Примеры",
+      "replaceTitle": "Заменить CSS?",
+      "replaceDescription": "{{preset}} заменит всё в текстовом поле.",
+      "replace": "Заменить",
+      "presetLoadFailed": "Не удалось загрузить пример.",
+      "presets": {
+        "split": "Две части",
+        "tiles": "Плитка",
+        "list": "Простой список",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Записывать повторы",
@@ -2248,7 +2259,6 @@
     "rateLimitWait": "Попробуйте снова через {{time}}."
   },
   "refusals": {
-    "changedElsewhere": "Это было изменено в другом месте. Закройте окно и откройте его снова, чтобы загрузить последнюю версию.",
     "verificationCooldown": "Новый код пока нельзя запросить. До следующей попытки: {{time}}.",
     "verificationLocked": "Слишком много неверных кодов. До следующей попытки: {{time}}.",
     "uploadNotAllowed": "Этот файл нельзя загрузить сюда.",

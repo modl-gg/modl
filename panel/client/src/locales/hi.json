@@ -206,13 +206,11 @@
       "noCards": "अभी कोई कार्ड नहीं।",
       "deleteCardTitle": "कार्ड हटाएं",
       "urlPlaceholder": "https://example.com या /internal-page",
-      "cardUrlSummary": "यूआरएल: {{url}}",
       "cardCategorySummary": "श्रेणी: {{name}}",
       "hidden": "छिपा हुआ",
       "editCard": "कार्ड संपादित करें",
       "cards": "कार्ड",
       "enabled": "होमपेज दिखाएँ",
-      "header": "हेडर",
       "footerLinks": "फ़ुटर लिंक",
       "tagline": "टैगलाइन",
       "serverAddress": "सर्वर पता",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "संपादन के लिए लेख लोड नहीं किया जा सका।",
       "editArticle": "लेख संपादित करें",
       "articleTitle": "शीर्षक",
-      "articleContent": "सामग्री",
       "visibleToUsers": "उपयोगकर्ताओं को दृश्यमान",
       "deleteCategoryTitle": "श्रेणी हटाएं",
       "deleteCategoryConfirm_one": "क्या आप वाकई '{{name}}' को हटाना चाहते हैं? इससे {{count}} लेख भी हट जाएगा। इसे पूर्ववत नहीं किया जा सकता।",
@@ -1435,6 +1432,8 @@
       "conflict": "ये सेटिंग्स कहीं और बदली गईं। नवीनतम संस्करण लोड करने के लिए रीसेट करें।"
     },
     "theme": {
+      "colors": "रंग",
+      "style": "शैली",
       "primaryColor": "ब्रांड रंग",
       "accentColor": "एक्सेंट रंग",
       "backgroundColor": "पृष्ठभूमि रंग",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "कस्टम CSS में NUL वर्ण नहीं हो सकते।",
       "import": "@import की अनुमति नहीं है।",
       "markup": "</style की अनुमति नहीं है।",
-      "script": "javascript: और vbscript: URL, expression(), behavior और -moz-binding की अनुमति नहीं है।"
+      "script": "javascript: और vbscript: URL, expression(), behavior और -moz-binding की अनुमति नहीं है।",
+      "enabled": "कस्टम CSS इस्तेमाल करें",
+      "examples": "उदाहरण",
+      "replaceTitle": "CSS बदलें?",
+      "replaceDescription": "{{preset}} टेक्स्ट बॉक्स का सारा CSS बदल देगा।",
+      "replace": "बदलें",
+      "presetLoadFailed": "उदाहरण लोड नहीं हो सका।",
+      "presets": {
+        "split": "दो हिस्से",
+        "tiles": "टाइल",
+        "list": "सादी सूची",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "रीप्ले रिकॉर्ड करें",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "{{time}} में दोबारा कोशिश करें।"
   },
   "refusals": {
-    "changedElsewhere": "इसे कहीं और बदल दिया गया है। नवीनतम संस्करण लोड करने के लिए इसे बंद करके फिर से खोलें।",
     "verificationCooldown": "आप अभी दूसरा कोड नहीं माँग सकते। {{time}} बाद फिर से प्रयास करें।",
     "verificationLocked": "बहुत अधिक गलत कोड डाले गए। {{time}} बाद फिर से प्रयास करें।",
     "uploadNotAllowed": "यह फ़ाइल यहाँ अपलोड नहीं की जा सकती।",

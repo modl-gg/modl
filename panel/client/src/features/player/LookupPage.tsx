@@ -5,13 +5,14 @@ import PageContainer from '@/components/ui/PageContainer';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { PageSlide } from '@/components/ui/Slide';
 import { foundPlayers, usePlayerSearch, type PlayerSearch } from '@/app/use-data';
 import { PlayerSearchFailure } from '@/features/player/PlayerSearchFailure';
 import { useRecentPlayerSearches } from '@/features/player/use-recent-player-searches';
 import { getAvatarUrl } from '@/features/player/avatars';
 import { isPlayerOnline, recentPlayerOf, type RecentPlayer } from '@/features/player/recent-player-searches';
 import { useTranslation } from 'react-i18next';
-import { playerPagePath } from '@/features/player/player-links';
+import { lookupDepth, playerPagePath } from '@/features/player/player-links';
 
 const VISIBLE_RECENT_SEARCHES = 5;
 
@@ -97,7 +98,7 @@ function LookupResults({ search, query, recentPlayers, onSelect }: {
   }
 }
 
-const LookupPage = () => {
+function Lookup() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
@@ -165,6 +166,8 @@ const LookupPage = () => {
       />
     </PageContainer>
   );
-};
+}
+
+const LookupPage = () => <PageSlide depthOf={lookupDepth}><Lookup /></PageSlide>;
 
 export default LookupPage;

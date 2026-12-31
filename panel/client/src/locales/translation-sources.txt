@@ -1146,7 +1146,6 @@ punishment.unknownType c9a66082533aa3fa
 punishment.weeks cf64435fbb0dc732
 refusals.alreadySubmitted f80e77702b16a5fc
 refusals.assigneeNotStaff edf6666cf0824533
-refusals.changedElsewhere b36a8f875208f1f2
 refusals.databaseMoving 47abd0f32d951fb5
 refusals.evidenceLimit 8321e73150c35c96
 refusals.inviteAlreadyStaff 3ed73c73fce3efcd
@@ -1367,9 +1366,19 @@ settings.authenticator.regenerate 40d0c2ff1f2a78d4
 settings.authenticator.replace 95e154398a4bc009
 settings.authenticator.scan d8aec45158a8132b
 settings.authenticator.title 09a12ace273fb7ba
+settings.customCss.enabled 878f7e78b1952347
+settings.customCss.examples e68ee04dff59551b
 settings.customCss.import 00832f971d66d62d
 settings.customCss.invalidCharacter fcb3bc5574838122
 settings.customCss.markup 4a5f200e62f8188f
+settings.customCss.presetLoadFailed 35189cda2deba45e
+settings.customCss.presets.list 18a5ff160411864b
+settings.customCss.presets.minecraft e098b8a25b0a7a26
+settings.customCss.presets.split 32afaa7843336480
+settings.customCss.presets.tiles 4da22a362d386464
+settings.customCss.replace 95e154398a4bc009
+settings.customCss.replaceDescription a517ca7e66159bd2
+settings.customCss.replaceTitle a79cb9402cf72237
 settings.customCss.script d4986f3bc9b8c66e
 settings.customCss.tooLarge a20a6034aacacff3
 settings.dataRetention.auditLog e4d36f9a4e22d3a2
@@ -1500,7 +1509,6 @@ settings.homepage.cardDescriptionPlaceholder f239e8d1d88e9e73
 settings.homepage.cardInvalid a00a838811ce498b
 settings.homepage.cardTitle 7e8cd2056da73a7f
 settings.homepage.cardTitlePlaceholder 465477d1f9b5d726
-settings.homepage.cardUrlSummary e07ba753c902b72a
 settings.homepage.cards a52fcbbc33644d31
 settings.homepage.category 292c06f0045a45d0
 settings.homepage.categoryDropdown 854621078b8b0ed3
@@ -1511,7 +1519,6 @@ settings.homepage.editCard 42eb1e3f7227aa18
 settings.homepage.editLink 94026ca2d09f5a79
 settings.homepage.enabled 9d00d44f2cb31b80
 settings.homepage.footerLinks b8e78ad47ec6b1e4
-settings.homepage.header ba5caa4285a84d88
 settings.homepage.hidden 7e6fefff0f0aeb6c
 settings.homepage.icon a35abcd6dac9a2e5
 settings.homepage.linkKind baaddf70fb5d432b
@@ -1540,7 +1547,6 @@ settings.homepage.urlAction 0d9ed5d2211a8bc3
 settings.homepage.urlPlaceholder 688f84f257f76b97
 settings.knowledgebase.addArticle 654a71dc590545ff
 settings.knowledgebase.addCategory aafdf428fd0256ea
-settings.knowledgebase.articleContent 47bd29075f8b8019
 settings.knowledgebase.articleCreateFailed ff92ccdf09ddd5b2
 settings.knowledgebase.articleDeleteFailed 9ac01c9c70755654
 settings.knowledgebase.articleLoadFailed bb0888744c9bdb87
@@ -2369,6 +2375,7 @@ settings.theme.backgroundImage f52a682653bc4120
 settings.theme.backgroundImageInvalid 4d57d1574b0a5e5f
 settings.theme.colorInvalid 4fb13273680f022f
 settings.theme.colorScheme 73a4dbb8305f01da
+settings.theme.colors 88c45d9e526c08dd
 settings.theme.font 64d0b3adcd2dbe33
 settings.theme.fonts.inter 30a4a5bca8f4056c
 settings.theme.fonts.lora 3a5d51a2c047a94f
@@ -2390,6 +2397,7 @@ settings.theme.resetTitle 0133af9106042e8d
 settings.theme.schemes.dark 60acc53f13a5d1bf
 settings.theme.schemes.light dbcd5e7bb7a0f538
 settings.theme.schemes.system 6725e7bbcd28f3a8
+settings.theme.style 7e744141b40ea550
 settings.theme.useDefault a769cedc799260e8
 settings.tickets.action 64cff1319d2fd2cb
 settings.tickets.actionName dcd1d5223f73b3a9

@@ -46,7 +46,6 @@ export const SETTINGS_PAGE_IDS = [
   'homepage',
   'knowledgebase',
   'theme',
-  'custom-css',
   'storage',
   'database',
   'data-retention',
@@ -122,7 +121,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
       { id: 'homepage', canAccess: contentViewers, canModify: contentEditors },
       { id: 'knowledgebase', canAccess: contentViewers, canModify: contentEditors },
       { id: 'theme', canAccess: contentViewers, canModify: contentEditors },
-      { id: 'custom-css', canAccess: superAdminOnly, canModify: superAdminOnly },
     ],
   },
   {

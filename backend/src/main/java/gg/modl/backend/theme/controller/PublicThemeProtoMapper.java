@@ -52,7 +52,9 @@ public final class PublicThemeProtoMapper {
 
     static PublicCustomCssEnvelope toCssEnvelope(VersionedSettings<CustomStylesheet> stylesheet) {
         return PublicCustomCssEnvelope.newBuilder()
-            .setData(PublicCustomCss.newBuilder().setCss(stylesheet.data().css()))
+            .setData(PublicCustomCss.newBuilder()
+                .setCss(stylesheet.data().css())
+                .setEnabled(stylesheet.data().enabled()))
             .setMeta(toSettingsMeta(stylesheet))
             .build();
     }

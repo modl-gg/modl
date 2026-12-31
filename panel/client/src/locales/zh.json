@@ -206,13 +206,11 @@
       "noCards": "暂无卡片。",
       "deleteCardTitle": "删除卡片",
       "urlPlaceholder": "https://example.com 或 /internal-page",
-      "cardUrlSummary": "网址：{{url}}",
       "cardCategorySummary": "分类：{{name}}",
       "hidden": "已隐藏",
       "editCard": "编辑卡片",
       "cards": "卡片",
       "enabled": "显示主页",
-      "header": "页首",
       "footerLinks": "页脚链接",
       "tagline": "标语",
       "serverAddress": "服务器地址",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "无法加载要编辑的文章。",
       "editArticle": "编辑文章",
       "articleTitle": "标题",
-      "articleContent": "内容",
       "visibleToUsers": "对用户可见",
       "deleteCategoryTitle": "删除分类",
       "deleteCategoryConfirm_one": "你确定要删除“{{name}}”吗？这将同时删除 {{count}} 篇文章。此操作无法撤销。",
@@ -1435,6 +1432,8 @@
       "conflict": "这些设置已在别处更改。请重置以加载最新版本。"
     },
     "theme": {
+      "colors": "颜色",
+      "style": "样式",
       "primaryColor": "品牌色",
       "accentColor": "强调色",
       "backgroundColor": "背景色",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "自定义 CSS 不能包含 NUL 字符。",
       "import": "不允许使用 @import。",
       "markup": "不允许使用 </style。",
-      "script": "不允许使用 javascript: 和 vbscript: URL、expression()、behavior 和 -moz-binding。"
+      "script": "不允许使用 javascript: 和 vbscript: URL、expression()、behavior 和 -moz-binding。",
+      "enabled": "使用自定义 CSS",
+      "examples": "示例",
+      "replaceTitle": "替换 CSS？",
+      "replaceDescription": "{{preset}} 会替换文本框中的全部内容。",
+      "replace": "替换",
+      "presetLoadFailed": "无法加载示例。",
+      "presets": {
+        "split": "分栏",
+        "tiles": "方块",
+        "list": "简洁列表",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "录制回放",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "请在 {{time}} 后重试。"
   },
   "refusals": {
-    "changedElsewhere": "此内容已在别处更改。请关闭后重新打开，以加载最新版本。",
     "verificationCooldown": "暂时无法再次请求验证码。请在 {{time}} 后重试。",
     "verificationLocked": "错误的验证码过多。请在 {{time}} 后重试。",
     "uploadNotAllowed": "此文件无法上传到此处。",

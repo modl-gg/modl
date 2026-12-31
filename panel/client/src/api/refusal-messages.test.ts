@@ -11,7 +11,6 @@ import { z } from '@/lib/zod.ts';
 const BACKEND = 'backend/src/main/java/gg/modl/backend';
 const REFUSAL_SOURCES = [
   'database/failure/DatabaseUnavailableException',
-  'knowledgebase/service/KnowledgebaseArticleService',
   'punishment/service/EvidenceFileAttachments',
   'role/service/RoleErrors',
   'staff/service/InvitationRefusal',

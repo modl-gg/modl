@@ -206,13 +206,11 @@
       "noCards": "Noch keine Karten.",
       "deleteCardTitle": "Karte löschen",
       "urlPlaceholder": "https://example.com oder /interne-seite",
-      "cardUrlSummary": "URL: {{url}}",
       "cardCategorySummary": "Kategorie: {{name}}",
       "hidden": "Ausgeblendet",
       "editCard": "Karte bearbeiten",
       "cards": "Karten",
       "enabled": "Startseite anzeigen",
-      "header": "Kopfbereich",
       "footerLinks": "Fußzeilen-Links",
       "tagline": "Slogan",
       "serverAddress": "Serveradresse",
@@ -248,7 +246,6 @@
       "articleLoadFailed": "Artikel konnte nicht zum Bearbeiten geladen werden.",
       "editArticle": "Artikel bearbeiten",
       "articleTitle": "Titel",
-      "articleContent": "Inhalt",
       "visibleToUsers": "Für Benutzer sichtbar",
       "deleteCategoryTitle": "Kategorie löschen",
       "deleteCategoryConfirm_one": "Bist du sicher, dass du '{{name}}' löschen möchtest? Dadurch wird auch {{count}} Artikel gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -1435,6 +1432,8 @@
       "conflict": "Diese Einstellungen wurden an anderer Stelle geändert. Setze sie zurück, um die neueste Version zu laden."
     },
     "theme": {
+      "colors": "Farben",
+      "style": "Stil",
       "primaryColor": "Markenfarbe",
       "accentColor": "Akzentfarbe",
       "backgroundColor": "Hintergrundfarbe",
@@ -1475,7 +1474,19 @@
       "invalidCharacter": "Eigenes CSS darf keine NUL-Zeichen enthalten.",
       "import": "@import ist nicht erlaubt.",
       "markup": "</style ist nicht erlaubt.",
-      "script": "javascript:- und vbscript:-URLs, expression(), behavior und -moz-binding sind nicht erlaubt."
+      "script": "javascript:- und vbscript:-URLs, expression(), behavior und -moz-binding sind nicht erlaubt.",
+      "enabled": "Eigenes CSS verwenden",
+      "examples": "Beispiele",
+      "replaceTitle": "CSS ersetzen?",
+      "replaceDescription": "{{preset}} ersetzt alles im Textfeld.",
+      "replace": "Ersetzen",
+      "presetLoadFailed": "Das Beispiel konnte nicht geladen werden.",
+      "presets": {
+        "split": "Geteilt",
+        "tiles": "Kacheln",
+        "list": "Einfache Liste",
+        "minecraft": "Minecraft"
+      }
     },
     "replays": {
       "enabled": "Replays aufzeichnen",
@@ -2196,7 +2207,6 @@
     "rateLimitWait": "Versuche es in {{time}} erneut."
   },
   "refusals": {
-    "changedElsewhere": "Das wurde an anderer Stelle geändert. Schließe es und öffne es erneut, um die neueste Version zu laden.",
     "verificationCooldown": "Du kannst noch keinen neuen Code anfordern. Versuche es in {{time}} erneut.",
     "verificationLocked": "Zu viele falsche Codes. Versuche es in {{time}} erneut.",
     "uploadNotAllowed": "Diese Datei kann hier nicht hochgeladen werden.",

@@ -24,7 +24,7 @@ const CONTENT = {
 const LABELS = {
   homepage: { page: "Customizing-the-Public-Pages", text: "Settings > Public site > Homepage" },
   theme: { page: "Customizing-the-Public-Pages", text: "Settings > Public site > Theme" },
-  css: { page: "Customizing-the-Public-Pages", text: "Settings > Public site > Custom CSS" },
+  css: { page: "Customizing-the-Public-Pages", text: "Settings > Public site > Theme > Custom CSS" },
   open: { page: "Customizing-the-Public-Pages", text: "Open homepage" },
 } as const satisfies Record<string, StepLabel>;
 
@@ -32,7 +32,7 @@ const SPEECH = {
   intro: "Hi there, welcome to the public pages tutorial for modl. Let's make the homepage look like your server.",
   homepage: "The homepage is your server's public front page. Under Public site, Homepage, set a tagline and your server address.",
   card: "Cards link to a page, or open a knowledgebase category.",
-  footer: "Footer links show with the icon of their type. Header, cards, and footer links save together.",
+  footer: "Footer links show with the icon of their type. All three tabs save together.",
   theme: "Theme sets the colors, the font, and the corner radius. The preview shows the result before you save.",
   css: "For anything else, the owner can add custom CSS, using the styling hooks from the wiki.",
   open: "Open homepage shows the result.",
@@ -59,6 +59,7 @@ async function recordHomepage(context: VideoContext, browser: PanelBrowser, orig
   await pointer.click(page.getByRole("switch", { name: "Show player count" }));
 
   await take.say(context.speech(SPEECH.card));
+  await pointer.click(page.getByRole("tab", { name: "Cards", exact: true }));
   await pointer.click(page.getByRole("button", { name: "Add card", exact: true }));
   const card = page.getByRole("dialog");
   await pointer.type(card.getByRole("textbox", { name: "Title" }), CONTENT.card.title);
@@ -69,11 +70,8 @@ async function recordHomepage(context: VideoContext, browser: PanelBrowser, orig
   await card.waitFor({ state: "detached", timeout: STEP_TIMEOUT_MS });
 
   await take.say(context.speech(SPEECH.footer));
-  const addLink = page.getByRole("button", { name: "Add link", exact: true });
-  await addLink.scrollIntoViewIfNeeded();
-  await page.evaluate("window.scrollBy(0, 240)");
-  await pointer.hold(500);
-  await pointer.click(addLink);
+  await pointer.click(page.getByRole("tab", { name: "Footer links", exact: true }));
+  await pointer.click(page.getByRole("button", { name: "Add link", exact: true }));
   const link = page.getByRole("dialog");
   await choose(page, pointer, "Type", CONTENT.link.type);
   await pointer.type(link.getByRole("textbox", { name: "Label" }), CONTENT.link.label);
@@ -112,7 +110,8 @@ async function recordTheme(context: VideoContext, browser: PanelBrowser, origin:
 async function recordCss(context: VideoContext, browser: PanelBrowser, origin: string): Promise<{ segment: Segment; homepage: Page }> {
   const take = await browser.take("custom-css");
   const page = take.page;
-  await openRenderedSettings(page, origin, "custom-css", "Custom CSS");
+  await openRenderedSettings(page, origin, "theme", "Theme");
+  await page.getByRole("tab", { name: "Custom CSS", exact: true }).click();
   const pointer = take.pointer(PANEL_ENTRY);
   await take.start();
   await pointer.appear();

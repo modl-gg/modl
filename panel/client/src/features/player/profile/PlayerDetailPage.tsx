@@ -9,9 +9,10 @@ import { useIsMobile } from '@/lib/browser/use-mobile';
 import { PlayerProfileHeader } from '@/features/player/profile/PlayerProfileHeader';
 import { PlayerProfileTabs } from '@/features/player/profile/PlayerProfileTabs';
 import { usePlayerProfile } from '@/features/player/profile/use-player-profile';
+import { PageSlide } from '@/components/ui/Slide';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { useCapturedSearchParam } from '@/lib/navigation/use-search-param';
-import { LOOKUP_PATH, PUNISHMENT_PARAM, pagePunishmentFocus, playerPagePath } from '@/features/player/player-links';
+import { LOOKUP_PATH, PUNISHMENT_PARAM, lookupDepth, pagePunishmentFocus, playerPagePath } from '@/features/player/player-links';
 
 function PageFrame({ heading, children }: { readonly heading: ReactNode; readonly children: ReactNode }) {
   const { t } = useTranslation();
@@ -73,7 +74,7 @@ function PlayerNotFound() {
   );
 }
 
-const PlayerDetailPage = () => {
+function PlayerDetails() {
   const { t } = useTranslation();
   const [, params] = useRoute('/panel/player/:uuid');
   const [, navigate] = useLocation();
@@ -107,6 +108,8 @@ const PlayerDetailPage = () => {
         </PageFrame>
       );
   }
-};
+}
+
+const PlayerDetailPage = () => <PageSlide depthOf={lookupDepth}><PlayerDetails /></PageSlide>;
 
 export default PlayerDetailPage;

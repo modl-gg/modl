@@ -10,9 +10,6 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
   onUploadingChange: (uploading: boolean) => void;
   uploadType: MediaUploadType;
-  placeholder?: string;
-  rows?: number;
-  className?: string;
   maxLength?: number;
 }
 
@@ -21,9 +18,6 @@ const MarkdownEditor = ({
   onChange,
   onUploadingChange,
   uploadType,
-  placeholder,
-  rows = 10,
-  className = "w-full p-2 border rounded",
   maxLength,
 }: MarkdownEditorProps) => {
   const { t } = useTranslation();
@@ -43,19 +37,19 @@ const MarkdownEditor = ({
   };
 
   return (
-    <div className="bg-background p-1 border rounded-md shadow-xs">
+    <div className="rounded-md bg-field focus-within:ring-2 focus-within:ring-ring">
       <textarea
         ref={textareaRef}
         value={value}
         onChange={(e) => { onChange(e.target.value); }}
         onSelect={() => { caretPlacedRef.current = true; }}
-        placeholder={placeholder ?? t('markdown.enterContent')}
-        rows={rows}
+        placeholder={t('markdown.enterContent')}
+        rows={20}
         maxLength={maxLength}
-        className={`${className} focus:ring-0 focus:outline-hidden resize-y min-h-[150px]`}
+        className="block min-h-40 w-full resize-y bg-transparent px-3 py-2 text-base focus:outline-hidden md:text-sm"
         aria-label={t('markdown.editorLabel')}
       />
-      <div className="flex flex-wrap items-center gap-2 p-1 border-t mt-1">
+      <div className="flex flex-wrap items-center gap-2 p-1.5">
         <MediaUpload uploadType={uploadType} attachedCount={0} onUploadComplete={insertMedia} onUploadingChange={onUploadingChange} />
         <MarkdownHelp />
       </div>
