@@ -1,8 +1,8 @@
 # modl
 
-Self-hosted moderation and support panel for Minecraft servers: punishments, reports, tickets, appeals, a knowledgebase, alt detection, and replays. Staff work in a web panel; the modl plugin enforces everything on Paper, Folia, Spigot, Velocity, and BungeeCord, and the modl mods on Fabric, NeoForge, and Forge servers.
+modl is a free, open source moderation and support panel for Minecraft servers. Your staff handle punishments, reports, tickets, and ban appeals in the browser or in game.
 
-Documentation: the [wiki](https://github.com/modl-gg/modl/wiki).
+It runs inside your own server or proxy, or separately with Docker, and your data stays there.
 
 <p align="center">
   <img src="listings/images/replay-duel.webp" alt="Watching a replay in the panel" width="98%">
@@ -12,44 +12,47 @@ Documentation: the [wiki](https://github.com/modl-gg/modl/wiki).
   <img src="listings/images/game-report-menu.gif" alt="Reporting a player from the in-game menu" width="49%">
 </p>
 
-## Downloads
+## What it does
 
-From the [releases page](https://github.com/modl-gg/modl/releases):
+- Watch replays in your browser, no mods or downloads needed. You can also share one with a link that works without an account.
+- When supported anticheats flag a player, modl can start recording. If the flags keep coming, you get a report with the replay.
+- Punish from the panel or in game. Repeat offenders get longer punishments dynamically (fully configurable).
+- Players can report someone in game, with the chat log or a replay attached.
+- Players open tickets and appeal bans on a configurable page with your server's name, icon, and colors. No account needed.
+- See which accounts share an IP address, and ban a player's alts along with them.
+- Staff mode has vanish, freeze, and inventory checks, and works across your whole network.
+- Mutes also work in Simple Voice Chat and Plasmo Voice. A report can include a voice clip of what was said.
+- Block spam, links, and banned words before anyone sees them. AI can read chat reports and suggest a punishment.
+- Update the panel, plugins, and mods from one page, then restart your servers. Docker and some Windows setups need [a manual step](https://github.com/modl-gg/modl/wiki/Updating).
 
-- `modl-<version>.jar`: the plugin. It can run the panel inside your server or proxy.
-- `modl-embedded-<version>.zip`: the panel for that plugin. The plugin downloads it on first start; without GitHub access, put it in `plugins/modl/server/` yourself.
-- `modl-fabric-<version>.jar`: the mod for Fabric servers, one jar for every supported Minecraft version ([Fabric](https://github.com/modl-gg/modl/wiki/Fabric)).
-- `modl-neoforge-<version>.jar` and `modl-forge-<version>.jar`: the mods for NeoForge (one jar for every supported Minecraft version) and Forge 1.20.1 servers ([NeoForge and Forge](https://github.com/modl-gg/modl/wiki/NeoForge-and-Forge)).
-- `modl-server-<version>.jar`: the panel as a standalone server.
-- `ghcr.io/modl-gg/modl:3.0`: the panel as a Docker image, following the 3.0 patch releases.
+Replays, anticheat reports, voice clips, chat rules, and AI are off until you turn them on. Banning alts needs an IP lookup provider, also off at first. There are free options for all of it, and AI can run on your own machine.
 
 ## Quick start
 
-Needs Java 21 and 2 GB of heap where the panel runs, and [PacketEvents](https://modrinth.com/plugin/packetevents) on every Paper, Folia, and Spigot server ([Requirements](https://github.com/modl-gg/modl/wiki/Requirements)).
+> Paper, Folia, Spigot, Velocity, and BungeeCord for 1.8.8+. Fabric, NeoForge, and Forge on some versions.
 
-- One server: put PacketEvents and `modl-<version>.jar` in `plugins/`, give the panel its own open port (8080 by default), start the server, and open the `/setup` address from the console ([Single Server](https://github.com/modl-gg/modl/wiki/Single-Server)).
-- A network: install the plugin on the proxy, which runs the panel, then give each backend server its own key ([Proxy Network](https://github.com/modl-gg/modl/wiki/Proxy-Network)).
-- Docker or a standalone jar: [Separate Panel](https://github.com/modl-gg/modl/wiki/Separate-Panel).
-- Fabric, NeoForge, or Forge: put the mod jar in `mods/` ([Fabric](https://github.com/modl-gg/modl/wiki/Fabric), [NeoForge and Forge](https://github.com/modl-gg/modl/wiki/NeoForge-and-Forge)).
+You need a supported server with Java 21 or newer, at least 2 GB of memory, and a second open port for the panel.
 
-## Security
+1. Put [PacketEvents](https://modrinth.com/plugin/packetevents) and `modl-<version>.jar` from the [releases page](https://github.com/modl-gg/modl/releases) in `plugins/`, then start the server. The first start downloads the panel, so wait for the setup code in the console.
+2. The panel uses port 8080. Got a different one from your host? Set `embedded.port` in `plugins/modl/connection.yml` and restart.
+3. Open `http://<your server address>:<port>/setup`, then enter the setup code and your email. The code lasts an hour. Restart for a new one.
 
-- The instance API key and every "Standalone or proxy" server key are full trust: whoever holds one can act as the console or as any staff member. Keep them on your own servers and regenerate or revoke a leaked key. Servers behind a proxy use their own "Behind a proxy" key, never these.
-- Use HTTPS for a panel reached over the internet ([HTTPS and Reverse Proxy](https://github.com/modl-gg/modl/wiki/HTTPS-and-Reverse-Proxy)).
-- Run the same MAJOR.MINOR release on the panel and every plugin, and exactly the same version of a release candidate ([Updating](https://github.com/modl-gg/modl/wiki/Updating)). Releases are signed, and a Docker update pins the image digest the signed release names.
-- Player IPs leave your server only after the owner picks an IP lookup provider in setup or Panel > Settings > Moderation > Player addresses.
-- Upload storage has no total limit by default; on a host with a disk quota, set one in Panel > Settings > System > Storage.
+Put the panel on [a domain with HTTPS](https://github.com/modl-gg/modl/wiki/HTTPS-and-Reverse-Proxy) if people reach it over the internet. With a domain on Cloudflare, the [built-in tunnel](https://github.com/modl-gg/modl/wiki/Panel-Port-and-Tunnels#built-in-cloudflare-tunnel) does it without an open port.
 
-## Building from source
+Running something else?
 
-Needs JDK 25 to run Gradle (`gradle/gradle-daemon-jvm.properties`; the Fabric build plugin needs it), JDK 21 (the toolchain, `modl.serverJava` in `gradle.properties`), and JDK 8 (`modl.minecraftJava`, the oldest Java the plugin runs on; `./gradlew build` checks the chat rule engine on it) installed beside it, and Node.js 24 or newer. Gradle finds installed JDKs and does not download one. `-Pmodl.skipMods=true` leaves the Fabric, NeoForge, and Forge mods out of a build; a release needs them.
+- [Velocity or BungeeCord network](https://github.com/modl-gg/modl/wiki/Proxy-Network)
+- [Docker or a standalone jar](https://github.com/modl-gg/modl/wiki/Separate-Panel), also for servers on Minecraft 1.16 or older
+- [Fabric](https://github.com/modl-gg/modl/wiki/Fabric), or [NeoForge and Forge](https://github.com/modl-gg/modl/wiki/NeoForge-and-Forge). The mods have no replays or anticheat reports, and in-game menus only work on some Fabric versions.
+- Moving from [LiteBans, AdvancedBan, LibertyBans, BanManager, BanSystem, or vanilla bans](https://github.com/modl-gg/modl/wiki/Migrating-from-Other-Plugins), or from [modl.gg](https://github.com/modl-gg/modl/wiki/Importing#from-modlgg)
 
-```bash
-npm ci
-./gradlew dist
-```
+## Links
 
-This writes `dist/modl-<version>.jar`, `dist/modl-embedded-<version>.zip`, `dist/modl-server-<version>.jar`, `dist/modl-fabric-<version>.jar`, `dist/modl-neoforge-<version>.jar`, and `dist/modl-forge-<version>.jar` for the version in `gradle.properties`. The panel's source code link points to the commit it was built from (`MODL_SOURCE_COMMIT`, else the git HEAD; Docker builds have no git, so pass `--build-arg MODL_SOURCE_COMMIT=<sha>`, or set `MODL_SOURCE_COMMIT` for the compose build). A fork sets `MODL_SOURCE_REPOSITORY` to its repository URL the same way (default `https://github.com/modl-gg/modl`; GitHub Actions builds pass their own repository). A plugin jar you built accepts only the zip from the same build: put it in `plugins/modl/server/` before the first start. Docker image: `docker build -t modl-selfhost .`, or `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+- [Wiki](https://github.com/modl-gg/modl/wiki)
+- [Supported versions and requirements](https://github.com/modl-gg/modl/wiki/Requirements)
+- [Discord](https://discord.com/invite/cbEpQsswhE)
+- [Report a bug](https://github.com/modl-gg/modl/issues)
+- [Build it yourself](dev/README.md#building-from-source)
 
 ## License
 
