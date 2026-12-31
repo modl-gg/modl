@@ -4,35 +4,64 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChunkRefreshBudgetTest {
-    private static final int PER_PLAYER = 9;
-
     private final AtomicLong now = new AtomicLong(1_000L);
     private final ChunkRefreshBudget budget = new ChunkRefreshBudget(16, now::get);
 
     @Test
-    void theFirstRecordingGetsItsWholeShareAndTheNextOneWhatIsLeft() {
-        assertEquals(9, budget.allowance(PER_PLAYER));
-        assertEquals(7, budget.allowance(PER_PLAYER));
-        assertEquals(0, budget.allowance(PER_PLAYER));
+    void everyRecordingSpendsFromTheSameTick() {
+        budget.spend(9);
+        assertTrue(budget.open());
+
+        budget.spend(7);
+        assertFalse(budget.open());
     }
 
     @Test
-    void anExhaustedBudgetIsFullAgainInTheNextWindow() {
-        budget.allowance(16);
+    void anExhaustedBudgetIsFullAgainOneTickLater() {
+        budget.spend(16);
+        now.addAndGet(ChunkRefreshBudget.TICK_NANOS);
 
-        now.addAndGet(ChunkRefreshBudget.WINDOW_NANOS - 1);
-        assertEquals(0, budget.allowance(1));
-
-        now.incrementAndGet();
-        assertEquals(9, budget.allowance(PER_PLAYER));
+        budget.spend(15);
+        assertTrue(budget.open());
+        budget.spend(1);
+        assertFalse(budget.open());
     }
 
     @Test
-    void askingForLessLeavesTheRestToOthers() {
-        assertEquals(2, budget.allowance(2));
-        assertEquals(14, budget.allowance(20));
+    void aChunkSentToMorePlayersThanATickHoldsIsPaidOffByTheNextOnes() {
+        budget.spend(40);
+
+        now.addAndGet(ChunkRefreshBudget.TICK_NANOS);
+        assertFalse(budget.open());
+
+        now.addAndGet(ChunkRefreshBudget.TICK_NANOS);
+        assertTrue(budget.open());
+    }
+
+    @Test
+    void quietTicksAreNotSavedUp() {
+        now.addAndGet(ChunkRefreshBudget.TICK_NANOS * 100);
+
+        budget.spend(16);
+
+        assertFalse(budget.open());
+    }
+
+    @Test
+    void ticksThatComeALittleEarlyOrLateKeepTheRate() {
+        int spent = 0;
+        for (int tick = 0; tick < 1_000; tick++) {
+            now.addAndGet(ChunkRefreshBudget.TICK_NANOS + (tick % 2 == 0 ? -1_000_000L : 1_000_000L));
+            while (budget.open()) {
+                budget.spend(1);
+                spent++;
+            }
+        }
+
+        assertTrue(spent > 15_000 && spent <= 16_016, "spent " + spent);
     }
 }

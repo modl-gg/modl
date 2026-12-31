@@ -41,10 +41,12 @@ const SELECTED_SLOT = 36;
 const INVENTORY_READ_MS = 1000;
 const SECOND_RECORDING_WITHIN_MS = 30_000;
 const PAIR_RECORDING_MS = 5000;
+const NARROW_RADIUS_BLOCKS = 16;
+const WALK_PAST_RADIUS_BLOCKS = 40;
 const PLACED = { x: 20, z: 2 };
 const SCENE_ENTITY_TYPES = ["minecraft:zombie", "minecraft:creeper", "minecraft:pig", "minecraft:sheep", "minecraft:item", "minecraft:player"];
 const ON_DEMAND_MEMBER = "survival";
-const ON_DEMAND_TOPOLOGIES: readonly string[] = ["standalone", "network"];
+const ON_DEMAND_TOPOLOGIES: readonly string[] = ["standalone", "network", "remote"];
 const RECORDING_REPLY_TIMEOUT_MS = 20_000;
 const HUB_ROUTE_ATTEMPTS = 10;
 const ROUTE_NOT_READY = "is not connected to modl.";
@@ -54,7 +56,7 @@ const NOT_AVAILABLE = new RegExp(NOT_AVAILABLE_TEXT);
 
 export const replay = defineScenario({
   name: "replay",
-  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out, without its chat, until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop, and two players beside each other whose recordings start within 30 seconds both have their world",
+  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out, without its chat, until it is revoked and no storage URL serves it; on standalone, network, and remote the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop, and two players beside each other whose recordings start within 30 seconds, or together when the panel turns on recording for every player, both have their world, also where one of them goes afterwards",
   topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   unsupportedBy: notOnMods("the mods have no replay recorder; mod-replays-unavailable checks that they report replays as unavailable"),
@@ -193,6 +195,26 @@ async function recordScene(t: ScenarioContext, server: string, onDemand: boolean
     await t.step("two players beside each other, recorded shortly after one another, both have the world around them", async () => {
       await recordPair(t, ["Armored", walker]);
     }, { timeoutMs: 300_000 });
+
+    await t.step("two players already online when the panel turns on recording for every player both have the world around them, also past the radius", async () => {
+      await t.instance.updateReplaySettings({ ...ON_DEMAND_ONLY, recordEveryPlayer: true, radiusBlocks: NARROW_RADIUS_BLOCKS });
+      for (const player of ["Armored", walker]) {
+        const recording = ReplayRecordingMessages.recording(player);
+        const status = await awaitRecordingAnswer(t, ConsoleCommands.replayStatus(player), recording);
+        t.require(recording.test(status), `${player} is not recorded: ${status}`);
+      }
+      await t.sleep(PAIR_RECORDING_MS);
+      for (const player of ["Armored", walker]) await checkOwnChunk(t, player);
+      const bot = await t.bot(walker);
+      const { position } = bot.status();
+      t.require(position !== null, `${walker} has no position`);
+      const x = Math.floor(position.x) + WALK_PAST_RADIUS_BLOCKS + 0.5;
+      const z = Math.floor(position.z) + 0.5;
+      await rcon(`tp ${walker} ${String(x)} ${String(scene.baseY)} ${String(z)}`);
+      await awaitPosition(t, bot, x, z);
+      await t.sleep(PAIR_RECORDING_MS);
+      await checkOwnChunk(t, walker);
+    }, { timeoutMs: 300_000 });
   }
 
   await t.step("the share link counted one view and answers 404 once it is revoked", async () => {
@@ -219,13 +241,17 @@ async function recordPair(t: ScenarioContext, players: readonly string[]): Promi
   t.require(startedWithinMs < SECOND_RECORDING_WITHIN_MS, `the recordings started ${String(startedWithinMs)}ms apart`);
   await t.sleep(PAIR_RECORDING_MS);
   for (const player of players) {
-    const { position } = (await t.bot(player)).status();
-    t.require(position !== null, `${player} has no position`);
-    const { replay: recorded } = await captureReplayOf(t, player);
-    t.check(`the replay of ${player} holds the chunk they stand in`, holdsChunkOf(recorded, position), { position, sections: recorded.sections.size });
+    await checkOwnChunk(t, player);
     const stopped = await recordingCommand(t, ConsoleCommands.replayStop(player), ReplayRecordingMessages.stopped(player));
     t.check(`the recording of ${player} ended`, ReplayRecordingMessages.stopped(player).test(stopped), stopped);
   }
+}
+
+async function checkOwnChunk(t: ScenarioContext, player: string): Promise<void> {
+  const { position } = (await t.bot(player)).status();
+  t.require(position !== null, `${player} has no position`);
+  const { replay: recorded } = await captureReplayOf(t, player);
+  t.check(`the replay of ${player} holds the chunk they stand in`, holdsChunkOf(recorded, position), { position, sections: recorded.sections.size });
 }
 
 function holdsChunkOf(file: ParsedReplay, position: { x: number; z: number }): boolean {

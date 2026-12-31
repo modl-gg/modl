@@ -44,8 +44,6 @@ import org.bukkit.potion.PotionEffectType;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -53,8 +51,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 final class SpigotReplays implements ReplayService, Listener {
-    private static final int CHUNKS_PER_TICK = 9;
-    private static final int SERVER_CHUNKS_PER_TICK = 16;
     private static final String CAPTURE_REASON = "capture";
     private static final long JOIN_SEED_DELAY_TICKS = 20L;
     private static final ClassValue<Optional<Method>> HARDCORE = new ClassValue<Optional<Method>>() {
@@ -78,7 +74,7 @@ final class SpigotReplays implements ReplayService, Listener {
     private final ReplayRecorder recorder;
     private final InventoryReads<ItemStack> inventories;
     private final ArmorPoints armor = ArmorPoints.ofServer();
-    private final ChunkRefreshBudget refreshes = new ChunkRefreshBudget(SERVER_CHUNKS_PER_TICK, System::nanoTime);
+    private final ChunkRefreshes refreshes;
 
     private SpigotReplays(JavaPlugin plugin, FeatureSettings settings, FeatureScheduler scheduler, PluginLogger logger,
                           Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion, LocalReplayFiles files,
@@ -87,7 +83,8 @@ final class SpigotReplays implements ReplayService, Listener {
         this.scheduler = scheduler;
         this.logger = logger;
         this.delivery = new ReplayDelivery(uploader, minecraftVersion, logger);
-        this.nearby = new NearbyEntitySeeder(new PacketEventsEntityStates(SpigotTrackingRanges.ofServer()),
+        SpigotTrackingRanges ranges = SpigotTrackingRanges.ofServer();
+        this.nearby = new NearbyEntitySeeder(new PacketEventsEntityStates(ranges),
                 VehicleSeats.ofServer(), logger);
         this.recorder = new ReplayRecorder(RecorderSettings.builder()
                 .windowSeconds(settings.getWindowSeconds())
@@ -101,6 +98,8 @@ final class SpigotReplays implements ReplayService, Listener {
         this.recorder.open();
         this.inventories = new InventoryReads<>(scheduler, recorder::isRecording, SpigotConversionUtil::fromBukkitItemStack,
                 recorder::inventory);
+        this.refreshes = new ChunkRefreshes(scheduler, recorder, ranges, ChunkRegions.ofServer(),
+                () -> RadiusChunks.of(this.settings.getRadiusBlocks()), System::nanoTime);
     }
 
     static boolean packetEventsReady() {
@@ -137,6 +136,7 @@ final class SpigotReplays implements ReplayService, Listener {
         HandlerList.unregisterAll(this);
         HandlerList.unregisterAll(inventories);
         inventories.clear();
+        refreshes.clear();
         recorder.detach();
     }
 
@@ -202,7 +202,7 @@ final class SpigotReplays implements ReplayService, Listener {
 
     @Override
     public void onPlayerDisconnect(UUID playerUuid) {
-        recorder.stop(playerUuid);
+        stopRecording(playerUuid);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -219,7 +219,12 @@ final class SpigotReplays implements ReplayService, Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        recorder.stop(event.getPlayer().getUniqueId());
+        stopRecording(event.getPlayer().getUniqueId());
+    }
+
+    private void stopRecording(UUID uuid) {
+        recorder.stop(uuid);
+        refreshes.forget(uuid);
     }
 
     private CompletableFuture<ReplayRecordingResult> onPlayerThread(UUID uuid, Supplier<ReplayRecordingResult> task) {
@@ -276,7 +281,7 @@ final class SpigotReplays implements ReplayService, Listener {
         seedState(seed, player);
         seedProfile(seed, player);
         nearby.seed(seed, player, settings.getRadiusBlocks());
-        if (cause == RecordingCause.STAFF) refreshChunks(player);
+        refreshes.start(player);
         return ReplayRecordingOutcome.OK;
     }
 
@@ -319,30 +324,6 @@ final class SpigotReplays implements ReplayService, Listener {
     private static void seedProfile(RecordingSeed seed, Player player) {
         User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
         seed.targetProfile(user == null ? null : user.getProfile(), ReplayGameMode.of(player.getGameMode()));
-    }
-
-    private void refreshChunks(Player player) {
-        World world = player.getWorld();
-        int centerX = player.getLocation().getBlockX() >> 4;
-        int centerZ = player.getLocation().getBlockZ() >> 4;
-        int radius = RadiusChunks.of(settings.getRadiusBlocks());
-        List<int[]> chunks = new ArrayList<>();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) chunks.add(new int[]{centerX + dx, centerZ + dz, dx * dx + dz * dz});
-        }
-        chunks.sort((a, b) -> Integer.compare(a[2], b[2]));
-        refreshBatch(player.getUniqueId(), world, chunks, 0);
-    }
-
-    @SuppressWarnings("deprecation")
-    private void refreshBatch(UUID uuid, World world, List<int[]> chunks, int from) {
-        if (from >= chunks.size() || !recorder.isRecording(uuid)) return;
-        int to = from + refreshes.allowance(Math.min(CHUNKS_PER_TICK, chunks.size() - from));
-        for (int i = from; i < to; i++) {
-            int[] chunk = chunks.get(i);
-            if (world.isChunkLoaded(chunk[0], chunk[1])) world.refreshChunk(chunk[0], chunk[1]);
-        }
-        if (to < chunks.size()) scheduler.runForPlayerLater(uuid, () -> refreshBatch(uuid, world, chunks, to), 1L);
     }
 
     private static boolean hardcore(World world) {

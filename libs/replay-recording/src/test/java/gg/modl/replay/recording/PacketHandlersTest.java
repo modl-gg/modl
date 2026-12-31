@@ -95,6 +95,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.ByteBuffer;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -105,6 +107,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SuppressWarnings("deprecation")
 class PacketHandlersTest {
@@ -517,6 +521,84 @@ class PacketHandlersTest {
 
     private static List<String> one(String name, Object... values) {
         return List.of(TappedRecording.record(name, values));
+    }
+
+    @Test
+    void aLegacyRefreshIsStoredAsTheWholeChunkItIs() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(LEGACY);
+        tapped.recording().expectRefresh(4, 5);
+        store(tapped, 3, -2);
+        tapped.recording().expectRefresh(3, -2);
+
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(4, 5)));
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(3, -2)));
+
+        assertEquals(List.of("3,-2", "4,5"), tapped.chunks());
+        for (StoredChunk chunk : stored(tapped)) assertTrue(chunk.partials().isEmpty());
+    }
+
+    @Test
+    void aLegacyBlockUpdateIsNeverTakenForAWholeChunk() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(LEGACY);
+        store(tapped, 3, -2);
+        tapped.recording().expectRefresh(3, -2);
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(3, -2)));
+
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(3, -2)));
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(4, 5)));
+
+        assertEquals(List.of("3,-2"), tapped.chunks());
+        assertEquals(1, stored(tapped).iterator().next().partials().size());
+    }
+
+    @Test
+    void anExpectedRefreshThatNeverCameIsForgotten() {
+        ExpectedRefreshes refreshes = new ExpectedRefreshes();
+        refreshes.expect(1, 0);
+
+        assertFalse(refreshes.take(1, ExpectedRefreshes.EXPIRE_MS + 1));
+
+        refreshes.expect(1, 0);
+        assertTrue(refreshes.take(1, ExpectedRefreshes.EXPIRE_MS));
+        assertFalse(refreshes.take(1, 0));
+    }
+
+    @Test
+    void aLegacyBlockUpdateStillWaitingToBeStoredIsNotTakenForALaterRefresh() throws PacketProcessException {
+        List<Runnable> waiting = new ArrayList<>();
+        TappedRecording tapped = new TappedRecording(LEGACY, waiting::add);
+        store(tapped, 3, -2);
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(3, -2)));
+        tapped.recording().expectRefresh(3, -2);
+
+        while (!waiting.isEmpty()) waiting.remove(0).run();
+        assertEquals(1, stored(tapped).iterator().next().partials().size());
+
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(3, -2)));
+        while (!waiting.isEmpty()) waiting.remove(0).run();
+        assertTrue(stored(tapped).iterator().next().partials().isEmpty());
+    }
+
+    @Test
+    void aChunkThatArrivesInBulkIsNoLongerExpected() throws PacketProcessException {
+        TappedRecording tapped = new TappedRecording(LEGACY);
+        tapped.recording().expectRefresh(4, 5);
+        tapped.send(PacketType.Play.Server.MAP_CHUNK_BULK, Unpooled.wrappedBuffer(ByteBuffer.allocate(12).put((byte) 1).put((byte) 1)
+                .putInt(4).putInt(5).putShort((short) 1).array()));
+
+        tapped.send(PacketType.Play.Server.CHUNK_DATA, Unpooled.wrappedBuffer(partialChunk(4, 5)));
+
+        assertEquals(1, stored(tapped).iterator().next().partials().size());
+    }
+
+    private static Collection<StoredChunk> stored(TappedRecording tapped) {
+        return tapped.recording().snapshot(tapped.recording().now()).getChunks().values();
+    }
+
+    private static byte[] partialChunk(int chunkX, int chunkZ) {
+        byte[] chunk = chunk(chunkX, chunkZ, 1);
+        chunk[8] = 0;
+        return chunk;
     }
 
     private static void store(TappedRecording tapped, int chunkX, int chunkZ) {

@@ -133,6 +133,22 @@ class ReplayRecorderTest {
     }
 
     @Test
+    void onlyServersThatRefreshWithPartialChunksExpectThem() {
+        for (ServerVersion version : new ServerVersion[]{ServerVersion.V_1_8_8, ServerVersion.V_1_12_2, ServerVersion.V_1_21_11}) {
+            ReplayRecorder refreshed = recorder(version, BUDGET_BYTES, new TestOutput(output));
+            refreshed.start(target, "Steve", RecordingCause.ANTICHEAT_FLAG, OVERWORLD);
+            Recording recording = refreshed.joining(user(target, openChannel()));
+            assertNotNull(recording);
+
+            refreshed.expectRefresh(target, 3, -2);
+            refreshed.expectRefresh(UUID.randomUUID(), 3, -2);
+
+            assertEquals(version == ServerVersion.V_1_8_8, recording.takeRefresh(3, -2, 0, recording.now()));
+            refreshed.close();
+        }
+    }
+
+    @Test
     void aJoinEventOfAPlayerAlreadyRecordedStartsNothingNew() {
         assertNotNull(recorder.joining(user(target, openChannel())));
 

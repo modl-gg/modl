@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -38,11 +39,15 @@ final class TappedRecording {
     private int recordsSeen;
 
     TappedRecording(ServerVersion version) {
+        this(version, Runnable::run);
+    }
+
+    TappedRecording(ServerVersion version, Executor pool) {
         TestPacketEvents.install(version);
         this.version = version;
         this.context = new TranslationContext(version, new NameTable());
         EvidenceShare budget = TestBudgets.share(64L * 1024 * 1024);
-        this.recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context.getPlayerType(), budget, Runnable::run,
+        this.recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context.getPlayerType(), budget, pool,
                 () -> RadiusChunks.of(64), e -> {
             throw e;
         });

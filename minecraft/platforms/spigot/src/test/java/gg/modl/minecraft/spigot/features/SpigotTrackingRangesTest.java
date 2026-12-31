@@ -35,11 +35,47 @@ class SpigotTrackingRangesTest {
     }
 
     @Test
+    void theServerSendsOneChunkMoreThanTheViewDistance() {
+        SpigotTrackingRanges ranges = new SpigotTrackingRanges(null, 6);
+
+        assertEquals(7, ranges.sentChunks(in(mock(Player.class), "world")));
+    }
+
+    @Test
+    void aClientThatShowsLessIsStillSentWhatTheServerSends() {
+        SpigotTrackingRanges ranges = new SpigotTrackingRanges(null, 10);
+        ViewingPlayer player = in(mock(ViewingPlayer.class), "world");
+        when(player.getClientViewDistance()).thenReturn(4);
+
+        assertEquals(64, ranges.viewDistanceBlocks(player));
+        assertEquals(11, ranges.sentChunks(player));
+    }
+
+    @Test
+    void aWorldThatShowsMoreThanTheServerIsSentInFull() {
+        SpigotTrackingRanges ranges = new SpigotTrackingRanges(null, 6);
+        Player player = mock(Player.class);
+        ViewedWorld world = mock(ViewedWorld.class);
+        when(world.getViewDistance()).thenReturn(12);
+        when(player.getWorld()).thenReturn(world);
+
+        assertEquals(13, ranges.sentChunks(player));
+    }
+
+    @Test
     void withoutSpigotSettingsTheVanillaDefaultsApply() {
         SpigotTrackingRanges ranges = new SpigotTrackingRanges(null, 10);
 
         assertEquals(48, ranges.rangeOf(in(mock(Player.class), "world")));
         assertEquals(32, ranges.rangeOf(in(mock(Item.class), "world")));
+    }
+
+    public abstract static class ViewingPlayer implements Player {
+        public abstract int getClientViewDistance();
+    }
+
+    public abstract static class ViewedWorld implements World {
+        public abstract int getViewDistance();
     }
 
     private static <T extends Entity> T in(T entity, String worldName) {

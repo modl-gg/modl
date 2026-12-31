@@ -38,6 +38,7 @@ final class Recording {
     private final long startOrder = STARTS.incrementAndGet();
     private final Journal journal;
     private final ChunkStore chunks;
+    private final ExpectedRefreshes refreshes = new ExpectedRefreshes();
     private final SerialExecutor serial;
     private final Map<Integer, WorldSegment> segments = new ConcurrentHashMap<>();
     private final Map<Integer, EntityType> entityTypes = new ConcurrentHashMap<>();
@@ -273,6 +274,15 @@ final class Recording {
 
     @Nullable WorldSegment segment(int id) {
         return segments.get(id);
+    }
+
+    void expectRefresh(int chunkX, int chunkZ) {
+        int segment = currentSegment;
+        if (segment >= 0) refreshes.expect(BlockPositions.chunkKey(segment, chunkX, chunkZ), now());
+    }
+
+    boolean takeRefresh(int chunkX, int chunkZ, int segment, long time) {
+        return refreshes.take(BlockPositions.chunkKey(segment, chunkX, chunkZ), time);
     }
 
     void storeChunk(int chunkX, int chunkZ, RawPacket packet, int bulkIndex, int segment, long time) {

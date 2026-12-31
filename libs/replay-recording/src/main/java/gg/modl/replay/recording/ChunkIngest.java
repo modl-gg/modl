@@ -29,16 +29,19 @@ final class ChunkIngest {
         if (segment < 0) return;
         byte[] raw = copy(event);
         if (raw == null) return;
+        boolean refresh = kind != RawPacket.LEGACY_BULK && raw.length >= 8
+                && recording.takeRefresh(readInt(raw, 0), readInt(raw, 4), segment, time);
         submit(recording, raw.length, () -> {
             RawPacket packet = RawPacket.compress(kind, raw, deflaters);
             if (kind == RawPacket.LEGACY_BULK) {
                 LegacyChunkFormat.Bulk bulk = LegacyChunkFormat.bulkHeader(raw);
                 for (int i = 0; i < bulk.size(); i++) {
+                    recording.takeRefresh(bulk.chunkX(i), bulk.chunkZ(i), segment, time);
                     recording.storeChunk(bulk.chunkX(i), bulk.chunkZ(i), packet, i, segment, time);
                 }
             } else if (kind == RawPacket.LEGACY_CHUNK && LegacyChunkFormat.isUnload(raw)) {
                 recording.unloadChunk(readInt(raw, 0), readInt(raw, 4), segment, time);
-            } else if (raw.length > 8 && isPartial(kind, raw)) {
+            } else if (raw.length > 8 && isPartial(kind, raw) && !refresh) {
                 recording.storePartial(readInt(raw, 0), readInt(raw, 4), packet, segment, time);
             } else if (raw.length >= 8) {
                 recording.storeChunk(readInt(raw, 0), readInt(raw, 4), packet, -1, segment, time);
@@ -69,6 +72,10 @@ final class ChunkIngest {
         int segment = recording.currentSegment();
         if (segment < 0) return;
         submit(recording, 0, () -> recording.unloadChunks(segment, time));
+    }
+
+    boolean isBehind() {
+        return pendingBytes.get() > maxPendingBytes() / 8;
     }
 
     long pendingBytes() {
