@@ -38,7 +38,6 @@ export interface VoiceEvidenceFlow {
   windowSeconds: number;
   contextSpeakers: VoiceContextChoice;
   maxContextSpeakers: number;
-  privacyContact: string;
 }
 
 export interface VoiceChatValue {
@@ -81,7 +80,6 @@ function versionedOf(envelope: VoiceChatSettingsEnvelope): VersionedVoiceChatSet
         windowSeconds: data.windowSeconds,
         contextSpeakers: CONTEXT_CHOICES[data.contextSpeakers],
         maxContextSpeakers: data.maxContextSpeakers,
-        privacyContact: data.privacyContact,
       },
     },
     version: settingsVersion(envelope.meta),

@@ -67,16 +67,4 @@ public interface VoiceChatSettingsOrBuilder extends
    * @return The clipSeconds.
    */
   int getClipSeconds();
-
-  /**
-   * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-   * @return The privacyContact.
-   */
-  java.lang.String getPrivacyContact();
-  /**
-   * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-   * @return The bytes for privacyContact.
-   */
-  com.google.protobuf.ByteString
-      getPrivacyContactBytes();
 }

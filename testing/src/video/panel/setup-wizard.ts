@@ -49,6 +49,7 @@ export const WIZARD_KEYS = {
   serverConnected: "settings.servers.connected",
   noMinecraftAccount: "pages.setup.minecraftAccount.optionNone",
   noStaff: "pages.setup.staff.optionNone",
+  lookups: "settings.playerAddresses.choiceTitle",
   noLookups: "settings.playerAddresses.choiceOff",
   noAi: "pages.setup.ai.optionNone",
   replaysOff: "pages.setup.replays.replaysOff",
@@ -185,7 +186,8 @@ export class SetupWizard {
     await this.advance("player-addresses");
 
     await this.enter("player-addresses");
-    await this.choose(WIZARD_KEYS.noLookups);
+    await this.hands.click(this.page.getByRole("combobox", { name: this.text(WIZARD_KEYS.lookups), exact: true }));
+    await this.hands.click(this.page.getByRole("option", { name: this.text(WIZARD_KEYS.noLookups), exact: true }));
     await this.advance("ai");
 
     await this.enter("ai");

@@ -56,7 +56,7 @@ class PartialSettingsDocumentTest {
         assertThat(defaults.windowSeconds()).isNotEqualTo(WINDOW_SECONDS);
         assertThat(read).isEqualTo(new VoiceChatSettings(defaults.voiceMutes(), false, defaults.bufferEveryone(), WINDOW_SECONDS,
             defaults.contextSpeakers(), defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(),
-            defaults.privacyContact(), null, null));
+            null, null));
         assertThat(read.evidenceAcknowledged()).isFalse();
     }
 }

@@ -1098,13 +1098,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "Provider",
       "keyPlaceholder": "Paste a new key",
       "removeKey": "Remove key",
       "getKey": "Get a free key",
       "keyInvalid": "The key must be 1 to 256 printable characters without spaces.",
       "sharedLimitLabel": "Shared address limit",
-      "sharedLimitInvalid": "Enter a whole number between {{min}} and {{max}}.",
       "accounts": "accounts",
       "saveFailed": "Could not save the player address settings",
       "loadFailed": "Could not load the player address settings",
@@ -1114,10 +1112,9 @@
       "forwardingShared": "One address is used by more accounts than the shared address limit, so linking by it is paused. This usually means a proxy, tunnel, or DDoS protection hides the real player IPs.",
       "forwardingFix": "Turn on real-IP forwarding (PROXY protocol or IP forwarding) in your proxy, tunnel, or DDoS protection.",
       "openSettings": "Open player addresses settings",
-      "choiceTitle": "How should modl check player addresses for VPNs?",
-      "choiceOff": "No lookups",
+      "choiceTitle": "VPN lookups",
+      "choiceOff": "Off",
       "choiceKeyless": "proxycheck.io without a key",
-      "choiceKeyed": "A provider with a free key",
       "providerPlaceholder": "Choose a provider",
       "test": "Test",
       "testKeyNotChecked": "proxycheck.io also answers requests with an unknown key, so this test cannot confirm the key itself.",
@@ -1535,9 +1532,6 @@
         "acknowledgementRequired": "Confirm the warning first."
       },
       "limits": {
-        "reportTitle": "Report limits",
-        "liveTitle": "Live limits",
-        "priceTitle": "Price",
         "minutesPerHour": "Audio minutes per hour",
         "minutesPerDay": "Audio minutes per day",
         "concurrentJobs": "Transcriptions at the same time",
@@ -1546,7 +1540,9 @@
         "manualPerStaffPerHour": "Manual transcriptions per staff member per hour",
         "pricePerAudioMinute": "Price per audio minute",
         "priceRange": "Enter a number from 0 to {{max}}, or leave it empty.",
-        "saveFailed": "Could not save the transcription limits."
+        "saveFailed": "Could not save the transcription limits.",
+        "reports": "Reports",
+        "live": "Live"
       },
       "hints": {
         "title": "Vocabulary",
@@ -3474,11 +3470,6 @@
         "targetOnly": "The captured player only",
         "targetAndConversation": "The captured player and the players they talk to"
       }
-    },
-    "privacy": {
-      "title": "Privacy",
-      "contact": "Privacy contact",
-      "contactTooLong": "Use at most {{max}} characters."
     }
   },
   "media": {
@@ -3655,9 +3646,6 @@
       "reportAnalysis": "The text of reported voice chat is sent to {{provider}} for analysis.",
       "liveScreening": "The text of live voice chat is sent to {{provider}} to find speech that breaks the rules.",
       "liveEscalation": "The text of flagged moments is sent to {{provider}} for analysis."
-    },
-    "contact": {
-      "title": "Privacy contact"
     }
   }
 }

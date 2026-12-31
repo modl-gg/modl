@@ -192,7 +192,7 @@ class ModerationProcessingFactsTest {
     private void voiceEvidence(boolean enabled, VoiceContextSpeakers context, int maxContextSpeakers) {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         VoiceChatSettings settings = new VoiceChatSettings(defaults.voiceMutes(), enabled, defaults.bufferEveryone(),
-            defaults.windowSeconds(), context, maxContextSpeakers, defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null);
+            defaults.windowSeconds(), context, maxContextSpeakers, defaults.memoryShareMb(), defaults.clipSeconds(), null, null);
         when(voiceChat.view()).thenReturn(new VersionedSettings<>(settings, 1L, null));
     }
 

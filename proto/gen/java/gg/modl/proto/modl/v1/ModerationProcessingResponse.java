@@ -33,7 +33,6 @@ private static final long serialVersionUID = 0L;
     liveChatMode_ = 0;
     liveVoiceMode_ = 0;
     screeningProvider_ = "";
-    privacyContact_ = "";
     voiceContext_ = 0;
   }
 
@@ -299,45 +298,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int PRIVACY_CONTACT_FIELD_NUMBER = 14;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object privacyContact_ = "";
-  /**
-   * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-   * @return The privacyContact.
-   */
-  @java.lang.Override
-  public java.lang.String getPrivacyContact() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      privacyContact_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-   * @return The bytes for privacyContact.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPrivacyContactBytes() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      privacyContact_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int VOICE_CONTEXT_FIELD_NUMBER = 15;
   private int voiceContext_ = 0;
   /**
@@ -447,9 +407,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 13, screeningProvider_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(privacyContact_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 14, privacyContact_);
-    }
     if (voiceContext_ != gg.modl.proto.modl.v1.VoiceContextPolicy.VOICE_CONTEXT_POLICY_UNSPECIFIED.getNumber()) {
       output.writeEnum(15, voiceContext_);
     }
@@ -509,9 +466,6 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(13, screeningProvider_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(privacyContact_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(14, privacyContact_);
     }
     if (voiceContext_ != gg.modl.proto.modl.v1.VoiceContextPolicy.VOICE_CONTEXT_POLICY_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
@@ -586,8 +540,6 @@ private static final long serialVersionUID = 0L;
       if (!getScreeningProvider()
           .equals(other.getScreeningProvider())) return false;
     }
-    if (!getPrivacyContact()
-        .equals(other.getPrivacyContact())) return false;
     if (voiceContext_ != other.voiceContext_) return false;
     if (getVoiceClipSeconds()
         != other.getVoiceClipSeconds()) return false;
@@ -639,8 +591,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SCREENING_PROVIDER_FIELD_NUMBER;
       hash = (53 * hash) + getScreeningProvider().hashCode();
     }
-    hash = (37 * hash) + PRIVACY_CONTACT_FIELD_NUMBER;
-    hash = (53 * hash) + getPrivacyContact().hashCode();
     hash = (37 * hash) + VOICE_CONTEXT_FIELD_NUMBER;
     hash = (53 * hash) + voiceContext_;
     hash = (37 * hash) + VOICE_CLIP_SECONDS_FIELD_NUMBER;
@@ -795,7 +745,6 @@ private static final long serialVersionUID = 0L;
       liveChatMode_ = 0;
       liveVoiceMode_ = 0;
       screeningProvider_ = "";
-      privacyContact_ = "";
       voiceContext_ = 0;
       voiceClipSeconds_ = 0;
       voiceReportContextSpeakers_ = 0;
@@ -872,21 +821,18 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000004;
       }
       if (((from_bitField0_ & 0x00000800) != 0)) {
-        result.privacyContact_ = privacyContact_;
-      }
-      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.voiceContext_ = voiceContext_;
       }
-      if (((from_bitField0_ & 0x00002000) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.voiceClipSeconds_ = voiceClipSeconds_;
       }
-      if (((from_bitField0_ & 0x00004000) != 0)) {
+      if (((from_bitField0_ & 0x00002000) != 0)) {
         result.voiceReportContextSpeakers_ = voiceReportContextSpeakers_;
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
+      if (((from_bitField0_ & 0x00004000) != 0)) {
         result.liveChatEscalation_ = liveChatEscalation_;
       }
-      if (((from_bitField0_ & 0x00010000) != 0)) {
+      if (((from_bitField0_ & 0x00008000) != 0)) {
         result.liveVoiceEscalation_ = liveVoiceEscalation_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -941,11 +887,6 @@ private static final long serialVersionUID = 0L;
       if (other.hasScreeningProvider()) {
         screeningProvider_ = other.screeningProvider_;
         bitField0_ |= 0x00000400;
-        onChanged();
-      }
-      if (!other.getPrivacyContact().isEmpty()) {
-        privacyContact_ = other.privacyContact_;
-        bitField0_ |= 0x00000800;
         onChanged();
       }
       if (other.voiceContext_ != 0) {
@@ -1042,34 +983,29 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 106
-            case 114: {
-              privacyContact_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000800;
-              break;
-            } // case 114
             case 120: {
               voiceContext_ = input.readEnum();
-              bitField0_ |= 0x00001000;
+              bitField0_ |= 0x00000800;
               break;
             } // case 120
             case 128: {
               voiceClipSeconds_ = input.readUInt32();
-              bitField0_ |= 0x00002000;
+              bitField0_ |= 0x00001000;
               break;
             } // case 128
             case 136: {
               voiceReportContextSpeakers_ = input.readUInt32();
-              bitField0_ |= 0x00004000;
+              bitField0_ |= 0x00002000;
               break;
             } // case 136
             case 144: {
               liveChatEscalation_ = input.readBool();
-              bitField0_ |= 0x00008000;
+              bitField0_ |= 0x00004000;
               break;
             } // case 144
             case 152: {
               liveVoiceEscalation_ = input.readBool();
-              bitField0_ |= 0x00010000;
+              bitField0_ |= 0x00008000;
               break;
             } // case 152
             default: {
@@ -1622,78 +1558,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object privacyContact_ = "";
-    /**
-     * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-     * @return The privacyContact.
-     */
-    public java.lang.String getPrivacyContact() {
-      java.lang.Object ref = privacyContact_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        privacyContact_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-     * @return The bytes for privacyContact.
-     */
-    public com.google.protobuf.ByteString
-        getPrivacyContactBytes() {
-      java.lang.Object ref = privacyContact_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        privacyContact_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-     * @param value The privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContact(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000800;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPrivacyContact() {
-      privacyContact_ = getDefaultInstance().getPrivacyContact();
-      bitField0_ = (bitField0_ & ~0x00000800);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-     * @param value The bytes for privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContactBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000800;
-      onChanged();
-      return this;
-    }
-
     private int voiceContext_ = 0;
     /**
      * <code>.modl.v1.VoiceContextPolicy voice_context = 15 [json_name = "voiceContext"];</code>
@@ -1709,7 +1573,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setVoiceContextValue(int value) {
       voiceContext_ = value;
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
@@ -1730,7 +1594,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setVoiceContext(gg.modl.proto.modl.v1.VoiceContextPolicy value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00001000;
+      bitField0_ |= 0x00000800;
       voiceContext_ = value.getNumber();
       onChanged();
       return this;
@@ -1740,7 +1604,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVoiceContext() {
-      bitField0_ = (bitField0_ & ~0x00001000);
+      bitField0_ = (bitField0_ & ~0x00000800);
       voiceContext_ = 0;
       onChanged();
       return this;
@@ -1763,7 +1627,7 @@ private static final long serialVersionUID = 0L;
     public Builder setVoiceClipSeconds(int value) {
 
       voiceClipSeconds_ = value;
-      bitField0_ |= 0x00002000;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -1772,7 +1636,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVoiceClipSeconds() {
-      bitField0_ = (bitField0_ & ~0x00002000);
+      bitField0_ = (bitField0_ & ~0x00001000);
       voiceClipSeconds_ = 0;
       onChanged();
       return this;
@@ -1795,7 +1659,7 @@ private static final long serialVersionUID = 0L;
     public Builder setVoiceReportContextSpeakers(int value) {
 
       voiceReportContextSpeakers_ = value;
-      bitField0_ |= 0x00004000;
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }
@@ -1804,7 +1668,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearVoiceReportContextSpeakers() {
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00002000);
       voiceReportContextSpeakers_ = 0;
       onChanged();
       return this;
@@ -1827,7 +1691,7 @@ private static final long serialVersionUID = 0L;
     public Builder setLiveChatEscalation(boolean value) {
 
       liveChatEscalation_ = value;
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00004000;
       onChanged();
       return this;
     }
@@ -1836,7 +1700,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearLiveChatEscalation() {
-      bitField0_ = (bitField0_ & ~0x00008000);
+      bitField0_ = (bitField0_ & ~0x00004000);
       liveChatEscalation_ = false;
       onChanged();
       return this;
@@ -1859,7 +1723,7 @@ private static final long serialVersionUID = 0L;
     public Builder setLiveVoiceEscalation(boolean value) {
 
       liveVoiceEscalation_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00008000;
       onChanged();
       return this;
     }
@@ -1868,7 +1732,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearLiveVoiceEscalation() {
-      bitField0_ = (bitField0_ & ~0x00010000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       liveVoiceEscalation_ = false;
       onChanged();
       return this;

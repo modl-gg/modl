@@ -1098,13 +1098,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "Provider",
       "keyPlaceholder": "Plak een nieuwe sleutel",
       "removeKey": "Sleutel verwijderen",
       "getKey": "Gratis sleutel aanvragen",
       "keyInvalid": "De sleutel moet 1 tot 256 afdrukbare tekens zonder spaties hebben.",
       "sharedLimitLabel": "Limiet voor gedeelde adressen",
-      "sharedLimitInvalid": "Voer een geheel getal tussen {{min}} en {{max}} in.",
       "accounts": "accounts",
       "saveFailed": "Instellingen voor spelersadressen konden niet worden opgeslagen",
       "loadFailed": "Instellingen voor spelersadressen konden niet worden geladen",
@@ -1114,10 +1112,9 @@
       "forwardingShared": "Eén adres wordt door meer accounts gebruikt dan de limiet voor gedeelde adressen toestaat, dus koppelen via dat adres is gepauzeerd. Meestal verbergt een proxy, tunnel of DDoS-bescherming de echte IP's van spelers.",
       "forwardingFix": "Zet het doorsturen van het echte IP aan (PROXY-protocol of IP-doorsturing) in je proxy, tunnel of DDoS-bescherming.",
       "openSettings": "Instellingen voor spelersadressen openen",
-      "choiceTitle": "Hoe moet modl spelersadressen op VPN's controleren?",
-      "choiceOff": "Geen opzoekingen",
+      "choiceTitle": "VPN-opzoekingen",
+      "choiceOff": "Uit",
       "choiceKeyless": "proxycheck.io zonder sleutel",
-      "choiceKeyed": "Een provider met een gratis sleutel",
       "providerPlaceholder": "Kies een provider",
       "test": "Testen",
       "testKeyNotChecked": "proxycheck.io beantwoordt ook verzoeken met een onbekende sleutel, dus deze test kan de sleutel zelf niet bevestigen.",
@@ -1535,9 +1532,6 @@
         "acknowledgementRequired": "Bevestig eerst de waarschuwing."
       },
       "limits": {
-        "reportTitle": "Limieten voor meldingen",
-        "liveTitle": "Live-limieten",
-        "priceTitle": "Prijs",
         "minutesPerHour": "Audiominuten per uur",
         "minutesPerDay": "Audiominuten per dag",
         "concurrentJobs": "Gelijktijdige transcripties",
@@ -1546,7 +1540,9 @@
         "manualPerStaffPerHour": "Handmatige transcripties per staflid per uur",
         "pricePerAudioMinute": "Prijs per audiominuut",
         "priceRange": "Voer een getal van 0 tot {{max}} in of laat het leeg.",
-        "saveFailed": "De transcriptielimieten konden niet worden opgeslagen."
+        "saveFailed": "De transcriptielimieten konden niet worden opgeslagen.",
+        "reports": "Meldingen",
+        "live": "Live"
       },
       "hints": {
         "title": "Woordenlijst",
@@ -3474,11 +3470,6 @@
         "targetOnly": "Alleen de opgenomen speler",
         "targetAndConversation": "De opgenomen speler en de spelers met wie die praat"
       }
-    },
-    "privacy": {
-      "title": "Privacy",
-      "contact": "Privacycontact",
-      "contactTooLong": "Gebruik maximaal {{max}} tekens."
     }
   },
   "media": {
@@ -3655,9 +3646,6 @@
       "reportAnalysis": "De tekst van gemelde spraakchat wordt ter analyse naar {{provider}} gestuurd.",
       "liveScreening": "De tekst van live spraakchat wordt naar {{provider}} gestuurd om overtredingen van de regels te vinden.",
       "liveEscalation": "De tekst van gemarkeerde momenten wordt ter analyse naar {{provider}} gestuurd."
-    },
-    "contact": {
-      "title": "Privacycontact"
     }
   }
 }

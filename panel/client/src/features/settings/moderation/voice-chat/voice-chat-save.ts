@@ -25,7 +25,6 @@ function dataFlowFields({ acknowledgeEvidence, base, value: { flow } }: VoiceCha
     windowSeconds: flow.windowSeconds,
     contextSpeakers: WIRE_CONTEXT[flow.contextSpeakers],
     maxContextSpeakers: flow.maxContextSpeakers,
-    privacyContact: flow.privacyContact.trim(),
     acknowledgements: acknowledgeEvidence ? acknowledgementInputs([acknowledgementRequest(base.requirements, 'voiceEvidence')]) : [],
   };
 }

@@ -21,7 +21,7 @@ const LABELS = {
   servers: { page: "First-Run", text: "Keys and connection.yml for your servers" },
   email: { page: "First-Run", text: "No email delivery" },
   staff: { page: "First-Run", text: "No staff yet" },
-  addresses: { page: "First-Run", text: "No lookups" },
+  addresses: { page: "First-Run", text: "VPN lookups off" },
   ai: { page: "First-Run", text: "No AI moderation" },
   replays: { page: "First-Run", text: "Replays on or off" },
   content: { page: "First-Run", text: "ends setup and opens the panel" },

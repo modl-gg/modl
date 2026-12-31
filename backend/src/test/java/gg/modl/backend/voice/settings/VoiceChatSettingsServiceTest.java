@@ -124,21 +124,6 @@ class VoiceChatSettingsServiceTest {
     }
 
     @Test
-    void aPrivacyContactIsMeasuredInCharactersAndNeverCutInsideOne() {
-        String longest = "\uD83D\uDE00".repeat(VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH);
-
-        VersionedSettings<VoiceChatSettings> saved = service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
-            VoiceChatSettingsChange.builder().privacyContact(longest).build());
-        assertThat(saved.data().privacyContact()).isEqualTo(longest);
-
-        assertThatThrownBy(() -> service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
-            VoiceChatSettingsChange.builder().privacyContact("a" + longest).build())).isInstanceOf(ValidationException.class);
-        VoiceChatSettings tooLong = VoiceChatSettingsChange.builder().privacyContact("a" + longest).build()
-            .appliedTo(VoiceChatSettings.DEFAULTS, null, 0);
-        assertThat(tooLong.normalized().privacyContact()).isEqualTo("a" + longest.substring(2));
-    }
-
-    @Test
     void aChangeThatKeepsVoiceMutesDoesNotResync() {
         service.update(server, ACTOR, SettingsFieldGroup.POLICY, 0, VoiceChatSettingsChange.builder().clipSeconds(30).build());
 
@@ -213,7 +198,6 @@ class VoiceChatSettingsServiceTest {
         assertRefused(VoiceChatSettingsChange.builder().clipSeconds(5).build(), SettingsFieldGroup.POLICY);
         assertRefused(VoiceChatSettingsChange.builder().memoryShareMb(4096).build(), SettingsFieldGroup.POLICY);
         assertRefused(VoiceChatSettingsChange.builder().windowSeconds(10).build(), SettingsFieldGroup.DATA_FLOW);
-        assertRefused(VoiceChatSettingsChange.builder().privacyContact("x".repeat(257)).build(), SettingsFieldGroup.DATA_FLOW);
         assertRefused(VoiceChatSettingsChange.builder().windowSeconds(30).build(), SettingsFieldGroup.DATA_FLOW);
         verify(auditor, never()).recordStaffAction(any(), anyString(), anyString());
     }

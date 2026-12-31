@@ -1098,13 +1098,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "提供商",
       "keyPlaceholder": "粘贴新密钥",
       "removeKey": "移除密钥",
       "getKey": "获取免费密钥",
       "keyInvalid": "密钥必须是 1 到 256 个不含空格的可打印字符。",
       "sharedLimitLabel": "共享地址上限",
-      "sharedLimitInvalid": "请输入 {{min}} 到 {{max}} 之间的整数。",
       "accounts": "个账号",
       "saveFailed": "无法保存玩家地址设置",
       "loadFailed": "无法加载玩家地址设置",
@@ -1114,10 +1112,9 @@
       "forwardingShared": "某个地址被超过上限的账号使用，因此已暂停通过它关联账号。这通常意味着代理、隧道或 DDoS 防护隐藏了真实 IP。",
       "forwardingFix": "请在你的代理、隧道或 DDoS 防护中开启真实 IP 转发 (PROXY 协议或 IP 转发)。",
       "openSettings": "打开玩家地址设置",
-      "choiceTitle": "modl 应如何检查玩家地址是否为 VPN？",
-      "choiceOff": "不查询",
+      "choiceTitle": "VPN 查询",
+      "choiceOff": "关闭",
       "choiceKeyless": "不使用密钥的 proxycheck.io",
-      "choiceKeyed": "使用免费密钥的提供商",
       "providerPlaceholder": "选择提供商",
       "test": "测试",
       "testKeyNotChecked": "proxycheck.io 对使用未知密钥的请求也会响应，因此此测试无法确认密钥本身。",
@@ -1535,9 +1532,6 @@
         "acknowledgementRequired": "请先确认警告。"
       },
       "limits": {
-        "reportTitle": "举报限制",
-        "liveTitle": "实时限制",
-        "priceTitle": "价格",
         "minutesPerHour": "每小时音频分钟数",
         "minutesPerDay": "每天音频分钟数",
         "concurrentJobs": "同时进行的转录",
@@ -1546,7 +1540,9 @@
         "manualPerStaffPerHour": "每位工作人员每小时手动转录次数",
         "pricePerAudioMinute": "每分钟音频价格",
         "priceRange": "请输入 0 到 {{max}} 之间的数字，或留空。",
-        "saveFailed": "无法保存转录限制。"
+        "saveFailed": "无法保存转录限制。",
+        "reports": "举报",
+        "live": "实时"
       },
       "hints": {
         "title": "词汇",
@@ -3474,11 +3470,6 @@
         "targetOnly": "仅被录制的玩家",
         "targetAndConversation": "被录制的玩家及与其交谈的玩家"
       }
-    },
-    "privacy": {
-      "title": "隐私",
-      "contact": "隐私联系方式",
-      "contactTooLong": "最多使用 {{max}} 个字符。"
     }
   },
   "media": {
@@ -3655,9 +3646,6 @@
       "reportAnalysis": "被举报的语音聊天的文本会发送到 {{provider}} 进行分析。",
       "liveScreening": "实时语音聊天的文本会发送到 {{provider}}，以查找违规内容。",
       "liveEscalation": "被标记时刻的文本会发送到 {{provider}} 进行分析。"
-    },
-    "contact": {
-      "title": "隐私联系方式"
     }
   }
 }

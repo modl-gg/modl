@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PRIVACY_CONTACT_MAX_LENGTH, VOICE_SETTING_RANGES } from './voice-setting-bounds.ts';
+import { VOICE_SETTING_RANGES } from './voice-setting-bounds.ts';
 
 void test('the voice setting bounds are the ranges of the voice settings wire rules', () => {
   assert.deepEqual(VOICE_SETTING_RANGES, {
@@ -10,5 +10,4 @@ void test('the voice setting bounds are the ranges of the voice settings wire ru
     memoryShareMb: { min: 8, max: 512 },
     clipSeconds: { min: 15, max: 300 },
   });
-  assert.equal(PRIVACY_CONTACT_MAX_LENGTH, 256);
 });

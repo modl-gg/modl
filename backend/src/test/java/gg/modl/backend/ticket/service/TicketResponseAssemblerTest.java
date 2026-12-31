@@ -95,7 +95,7 @@ class TicketResponseAssemblerTest {
         TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
         Ticket website = Ticket.builder().id("PLAYER-1").type(TicketCategory.PLAYER).status(TicketStatus.OPEN).created(NOW).build();
         Ticket anticheat = Ticket.builder().id("PLAYER-2").type(TicketCategory.PLAYER).status(TicketStatus.OPEN).created(NOW)
-            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
+            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anticheat")).build();
 
         assertThat(responseOf(website, publicLinks, Set.of()).automated()).isFalse();
         assertThat(responseOf(website, publicLinks, Set.of("PLAYER-1")).automated()).isTrue();

@@ -426,8 +426,8 @@ message PlayerVoiceLogsResponse {
 }
 
 message ModerationProcessingResponse {
-  reserved 2, 6;
-  reserved "voice_window_seconds", "report_transcription";
+  reserved 2, 6, 14;
+  reserved "voice_window_seconds", "report_transcription", "privacy_contact";
 
   bool voice_evidence = 1 [json_name = "voiceEvidence"];
   uint32 voice_clip_days = 3 [json_name = "voiceClipDays"];
@@ -440,7 +440,6 @@ message ModerationProcessingResponse {
   LiveChatMode live_chat_mode = 11 [json_name = "liveChatMode"];
   LiveVoiceMode live_voice_mode = 12 [json_name = "liveVoiceMode"];
   optional string screening_provider = 13 [json_name = "screeningProvider"];
-  string privacy_contact = 14 [json_name = "privacyContact"];
   VoiceContextPolicy voice_context = 15 [json_name = "voiceContext"];
   uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];
   uint32 voice_report_context_speakers = 17 [json_name = "voiceReportContextSpeakers"];

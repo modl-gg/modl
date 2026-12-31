@@ -37,8 +37,7 @@ final class VoiceChatSettingsProtoMapper {
                 .setContextSpeakers(VoiceSettingsProtos.toProto(settings.contextSpeakers()))
                 .setMaxContextSpeakers(settings.maxContextSpeakers())
                 .setMemoryShareMb(settings.memoryShareMb())
-                .setClipSeconds(settings.clipSeconds())
-                .setPrivacyContact(settings.privacyContact()))
+                .setClipSeconds(settings.clipSeconds()))
             .setMeta(SettingsMetaMapper.toSettingsMeta(versioned))
             .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(Set.of(AcknowledgementKind.VOICE_EVIDENCE)));
         Long chosenAt = settings.evidenceChoiceMadeAt();
@@ -81,9 +80,6 @@ final class VoiceChatSettingsProtoMapper {
         }
         if (request.hasClipSeconds()) {
             change.clipSeconds(saturated(request.getClipSeconds()));
-        }
-        if (request.hasPrivacyContact()) {
-            change.privacyContact(request.getPrivacyContact());
         }
         change.evidenceAcknowledgementRevision(evidenceAcknowledgementRevision(request));
         return change.build();

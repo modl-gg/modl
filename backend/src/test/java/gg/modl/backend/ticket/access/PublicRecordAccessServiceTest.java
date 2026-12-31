@@ -121,7 +121,7 @@ class PublicRecordAccessServiceTest {
     @Test
     void aTicketAServerFiledWithoutAPlayerIsNotFoundEvenWithItsStoredKey() {
         for (String marker : List.of(Ticket.AUTOMATED_SOURCE, Ticket.CREATED_SERVER)) {
-            Ticket filed = ticket(Map.of(marker, "Anti-cheat"));
+            Ticket filed = ticket(Map.of(marker, "Anticheat"));
 
             assertEquals(Access.NOT_FOUND, service(true).authorize(server, filed, ACCESS_KEY).access(), marker);
         }

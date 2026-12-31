@@ -1,13 +1,10 @@
-import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageForm } from '@/components/ui/ActionForm';
 import { Button } from '@/components/ui/Button';
 import { CheckButton } from '@/components/ui/CheckButton';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
 import { Notice } from '@/components/ui/Notice';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/RadioGroup';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { checkPassed, useCheckOutcome } from '@/features/settings/save/use-check-outcome';
@@ -20,6 +17,7 @@ import {
   useSavePlayerAddressKey,
   useTestPlayerAddressLookup,
   useUpdatePlayerAddressSettings,
+  type IpLookupProviderId,
   type KeyedIpLookupProviderId,
   type LookupTestRequest,
   type LookupTestResult as LookupTestResultData,
@@ -28,32 +26,17 @@ import {
 import { LookupTestResult } from './LookupTestResult';
 import { LOOKUP_PROVIDER_NAMES, LOOKUP_PROVIDER_SIGN_UP } from './lookup-providers';
 import { usePlayerAddressFailureMessage, usePlayerAddressFailureToast } from './use-player-address-failure';
+import { FIELD_WIDTH } from '../../layout/SettingsSections';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 import { useBeforeContinue, useContinueReady } from '@/features/setup/use-before-continue';
 
-const LOOKUP_CHOICES = ['off', 'keyless', 'keyed'] as const;
-type LookupChoiceId = (typeof LOOKUP_CHOICES)[number];
-
-const CHOICE_LABEL_KEYS: Record<LookupChoiceId, string> = {
-  off: 'settings.playerAddresses.choiceOff',
-  keyless: 'settings.playerAddresses.choiceKeyless',
-  keyed: 'settings.playerAddresses.choiceKeyed',
-};
-
-const CHOICE_HINT_KEYS: Partial<Record<LookupChoiceId, string>> = {
-  keyless: 'settings.playerAddresses.keylessLimit',
-};
+const NO_LOOKUPS = 'off';
+type LookupSelection = typeof NO_LOOKUPS | IpLookupProviderId;
 
 const KEY_MAX_LENGTH = 256;
 
-function chosenLookup(settings: PlayerAddressSettings): LookupChoiceId | null {
-  if (settings.provider === KEYLESS_IP_LOOKUP_PROVIDER) return 'keyless';
-  if (settings.provider !== null) return 'keyed';
-  return settings.lookupChoicePending ? null : 'off';
-}
-
-function isLookupChoice(value: string): value is LookupChoiceId {
-  return LOOKUP_CHOICES.some((choice) => choice === value);
+function isLookupSelection(value: string): value is LookupSelection {
+  return value === NO_LOOKUPS || isProviderId(value);
 }
 
 function useLookupTest(request: LookupTestRequest) {
@@ -91,55 +74,40 @@ function LookupTestFeedback({ lookupTest }: { lookupTest: LookupTest }) {
 }
 
 interface LookupDraft {
-  choice: LookupChoiceId | null;
-  provider: KeyedIpLookupProviderId | null;
+  selection: LookupSelection | null;
   key: string;
 }
 
-function activeKeyedProvider(settings: PlayerAddressSettings): KeyedIpLookupProviderId | null {
-  return settings.provider !== null && isKeyedProvider(settings.provider) ? settings.provider : null;
-}
-
 function lookupDraftOf(settings: PlayerAddressSettings): LookupDraft {
-  return { choice: chosenLookup(settings), provider: activeKeyedProvider(settings), key: '' };
+  return { selection: settings.provider ?? (settings.lookupChoicePending ? null : NO_LOOKUPS), key: '' };
 }
 
 function hasStoredKey(settings: PlayerAddressSettings, provider: KeyedIpLookupProviderId): boolean {
   return settings.providersWithKeys.includes(provider);
 }
 
-function isCompleteChoice(draft: LookupDraft, settings: PlayerAddressSettings): boolean {
-  if (draft.choice !== 'keyed') return draft.choice !== null;
-  return draft.provider !== null && (hasStoredKey(settings, draft.provider) || draft.key.trim() !== '');
+function isCompleteChoice({ selection, key }: LookupDraft, settings: PlayerAddressSettings): boolean {
+  if (selection === null) return false;
+  return selection === NO_LOOKUPS || !isKeyedProvider(selection) || hasStoredKey(settings, selection) || key.trim() !== '';
 }
 
 function useLookupDraft(settings: PlayerAddressSettings) {
   const update = useUpdatePlayerAddressSettings();
   const saveKey = useSavePlayerAddressKey();
   const describeFailure = usePlayerAddressFailureMessage();
-
   return useSettingsDraft({
     snapshot: settings,
     fallback: lookupDraftOf(settings),
     valueOf: lookupDraftOf,
     isValid: (draft) => isCompleteChoice(draft, settings),
     describeRejection: describeFailure,
-    save: async (draft, base) => {
-      switch (draft.choice) {
-        case null:
-          return null;
-        case 'off':
-          return update.mutateAsync({ provider: null });
-        case 'keyless':
-          return update.mutateAsync({ provider: KEYLESS_IP_LOOKUP_PROVIDER });
-        case 'keyed': {
-          const provider = draft.provider;
-          if (provider === null) return null;
-          const typedKey = draft.key.trim();
-          const withKey = typedKey === '' ? base : await saveKey.mutateAsync({ provider, apiKey: typedKey });
-          return withKey.provider === provider ? withKey : update.mutateAsync({ provider });
-        }
-      }
+    save: async ({ selection, key }) => {
+      if (selection === null) return null;
+      if (selection === NO_LOOKUPS) return update.mutateAsync({ provider: null });
+      const typedKey = key.trim();
+      if (!isKeyedProvider(selection) || typedKey === '') return update.mutateAsync({ provider: selection });
+      const withKey = await saveKey.mutateAsync({ provider: selection, apiKey: typedKey });
+      return withKey.provider === selection ? withKey : update.mutateAsync({ provider: selection });
     },
   });
 }
@@ -212,108 +180,62 @@ function ProviderKeyRow({ provider, hasKey, typedKey, onKeyChange }: ProviderKey
   );
 }
 
-interface KeyedProviderSectionProps {
-  settings: PlayerAddressSettings;
-  draft: LookupDraft;
-  onChange: (changes: Partial<LookupDraft>) => void;
-}
-
-function KeyedProviderSection({ settings, draft, onChange }: KeyedProviderSectionProps) {
-  const { t } = useTranslation();
-  const picked = draft.provider;
-
-  return (
-    <div className="space-y-4 pl-6">
-      <Field label={t('settings.playerAddresses.providerLabel')}>
-        {(control) => (
-          <Select
-            value={picked ?? ''}
-            onValueChange={(value) => {
-              if (isProviderId(value) && isKeyedProvider(value)) onChange({ provider: value, key: '' });
-            }}
-          >
-            <SelectTrigger {...control} className="max-w-xs">
-              <SelectValue placeholder={t('settings.playerAddresses.providerPlaceholder')} />
-            </SelectTrigger>
-            <SelectContent>
-              {KEYED_IP_LOOKUP_PROVIDERS.map((provider) => (
-                <SelectItem key={provider} value={provider}>{LOOKUP_PROVIDER_NAMES[provider]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
-      {picked !== null && (
-        <ProviderKeyRow
-          key={picked}
-          provider={picked}
-          hasKey={hasStoredKey(settings, picked)}
-          typedKey={draft.key}
-          onKeyChange={(key) => { onChange({ key }); }}
-        />
-      )}
-    </div>
-  );
-}
-
-function KeylessSection() {
+function KeylessTest() {
   const lookupTest = useLookupTest({ provider: KEYLESS_IP_LOOKUP_PROVIDER });
   return (
-    <div className="space-y-2 pl-6">
+    <div className="space-y-2">
       <LookupTestButton lookupTest={lookupTest} disabled={false} />
       <LookupTestFeedback lookupTest={lookupTest} />
     </div>
   );
 }
 
-function LookupChoiceOption({ id, choice, children }: { id: string; choice: LookupChoiceId; children: ReactNode }) {
-  const { t } = useTranslation();
-  const hintKey = CHOICE_HINT_KEYS[choice];
-  const hintId = `${id}-hint`;
-  return (
-    <div className="space-y-3">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <RadioGroupItem id={id} value={choice} aria-describedby={hintKey === undefined ? undefined : hintId} />
-          <Label htmlFor={id}>{t(CHOICE_LABEL_KEYS[choice])}</Label>
-        </div>
-        {hintKey !== undefined && <p id={hintId} className="pl-6 text-xs text-muted-foreground">{t(hintKey)}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function LookupChoice({ settings }: { settings: PlayerAddressSettings }) {
   const { t } = useTranslation();
-  const groupId = useId();
   const draft = useLookupDraft(settings);
-  const chosen = draft.value.choice;
-  const change = (changes: Partial<LookupDraft>) => {
-    draft.update((current) => ({ ...current, ...changes }));
-  };
+  const { selection, key } = draft.value;
+  const provider = selection === NO_LOOKUPS ? null : selection;
 
   useContinueReady(draft.isDirty ? draft.isValid : !settings.lookupChoicePending);
-
   useBeforeContinue(async () => (draft.isDirty ? draft.save() : true));
 
   return (
     <div className="space-y-4">
-      <RadioGroup
-        aria-label={t('settings.playerAddresses.choiceTitle')}
-        value={chosen ?? ''}
-        onValueChange={(value) => {
-          if (isLookupChoice(value)) change({ choice: value });
-        }}
+      <Field
+        label={t('settings.playerAddresses.choiceTitle')}
+        hint={provider === KEYLESS_IP_LOOKUP_PROVIDER ? t('settings.playerAddresses.keylessLimit') : undefined}
       >
-        {LOOKUP_CHOICES.map((choice) => (
-          <LookupChoiceOption key={choice} id={`${groupId}-${choice}`} choice={choice}>
-            {chosen === choice && choice === 'keyless' && <KeylessSection />}
-            {chosen === choice && choice === 'keyed' && <KeyedProviderSection settings={settings} draft={draft.value} onChange={change} />}
-          </LookupChoiceOption>
-        ))}
-      </RadioGroup>
-      <p className="text-xs text-muted-foreground">{t('settings.playerAddresses.thirdPartyNote')}</p>
+        {(control) => (
+          <Select
+            value={selection ?? ''}
+            onValueChange={(value) => {
+              if (isLookupSelection(value)) draft.update({ selection: value, key: '' });
+            }}
+          >
+            <SelectTrigger {...control} className={FIELD_WIDTH.text}>
+              <SelectValue placeholder={t('settings.playerAddresses.providerPlaceholder')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_LOOKUPS}>{t('settings.playerAddresses.choiceOff')}</SelectItem>
+              <SelectItem value={KEYLESS_IP_LOOKUP_PROVIDER}>{t('settings.playerAddresses.choiceKeyless')}</SelectItem>
+              {KEYED_IP_LOOKUP_PROVIDERS.map((keyed) => (
+                <SelectItem key={keyed} value={keyed}>{LOOKUP_PROVIDER_NAMES[keyed]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+      {provider === KEYLESS_IP_LOOKUP_PROVIDER && <KeylessTest />}
+      {provider !== null && isKeyedProvider(provider) && (
+        <ProviderKeyRow
+          key={provider}
+          provider={provider}
+          hasKey={hasStoredKey(settings, provider)}
+          typedKey={key}
+          onKeyChange={(typed) => { draft.update((current) => ({ ...current, key: typed })); }}
+        />
+      )}
+      {provider !== null && <p className="text-label text-muted-foreground">{t('settings.playerAddresses.thirdPartyNote')}</p>}
     </div>
   );
 }

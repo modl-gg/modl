@@ -99,12 +99,6 @@ export default function ModerationProcessingPage() {
               <h2 className="text-base font-semibold">{t('privacy.voice.title')}</h2>
               <VoiceFacts facts={processing.data} />
             </section>
-            {processing.data.privacyContact !== '' && (
-              <section className="space-y-3">
-                <h2 className="text-base font-semibold">{t('privacy.contact.title')}</h2>
-                <p className="whitespace-pre-line break-words">{processing.data.privacyContact}</p>
-              </section>
-            )}
           </>
         )}
       </article>

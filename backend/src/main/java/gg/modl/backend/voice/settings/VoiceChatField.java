@@ -20,9 +20,7 @@ public enum VoiceChatField {
     MEMORY_SHARE_MB(SettingsFieldGroup.POLICY, "voice memory share", VoiceChatSettings::memoryShareMb,
         VoiceChatSettingsChange::memoryShareMb),
     CLIP_SECONDS(SettingsFieldGroup.POLICY, "clip length", VoiceChatSettings::clipSeconds,
-        VoiceChatSettingsChange::clipSeconds),
-    PRIVACY_CONTACT(SettingsFieldGroup.DATA_FLOW, "privacy contact", VoiceChatSettings::privacyContact,
-        VoiceChatSettingsChange::privacyContact);
+        VoiceChatSettingsChange::clipSeconds);
 
     static final FieldChanges<VoiceChatSettings> CHANGES = changes();
 

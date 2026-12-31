@@ -10,6 +10,9 @@ import "modl/v1/transcription.proto";
 import "modl/v1/voice.proto";
 
 message VoiceChatSettings {
+  reserved 9;
+  reserved "privacy_contact";
+
   VoiceMutesMode voice_mutes = 1 [json_name = "voiceMutes"];
   bool evidence_enabled = 2 [json_name = "evidenceEnabled"];
   bool buffer_everyone = 3 [json_name = "bufferEveryone"];
@@ -18,7 +21,6 @@ message VoiceChatSettings {
   uint32 max_context_speakers = 6 [json_name = "maxContextSpeakers"];
   uint32 memory_share_mb = 7 [json_name = "memoryShareMb"];
   uint32 clip_seconds = 8 [json_name = "clipSeconds"];
-  string privacy_contact = 9 [json_name = "privacyContact"];
 }
 
 message VoiceChatSettingsEnvelope {
@@ -30,6 +32,9 @@ message VoiceChatSettingsEnvelope {
 }
 
 message UpdateVoiceChatSettingsRequest {
+  reserved 10;
+  reserved "privacy_contact";
+
   int64 expected_version = 1 [
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
@@ -77,10 +82,6 @@ message UpdateVoiceChatSettingsRequest {
       gte: 15
       lte: 300
     }
-  ];
-  optional string privacy_contact = 10 [
-    json_name = "privacyContact",
-    (buf.validate.field).string.max_len = 256
   ];
   repeated ProcessingAcknowledgementInput acknowledgements = 11 [(buf.validate.field).repeated.max_items = 8];
 }

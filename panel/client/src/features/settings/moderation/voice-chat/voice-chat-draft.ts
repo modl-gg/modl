@@ -1,5 +1,5 @@
 import type { VoiceChatValue, VoiceContextChoice } from '@/features/settings/moderation/voice-chat/voice-chat-settings';
-import { PRIVACY_CONTACT_MAX_LENGTH, VOICE_SETTING_RANGES, type VoiceNumberSetting } from '@/features/settings/moderation/voice-chat/voice-setting-bounds';
+import { VOICE_SETTING_RANGES, type VoiceNumberSetting } from '@/features/settings/moderation/voice-chat/voice-setting-bounds';
 import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
 
 type NumberDrafts = Readonly<Record<VoiceNumberSetting, string>>;
@@ -9,7 +9,6 @@ export interface VoiceChatDraft {
   readonly evidenceEnabled: boolean;
   readonly bufferEveryone: boolean;
   readonly contextSpeakers: VoiceContextChoice;
-  readonly privacyContact: string;
   readonly numbers: NumberDrafts;
   readonly acknowledgeEvidence: boolean;
 }
@@ -22,7 +21,6 @@ export function draftOf({ policy, flow }: VoiceChatValue): VoiceChatDraft {
     evidenceEnabled: flow.evidenceEnabled,
     bufferEveryone: flow.bufferEveryone,
     contextSpeakers: flow.contextSpeakers,
-    privacyContact: flow.privacyContact,
     numbers: {
       windowSeconds: String(flow.windowSeconds),
       maxContextSpeakers: String(flow.maxContextSpeakers),
@@ -65,13 +63,9 @@ function numbersOf(draft: VisibleDraft, stored: VoiceChatValue): Record<VoiceNum
   return { windowSeconds, maxContextSpeakers, memoryShareMb, clipSeconds };
 }
 
-export function isPrivacyContactTooLong(privacyContact: string): boolean {
-  return privacyContact.trim().length > PRIVACY_CONTACT_MAX_LENGTH;
-}
-
 export function valueOf(draft: VoiceChatDraft, stored: VoiceChatValue): VoiceChatValue | null {
   const numbers = numbersOf(draft, stored);
-  if (numbers === null || isPrivacyContactTooLong(draft.privacyContact)) return null;
+  if (numbers === null) return null;
   return {
     policy: { enforceVoiceMutes: draft.enforceVoiceMutes, memoryShareMb: numbers.memoryShareMb, clipSeconds: numbers.clipSeconds },
     flow: {
@@ -80,7 +74,6 @@ export function valueOf(draft: VoiceChatDraft, stored: VoiceChatValue): VoiceCha
       windowSeconds: numbers.windowSeconds,
       contextSpeakers: draft.contextSpeakers,
       maxContextSpeakers: numbers.maxContextSpeakers,
-      privacyContact: draft.privacyContact.trim(),
     },
   };
 }

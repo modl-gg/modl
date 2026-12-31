@@ -73,7 +73,7 @@ class TicketPublicLinksTest {
         Ticket website = Ticket.builder().id("T-6").publicAccessKey("key").build();
         Ticket hidden = Ticket.builder().id("T-8").publicAccessKey("key").hidden(true).build();
         Ticket automated = Ticket.builder().id("T-7").publicAccessKey("key")
-            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
+            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anticheat")).build();
 
         assertThat(links.of(website)).startsWith("https://panel.example.com/ticket/T-6");
         assertThat(links.path(website)).startsWith("/ticket/T-6");

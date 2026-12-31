@@ -132,8 +132,8 @@ class MinecraftTicketServiceTest {
     @SqlContractTest
     void aServerBehindAProxyCannotWriteAStaffNoteThroughItsReplayLink(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            MinecraftCreateTicketRequest request = new MinecraftCreateTicketRequest(null, null, "player", "Anti-cheat report", "Fly (x3)",
-                OTHER, "PlayerTwo", null, null, null, "survival", "https://clips.example.com/a", "Anti-cheat");
+            MinecraftCreateTicketRequest request = new MinecraftCreateTicketRequest(null, null, "player", "Anticheat report", "Fly (x3)",
+                OTHER, "PlayerTwo", null, null, null, "survival", "https://clips.example.com/a", "Anticheat");
 
             Ticket created = harness.minecraftService().createMinecraftTicket(server, request, List.of(), Optional.of(MEMBER));
 
@@ -202,14 +202,14 @@ class MinecraftTicketServiceTest {
 
             Ticket stored = harness.stored(created.getId());
             assertNull(stored.getCreatorUuid());
-            assertEquals("Anti-cheat", stored.getCreatorName());
+            assertEquals("Anticheat", stored.getCreatorName());
             assertEquals(OTHER, stored.getReportedPlayerUuid());
-            assertEquals("Anti-cheat", stored.getReplies().getFirst().getName());
+            assertEquals("Anticheat", stored.getReplies().getFirst().getName());
             assertNull(stored.getReplies().getFirst().getCreatorIdentifier());
             assertTrue(harness.minecraftService().getMinecraftTicketsByCreator(server, OTHER, 10).isEmpty());
             assertEquals(MinecraftTicketClaimStatus.NOT_FOUND, harness.minecraftService().claimMinecraftTicket(
                 server, created.getId(), new MinecraftClaimTicketRequest(OTHER, "PlayerTwo", null)).status());
-            assertEquals("Anti-cheat", stored.getData().get(Ticket.AUTOMATED_SOURCE));
+            assertEquals("Anticheat", stored.getData().get(Ticket.AUTOMATED_SOURCE));
             assertNull(harness.minecraftService().publicUrl(stored));
             assertEquals(MinecraftTicketClaimStatus.NOT_FOUND, harness.minecraftService().claimMinecraftTicket(
                 server, created.getId(), new MinecraftClaimTicketRequest(OTHER, "PlayerTwo", stored.getPublicAccessKey())).status());
@@ -223,8 +223,8 @@ class MinecraftTicketServiceTest {
             MinecraftTicketService service = harness.minecraftService();
             List<MinecraftCreateTicketRequest> refused = List.of(
                 automatedReport("support"),
-                new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "player", "Anti-cheat report", "Fly (x3)", OTHER,
-                    "PlayerTwo", null, null, null, null, null, "Anti-cheat"),
+                new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "player", "Anticheat report", "Fly (x3)", OTHER,
+                    "PlayerTwo", null, null, null, null, null, "Anticheat"),
                 new MinecraftCreateTicketRequest(null, null, "player", "Report", "body", OTHER, "PlayerTwo", null, null,
                     null, null, null, null));
 
@@ -543,8 +543,8 @@ class MinecraftTicketServiceTest {
     }
 
     private static MinecraftCreateTicketRequest automatedReport(String type) {
-        return new MinecraftCreateTicketRequest(null, null, type, "Anti-cheat report", "Fly (x3)", OTHER, "PlayerTwo",
-            null, null, null, "survival", null, "Anti-cheat");
+        return new MinecraftCreateTicketRequest(null, null, type, "Anticheat report", "Fly (x3)", OTHER, "PlayerTwo",
+            null, null, null, "survival", null, "Anticheat");
     }
 
     private MinecraftTicketClaimStatus claim(TicketHarness harness, String uuid, String key) {

@@ -253,7 +253,7 @@ class VoiceClipServiceTest {
         VoiceChatSettings settings = new VoiceChatSettings(VoiceChatSettings.DEFAULTS.voiceMutes(), enabled,
             VoiceChatSettings.DEFAULTS.bufferEveryone(), VoiceChatSettings.DEFAULTS.windowSeconds(), VoiceChatSettings.DEFAULTS.contextSpeakers(),
             VoiceChatSettings.DEFAULTS.maxContextSpeakers(), VoiceChatSettings.DEFAULTS.memoryShareMb(),
-            VoiceChatSettings.DEFAULTS.clipSeconds(), "", null, null);
+            VoiceChatSettings.DEFAULTS.clipSeconds(), null, null);
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(settings, 1L, NOW));
     }
 

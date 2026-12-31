@@ -13,7 +13,6 @@ public record VoiceChatSettingsChange(
     @Nullable Integer maxContextSpeakers,
     @Nullable Integer memoryShareMb,
     @Nullable Integer clipSeconds,
-    @Nullable String privacyContact,
     @Nullable Integer evidenceAcknowledgementRevision
 ) {
     VoiceChatSettings appliedTo(VoiceChatSettings current, @Nullable VoiceEvidenceAcknowledgement acknowledgement,
@@ -27,7 +26,6 @@ public record VoiceChatSettingsChange(
             maxContextSpeakers != null ? maxContextSpeakers : current.maxContextSpeakers(),
             memoryShareMb != null ? memoryShareMb : current.memoryShareMb(),
             clipSeconds != null ? clipSeconds : current.clipSeconds(),
-            privacyContact != null ? privacyContact : current.privacyContact(),
             evidenceEnabled != null ? Long.valueOf(now) : current.evidenceChoiceMadeAt(),
             acknowledgement != null ? acknowledgement : current.evidenceAcknowledgement());
     }

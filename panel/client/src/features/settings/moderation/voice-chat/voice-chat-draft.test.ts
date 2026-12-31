@@ -11,7 +11,6 @@ const STORED: VoiceChatValue = {
     windowSeconds: 120,
     contextSpeakers: 'targetAndConversation',
     maxContextSpeakers: 4,
-    privacyContact: 'privacy@example.com',
   },
 };
 
@@ -44,8 +43,4 @@ await test('a clip is never longer than the window', () => {
   assert.equal(rangesOf(draftOf(STORED).numbers).clipSeconds.max <= STORED.flow.windowSeconds, true);
   assert.equal(valueOf(edited({}, { windowSeconds: '60', clipSeconds: '61' }), STORED), null);
   assert.notEqual(valueOf(edited({}, { windowSeconds: '60', clipSeconds: '60' }), STORED), null);
-});
-
-await test('the privacy contact is trimmed', () => {
-  assert.equal(valueOf(edited({ privacyContact: '  us  ' }), STORED)?.flow.privacyContact, 'us');
 });

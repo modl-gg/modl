@@ -21,7 +21,6 @@ export interface ModerationProcessing {
   readonly voiceReportAnalysisProvider: string | null;
   readonly liveChatEscalationProvider: string | null;
   readonly liveVoiceEscalationProvider: string | null;
-  readonly privacyContact: string;
 }
 
 const MODERATION_PROCESSING_PATH = '/v1/public/moderation-processing';
@@ -48,7 +47,6 @@ export function useModerationProcessing() {
         voiceReportAnalysisProvider: facts.analyzeVoiceReports ? aiProvider : null,
         liveChatEscalationProvider: facts.liveChatEscalation ? aiProvider : null,
         liveVoiceEscalationProvider: facts.liveVoiceEscalation ? aiProvider : null,
-        privacyContact: facts.privacyContact,
       };
     },
     staleTime: 1000 * 60 * 5,

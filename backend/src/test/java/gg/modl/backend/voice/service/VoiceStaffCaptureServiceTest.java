@@ -115,7 +115,7 @@ class VoiceStaffCaptureServiceTest {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         VoiceChatSettings settings = new VoiceChatSettings(defaults.voiceMutes(), enabled, defaults.bufferEveryone(),
             defaults.windowSeconds(), defaults.contextSpeakers(), defaults.maxContextSpeakers(), defaults.memoryShareMb(),
-            defaults.clipSeconds(), "", null, null);
+            defaults.clipSeconds(), null, null);
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(settings, 1L, Instant.parse("2026-12-23T12:00:00Z")));
     }
 }

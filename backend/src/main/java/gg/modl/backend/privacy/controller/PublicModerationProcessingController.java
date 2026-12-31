@@ -30,7 +30,6 @@ public class PublicModerationProcessingController {
             .setChatLogDays(current.chatLogDays())
             .setVoiceReportContextSpeakers(current.voiceReportContextSpeakers())
             .setVoiceContext(VoiceSettingsProtos.toProto(current.voiceCaptureContext()))
-            .setPrivacyContact(current.privacyContact())
             .setChatReportAnalysis(current.ai().chatReports())
             .setAnalyzeVoiceReports(current.ai().voiceReports())
             .setLiveChatEscalation(current.ai().liveChat())

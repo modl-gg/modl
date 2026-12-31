@@ -49,7 +49,7 @@ public class ModerationProcessingFacts {
         return new Facts(voice.evidenceEnabled(), live.chatMode(), liveVoice, voice.clipSeconds(),
             retention.getVoiceClipDays(), retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakerLimit(VoiceClipReason.REPORT),
             voice.contextSpeakerLimit(VoiceClipReason.STAFF) > 0 ? VoiceContextSpeakers.TARGET_AND_CONVERSATION : VoiceContextSpeakers.TARGET_ONLY,
-            voice.privacyContact(), transcriptionProvider, screeningProvider, aiProcessing(server, live, voice.evidenceEnabled()));
+            transcriptionProvider, screeningProvider, aiProcessing(server, live, voice.evidenceEnabled()));
     }
 
     private AiProcessing aiProcessing(Server server, LiveModerationSettings live, boolean voiceEvidence) {
@@ -74,7 +74,6 @@ public class ModerationProcessingFacts {
         int chatLogDays,
         int voiceReportContextSpeakers,
         VoiceContextSpeakers voiceCaptureContext,
-        String privacyContact,
         @Nullable String transcriptionProvider,
         @Nullable String screeningProvider,
         AiProcessing ai

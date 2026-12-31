@@ -43,7 +43,7 @@ class LiveFlagContextCaptureTest {
     private void use(boolean evidence, VoiceContextSpeakers contextSpeakers) {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         VoiceChatSettings settings = new VoiceChatSettings(defaults.voiceMutes(), evidence, defaults.bufferEveryone(),
-            defaults.windowSeconds(), contextSpeakers, defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(), "",
+            defaults.windowSeconds(), contextSpeakers, defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(),
             null, null);
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(settings, 1L, LiveVoiceFixtures.NOW));
     }

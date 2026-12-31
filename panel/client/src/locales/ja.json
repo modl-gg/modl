@@ -1098,13 +1098,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "プロバイダー",
       "keyPlaceholder": "新しいキーを貼り付け",
       "removeKey": "キーを削除",
       "getKey": "無料キーを入手",
       "keyInvalid": "キーは空白を含まない 1 から 256 文字の印字可能文字にしてください。",
       "sharedLimitLabel": "共有アドレスの上限",
-      "sharedLimitInvalid": "{{min}} から {{max}} までの整数を入力してください。",
       "accounts": "アカウント",
       "saveFailed": "プレイヤーのアドレス設定を保存できませんでした",
       "loadFailed": "プレイヤーのアドレス設定を読み込めませんでした",
@@ -1114,10 +1112,9 @@
       "forwardingShared": "1 つのアドレスを上限より多いアカウントが使っているため、そのアドレスでのリンクを一時停止しています。通常はプロキシ、トンネル、DDoS 対策が実 IP を隠しています。",
       "forwardingFix": "プロキシ、トンネル、DDoS 対策で実 IP の転送 (PROXY プロトコルまたは IP 転送) を有効にしてください。",
       "openSettings": "プレイヤーのアドレス設定を開く",
-      "choiceTitle": "modl はプレイヤーのアドレスが VPN かどうかをどう確認しますか？",
-      "choiceOff": "照会しない",
+      "choiceTitle": "VPN の照会",
+      "choiceOff": "オフ",
       "choiceKeyless": "キーなしの proxycheck.io",
-      "choiceKeyed": "無料キーのあるプロバイダー",
       "providerPlaceholder": "プロバイダーを選択",
       "test": "テスト",
       "testKeyNotChecked": "proxycheck.io は不明なキーのリクエストにも応答するため、このテストではキー自体を確認できません。",
@@ -1535,9 +1532,6 @@
         "acknowledgementRequired": "先に警告を確認してください。"
       },
       "limits": {
-        "reportTitle": "通報の制限",
-        "liveTitle": "ライブの制限",
-        "priceTitle": "料金",
         "minutesPerHour": "1 時間あたりの音声分数",
         "minutesPerDay": "1 日あたりの音声分数",
         "concurrentJobs": "同時に行う文字起こし",
@@ -1546,7 +1540,9 @@
         "manualPerStaffPerHour": "スタッフ 1 人あたり 1 時間の手動文字起こし",
         "pricePerAudioMinute": "音声 1 分あたりの料金",
         "priceRange": "0 から {{max}} までの数値を入力するか、空欄のままにしてください。",
-        "saveFailed": "文字起こしの制限を保存できませんでした。"
+        "saveFailed": "文字起こしの制限を保存できませんでした。",
+        "reports": "通報",
+        "live": "ライブ"
       },
       "hints": {
         "title": "語彙",
@@ -3474,11 +3470,6 @@
         "targetOnly": "録音対象のプレイヤーのみ",
         "targetAndConversation": "録音対象のプレイヤーと会話相手のプレイヤー"
       }
-    },
-    "privacy": {
-      "title": "プライバシー",
-      "contact": "プライバシーの連絡先",
-      "contactTooLong": "{{max}} 文字以内で入力してください。"
     }
   },
   "media": {
@@ -3655,9 +3646,6 @@
       "reportAnalysis": "通報されたボイスチャットのテキストは分析のために {{provider}} に送信されます。",
       "liveScreening": "ライブのボイスチャットのテキストは、ルール違反を見つけるため {{provider}} に送信されます。",
       "liveEscalation": "フラグが付いた場面のテキストは分析のために {{provider}} に送信されます。"
-    },
-    "contact": {
-      "title": "プライバシーの連絡先"
     }
   }
 }

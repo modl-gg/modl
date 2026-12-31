@@ -29,16 +29,12 @@ export const LIVE_TRANSCRIPTION_LIMIT_BOUNDS: Readonly<Record<LiveTranscriptionL
   concurrentJobs: inclusiveRangeOf(LiveTranscriptionLimitsSchema.field.concurrentJobs),
 };
 
-export const TRANSCRIPTION_LIMIT_FIELDS: readonly TranscriptionLimitField[] = [
-  'minutesPerHour',
-  'minutesPerDay',
-  'concurrentJobs',
+export const SHARED_LIMIT_FIELDS: readonly LiveTranscriptionLimitField[] = ['minutesPerHour', 'minutesPerDay', 'concurrentJobs'];
+export const REPORT_ONLY_LIMIT_FIELDS: readonly Exclude<TranscriptionLimitField, LiveTranscriptionLimitField>[] = [
   'maxMinutesPerClip',
   'autoPerReporterPerHour',
   'manualPerStaffPerHour',
 ];
-
-export const LIVE_TRANSCRIPTION_LIMIT_FIELDS: readonly LiveTranscriptionLimitField[] = ['minutesPerHour', 'minutesPerDay', 'concurrentJobs'];
 
 export const DEFAULT_TRANSCRIPTION_LIMITS: TranscriptionLimitsValue = {
   minutesPerHour: 60,

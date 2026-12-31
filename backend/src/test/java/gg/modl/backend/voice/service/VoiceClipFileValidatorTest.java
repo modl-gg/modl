@@ -244,7 +244,7 @@ class VoiceClipFileValidatorTest {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(new VoiceChatSettings(defaults.voiceMutes(),
             defaults.evidenceEnabled(), defaults.bufferEveryone(), defaults.windowSeconds(), contextSpeakers, limit,
-            defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null), 1L, Instant.EPOCH));
+            defaults.memoryShareMb(), defaults.clipSeconds(), null, null), 1L, Instant.EPOCH));
     }
 
     @Test

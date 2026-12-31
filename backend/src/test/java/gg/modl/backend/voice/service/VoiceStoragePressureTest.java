@@ -331,7 +331,7 @@ class VoiceStoragePressureTest {
     private static VoiceChatSettings evidenceOn() {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         return new VoiceChatSettings(defaults.voiceMutes(), true, defaults.bufferEveryone(), defaults.windowSeconds(),
-            defaults.contextSpeakers(), defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null);
+            defaults.contextSpeakers(), defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(), null, null);
     }
 
     private static VoiceClip clip(String id, long size) {

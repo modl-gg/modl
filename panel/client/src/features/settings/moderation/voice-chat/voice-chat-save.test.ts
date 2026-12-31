@@ -14,7 +14,6 @@ const VALUE: VoiceChatValue = {
     windowSeconds: 120,
     contextSpeakers: 'targetAndConversation',
     maxContextSpeakers: 4,
-    privacyContact: 'staff@example.com',
   },
 };
 
@@ -40,14 +39,13 @@ await test('a policy change is sent without the fields only the owner may change
   assert.equal(request.voiceMutes, VoiceMutesMode.OFF);
   assert.equal(request.evidenceEnabled, undefined);
   assert.equal(request.contextSpeakers, undefined);
-  assert.equal(request.privacyContact, undefined);
   assert.deepEqual(request.acknowledgements, []);
 });
 
 await test('a changed evidence setting is sent as a data flow change without an acknowledgement', () => {
   const write = {
     base: BASE,
-    value: { ...VALUE, flow: { ...VALUE.flow, contextSpeakers: 'targetOnly' as const, privacyContact: ' owner@example.com ' } },
+    value: { ...VALUE, flow: { ...VALUE.flow, contextSpeakers: 'targetOnly' as const } },
     acknowledgeEvidence: false,
   };
 
@@ -55,7 +53,6 @@ await test('a changed evidence setting is sent as a data flow change without an 
 
   assert.equal(voiceSaveChangesDataFlow(write), true);
   assert.equal(request.contextSpeakers, VoiceContextPolicy.TARGET_ONLY);
-  assert.equal(request.privacyContact, 'owner@example.com');
   assert.deepEqual(request.acknowledgements, []);
 });
 

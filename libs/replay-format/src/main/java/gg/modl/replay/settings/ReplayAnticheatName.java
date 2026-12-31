@@ -4,7 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class ReplayAnticheatName {
     public static final int MAX_LENGTH = 32;
-    public static final String DEFAULT = "Anti-cheat";
+    public static final String DEFAULT = "Anticheat";
 
     private ReplayAnticheatName() {
     }

@@ -207,15 +207,15 @@ class MinecraftTicketV3ControllerTest {
             same(server),
             argThat(request -> request.creatorUuid() == null
                 && request.creatorName() == null
-                && "Anti-cheat".equals(request.automatedSource())
+                && "Anticheat".equals(request.automatedSource())
                 && REPORTED_PLAYER_UUID.equals(request.reportedPlayerUuid())),
             anyList(),
             any())).thenReturn(ticket);
 
         MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
-            .setAutomatedSource("Anti-cheat")
+            .setAutomatedSource("Anticheat")
             .setType("player")
-            .setSubject("Anti-cheat report")
+            .setSubject("Anticheat report")
             .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
             .setReportedPlayerName("ReportedPlayer")
             .build();
@@ -234,7 +234,7 @@ class MinecraftTicketV3ControllerTest {
         List<MinecraftCreateTicketRequest> refused = List.of(
             MinecraftCreateTicketRequest.newBuilder()
                 .setCreatorUuid(PLAYER_UUID)
-                .setAutomatedSource("Anti-cheat")
+                .setAutomatedSource("Anticheat")
                 .setType("player")
                 .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
                 .build(),

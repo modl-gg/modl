@@ -76,9 +76,9 @@ class ReplaySettingsServiceTest {
     void valuesOutsideTheirRangesAreRefusedBeforeAnythingIsWritten() {
         when(store.versioned()).thenReturn(new VersionedSettings<>(ReplaySettings.DEFAULTS, 0, null));
 
-        assertRefused(new ReplaySettings(true, true, true, true, 5, 64, 64, "Anti-cheat", null));
-        assertRefused(new ReplaySettings(true, true, true, true, 60, 200, 64, "Anti-cheat", null));
-        assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 8, "Anti-cheat", null));
+        assertRefused(new ReplaySettings(true, true, true, true, 5, 64, 64, "Anticheat", null));
+        assertRefused(new ReplaySettings(true, true, true, true, 60, 200, 64, "Anticheat", null));
+        assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 8, "Anticheat", null));
         assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 64, " ", null));
         assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 64, "x".repeat(33), null));
         verify(store, never()).updateExpecting(anyLong(), any(), any());

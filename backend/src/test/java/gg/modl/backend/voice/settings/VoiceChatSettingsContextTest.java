@@ -29,6 +29,6 @@ class VoiceChatSettingsContextTest {
     private static VoiceChatSettings withContext(VoiceContextSpeakers context) {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         return new VoiceChatSettings(defaults.voiceMutes(), true, defaults.bufferEveryone(), defaults.windowSeconds(), context,
-            defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null);
+            defaults.maxContextSpeakers(), defaults.memoryShareMb(), defaults.clipSeconds(), null, null);
     }
 }

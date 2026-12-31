@@ -60,18 +60,17 @@ Backend servers keep the last list of voice mutes, with each mute's end, until t
 
 ## Evidence
 
-Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers, the buffer window, and the privacy contact are owner only; the memory budget and the clip length need `admin.settings.modify`. Turning it on the first time needs the box that confirms your players are told voice chat is recorded. Every change is audited.
+Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers, and the buffer window are owner only; the memory budget and the clip length need `admin.settings.modify`. Turning it on the first time needs the box that confirms your players are told voice chat is recorded. Every change is audited.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | Save voice clips with reports | Off | | A player report saves a clip of what the reporter could hear: the reported player while the reporter heard them, the reporter, and the other players the reporter heard. |
 | Buffer every player | On | | Keep the buffer window for every speaker. Off buffers only reported players (from their report until they leave that server) and players a staff member targets with `/target`. |
 | Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. When the reporter last heard the player longer ago than the clip length, the clip ends with those words. |
-| Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
+| Memory budget | 32 MB | 8 to 512 | Under Advanced. Voice's share of the evidence memory it shares with replays. |
 | Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
 | Speakers in staff captures | The captured player and the players they talk to | | Or the captured player only. Player reports always save what the reporter could hear. |
-| Most other speakers per clip | 8 | 1 to 14 | The other speakers a clip can hold beside the reported player and the reporter. |
-| Privacy contact | empty | 256 characters | Shown on the public page Moderation data (`/privacy/moderation`). |
+| Most other speakers per clip | 8 | 1 to 14 | Under Advanced. The other speakers a clip can hold beside the reported player and the reporter. |
 
 A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus track per speaker). The server checks every upload before it accepts it. It refuses with `VOICE_FILE_INVALID` a file that is damaged, compressed, of another player, captured for another reason than its upload names, or holding reporter tracks of more than one player or outside a report, and with `VOICE_TARGET_EXEMPT` a clip of a player exempt from voice recording. Before a clip is stored, it removes the tracks of exempt players, every other speaker of a staff capture while Speakers in staff captures is the captured player only, and, when the clip holds more other speakers than Most other speakers per clip, the quietest of them. A server behind a proxy uploads only clips the core asked it for. A report lists its clips under Voice evidence, with a spinner until the upload completes; the ticket list filters by Media (Replay, Voice clip).
 
@@ -150,7 +149,7 @@ Many Minecraft players are children, and a voice recording is personal data, so 
 
 | Duty | In modl |
 |---|---|
-| Tell players before you record | The processing notice comes on its own; also put it in your server rules, and set the privacy contact shown on `/privacy/moderation` |
+| Tell players before you record | The processing notice comes on its own; also put it in your server rules, with a contact for questions about recordings |
 | Get consent where the law asks for it, such as US states that need every speaker's consent, and a parent's for children (COPPA, GDPR Article 8) | modl collects no consent. Exempt the groups you have none for with `modl.voice.exempt` or Exempt from voice recording |
 | Assess the risk first (GDPR Article 35, the UK Children's Code) | Yours to write; keep Buffer every player off when buffering reported players is enough |
 | Keep voice no longer than needed | [Retention](#retention) |

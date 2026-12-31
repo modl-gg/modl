@@ -21,7 +21,7 @@ class PlayerTicketVisibilityTest {
     void hiddenAutomatedAndAutomodTicketsStayInvisible() {
         Ticket visible = ticket("SUPPORT-1").build();
         Ticket hidden = ticket("SUPPORT-2").hidden(true).build();
-        Ticket automated = ticket("PLAYER-3").data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
+        Ticket automated = ticket("PLAYER-3").data(Map.of(Ticket.AUTOMATED_SOURCE, "Anticheat")).build();
         Ticket automod = ticket("CHAT-4").type(TicketCategory.CHAT).build();
         when(automodTickets.automodAmong(List.of(visible, automod))).thenReturn(Set.of("CHAT-4"));
 

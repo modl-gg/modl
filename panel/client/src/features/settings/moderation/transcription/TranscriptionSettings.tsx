@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { Notice } from '@/components/ui/Notice';
 import { useTranscriptionSettings, type TranscriptionSettingsState } from '@/features/settings/moderation/transcription/use-transcription-settings';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection } from '../../layout/SettingsSections';
 import { TranscriptionConnectionForm } from './TranscriptionConnectionForm';
-import { TranscriptionHintsSection } from './TranscriptionHintsSection';
-import { TranscriptionLimitsSection } from './TranscriptionLimitsSection';
+import { TranscriptionHintsField } from './TranscriptionHintsField';
+import { TranscriptionLimitsFields } from './TranscriptionLimitsFields';
 import { TRANSCRIPTION_READINESS_MESSAGES } from './transcription-messages';
 
 function TranscriptionStatusNotices({ state }: { state: TranscriptionSettingsState }) {
@@ -32,13 +32,11 @@ export default function TranscriptionSettings() {
   if (state === undefined) return <SettingsLoadPlaceholder loads={[load]} />;
 
   return (
-    <SettingsSections>
-      <SettingsSection>
-        <TranscriptionStatusNotices state={state} />
-        <TranscriptionConnectionForm state={state} />
-      </SettingsSection>
-      <TranscriptionLimitsSection settings={state} />
-      <TranscriptionHintsSection settings={state} />
-    </SettingsSections>
+    <SettingsSection>
+      <TranscriptionStatusNotices state={state} />
+      <TranscriptionConnectionForm state={state} />
+      <TranscriptionHintsField settings={state} />
+      <TranscriptionLimitsFields settings={state} />
+    </SettingsSection>
   );
 }

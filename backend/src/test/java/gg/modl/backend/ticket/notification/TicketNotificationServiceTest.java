@@ -119,7 +119,7 @@ class TicketNotificationServiceTest {
         RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
         TicketNotificationService service = service(players, emails, realtime);
         Ticket automated = TicketHarness.ticket("PLAYER-1").type(TicketCategory.PLAYER)
-            .creatorName("Anti-cheat").reportedPlayerUuid(CREATOR).build();
+            .creatorName("Anticheat").reportedPlayerUuid(CREATOR).build();
 
         service.notifyTicketReply(TestServers.server("server", "admin@example.com"), automated,
             TicketHarness.reply("2").type("staff").staff(true).content("confirmed").build());

@@ -26,7 +26,7 @@ The setup code is step 1 of 13. Steps run in order and none can be skipped; opti
 | Minecraft servers | Keys and `connection.yml` for your servers; on a proxy, its servers are listed to create their keys |
 | Minecraft account | Link your account for in-game staff tools, or not |
 | Staff | Invite staff ([Permissions](Permissions)), or no staff yet |
-| Player addresses | IP lookups for alt detection: no lookups, proxycheck.io without a key, or a provider with a key ([Configuration](Configuration#player-addresses)) |
+| Player addresses | IP lookups for alt detection: VPN lookups off, proxycheck.io without a key, or a provider with a key ([Configuration](Configuration#player-addresses)) |
 | AI moderation | Connect an AI provider ([AI Moderation](AI-Moderation)), or no AI moderation |
 | Replays and anticheat | Replays on or off (on: record every player, or not) and the anticheat integration on or off ([Replays](Replays)); servers that already connected list the anticheats they found |
 | Finish | Counts the default punishment types, ticket forms, knowledgebase categories, and homepage cards, and lists where to go next |

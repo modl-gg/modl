@@ -120,18 +120,6 @@ public interface ModerationProcessingResponseOrBuilder extends
       getScreeningProviderBytes();
 
   /**
-   * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-   * @return The privacyContact.
-   */
-  java.lang.String getPrivacyContact();
-  /**
-   * <code>string privacy_contact = 14 [json_name = "privacyContact"];</code>
-   * @return The bytes for privacyContact.
-   */
-  com.google.protobuf.ByteString
-      getPrivacyContactBytes();
-
-  /**
    * <code>.modl.v1.VoiceContextPolicy voice_context = 15 [json_name = "voiceContext"];</code>
    * @return The enum numeric value on the wire for voiceContext.
    */

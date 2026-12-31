@@ -1099,13 +1099,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "Proveedor",
       "keyPlaceholder": "Pega una clave nueva",
       "removeKey": "Quitar clave",
       "getKey": "Obtener una clave gratis",
       "keyInvalid": "La clave debe tener de 1 a 256 caracteres imprimibles sin espacios.",
       "sharedLimitLabel": "Límite de dirección compartida",
-      "sharedLimitInvalid": "Introduce un número entero entre {{min}} y {{max}}.",
       "accounts": "cuentas",
       "saveFailed": "No se pudieron guardar los ajustes de direcciones de jugadores",
       "loadFailed": "No se pudieron cargar los ajustes de direcciones de jugadores",
@@ -1115,10 +1113,9 @@
       "forwardingShared": "Una dirección la usan más cuentas que el límite, así que vincular por ella está en pausa. Suele significar que un proxy, túnel o protección DDoS oculta las IP reales.",
       "forwardingFix": "Activa el reenvío de la IP real (protocolo PROXY o reenvío de IP) en tu proxy, túnel o protección DDoS.",
       "openSettings": "Abrir ajustes de direcciones de jugadores",
-      "choiceTitle": "¿Cómo debe comprobar modl si las direcciones de los jugadores son VPN?",
-      "choiceOff": "Sin consultas",
+      "choiceTitle": "Consultas de VPN",
+      "choiceOff": "Desactivadas",
       "choiceKeyless": "proxycheck.io sin clave",
-      "choiceKeyed": "Un proveedor con clave gratuita",
       "providerPlaceholder": "Elige un proveedor",
       "test": "Probar",
       "testKeyNotChecked": "proxycheck.io también responde a solicitudes con una clave desconocida, así que esta prueba no puede confirmar la clave en sí.",
@@ -1536,9 +1533,6 @@
         "acknowledgementRequired": "Confirma primero el aviso."
       },
       "limits": {
-        "reportTitle": "Límites de reportes",
-        "liveTitle": "Límites en vivo",
-        "priceTitle": "Precio",
         "minutesPerHour": "Minutos de audio por hora",
         "minutesPerDay": "Minutos de audio por día",
         "concurrentJobs": "Transcripciones simultáneas",
@@ -1547,7 +1541,9 @@
         "manualPerStaffPerHour": "Transcripciones manuales por miembro del staff por hora",
         "pricePerAudioMinute": "Precio por minuto de audio",
         "priceRange": "Escribe un número de 0 a {{max}} o déjalo vacío.",
-        "saveFailed": "No se pudieron guardar los límites de transcripción."
+        "saveFailed": "No se pudieron guardar los límites de transcripción.",
+        "reports": "Reportes",
+        "live": "En vivo"
       },
       "hints": {
         "title": "Vocabulario",
@@ -3482,11 +3478,6 @@
         "targetOnly": "Solo el jugador capturado",
         "targetAndConversation": "El jugador capturado y los jugadores con los que habla"
       }
-    },
-    "privacy": {
-      "title": "Privacidad",
-      "contact": "Contacto de privacidad",
-      "contactTooLong": "Usa como máximo {{max}} caracteres."
     }
   },
   "media": {
@@ -3663,9 +3654,6 @@
       "reportAnalysis": "El texto del chat de voz reportado se envía a {{provider}} para su análisis.",
       "liveScreening": "El texto del chat de voz en vivo se envía a {{provider}} para encontrar infracciones de las reglas.",
       "liveEscalation": "El texto de los momentos marcados se envía a {{provider}} para su análisis."
-    },
-    "contact": {
-      "title": "Contacto de privacidad"
     }
   }
 }

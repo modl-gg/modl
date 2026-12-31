@@ -1,6 +1,5 @@
 package gg.modl.backend.voice.settings;
 
-import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.AuditActors;
@@ -109,11 +108,6 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
         requireAccepted(VoiceNumberSetting.MAX_CONTEXT_SPEAKERS, change.maxContextSpeakers());
         requireAccepted(VoiceNumberSetting.MEMORY_SHARE_MB, change.memoryShareMb());
         requireAccepted(VoiceNumberSetting.CLIP_SECONDS, change.clipSeconds());
-        String contact = change.privacyContact();
-        if (contact != null && TextLimits.exceeds(contact.strip(), VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH)) {
-            throw new ValidationException("The privacy contact must have at most "
-                + VoiceChatSettings.PRIVACY_CONTACT_MAX_LENGTH + " characters");
-        }
         Integer revision = change.evidenceAcknowledgementRevision();
         if (revision != null && revision != VoiceEvidenceAcknowledgement.CURRENT_TEXT_REVISION) {
             throw SettingsFailures.acknowledgementRequired(EVIDENCE_ACKNOWLEDGEMENT);

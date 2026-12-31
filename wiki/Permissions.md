@@ -85,7 +85,7 @@ Owner only, whatever the role:
 | Staff | Sign-in settings, password reset links, and second-factor resets |
 | System | Database, updates, status, retention changes, the S3 connection and its test, and removing old storage copies |
 | AI | The AI, transcription, and screening connections, report transcription and voice report analysis, and the live moderation modes and voice scope |
-| Voice | Voice evidence settings (who is buffered, the window, and the privacy contact), keeping a clip, and exporting, deleting, or exempting a player's voice data |
+| Voice | Voice evidence settings (who is buffered, the window, and the speakers in staff captures), keeping a clip, and exporting, deleting, or exempting a player's voice data |
 | Audit | Rolling back punishments, bulk pardon, and bulk expiry |
 | Public site | Custom CSS |
 

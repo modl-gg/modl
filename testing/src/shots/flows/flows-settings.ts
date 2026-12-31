@@ -427,7 +427,7 @@ export const SERVER_ROLLOUT: Flow = {
 
 type SettingsEdit =
   | { page: string; item?: string; role: "textbox" | "spinbutton"; label: string; value: string }
-  | { page: string; role: "advanced"; tab: string; label: string; value: string }
+  | { page: string; role: "advanced"; tab?: string; label: string; value: string }
   | { page: string; role: "cell"; tab: string; label: string; value: string }
   | { page: string; role: "switch"; label: string }
   | { page: string; role: "dialog"; open: string; label: string; value: string };
@@ -446,7 +446,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label" },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category" },
   { page: "ai-moderation", role: "advanced", tab: "settings.ai.provider", label: "settings.ai.limits.callsPerHour", value: "50" },
-  { page: "transcription", role: "spinbutton", label: "settings.transcription.limits.minutesPerHour", value: "45" },
+  { page: "transcription", role: "advanced", label: "settings.transcription.limits.maxMinutesPerClip", value: "9" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
   { page: "custom-css", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
@@ -476,7 +476,7 @@ async function editInDialog(page: Page, context: FlowContext, edit: Extract<Sett
 }
 
 async function editInAdvanced(page: Page, context: FlowContext, edit: Extract<SettingsEdit, { role: "advanced" }>): Promise<Locator> {
-  await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
+  if (edit.tab !== undefined) await page.getByRole("tab", { name: context.t(edit.tab), exact: true }).click();
   await page.getByRole("button", { name: context.t("common.advanced"), exact: true }).click();
   return page.getByRole("spinbutton", { name: context.t(edit.label), exact: true });
 }

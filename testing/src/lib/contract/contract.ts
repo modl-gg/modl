@@ -891,7 +891,7 @@ export const RECORD_EVERY_PLAYER: ReplaySettings = {
   windowSeconds: 60,
   radiusBlocks: 64,
   memoryBudgetMb: 64,
-  anticheatName: "Anti-cheat",
+  anticheatName: "Anticheat",
 };
 
 export const ReplayErrors = {

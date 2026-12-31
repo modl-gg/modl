@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Field } from '@/components/ui/Field';
-import { Input } from '@/components/ui/Input';
 import {
   usePlayerAddressSettings,
   useUpdatePlayerAddressSettings,
@@ -10,7 +8,8 @@ import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
 import { ForwardingNoticeBanner } from './ForwardingNoticeBanner';
 import { LookupChoice } from './LookupChoice';
 import { usePlayerAddressFailureMessage } from './use-player-address-failure';
-import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { NumberField } from '../../layout/SettingFields';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
 function limitRangeOf(settings: PlayerAddressSettingsData): WholeNumberRange {
@@ -37,30 +36,16 @@ function SharedAccountLimitField({ settings }: { settings: PlayerAddressSettings
       return sharedAccountLimit === null ? null : update.mutateAsync({ sharedAccountLimit });
     },
   });
-  const invalid = !draft.isValid;
 
   return (
-    <Field
+    <NumberField
+      layout="row"
       label={t('settings.playerAddresses.sharedLimitLabel')}
-      error={invalid ? t('settings.playerAddresses.sharedLimitInvalid', { min: range.min, max: range.max }) : null}
-    >
-      {(control) => (
-        <div className="flex items-center gap-2">
-          <Input
-            {...control}
-            type="number"
-            inputMode="numeric"
-            min={range.min}
-            max={range.max}
-            step={1}
-            value={draft.value}
-            className={FIELD_WIDTH.number}
-            onChange={(event) => { draft.update(event.target.value); }}
-          />
-          <span className="text-sm text-muted-foreground">{t('settings.playerAddresses.accounts')}</span>
-        </div>
-      )}
-    </Field>
+      unit={t('settings.playerAddresses.accounts')}
+      range={range}
+      value={draft.value}
+      onChange={(value) => { draft.update(value); }}
+    />
   );
 }
 

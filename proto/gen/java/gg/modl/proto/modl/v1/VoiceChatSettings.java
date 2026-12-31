@@ -30,7 +30,6 @@ private static final long serialVersionUID = 0L;
   private VoiceChatSettings() {
     voiceMutes_ = 0;
     contextSpeakers_ = 0;
-    privacyContact_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -153,45 +152,6 @@ private static final long serialVersionUID = 0L;
     return clipSeconds_;
   }
 
-  public static final int PRIVACY_CONTACT_FIELD_NUMBER = 9;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object privacyContact_ = "";
-  /**
-   * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-   * @return The privacyContact.
-   */
-  @java.lang.Override
-  public java.lang.String getPrivacyContact() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      privacyContact_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-   * @return The bytes for privacyContact.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPrivacyContactBytes() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      privacyContact_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -230,9 +190,6 @@ private static final long serialVersionUID = 0L;
     if (clipSeconds_ != 0) {
       output.writeUInt32(8, clipSeconds_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(privacyContact_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 9, privacyContact_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -268,9 +225,6 @@ private static final long serialVersionUID = 0L;
     if (clipSeconds_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(8, clipSeconds_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(privacyContact_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, privacyContact_);
     }
     return size;
   }
@@ -310,8 +264,6 @@ private static final long serialVersionUID = 0L;
         != other.getMemoryShareMb()) return false;
     if (getClipSeconds()
         != other.getClipSeconds()) return false;
-    if (!getPrivacyContact()
-        .equals(other.getPrivacyContact())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -341,8 +293,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getMemoryShareMb();
     hash = (37 * hash) + CLIP_SECONDS_FIELD_NUMBER;
     hash = (53 * hash) + getClipSeconds();
-    hash = (37 * hash) + PRIVACY_CONTACT_FIELD_NUMBER;
-    hash = (53 * hash) + getPrivacyContact().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -482,7 +432,6 @@ private static final long serialVersionUID = 0L;
       maxContextSpeakers_ = 0;
       memoryShareMb_ = 0;
       clipSeconds_ = 0;
-      privacyContact_ = "";
       return this;
     }
 
@@ -540,9 +489,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.clipSeconds_ = clipSeconds_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.privacyContact_ = privacyContact_;
-      }
     }
 
     @java.lang.Override
@@ -580,11 +526,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getClipSeconds() != 0) {
         setClipSeconds(other.getClipSeconds());
-      }
-      if (!other.getPrivacyContact().isEmpty()) {
-        privacyContact_ = other.privacyContact_;
-        bitField0_ |= 0x00000100;
-        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -650,11 +591,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
-            case 74: {
-              privacyContact_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -964,78 +900,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearClipSeconds() {
       bitField0_ = (bitField0_ & ~0x00000080);
       clipSeconds_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object privacyContact_ = "";
-    /**
-     * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-     * @return The privacyContact.
-     */
-    public java.lang.String getPrivacyContact() {
-      java.lang.Object ref = privacyContact_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        privacyContact_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-     * @return The bytes for privacyContact.
-     */
-    public com.google.protobuf.ByteString
-        getPrivacyContactBytes() {
-      java.lang.Object ref = privacyContact_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        privacyContact_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-     * @param value The privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContact(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPrivacyContact() {
-      privacyContact_ = getDefaultInstance().getPrivacyContact();
-      bitField0_ = (bitField0_ & ~0x00000100);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string privacy_contact = 9 [json_name = "privacyContact"];</code>
-     * @param value The bytes for privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContactBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }

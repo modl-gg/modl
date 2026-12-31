@@ -3,8 +3,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { Field } from '@/components/ui/Field';
 import { Label } from '@/components/ui/Label';
 import { Notice } from '@/components/ui/Notice';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/RadioGroup';
-import { Textarea } from '@/components/ui/Textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { usePermissions } from '@/app/session/use-permissions';
 import {
   VOICE_CONTEXT_CHOICES,
@@ -15,12 +14,13 @@ import {
   type VoiceContextChoice,
 } from '@/features/settings/moderation/voice-chat/voice-chat-settings';
 import { describeError } from '@/api/http-error';
-import { PRIVACY_CONTACT_MAX_LENGTH, type VoiceNumberSetting } from '@/features/settings/moderation/voice-chat/voice-setting-bounds';
+import type { VoiceNumberSetting } from '@/features/settings/moderation/voice-chat/voice-setting-bounds';
+import { AdvancedSettings } from '../../layout/AdvancedSettings';
 import { useSettingsPageCanModify } from '../../layout/SettingsPageFrame';
 import { NumberField, SwitchRow } from '../../layout/SettingFields';
-import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { useSettingsDraft } from '../../save/use-settings-draft';
-import { draftOf, isPrivacyContactTooLong, rangesOf, valueOf, type VoiceChatDraft } from './voice-chat-draft';
+import { draftOf, rangesOf, valueOf, type VoiceChatDraft } from './voice-chat-draft';
 import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 
 interface NumberFieldDefinition {
@@ -29,12 +29,9 @@ interface NumberFieldDefinition {
   readonly unitKey: string;
 }
 
-const POLICY_NUMBERS: readonly NumberFieldDefinition[] = [
-  { setting: 'memoryShareMb', labelKey: 'voice.evidence.memoryShare', unitKey: 'settings.replays.megabytes' },
-  { setting: 'clipSeconds', labelKey: 'voice.evidence.clipSeconds', unitKey: 'settings.replays.seconds' },
-];
-
-const EVIDENCE_WINDOW: NumberFieldDefinition = { setting: 'windowSeconds', labelKey: 'voice.evidence.window', unitKey: 'settings.replays.seconds' };
+const BUFFER_WINDOW: NumberFieldDefinition = { setting: 'windowSeconds', labelKey: 'voice.evidence.window', unitKey: 'settings.replays.seconds' };
+const CLIP_LENGTH: NumberFieldDefinition = { setting: 'clipSeconds', labelKey: 'voice.evidence.clipSeconds', unitKey: 'settings.replays.seconds' };
+const MEMORY_BUDGET: NumberFieldDefinition = { setting: 'memoryShareMb', labelKey: 'voice.evidence.memoryShare', unitKey: 'settings.replays.megabytes' };
 const CONTEXT_LIMIT: NumberFieldDefinition = { setting: 'maxContextSpeakers', labelKey: 'voice.evidence.maxContextSpeakers', unitKey: 'voice.evidence.speakers' };
 
 const CONTEXT_LABEL_KEYS: Readonly<Record<VoiceContextChoice, string>> = {
@@ -47,7 +44,6 @@ const FALLBACK_DRAFT: VoiceChatDraft = {
   evidenceEnabled: false,
   bufferEveryone: false,
   contextSpeakers: 'targetAndConversation',
-  privacyContact: '',
   numbers: { windowSeconds: '', maxContextSpeakers: '', memoryShareMb: '', clipSeconds: '' },
   acknowledgeEvidence: false,
 };
@@ -87,11 +83,10 @@ const VoiceChatSettings = () => {
   const changeNumber = (setting: VoiceNumberSetting, text: string) => {
     draft.update((current) => ({ ...current, numbers: { ...current.numbers, [setting]: text } }));
   };
-  const contactTooLong = isPrivacyContactTooLong(value.privacyContact);
   const ranges = rangesOf(value.numbers);
   const numberField = ({ setting, labelKey, unitKey }: NumberFieldDefinition, editable: boolean, hint?: string) => (
     <NumberField
-      key={setting}
+      layout="row"
       label={t(labelKey)}
       unit={t(unitKey)}
       hint={hint}
@@ -149,42 +144,35 @@ const VoiceChatSettings = () => {
               disabled={!flowEditable}
               onChange={(bufferEveryone) => { draft.update((current) => ({ ...current, bufferEveryone })); }}
             />
-            {numberField(EVIDENCE_WINDOW, flowEditable, ownerOnly)}
-            {POLICY_NUMBERS.map((definition) => numberField(definition, canModify))}
-            <RadioGroup
-              value={value.contextSpeakers}
-              disabled={!flowEditable}
-              aria-label={t('voice.evidence.context.title')}
-              onValueChange={(choice) => {
-                const picked = VOICE_CONTEXT_CHOICES.find((candidate) => candidate === choice);
-                if (picked !== undefined) draft.update((current) => ({ ...current, contextSpeakers: picked }));
-              }}
-            >
-              {VOICE_CONTEXT_CHOICES.map((choice) => (
-                <div key={choice} className="flex items-center gap-2">
-                  <RadioGroupItem id={`voice-context-${choice}`} value={choice} />
-                  <Label htmlFor={`voice-context-${choice}`}>{t(CONTEXT_LABEL_KEYS[choice])}</Label>
-                </div>
-              ))}
-            </RadioGroup>
-            {ownerOnly !== undefined && <p className="text-xs text-muted-foreground">{ownerOnly}</p>}
-            {value.contextSpeakers === 'targetAndConversation' && numberField(CONTEXT_LIMIT, flowEditable)}
+            {numberField(BUFFER_WINDOW, flowEditable, ownerOnly)}
+            {numberField(CLIP_LENGTH, canModify)}
+            <Field label={t('voice.evidence.context.title')} hint={ownerOnly}>
+              {(control) => (
+                <Select
+                  value={value.contextSpeakers}
+                  disabled={!flowEditable}
+                  onValueChange={(choice) => {
+                    const picked = VOICE_CONTEXT_CHOICES.find((candidate) => candidate === choice);
+                    if (picked !== undefined) draft.update((current) => ({ ...current, contextSpeakers: picked }));
+                  }}
+                >
+                  <SelectTrigger {...control} className={FIELD_WIDTH.text}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VOICE_CONTEXT_CHOICES.map((choice) => (
+                      <SelectItem key={choice} value={choice}>{t(CONTEXT_LABEL_KEYS[choice])}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Field>
+            <AdvancedSettings>
+              {numberField(MEMORY_BUDGET, canModify)}
+              {value.contextSpeakers === 'targetAndConversation' && numberField(CONTEXT_LIMIT, flowEditable, ownerOnly)}
+            </AdvancedSettings>
           </>
         )}
-      </SettingsSection>
-
-      <SettingsSection title={t('voice.privacy.title')}>
-        <Field label={t('voice.privacy.contact')} hint={ownerOnly} error={contactTooLong ? t('voice.privacy.contactTooLong', { max: PRIVACY_CONTACT_MAX_LENGTH }) : null}>
-          {(control) => (
-            <Textarea
-              {...control}
-              rows={3}
-              value={value.privacyContact}
-              disabled={!flowEditable}
-              onChange={(event) => { draft.update((current) => ({ ...current, privacyContact: event.target.value })); }}
-            />
-          )}
-        </Field>
       </SettingsSection>
     </SettingsSections>
   );

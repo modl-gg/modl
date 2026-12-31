@@ -1099,13 +1099,11 @@
       }
     },
     "playerAddresses": {
-      "providerLabel": "Provider",
       "keyPlaceholder": "Incolla una nuova chiave",
       "removeKey": "Rimuovi chiave",
       "getKey": "Ottieni una chiave gratuita",
       "keyInvalid": "La chiave deve avere da 1 a 256 caratteri stampabili senza spazi.",
       "sharedLimitLabel": "Limite di indirizzo condiviso",
-      "sharedLimitInvalid": "Inserisci un numero intero tra {{min}} e {{max}}.",
       "accounts": "account",
       "saveFailed": "Impossibile salvare le impostazioni degli indirizzi",
       "loadFailed": "Impossibile caricare le impostazioni degli indirizzi",
@@ -1115,10 +1113,9 @@
       "forwardingShared": "Un indirizzo è usato da più account del limite, quindi il collegamento tramite esso è in pausa. Di solito un proxy, un tunnel o una protezione DDoS nasconde gli IP reali.",
       "forwardingFix": "Attiva l'inoltro dell'IP reale (protocollo PROXY o inoltro IP) nel tuo proxy, tunnel o protezione DDoS.",
       "openSettings": "Apri le impostazioni degli indirizzi dei giocatori",
-      "choiceTitle": "Come deve controllare modl se gli indirizzi dei giocatori sono VPN?",
-      "choiceOff": "Nessuna ricerca",
+      "choiceTitle": "Ricerche VPN",
+      "choiceOff": "Disattivate",
       "choiceKeyless": "proxycheck.io senza chiave",
-      "choiceKeyed": "Un provider con chiave gratuita",
       "providerPlaceholder": "Scegli un provider",
       "test": "Prova",
       "testKeyNotChecked": "proxycheck.io risponde anche alle richieste con una chiave sconosciuta, quindi questa prova non può confermare la chiave stessa.",
@@ -1536,9 +1533,6 @@
         "acknowledgementRequired": "Conferma prima l'avviso."
       },
       "limits": {
-        "reportTitle": "Limiti delle segnalazioni",
-        "liveTitle": "Limiti dal vivo",
-        "priceTitle": "Prezzo",
         "minutesPerHour": "Minuti audio all'ora",
         "minutesPerDay": "Minuti audio al giorno",
         "concurrentJobs": "Trascrizioni contemporanee",
@@ -1547,7 +1541,9 @@
         "manualPerStaffPerHour": "Trascrizioni manuali per membro dello staff all'ora",
         "pricePerAudioMinute": "Prezzo per minuto audio",
         "priceRange": "Inserisci un numero da 0 a {{max}} oppure lascia vuoto.",
-        "saveFailed": "Impossibile salvare i limiti di trascrizione."
+        "saveFailed": "Impossibile salvare i limiti di trascrizione.",
+        "reports": "Segnalazioni",
+        "live": "Dal vivo"
       },
       "hints": {
         "title": "Vocabolario",
@@ -3482,11 +3478,6 @@
         "targetOnly": "Solo il giocatore registrato",
         "targetAndConversation": "Il giocatore registrato e i giocatori con cui parla"
       }
-    },
-    "privacy": {
-      "title": "Privacy",
-      "contact": "Contatto per la privacy",
-      "contactTooLong": "Usa al massimo {{max}} caratteri."
     }
   },
   "media": {
@@ -3663,9 +3654,6 @@
       "reportAnalysis": "Il testo della chat vocale segnalata viene inviato a {{provider}} per l'analisi.",
       "liveScreening": "Il testo della chat vocale dal vivo viene inviato a {{provider}} per trovare le violazioni delle regole.",
       "liveEscalation": "Il testo dei momenti segnalati viene inviato a {{provider}} per l'analisi."
-    },
-    "contact": {
-      "title": "Contatto per la privacy"
     }
   }
 }

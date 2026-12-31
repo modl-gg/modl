@@ -30,7 +30,6 @@ private static final long serialVersionUID = 0L;
   private UpdateVoiceChatSettingsRequest() {
     voiceMutes_ = 0;
     contextSpeakers_ = 0;
-    privacyContact_ = "";
     acknowledgements_ = java.util.Collections.emptyList();
   }
 
@@ -228,53 +227,6 @@ private static final long serialVersionUID = 0L;
     return clipSeconds_;
   }
 
-  public static final int PRIVACY_CONTACT_FIELD_NUMBER = 10;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object privacyContact_ = "";
-  /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return Whether the privacyContact field is set.
-   */
-  @java.lang.Override
-  public boolean hasPrivacyContact() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return The privacyContact.
-   */
-  @java.lang.Override
-  public java.lang.String getPrivacyContact() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      privacyContact_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for privacyContact.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPrivacyContactBytes() {
-    java.lang.Object ref = privacyContact_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      privacyContact_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int ACKNOWLEDGEMENTS_FIELD_NUMBER = 11;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput> acknowledgements_;
@@ -357,9 +309,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000080) != 0)) {
       output.writeUInt32(9, clipSeconds_);
     }
-    if (((bitField0_ & 0x00000100) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 10, privacyContact_);
-    }
     for (int i = 0; i < acknowledgements_.size(); i++) {
       output.writeMessage(11, acknowledgements_.get(i));
     }
@@ -402,9 +351,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000080) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(9, clipSeconds_);
-    }
-    if (((bitField0_ & 0x00000100) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, privacyContact_);
     }
 
         {
@@ -479,11 +425,6 @@ private static final long serialVersionUID = 0L;
       if (getClipSeconds()
           != other.getClipSeconds()) return false;
     }
-    if (hasPrivacyContact() != other.hasPrivacyContact()) return false;
-    if (hasPrivacyContact()) {
-      if (!getPrivacyContact()
-          .equals(other.getPrivacyContact())) return false;
-    }
     if (!getAcknowledgementsList()
         .equals(other.getAcknowledgementsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -533,10 +474,6 @@ private static final long serialVersionUID = 0L;
     if (hasClipSeconds()) {
       hash = (37 * hash) + CLIP_SECONDS_FIELD_NUMBER;
       hash = (53 * hash) + getClipSeconds();
-    }
-    if (hasPrivacyContact()) {
-      hash = (37 * hash) + PRIVACY_CONTACT_FIELD_NUMBER;
-      hash = (53 * hash) + getPrivacyContact().hashCode();
     }
     if (getAcknowledgementsCount() > 0) {
       hash = (37 * hash) + ACKNOWLEDGEMENTS_FIELD_NUMBER;
@@ -682,14 +619,13 @@ private static final long serialVersionUID = 0L;
       maxContextSpeakers_ = 0;
       memoryShareMb_ = 0;
       clipSeconds_ = 0;
-      privacyContact_ = "";
       if (acknowledgementsBuilder_ == null) {
         acknowledgements_ = java.util.Collections.emptyList();
       } else {
         acknowledgements_ = null;
         acknowledgementsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       return this;
     }
 
@@ -724,9 +660,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.UpdateVoiceChatSettingsRequest result) {
       if (acknowledgementsBuilder_ == null) {
-        if (((bitField0_ & 0x00000400) != 0)) {
+        if (((bitField0_ & 0x00000200) != 0)) {
           acknowledgements_ = java.util.Collections.unmodifiableList(acknowledgements_);
-          bitField0_ = (bitField0_ & ~0x00000400);
+          bitField0_ = (bitField0_ & ~0x00000200);
         }
         result.acknowledgements_ = acknowledgements_;
       } else {
@@ -772,10 +708,6 @@ private static final long serialVersionUID = 0L;
         result.clipSeconds_ = clipSeconds_;
         to_bitField0_ |= 0x00000080;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
-        result.privacyContact_ = privacyContact_;
-        to_bitField0_ |= 0x00000100;
-      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -818,16 +750,11 @@ private static final long serialVersionUID = 0L;
       if (other.hasClipSeconds()) {
         setClipSeconds(other.getClipSeconds());
       }
-      if (other.hasPrivacyContact()) {
-        privacyContact_ = other.privacyContact_;
-        bitField0_ |= 0x00000200;
-        onChanged();
-      }
       if (acknowledgementsBuilder_ == null) {
         if (!other.acknowledgements_.isEmpty()) {
           if (acknowledgements_.isEmpty()) {
             acknowledgements_ = other.acknowledgements_;
-            bitField0_ = (bitField0_ & ~0x00000400);
+            bitField0_ = (bitField0_ & ~0x00000200);
           } else {
             ensureAcknowledgementsIsMutable();
             acknowledgements_.addAll(other.acknowledgements_);
@@ -840,7 +767,7 @@ private static final long serialVersionUID = 0L;
             acknowledgementsBuilder_.dispose();
             acknowledgementsBuilder_ = null;
             acknowledgements_ = other.acknowledgements_;
-            bitField0_ = (bitField0_ & ~0x00000400);
+            bitField0_ = (bitField0_ & ~0x00000200);
             acknowledgementsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetAcknowledgementsFieldBuilder() : null;
@@ -918,11 +845,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 72
-            case 82: {
-              privacyContact_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
-              break;
-            } // case 82
             case 90: {
               gg.modl.proto.modl.v1.ProcessingAcknowledgementInput m =
                   input.readMessage(
@@ -1343,91 +1265,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object privacyContact_ = "";
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @return Whether the privacyContact field is set.
-     */
-    public boolean hasPrivacyContact() {
-      return ((bitField0_ & 0x00000200) != 0);
-    }
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @return The privacyContact.
-     */
-    public java.lang.String getPrivacyContact() {
-      java.lang.Object ref = privacyContact_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        privacyContact_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for privacyContact.
-     */
-    public com.google.protobuf.ByteString
-        getPrivacyContactBytes() {
-      java.lang.Object ref = privacyContact_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        privacyContact_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @param value The privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContact(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPrivacyContact() {
-      privacyContact_ = getDefaultInstance().getPrivacyContact();
-      bitField0_ = (bitField0_ & ~0x00000200);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for privacyContact to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrivacyContactBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      privacyContact_ = value;
-      bitField0_ |= 0x00000200;
-      onChanged();
-      return this;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput> acknowledgements_ =
       java.util.Collections.emptyList();
     private void ensureAcknowledgementsIsMutable() {
-      if (!((bitField0_ & 0x00000400) != 0)) {
+      if (!((bitField0_ & 0x00000200) != 0)) {
         acknowledgements_ = new java.util.ArrayList<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput>(acknowledgements_);
-        bitField0_ |= 0x00000400;
+        bitField0_ |= 0x00000200;
        }
     }
 
@@ -1571,7 +1414,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearAcknowledgements() {
       if (acknowledgementsBuilder_ == null) {
         acknowledgements_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000400);
+        bitField0_ = (bitField0_ & ~0x00000200);
         onChanged();
       } else {
         acknowledgementsBuilder_.clear();
@@ -1648,7 +1491,7 @@ private static final long serialVersionUID = 0L;
         acknowledgementsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.ProcessingAcknowledgementInput, gg.modl.proto.modl.v1.ProcessingAcknowledgementInput.Builder, gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder>(
                 acknowledgements_,
-                ((bitField0_ & 0x00000400) != 0),
+                ((bitField0_ & 0x00000200) != 0),
                 getParentForChildren(),
                 isClean());
         acknowledgements_ = null;

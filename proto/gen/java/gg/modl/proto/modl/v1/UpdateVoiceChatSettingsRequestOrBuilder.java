@@ -115,23 +115,6 @@ public interface UpdateVoiceChatSettingsRequestOrBuilder extends
   int getClipSeconds();
 
   /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return Whether the privacyContact field is set.
-   */
-  boolean hasPrivacyContact();
-  /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return The privacyContact.
-   */
-  java.lang.String getPrivacyContact();
-  /**
-   * <code>optional string privacy_contact = 10 [json_name = "privacyContact", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for privacyContact.
-   */
-  com.google.protobuf.ByteString
-      getPrivacyContactBytes();
-
-  /**
    * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 11 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput> 
