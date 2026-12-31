@@ -453,7 +453,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
   { page: "theme", tab: "settings.pages.customCss", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
   { page: "storage", role: "spinbutton", label: "settings.storage.limits.maxUploadMb.label", value: "90" },
-  { page: "data-retention", role: "spinbutton", label: "settings.dataRetention.auditLog", value: "400" },
+  { page: "storage", tab: "settings.storage.tabs.retention", role: "spinbutton", label: "settings.dataRetention.auditLog", value: "400" },
   { page: "updates", role: "switch", label: "settings.updates.prereleases" },
 ];
 
@@ -465,7 +465,6 @@ export const SETTINGS_WITHOUT_AN_EDIT: Readonly<Record<string, string>> = {
   members: "members change by invitation; the staff flows invite, accept, and move them",
   "sign-in": "Password needs an owner password; its own flow checks that",
   knowledgebase: "articles are content, not a saved form; its own flow writes one",
-  database: "saving there moves the database and restarts the panel",
   status: "it only shows the state of the panel",
 };
 
@@ -556,9 +555,6 @@ export function settingsFlow(edit: SettingsEdit): Flow {
           break;
         case "textbox":
         case "spinbutton":
-          await field.waitFor();
-          expect((await field.inputValue()) === edit.value, `${name} reads "${await field.inputValue()}" after a reload`);
-          break;
         case "advanced":
         case "dialog": {
           const reopened = await openField(page, context, edit);

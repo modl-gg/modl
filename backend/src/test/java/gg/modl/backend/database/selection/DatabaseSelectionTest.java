@@ -213,7 +213,7 @@ class DatabaseSelectionTest {
 
         assertThat(notices.lines()).as("the notice names the headline once and then why").containsExactly(MYSQL.describe()
             + " does not hold the copy modl made (" + missing.reason() + "), so modl keeps using the built-in SQLite database."
-            + " Move again in Panel > Settings > System > Database.");
+            + " Move again in Panel > Settings > System > Storage > Database.");
         assertThat(attempts).hasValue(1);
         assertThat(selection.effective().dialect()).isEqualTo(DatabaseDialect.SQLITE);
         PanelDatabaseChoice stored = file.read().orElseThrow();

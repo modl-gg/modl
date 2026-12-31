@@ -1117,11 +1117,6 @@
       "copyReport": "Copy support report",
       "copyFailed": "The report could not be copied.",
       "loadFailed": "The status could not be loaded.",
-      "level": {
-        "ok": "OK",
-        "warning": "Warning",
-        "problem": "Problem"
-      },
       "section": {
         "instance": "Instance",
         "network": "Network",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "Punishment types AI can suggest"
         }
+      },
+      "level": {
+        "warning": "Warning",
+        "problem": "Problem"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Uploads",
+        "database": "Database",
+        "retention": "Retention"
+      },
       "whereTitle": "Where uploads are stored",
       "usedOf": "{{used}} of {{total}} used",
       "usedOnly": "{{used}} used",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "The bucket already holds files that do not belong to this installation.",
         "S3_FAILED": "The S3 service refused the test."
       },
-      "limitsTitle": "Limits and backups",
+      "limitsTitle": "Limits",
       "limits": {
         "maxUploadMb": {
-          "label": "Largest upload (MB)"
+          "label": "Largest upload"
         },
         "maxStorageGb": {
-          "label": "Total upload storage (GB)"
+          "label": "Total upload storage"
         },
         "backupKeep": {
           "label": "Nightly backups kept"
@@ -1286,17 +1290,19 @@
           "label": "Nightly backup hour"
         }
       },
-      "invalidNumber": "Enter a whole number from {{min}} to {{max}}.",
       "saveFailed": "Could not save the change.",
       "loadFailed": "The storage settings could not be loaded.",
       "blocked": {
         "updateInstalling": "modl is installing an update. Change the storage once it has restarted.",
         "databaseMoving": "modl is moving to another database. Change the storage once the move finishes.",
         "importRunning": "An import is running. Change the storage once it finishes."
-      }
+      },
+      "move": "Move",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 means no limit."
     },
     "database": {
-      "currentTitle": "Database",
+      "currentTitle": "Current database",
       "moveSectionTitle": "Move to another database",
       "managed": "The database is set by MODL_DATABASE_URL or embedded.database in connection.yml, so it cannot be changed here.",
       "loadFailed": "The database settings could not be loaded.",
@@ -1395,7 +1401,6 @@
       "homepage": "Homepage",
       "knowledgebase": "Knowledgebase",
       "storage": "Storage",
-      "database": "Database",
       "dataRetention": "Data retention",
       "updates": "Updates",
       "status": "Status",

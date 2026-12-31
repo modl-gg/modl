@@ -13,10 +13,10 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
 | Transcription | `embedded.transcription` | `MODL_TRANSCRIPTION_*` | Settings > Moderation > Transcription |
 | Live screening | `embedded.screening` | `MODL_SCREENING_*` | Settings > Moderation > Live moderation |
-| Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
+| Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Storage > Database |
 | Release mirror | `embedded.download-url` | `MODL_UPDATE_BASE_URL` | |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
-| IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
+| IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Storage > Retention |
 | IP lookups, shared address limit | | | Settings > Moderation > Player addresses |
 | Everything else | defaults below | environment variables | |
 
@@ -87,7 +87,7 @@ A fresh Paper, Folia, or Spigot server with proxy forwarding enabled, or a fresh
 
 ## Environment variables
 
-For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. In `.env`, put a value with `$`, `#`, quotes, or spaces in single quotes. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_BACKUP_KEEP`, and `MODL_BACKUP_HOUR` (Settings > System > Storage) and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Data retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
+For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. In `.env`, put a value with `$`, `#`, quotes, or spaces in single quotes. Empty values count as unset. `MODL_MAX_UPLOAD_MB` and `MODL_MAX_STORAGE_GB` (Settings > System > Storage), `MODL_BACKUP_KEEP` and `MODL_BACKUP_HOUR` (Settings > System > Storage > Database), and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Storage > Retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
 
 | Variable | Default | Meaning |
 |---|---|---|

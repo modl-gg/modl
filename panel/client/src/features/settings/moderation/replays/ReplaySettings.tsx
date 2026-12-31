@@ -21,6 +21,7 @@ import { NumberField, SwitchRow } from '../../layout/SettingFields';
 import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { SettingsTable } from '../../layout/SettingsTable';
 import { isSettingsLoadReady } from '../../layout/settings-load';
+import { useOwnerOnlyHint } from '../../layout/use-owner-only-hint';
 import { useSettingsDraft } from '../../save/use-settings-draft';
 
 type NumberDrafts = Record<ReplayNumberSetting, string>;
@@ -154,6 +155,7 @@ function ServerStatusRow({ server, configuredBudgetMb }: { server: ReplayServerS
 function ReplayRetention() {
   const { t } = useTranslation();
   const retention = useReplayRetentionDraft();
+  const ownerOnly = useOwnerOnlyHint();
   const { query } = retention;
   if (!isSettingsLoadReady([query])) {
     return (
@@ -162,7 +164,7 @@ function ReplayRetention() {
       </SettingsSection>
     );
   }
-  return <ReplayRetentionSection title={t('settings.replays.retention')} retention={retention} />;
+  return <ReplayRetentionSection title={t('settings.replays.retention')} hint={ownerOnly} retention={retention} />;
 }
 
 function ServerStatuses({ configuredBudgetMb }: { configuredBudgetMb: number }) {

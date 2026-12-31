@@ -38,7 +38,7 @@ export const SETTINGS_PAGES = [
   "punishment-types", "player-addresses", "replays", "transcription", "voice-chat", "live-moderation",
   "forms", "labels", "quick-replies", "ai-moderation",
   "homepage", "knowledgebase", "theme",
-  "storage", "database", "data-retention", "updates", "status",
+  "storage", "updates", "status",
 ] as const;
 
 function fixed(id: string, access: ScreenAccess, path: string): Screen {
@@ -82,6 +82,8 @@ export const PANEL_SCREENS: readonly Screen[] = [
   { ...fixed("ai-moderation-reports", "owner", "/panel/settings/ai-moderation"), tab: "settings.ai.tabs.reports" },
   { ...fixed("homepage-cards", "owner", "/panel/settings/homepage"), tab: "settings.homepage.cards" },
   { ...fixed("homepage-footer-links", "owner", "/panel/settings/homepage"), tab: "settings.homepage.footerLinks" },
+  { ...fixed("storage-database", "owner", "/panel/settings/storage"), tab: "settings.storage.tabs.database" },
+  { ...fixed("storage-retention", "owner", "/panel/settings/storage"), tab: "settings.storage.tabs.retention" },
   { ...fixed("theme-custom-css", "owner", "/panel/settings/theme"), tab: "settings.pages.customCss" },
   fixed("public-home", "anonymous", "/"),
   fixed("public-knowledgebase", "anonymous", "/knowledgebase"),

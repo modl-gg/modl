@@ -29,9 +29,9 @@ import type { QueryGate } from '@/api/query-gate';
 
 const STORAGE_PATH = '/v1/panel/settings/storage';
 const STATUS_PATH = '/v1/panel/settings/status';
-const RETENTION_LIMITS_PATH = '/v1/panel/settings/data-retention/limits';
+const LIMITS_PATH = '/v1/panel/settings/limits';
 const STORAGE_QUERY_KEY = [STORAGE_PATH] as const;
-const RETENTION_LIMITS_QUERY_KEY = [RETENTION_LIMITS_PATH] as const;
+const LIMITS_QUERY_KEY = [LIMITS_PATH] as const;
 const TRANSFER_REFRESH_MS = 3_000;
 
 export type OperatorLimitId =
@@ -188,27 +188,27 @@ function toPatchRequest({ expectedVersion, values }: LimitChanges) {
   });
 }
 
-export function usePatchOperatorLimits() {
+export function usePatchUploadLimits() {
   return useStorageMutation(async (changes: LimitChanges) => protoSend('PATCH', `${STORAGE_PATH}/limits`,
     PatchOperatorLimitsRequestSchema, toPatchRequest(changes), StorageSettingsResponseSchema));
 }
 
-export function useRetentionLimits({ enabled = true }: QueryGate = {}) {
+export function useOperatorLimits({ enabled = true }: QueryGate = {}) {
   return useQuery<VersionedLimits>({
-    queryKey: RETENTION_LIMITS_QUERY_KEY,
+    queryKey: LIMITS_QUERY_KEY,
     enabled,
-    queryFn: async () => toVersionedLimits(await protoFetch(OperatorLimitsResponseSchema, RETENTION_LIMITS_PATH)),
+    queryFn: async () => toVersionedLimits(await protoFetch(OperatorLimitsResponseSchema, LIMITS_PATH)),
     refetchOnWindowFocus: false,
   });
 }
 
-export function usePatchRetentionLimits() {
+export function usePatchOperatorLimits() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: LimitChanges) => toVersionedLimits(await protoSend('PATCH', RETENTION_LIMITS_PATH,
+    mutationFn: async (changes: LimitChanges) => toVersionedLimits(await protoSend('PATCH', LIMITS_PATH,
       PatchOperatorLimitsRequestSchema, toPatchRequest(changes), OperatorLimitsResponseSchema)),
     onSuccess: (limits) => {
-      queryClient.setQueryData(RETENTION_LIMITS_QUERY_KEY, limits);
+      queryClient.setQueryData(LIMITS_QUERY_KEY, limits);
       void invalidateTargets(queryClient, SETTINGS_TARGETS);
     },
     onError: (error) => {

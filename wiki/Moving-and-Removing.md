@@ -23,14 +23,14 @@ The reverse works the same way: copy the data folder into `plugins/modl/data/`, 
 
 ## To another database
 
-While modl runs, use Settings > System > Database ([Database and Storage](Database-and-Storage#moving-in-the-panel)). Offline, `copy-database` copies everything from the configured database into another one. The target must have no modl tables. Stop modl first; changes made during the copy are lost.
+While modl runs, use Settings > System > Storage > Database ([Database and Storage](Database-and-Storage#moving-in-the-panel)). Offline, `copy-database` copies everything from the configured database into another one. The target must have no modl tables. Stop modl first; changes made during the copy are lost.
 
 ```bash
 read -rs MODL_TARGET_PASSWORD && export MODL_TARGET_PASSWORD
 java -jar modl-server-<version>.jar copy-database --to "jdbc:postgresql://db.example.com:5432/modl?sslmode=verify-full" --username modl --password-env MODL_TARGET_PASSWORD
 ```
 
-Then set `embedded.database` or the `MODL_DATABASE_*` variables to the target and start modl. Back to SQLite: move the data folder's `database/` aside (it holds the old SQLite copy, and `copy-database` refuses a target with modl tables), run `copy-database --to sqlite` while the external database is still configured, then remove the database settings. If the external database was chosen in the panel, move back in Settings > System > Database instead; it replaces the old copy. When the panel cannot start, run the same `copy-database --to sqlite` and then remove `database-connection.json` from the data folder. Uploads stay where they are.
+Then set `embedded.database` or the `MODL_DATABASE_*` variables to the target and start modl. Back to SQLite: move the data folder's `database/` aside (it holds the old SQLite copy, and `copy-database` refuses a target with modl tables), run `copy-database --to sqlite` while the external database is still configured, then remove the database settings. If the external database was chosen in the panel, move back in Settings > System > Storage > Database instead; it replaces the old copy. When the panel cannot start, run the same `copy-database --to sqlite` and then remove `database-connection.json` from the data folder. Uploads stay where they are.
 
 Docker:
 

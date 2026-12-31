@@ -1118,11 +1118,6 @@
       "copyReport": "Copiar relatório de suporte",
       "copyFailed": "Não foi possível copiar o relatório.",
       "loadFailed": "Não foi possível carregar o status.",
-      "level": {
-        "ok": "OK",
-        "warning": "Aviso",
-        "problem": "Problema"
-      },
       "section": {
         "instance": "Instância",
         "network": "Rede",
@@ -1188,9 +1183,18 @@
         "ai": {
           "punishmentTypes": "Tipos de punição que a IA pode sugerir"
         }
+      },
+      "level": {
+        "warning": "Aviso",
+        "problem": "Problema"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Envios",
+        "database": "Banco de dados",
+        "retention": "Retenção"
+      },
       "whereTitle": "Onde os envios ficam guardados",
       "usedOf": "{{used}} de {{total}} usados",
       "usedOnly": "{{used}} usados",
@@ -1272,13 +1276,13 @@
         "S3_NOT_OWNED": "O bucket já contém arquivos que não pertencem a esta instalação.",
         "S3_FAILED": "O serviço S3 recusou o teste."
       },
-      "limitsTitle": "Limites e backups",
+      "limitsTitle": "Limites",
       "limits": {
         "maxUploadMb": {
-          "label": "Maior envio (MB)"
+          "label": "Maior envio"
         },
         "maxStorageGb": {
-          "label": "Armazenamento total de envios (GB)"
+          "label": "Armazenamento total de envios"
         },
         "backupKeep": {
           "label": "Backups noturnos mantidos"
@@ -1287,17 +1291,19 @@
           "label": "Hora do backup noturno"
         }
       },
-      "invalidNumber": "Digite um número inteiro de {{min}} a {{max}}.",
       "saveFailed": "Não foi possível salvar a alteração.",
       "loadFailed": "Não foi possível carregar as configurações de armazenamento.",
       "blocked": {
         "updateInstalling": "O modl está instalando uma atualização. Altere o armazenamento quando ele reiniciar.",
         "databaseMoving": "O modl está mudando para outro banco de dados. Altere o armazenamento quando a mudança terminar.",
         "importRunning": "Uma importação está em andamento. Altere o armazenamento quando ela terminar."
-      }
+      },
+      "move": "Mover",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 significa sem limite."
     },
     "database": {
-      "currentTitle": "Banco de dados",
+      "currentTitle": "Banco de dados atual",
       "moveSectionTitle": "Mover para outro banco de dados",
       "managed": "O banco de dados é definido por MODL_DATABASE_URL ou embedded.database no connection.yml, então não pode ser alterado aqui.",
       "loadFailed": "Não foi possível carregar as configurações do banco de dados.",
@@ -1396,7 +1402,6 @@
       "homepage": "Página inicial",
       "knowledgebase": "Base de conhecimento",
       "storage": "Armazenamento",
-      "database": "Banco de dados",
       "dataRetention": "Retenção de dados",
       "updates": "Atualizações",
       "status": "Status",

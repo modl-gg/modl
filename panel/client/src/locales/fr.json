@@ -1118,11 +1118,6 @@
       "copyReport": "Copier le rapport de support",
       "copyFailed": "Le rapport n'a pas pu être copié.",
       "loadFailed": "L'état n'a pas pu être chargé.",
-      "level": {
-        "ok": "OK",
-        "warning": "Avertissement",
-        "problem": "Problème"
-      },
       "section": {
         "instance": "Instance",
         "network": "Réseau",
@@ -1188,9 +1183,18 @@
         "ai": {
           "punishmentTypes": "Types de sanctions que l'IA peut proposer"
         }
+      },
+      "level": {
+        "warning": "Avertissement",
+        "problem": "Problème"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Fichiers",
+        "database": "Base de données",
+        "retention": "Conservation"
+      },
       "whereTitle": "Où sont stockés les fichiers envoyés",
       "usedOf": "{{used}} utilisés sur {{total}}",
       "usedOnly": "{{used}} utilisés",
@@ -1272,13 +1276,13 @@
         "S3_NOT_OWNED": "Le bucket contient déjà des fichiers qui n'appartiennent pas à cette installation.",
         "S3_FAILED": "Le service S3 a refusé le test."
       },
-      "limitsTitle": "Limites et sauvegardes",
+      "limitsTitle": "Limites",
       "limits": {
         "maxUploadMb": {
-          "label": "Plus gros fichier (Mo)"
+          "label": "Plus gros fichier"
         },
         "maxStorageGb": {
-          "label": "Stockage total des fichiers (Go)"
+          "label": "Stockage total des fichiers"
         },
         "backupKeep": {
           "label": "Sauvegardes nocturnes conservées"
@@ -1287,17 +1291,19 @@
           "label": "Heure de la sauvegarde nocturne"
         }
       },
-      "invalidNumber": "Saisissez un nombre entier de {{min}} à {{max}}.",
       "saveFailed": "Impossible d'enregistrer la modification.",
       "loadFailed": "Les réglages de stockage n'ont pas pu être chargés.",
       "blocked": {
         "updateInstalling": "modl installe une mise à jour. Modifiez le stockage une fois qu’il a redémarré.",
         "databaseMoving": "modl passe à une autre base de données. Modifiez le stockage une fois le déplacement terminé.",
         "importRunning": "Une importation est en cours. Modifiez le stockage une fois terminée."
-      }
+      },
+      "move": "Déplacer",
+      "gigabytes": "Go",
+      "zeroIsUnlimited": "0 signifie aucune limite."
     },
     "database": {
-      "currentTitle": "Base de données",
+      "currentTitle": "Base de données actuelle",
       "moveSectionTitle": "Déplacer vers une autre base de données",
       "managed": "La base de données est définie par MODL_DATABASE_URL ou embedded.database dans connection.yml, elle ne peut donc pas être modifiée ici.",
       "loadFailed": "Impossible de charger les paramètres de la base de données.",
@@ -1396,7 +1402,6 @@
       "homepage": "Page d’accueil",
       "knowledgebase": "Base de connaissances",
       "storage": "Stockage",
-      "database": "Base de données",
       "dataRetention": "Conservation des données",
       "updates": "Mises à jour",
       "status": "État",

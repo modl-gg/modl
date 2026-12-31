@@ -135,7 +135,7 @@ Voice data in the player window's Voice tab is owner only, and every action take
 
 ## Retention
 
-Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. An upload that never finished or was refused is removed after a day, also while a ticket or punishment holds it. When the total storage limit is full and a server uploads a new clip, the oldest clips nothing holds are removed to make room and the console prints:
+Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Storage > Retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. An upload that never finished or was refused is removed after a day, also while a ticket or punishment holds it. When the total storage limit is full and a server uploads a new clip, the oldest clips nothing holds are removed to make room and the console prints:
 
 ```log
 Voice clips are being removed early: storage is full (9.8 GB of 10.0 GB).

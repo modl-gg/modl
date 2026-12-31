@@ -1,6 +1,7 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { isRenderable } from '@/components/ui/renderable';
+import { cn } from '@/lib/utils';
 import { SettingsPageAction } from './SettingsPageFrame';
 import { SettingsSaveGroup, useInvalidSaveGroups } from '../save/SettingsSaveScope';
 
@@ -29,13 +30,15 @@ export function SettingsTabs({ tabs }: { tabs: readonly SettingsTab[] }) {
   return (
     <Tabs value={shown?.id ?? ''} onValueChange={setChosen}>
       {isRenderable(shown?.action) && <SettingsPageAction>{shown?.action}</SettingsPageAction>}
-      <TabsList>
-        {tabs.map(({ id, label, invalid = false, disabled }) => (
-          <TabsTrigger key={id} value={id} disabled={disabled} invalid={invalid || invalidGroups.has(id)}>{label}</TabsTrigger>
-        ))}
-      </TabsList>
+      {tabs.length > 1 && (
+        <TabsList>
+          {tabs.map(({ id, label, invalid = false, disabled }) => (
+            <TabsTrigger key={id} value={id} disabled={disabled} invalid={invalid || invalidGroups.has(id)}>{label}</TabsTrigger>
+          ))}
+        </TabsList>
+      )}
       {tabs.map(({ id, disabled = false, content }) => (
-        <TabsContent key={id} value={id} forceMount className="mt-7 data-[state=inactive]:hidden">
+        <TabsContent key={id} value={id} forceMount className={cn('data-[state=inactive]:hidden', tabs.length > 1 && 'mt-7')}>
           <OpenTabContext value={setChosen}>
             <SettingsSaveGroup name={id}>{!disabled && content}</SettingsSaveGroup>
           </OpenTabContext>

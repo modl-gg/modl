@@ -67,8 +67,8 @@ class OperatorLimitsTest {
     void panelValuesApplyAtOnceAndSurviveARestart() {
         OperatorLimits limits = limits(OperatorLimitsEnvironment.NONE);
 
-        limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE, Map.of(OperatorLimit.MAX_STORAGE_GB, 20));
-        limits.change(kit.server(), OWNER, 1, OperatorLimitGroup.RETENTION, Map.of(OperatorLimit.IP_HISTORY_DAYS, 30));
+        limits.change(kit.server(), OWNER, 0, OperatorLimit.ALL, Map.of(OperatorLimit.MAX_STORAGE_GB, 20));
+        limits.change(kit.server(), OWNER, 1, OperatorLimit.ALL, Map.of(OperatorLimit.IP_HISTORY_DAYS, 30));
 
         assertThat(limits.maxStorageBytes()).isEqualTo(20L * 1024 * 1024 * 1024);
         assertThat(limits.cutoff(Instant.EPOCH.plus(Duration.ofDays(31)))).isEqualTo(Instant.EPOCH.plus(Duration.ofDays(1)));
@@ -83,7 +83,7 @@ class OperatorLimitsTest {
         OperatorLimits limits = limits(OperatorLimitsEnvironment.NONE);
         doThrow(new IllegalStateException("audit down")).when(auditor).recordStaffAction(any(), eq(OWNER), anyString());
 
-        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE,
+        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimit.ALL,
             Map.of(OperatorLimit.BACKUP_KEEP, 9))).isInstanceOf(IllegalStateException.class);
 
         assertThat(limits.keep()).isEqualTo(7);
@@ -94,11 +94,11 @@ class OperatorLimitsTest {
     @Test
     void anEnvironmentVariableWinsAndLocksTheField() {
         OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, 3, null, null, null));
-        limits(OperatorLimitsEnvironment.NONE).change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE, Map.of(OperatorLimit.BACKUP_KEEP, 9));
+        limits(OperatorLimitsEnvironment.NONE).change(kit.server(), OWNER, 0, OperatorLimit.ALL, Map.of(OperatorLimit.BACKUP_KEEP, 9));
 
         assertThat(limits.keep()).isEqualTo(3);
         assertThat(limits.managed(OperatorLimit.BACKUP_KEEP)).isTrue();
-        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 1, OperatorLimitGroup.STORAGE, Map.of(OperatorLimit.BACKUP_KEEP, 5)))
+        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 1, OperatorLimit.ALL, Map.of(OperatorLimit.BACKUP_KEEP, 5)))
             .isInstanceOf(ConflictException.class);
     }
 
@@ -106,7 +106,7 @@ class OperatorLimitsTest {
     void resendingALockedValueUnchangedIsAccepted() {
         OperatorLimits limits = limits(new OperatorLimitsEnvironment(null, null, 3, null, null, null));
 
-        limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE, Map.of(OperatorLimit.BACKUP_KEEP, 3, OperatorLimit.BACKUP_HOUR, 2));
+        limits.change(kit.server(), OWNER, 0, OperatorLimit.ALL, Map.of(OperatorLimit.BACKUP_KEEP, 3, OperatorLimit.BACKUP_HOUR, 2));
 
         assertThat(limits.hour()).isEqualTo(2);
     }
@@ -115,24 +115,25 @@ class OperatorLimitsTest {
     void valuesOutsideTheirRangeAreRefusedAndNothingIsSaved() {
         OperatorLimits limits = limits(OperatorLimitsEnvironment.NONE);
 
-        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE,
+        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimit.ALL,
             Map.of(OperatorLimit.BACKUP_HOUR, 24, OperatorLimit.BACKUP_KEEP, 3))).isInstanceOf(ValidationException.class);
         assertThat(limits.keep()).isEqualTo(7);
     }
 
     @Test
-    void retentionPeriodsCannotBeChangedThroughTheStorageLimits() {
+    void onlyUploadLimitsCanBeChangedThroughTheStorageSettings() {
         OperatorLimits limits = limits(OperatorLimitsEnvironment.NONE);
 
-        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE,
-            Map.of(OperatorLimit.IP_HISTORY_DAYS, 1, OperatorLimit.NOTIFICATION_DAYS, 1))).isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.RETENTION,
-            Map.of(OperatorLimit.MAX_UPLOAD_MB, 1))).isInstanceOf(ValidationException.class);
-        assertThat(limits.ipHistoryDays()).isEqualTo(365);
-        assertThat(limits.all(OperatorLimitGroup.STORAGE)).extracting(EffectiveLimit::limit)
-            .containsExactly(OperatorLimit.MAX_UPLOAD_MB, OperatorLimit.MAX_STORAGE_GB, OperatorLimit.BACKUP_KEEP, OperatorLimit.BACKUP_HOUR);
-        assertThat(limits.all(OperatorLimitGroup.RETENTION)).extracting(EffectiveLimit::limit)
-            .containsExactly(OperatorLimit.IP_HISTORY_DAYS, OperatorLimit.NOTIFICATION_DAYS);
+        for (OperatorLimit limit : List.of(OperatorLimit.BACKUP_KEEP, OperatorLimit.BACKUP_HOUR, OperatorLimit.IP_HISTORY_DAYS,
+            OperatorLimit.NOTIFICATION_DAYS)) {
+            assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimit.UPLOADS,
+                Map.of(limit, 1, OperatorLimit.MAX_UPLOAD_MB, 50))).isInstanceOf(ValidationException.class);
+        }
+
+        assertThat(limits.maxUploadBytes()).isEqualTo(100L * 1024 * 1024);
+        assertThat(limits.all(OperatorLimit.UPLOADS)).extracting(EffectiveLimit::limit)
+            .containsExactly(OperatorLimit.MAX_UPLOAD_MB, OperatorLimit.MAX_STORAGE_GB);
+        assertThat(limits.all(OperatorLimit.ALL)).extracting(EffectiveLimit::limit).containsExactly(OperatorLimit.values());
     }
 
     @Test

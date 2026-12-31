@@ -26,8 +26,12 @@ function isSameAccount(entry: S3Account, stored: S3Account): boolean {
     && setting(entry.bucket) === setting(stored.bucket);
 }
 
+export function keepsSecretKey(entry: S3ConnectionEntry, stored: StoredS3Connection): boolean {
+  return stored.hasSecretKey && isSameAccount(entry, stored);
+}
+
 function hasSecretKey(entry: S3ConnectionEntry, stored: StoredS3Connection): boolean {
-  return setting(entry.secretKey) !== '' || (stored.hasSecretKey && isSameAccount(entry, stored));
+  return setting(entry.secretKey) !== '' || keepsSecretKey(entry, stored);
 }
 
 export function isS3Complete(entry: S3ConnectionEntry, stored: StoredS3Connection): boolean {

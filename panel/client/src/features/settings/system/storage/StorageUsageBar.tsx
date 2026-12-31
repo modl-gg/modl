@@ -29,7 +29,7 @@ export function StorageUsageBar({ backend, usedBytes, capacityBytes, usage }: St
   const percentOf = (bytes: number) => (scale > 0 ? Math.max(MIN_SEGMENT_PERCENT, (bytes / scale) * 100) : 0);
 
   return (
-    <div className="max-w-2xl space-y-2">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span className="font-medium">{t(`settings.storage.backendName.${backend}`)}</span>
         <span className="tabular-nums text-muted-foreground">

@@ -1117,11 +1117,6 @@
       "copyReport": "सपोर्ट रिपोर्ट कॉपी करें",
       "copyFailed": "रिपोर्ट कॉपी नहीं हो सकी।",
       "loadFailed": "स्थिति लोड नहीं हो सकी।",
-      "level": {
-        "ok": "ठीक",
-        "warning": "चेतावनी",
-        "problem": "समस्या"
-      },
       "section": {
         "instance": "इंस्टेंस",
         "network": "नेटवर्क",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "सज़ा के प्रकार जो AI सुझा सकता है"
         }
+      },
+      "level": {
+        "warning": "चेतावनी",
+        "problem": "समस्या"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "अपलोड",
+        "database": "डेटाबेस",
+        "retention": "प्रतिधारण"
+      },
       "whereTitle": "अपलोड कहाँ रखे जाते हैं",
       "usedOf": "{{total}} में से {{used}} उपयोग में",
       "usedOnly": "{{used}} उपयोग में",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "बकेट में पहले से ऐसी फ़ाइलें हैं जो इस इंस्टॉलेशन की नहीं हैं।",
         "S3_FAILED": "S3 सेवा ने टेस्ट अस्वीकार कर दिया।"
       },
-      "limitsTitle": "सीमाएँ और बैकअप",
+      "limitsTitle": "सीमाएँ",
       "limits": {
         "maxUploadMb": {
-          "label": "सबसे बड़ा अपलोड (MB)"
+          "label": "सबसे बड़ा अपलोड"
         },
         "maxStorageGb": {
-          "label": "कुल अपलोड स्टोरेज (GB)"
+          "label": "कुल अपलोड स्टोरेज"
         },
         "backupKeep": {
           "label": "रखे जाने वाले रात के बैकअप"
@@ -1286,17 +1290,19 @@
           "label": "रात के बैकअप का घंटा"
         }
       },
-      "invalidNumber": "{{min}} से {{max}} के बीच पूर्ण संख्या डालें।",
       "saveFailed": "बदलाव सहेजा नहीं जा सका।",
       "loadFailed": "स्टोरेज सेटिंग्स लोड नहीं हो सकीं।",
       "blocked": {
         "updateInstalling": "modl एक अपडेट इंस्टॉल कर रहा है। इसके दोबारा शुरू होने के बाद स्टोरेज बदलें।",
         "databaseMoving": "modl दूसरे डेटाबेस पर जा रहा है। यह पूरा होने के बाद स्टोरेज बदलें।",
         "importRunning": "एक इम्पोर्ट चल रहा है। इसके पूरा होने के बाद स्टोरेज बदलें।"
-      }
+      },
+      "move": "ले जाएँ",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 का मतलब कोई सीमा नहीं।"
     },
     "database": {
-      "currentTitle": "डेटाबेस",
+      "currentTitle": "मौजूदा डेटाबेस",
       "moveSectionTitle": "दूसरे डेटाबेस में ले जाएँ",
       "managed": "डेटाबेस MODL_DATABASE_URL या connection.yml में embedded.database से तय है, इसलिए इसे यहाँ नहीं बदला जा सकता।",
       "loadFailed": "डेटाबेस सेटिंग्स लोड नहीं हो सकीं।",
@@ -1395,7 +1401,6 @@
       "homepage": "होमपेज",
       "knowledgebase": "नॉलेजबेस",
       "storage": "स्टोरेज",
-      "database": "डेटाबेस",
       "dataRetention": "डेटा प्रतिधारण",
       "updates": "अपडेट",
       "status": "स्थिति",

@@ -16,10 +16,10 @@ import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.storage.UploadLimits;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 import org.springframework.stereotype.Service;
 
@@ -50,9 +50,8 @@ public class OperatorLimits implements UploadLimits, IpHistoryPolicy, Notificati
         return environment.value(limit).isPresent();
     }
 
-    public List<EffectiveLimit> all(OperatorLimitGroup group) {
-        return Arrays.stream(OperatorLimit.values())
-            .filter(limit -> limit.group() == group)
+    public List<EffectiveLimit> all(Set<OperatorLimit> included) {
+        return included.stream()
             .map(limit -> new EffectiveLimit(limit, value(limit), managed(limit)))
             .toList();
     }
@@ -62,8 +61,8 @@ public class OperatorLimits implements UploadLimits, IpHistoryPolicy, Notificati
     }
 
     public VersionedSettings<StoredOperatorLimits> change(Server server, String actorEmail, long expectedVersion,
-                                                          OperatorLimitGroup group, Map<OperatorLimit, Integer> requested) {
-        Map<OperatorLimit, Integer> changes = validated(group, requested);
+                                                          Set<OperatorLimit> changeable, Map<OperatorLimit, Integer> requested) {
+        Map<OperatorLimit, Integer> changes = validated(changeable, requested);
         return unitOfWork.write(() -> {
             SettingsWrite<StoredOperatorLimits> written =
                 document.changeExpecting(expectedVersion, stored -> stored.with(changes));
@@ -105,10 +104,10 @@ public class OperatorLimits implements UploadLimits, IpHistoryPolicy, Notificati
         return value(OperatorLimit.BACKUP_HOUR);
     }
 
-    private Map<OperatorLimit, Integer> validated(OperatorLimitGroup group, Map<OperatorLimit, Integer> requested) {
+    private Map<OperatorLimit, Integer> validated(Set<OperatorLimit> changeable, Map<OperatorLimit, Integer> requested) {
         Map<OperatorLimit, Integer> changes = new EnumMap<>(OperatorLimit.class);
         requested.forEach((limit, value) -> {
-            if (limit.group() != group) {
+            if (!changeable.contains(limit)) {
                 throw new ValidationException(limit.label() + " is not changed here", OUTSIDE_GROUP_CODE);
             }
             if (managed(limit)) {

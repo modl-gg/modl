@@ -94,7 +94,7 @@ async function leaveOnBuiltIn(t: ScenarioContext): Promise<void> {
 
 export const databaseMove = defineScenario({
   name: "database-move",
-  description: "Settings > System > Database moves the built-in SQLite database to PostgreSQL and back, restarting only the built-in panel",
+  description: "Settings > System > Storage > Database moves the built-in SQLite database to PostgreSQL and back, restarting only the built-in panel",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {

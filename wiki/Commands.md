@@ -92,7 +92,7 @@ View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<
 
 `/pardon` ends every active or not-yet-started punishment of the player; `/unban` and `/unmute` only bans or mutes. An 8-character uppercase punishment id targets that punishment.
 
-`/warn <player> <reason>` adds a warning to the player's notes and shows it to the player once: at once when they are online, else when they next join (kept for the undelivered notification period, 90 days by default, Settings > System > Data retention).
+`/warn <player> <reason>` adds a warning to the player's notes and shows it to the player once: at once when they are online, else when they next join (kept for the undelivered notification period, 90 days by default, Settings > System > Storage > Retention).
 
 `/freeze <player>` freezes an online player or unfreezes a frozen one. A frozen player cannot move, run commands, hurt players or mobs (arrows and other projectiles included), or chat with anyone but staff. A freeze stays when the player disconnects (staff see `<player> logged out while frozen.`) and applies again when they join, until staff unfreeze them, also while they are offline. Freezes are kept in the memory of the server that runs the core (the proxy on a network), so restarting it releases every freeze; servers behind a proxy release them within about 2 minutes after the proxy is back. At most 4,096 players are frozen at once.
 

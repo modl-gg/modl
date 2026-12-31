@@ -66,8 +66,6 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   knowledgebase: 'settings.pages.knowledgebase',
   theme: 'settings.pages.theme',
   storage: 'settings.pages.storage',
-  database: 'settings.pages.database',
-  'data-retention': 'settings.pages.dataRetention',
   updates: 'settings.pages.updates',
   status: 'settings.pages.status',
 };

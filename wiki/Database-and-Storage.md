@@ -17,7 +17,7 @@
 | `imports/`, `tmp/` | Import files and temporary files |
 | `tunnel/` | The program of the [built-in Cloudflare Tunnel](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel) |
 | `setup-code.txt` | The setup code while one is needed (with the plugin in `plugins/modl/`) |
-| `database-connection.json` | The database chosen in Settings > System > Database, with its password; readable only by modl's user. `database-connection.superseded.json` is a choice that a configured database replaced |
+| `database-connection.json` | The database chosen in Settings > System > Storage > Database, with its password; readable only by modl's user. `database-connection.superseded.json` is a choice that a configured database replaced |
 
 ## SQLite (default)
 
@@ -42,7 +42,7 @@ Tested: MySQL 8.4+, MariaDB 10.11+, PostgreSQL 15+. A move in the panel and `cop
    CREATE SCHEMA modl AUTHORIZATION modl;
    ALTER ROLE modl IN DATABASE modl SET search_path = modl;
    ```
-2. An existing panel moves to it in Settings > System > Database ([below](#moving-in-the-panel)) or offline with `copy-database` ([Moving and Removing](Moving-and-Removing#to-another-database)). Otherwise set the URL, user, and password: `embedded.database` in `connection.yml`, or `MODL_DATABASE_URL`, `MODL_DATABASE_USERNAME`, `MODL_DATABASE_PASSWORD`.
+2. An existing panel moves to it in Settings > System > Storage > Database ([below](#moving-in-the-panel)) or offline with `copy-database` ([Moving and Removing](Moving-and-Removing#to-another-database)). Otherwise set the URL, user, and password: `embedded.database` in `connection.yml`, or `MODL_DATABASE_URL`, `MODL_DATABASE_USERNAME`, `MODL_DATABASE_PASSWORD`.
    ```text
    jdbc:mysql://db.example.com:3306/modl?sslMode=VERIFY_IDENTITY
    jdbc:mariadb://db.example.com:3306/modl?sslMode=verify-full
@@ -70,7 +70,7 @@ modl sets strict SQL mode (`STRICT_ALL_TABLES`) and `synchronous_commit=on` on i
 
 ### Moving in the panel
 
-In Settings > System > Database the owner picks SQLite, MySQL, MariaDB, or PostgreSQL, enters host, port, database, user, and password (TLS verifies the server certificate), presses Test connection, then Move database.
+In Settings > System > Storage > Database the owner picks SQLite, MySQL, MariaDB, or PostgreSQL, enters host, port, database, user, and password (TLS verifies the server certificate), presses Test connection, then Move database.
 
 - Test connects, checks the server version and the privileges above (with temporary `modl_probe_*` tables it drops again), takes the database's lock, and lists the durability settings that are off, and that a move off SQLite ends the nightly backups. It refuses the current database, one another modl server uses, and one that holds another panel's data. A database that holds an older copy of this panel (the one you moved away from, or an interrupted move) is replaced.
 - The move pauses all changes, copies every row, compares the row count of every table in the target, then restarts onto it:
@@ -84,7 +84,7 @@ In Settings > System > Database the owner picks SQLite, MySQL, MariaDB, or Postg
 
 - While paused, changes answer 503 `DATABASE_MOVING` with `Retry-After`, players cannot join (they are told modl is moving its data) and nobody can sign in; reading works. Imports, storage moves, and Update now cannot start (409 `IMPORT_DATABASE_MOVING`, `STORAGE_DATABASE_MOVING`, `UPDATE_DATABASE_MOVING`), and a move cannot start while one of them runs.
 - If anything fails before the restart, the pause ends and modl keeps the current database; press Move database again. If the new database does not answer within 90 seconds of the first start, or another modl server still holds it after 130 seconds (long enough for the lock of a crashed server to expire), modl returns to the previous one and says so; it also returns when the new database no longer holds the copy it made. The previous database is never deleted. modl marks it as moved, so it stops receiving changes and refuses to start on it later (`MODL_DATABASE_REOPEN` with the move id from that refusal overrides it). To go back, move back in the panel, which replaces the old copy and its mark.
-- `embedded.database` or `MODL_DATABASE_URL` win over the choice and make the page read-only; modl then renames `database-connection.json` to `database-connection.superseded.json`, so removing them later starts on SQLite.
+- `embedded.database` or `MODL_DATABASE_URL` win over the choice, and the panel then offers no move; modl then renames `database-connection.json` to `database-connection.superseded.json`, so removing them later starts on SQLite.
 
 ## Uploads
 
@@ -92,7 +92,7 @@ Local by default, in `storage/`. Settings > System > Storage shows the space use
 
 ### S3-compatible storage
 
-In Settings > System > Storage, the owner enters, tests, and saves the S3 connection, then chooses Move uploads to S3. Or set `MODL_STORAGE=s3` and the `MODL_S3_*` variables ([Configuration](Configuration)); the page is then read-only.
+In Settings > System > Storage, the owner enters, tests, and saves the S3 connection, then chooses Move uploads to S3. Or set `MODL_STORAGE=s3` and the `MODL_S3_*` variables ([Configuration](Configuration)); the connection and the move are then locked in the panel.
 
 - A move copies and checks every file in the background. Files stay available from the old place until it finishes; new uploads go to the new place at once. While the new place does not answer, files still in the old place are served from there, and the others answer 503 `STORAGE_UNAVAILABLE` until it answers again. It finishes once every upload started before the move has landed or expired, at least one minute after the switch. A file that fails is tried once more after 5 seconds. The copy stops when a storage still cannot be reached after that, or when 3 files in a row fail; it then shows the cause, and the page offers Retry the copy and Move uploads back.
 - The old place keeps its copies: they are never served, deletes still reach them, and the owner removes them with Remove old copies. After changing the access keys of a bucket that holds old copies, save the new keys on the same page; deletes and Remove old copies then use them. After 4 old places, remove them before the next move. An old place whose bucket was deleted counts as empty, so Remove old copies forgets it.
@@ -111,13 +111,13 @@ In Settings > System > Storage, the owner enters, tests, and saves the S3 connec
 
 | Data | Default | Set in |
 |---|---|---|
-| Chat and command logs | 30 days (1 to 3650) | Settings > System > Data retention |
-| Audit log | 365 days (30 to 3650) | Settings > System > Data retention |
-| Replays | 10 days (1 to 365, or until deleted); an upload that never finished or was refused is removed after a day, also while something below holds it | Settings > System > Data retention |
-| Voice clips | 10 days (1 to 365), unfinished and refused uploads as for replays; a clip that something below still needs is reduced to the reported player's track | Settings > System > Data retention |
-| Voice activity logs | 7 days (1 to 90) | Settings > System > Data retention |
-| Player IP addresses | 365 days after last seen (1 to 3650) | Settings > System > Data retention, or `MODL_IP_HISTORY_DAYS` |
-| Undelivered player notifications | 90 days after creation (1 to 3650) | Settings > System > Data retention, or `MODL_NOTIFICATION_EXPIRY_DAYS` |
+| Chat and command logs | 30 days (1 to 3650) | Settings > System > Storage > Retention |
+| Audit log | 365 days (30 to 3650) | Settings > System > Storage > Retention |
+| Replays | 10 days (1 to 365, or until deleted); an upload that never finished or was refused is removed after a day, also while something below holds it | Settings > System > Storage > Retention |
+| Voice clips | 10 days (1 to 365), unfinished and refused uploads as for replays; a clip that something below still needs is reduced to the reported player's track | Settings > System > Storage > Retention |
+| Voice activity logs | 7 days (1 to 90) | Settings > System > Storage > Retention |
+| Player IP addresses | 365 days after last seen (1 to 3650) | Settings > System > Storage > Retention, or `MODL_IP_HISTORY_DAYS` |
+| Undelivered player notifications | 90 days after creation (1 to 3650) | Settings > System > Storage > Retention, or `MODL_NOTIFICATION_EXPIRY_DAYS` |
 | IP lookup results | refreshed after 30 days; at most 100,000 addresses, never longer than IP history | fixed |
 | Uploads never submitted, and knowledgebase images and files no article uses any more | 24 hours | `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` |
 | Unfinished tickets (forms opened in game and never sent) | 30 days after the last change | fixed |

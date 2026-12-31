@@ -1117,11 +1117,6 @@
       "copyReport": "Support-Bericht kopieren",
       "copyFailed": "Der Bericht konnte nicht kopiert werden.",
       "loadFailed": "Der Status konnte nicht geladen werden.",
-      "level": {
-        "ok": "OK",
-        "warning": "Warnung",
-        "problem": "Problem"
-      },
       "section": {
         "instance": "Instanz",
         "network": "Netzwerk",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "Straftypen, die die KI vorschlagen kann"
         }
+      },
+      "level": {
+        "warning": "Warnung",
+        "problem": "Problem"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Uploads",
+        "database": "Datenbank",
+        "retention": "Aufbewahrung"
+      },
       "whereTitle": "Wo Uploads gespeichert werden",
       "usedOf": "{{used}} von {{total}} belegt",
       "usedOnly": "{{used}} belegt",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "Der Bucket enthält bereits Dateien, die nicht zu dieser Installation gehören.",
         "S3_FAILED": "Der S3-Dienst hat den Test abgelehnt."
       },
-      "limitsTitle": "Grenzen und Backups",
+      "limitsTitle": "Grenzen",
       "limits": {
         "maxUploadMb": {
-          "label": "Größter Upload (MB)"
+          "label": "Größter Upload"
         },
         "maxStorageGb": {
-          "label": "Gesamter Upload-Speicher (GB)"
+          "label": "Gesamter Upload-Speicher"
         },
         "backupKeep": {
           "label": "Behaltene nächtliche Backups"
@@ -1286,17 +1290,19 @@
           "label": "Stunde des nächtlichen Backups"
         }
       },
-      "invalidNumber": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
       "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
       "loadFailed": "Die Speichereinstellungen konnten nicht geladen werden.",
       "blocked": {
         "updateInstalling": "modl installiert ein Update. Ändere den Speicher, sobald modl neu gestartet ist.",
         "databaseMoving": "modl zieht in eine andere Datenbank um. Ändere den Speicher, sobald der Umzug fertig ist.",
         "importRunning": "Ein Import läuft. Ändere den Speicher, sobald er fertig ist."
-      }
+      },
+      "move": "Verschieben",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 bedeutet keine Grenze."
     },
     "database": {
-      "currentTitle": "Datenbank",
+      "currentTitle": "Aktuelle Datenbank",
       "moveSectionTitle": "In eine andere Datenbank verschieben",
       "managed": "Die Datenbank ist durch MODL_DATABASE_URL oder embedded.database in connection.yml festgelegt und kann hier nicht geändert werden.",
       "loadFailed": "Die Datenbankeinstellungen konnten nicht geladen werden.",
@@ -1395,7 +1401,6 @@
       "homepage": "Startseite",
       "knowledgebase": "Wissensdatenbank",
       "storage": "Speicher",
-      "database": "Datenbank",
       "dataRetention": "Datenaufbewahrung",
       "updates": "Updates",
       "status": "Status",

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/Button';
-import { SettingsSection } from '@/features/settings/layout/SettingsSections';
+import { ListGroup, ListRow, ListRows } from '@/components/ui/List';
 import { useConfirmation } from '@/components/ui/use-confirmation';
 import { toast } from '@/components/ui/use-toast';
 import { useCancelRollout, useContinueRollout, useRetryServerUpdates, type UpdateStatus } from '@/features/update/updates';
@@ -18,8 +18,7 @@ import {
   type ServerUpdate,
 } from '@/features/update/server-updates';
 import { cn } from '@/lib/utils';
-import { ServerName } from './ServerName';
-import { serverLabel } from './server-label';
+import { serverDetails, serverLabel } from './server-label';
 import { updateErrorKey } from './update-errors';
 
 function ServerRow({ server, status }: { server: ServerUpdate; status: UpdateStatus }) {
@@ -27,12 +26,11 @@ function ServerRow({ server, status }: { server: ServerUpdate; status: UpdateSta
   const condition = serverCondition(server, status);
   const text = serverUpdateText(server, condition);
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-      <ServerName server={server} />
-      <span className={cn('break-words', condition === 'problem' ? 'text-destructive-text' : 'text-muted-foreground')}>
-        {t(text.key, text.values)}
-      </span>
-    </li>
+    <ListRow
+      title={serverLabel(server, t)}
+      description={serverDetails(server, t)}
+      column={<span className={cn(condition === 'problem' && 'text-destructive-text')}>{t(text.key, text.values)}</span>}
+    />
   );
 }
 
@@ -104,13 +102,17 @@ export function ServerUpdates({ status }: { status: UpdateStatus }) {
   const servers = listedServers(status);
   if (status.rollout === null && servers.length === 0) return null;
   return (
-    <SettingsSection title={sectionTitle(status.rollout, t)}>
-      {servers.length > 0 && (
-        <ul className="divide-y text-sm">
+    <div className="space-y-5">
+      <ListGroup
+        title={sectionTitle(status.rollout, t)}
+        count={status.rollout === null ? servers.length : undefined}
+        column={servers.length > 0 ? t('settings.servers.status') : undefined}
+      >
+        <ListRows>
           {servers.map((server) => <ServerRow key={server.id} server={server} status={status} />)}
-        </ul>
-      )}
+        </ListRows>
+      </ListGroup>
       <ServerActions status={status} rollout={status.rollout} />
-    </SettingsSection>
+    </div>
   );
 }

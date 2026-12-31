@@ -1,9 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import type { SettingsPageId } from '@/features/settings/settings-access';
 
-const DatabaseSettings = lazy(async () => import('./system/DatabaseSettings'));
 const EmailSettings = lazy(async () => import('./general/email/EmailSettings'));
-const DataRetentionSettings = lazy(async () => import('./system/DataRetentionSettings'));
 const ArticleEditor = lazy(async () => import('./public-site/ArticleEditor'));
 const HomepageSettingsPage = lazy(async () => import('./public-site/HomepageSettingsPage'));
 const LiveModerationSettings = lazy(async () => import('./moderation/live-moderation/LiveModerationSettings'));
@@ -57,8 +55,6 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   knowledgebase: KnowledgebaseSettings,
   theme: PublicThemeSettings,
   storage: StorageSettings,
-  database: DatabaseSettings,
-  'data-retention': DataRetentionSettings,
   updates: UpdatesSettings,
   status: StatusSettings,
 };

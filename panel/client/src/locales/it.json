@@ -1118,11 +1118,6 @@
       "copyReport": "Copia il report di supporto",
       "copyFailed": "Impossibile copiare il report.",
       "loadFailed": "Impossibile caricare lo stato.",
-      "level": {
-        "ok": "OK",
-        "warning": "Avviso",
-        "problem": "Problema"
-      },
       "section": {
         "instance": "Istanza",
         "network": "Rete",
@@ -1188,9 +1183,18 @@
         "ai": {
           "punishmentTypes": "Tipi di punizione che l'IA può suggerire"
         }
+      },
+      "level": {
+        "warning": "Avviso",
+        "problem": "Problema"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "File",
+        "database": "Database",
+        "retention": "Conservazione"
+      },
       "whereTitle": "Dove vengono salvati i file caricati",
       "usedOf": "{{used}} di {{total}} utilizzati",
       "usedOnly": "{{used}} utilizzati",
@@ -1272,13 +1276,13 @@
         "S3_NOT_OWNED": "Il bucket contiene già file che non appartengono a questa installazione.",
         "S3_FAILED": "Il servizio S3 ha rifiutato il test."
       },
-      "limitsTitle": "Limiti e backup",
+      "limitsTitle": "Limiti",
       "limits": {
         "maxUploadMb": {
-          "label": "File più grande (MB)"
+          "label": "File più grande"
         },
         "maxStorageGb": {
-          "label": "Spazio totale per i file (GB)"
+          "label": "Spazio totale per i file"
         },
         "backupKeep": {
           "label": "Backup notturni conservati"
@@ -1287,17 +1291,19 @@
           "label": "Ora del backup notturno"
         }
       },
-      "invalidNumber": "Inserisci un numero intero da {{min}} a {{max}}.",
       "saveFailed": "Impossibile salvare la modifica.",
       "loadFailed": "Impossibile caricare le impostazioni di archiviazione.",
       "blocked": {
         "updateInstalling": "modl sta installando un aggiornamento. Modifica l’archivio quando si è riavviato.",
         "databaseMoving": "modl si sta spostando su un altro database. Modifica l’archivio quando lo spostamento è finito.",
         "importRunning": "È in corso un’importazione. Modifica l’archivio quando è finita."
-      }
+      },
+      "move": "Sposta",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 significa nessun limite."
     },
     "database": {
-      "currentTitle": "Database",
+      "currentTitle": "Database attuale",
       "moveSectionTitle": "Sposta in un altro database",
       "managed": "Il database è impostato da MODL_DATABASE_URL o da embedded.database in connection.yml, quindi non si può cambiare qui.",
       "loadFailed": "Impossibile caricare le impostazioni del database.",
@@ -1396,7 +1402,6 @@
       "homepage": "Home page",
       "knowledgebase": "Knowledge base",
       "storage": "Archiviazione",
-      "database": "Database",
       "dataRetention": "Conservazione dei dati",
       "updates": "Aggiornamenti",
       "status": "Stato",

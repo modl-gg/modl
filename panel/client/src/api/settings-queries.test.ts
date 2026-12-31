@@ -9,7 +9,7 @@ await test('every settings area is refreshed by a settings invalidation', () => 
     '/v1/panel/settings/general',
     '/v1/panel/settings/webhooks',
     '/v1/panel/settings/storage',
-    '/v1/panel/settings/data-retention/limits',
+    '/v1/panel/settings/limits',
     '/v1/panel/settings/sign-in',
     '/v1/panel/settings/player-addresses',
     '/v1/panel/settings/ticket-labels',

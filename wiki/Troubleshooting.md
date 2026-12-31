@@ -117,7 +117,7 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `MODL_DATABASE_URL (connection.yml embedded.database.url) must not set useAffectedRows` | Remove `useAffectedRows` from the URL. |
 | `modl copied its data to <database>. Restart modl to finish the move; changes are paused until then.` | Restart modl. Changes answer 503 `DATABASE_MOVING` until then. |
 | `modl copied its data to <database> and exits now; its container restart policy starts it again on the new database.` | Nothing with the compose file. A container without a restart policy stays stopped: start it again. |
-| `Moving the database to <database> stopped: <reason>. modl keeps using <current>.` | Fix the reason, then press Move database again in Settings > System > Database. `The copy does not hold every row` names the first tables whose counts differ. |
+| `Moving the database to <database> stopped: <reason>. modl keeps using <current>.` | Fix the reason, then press Move database again in Settings > System > Storage > Database. `The copy does not hold every row` names the first tables whose counts differ. |
 | `modl could not reach <database> (<reason>), so it keeps using <previous>.` | The move did not finish. Fix the connection, then move again. `another modl server is using it` means another server holds that database. |
 | `<database> does not hold the copy modl made (<reason>), so modl keeps using <previous>.` | The new database was emptied, restored, or replaced before the restart. Move again. `its modl tables are missing`: the tables were dropped; `it holds no record of this move`: it was restored or copied without the move; `it holds the copy of another move`: it holds the data of a different move. |
 | `modl cannot start: this database was moved to <database> at <time>.` | modl moved its data away from this database, which no longer receives changes. Use the database it names, or move back in the panel. To use this old copy anyway, start once with the `MODL_DATABASE_REOPEN=<move id>` the line names, then remove it. |
@@ -163,7 +163,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `modl cannot start: the storage set by MODL_STORAGE cannot be used: <reason>.` | The bucket belongs to another modl installation (its `modl_instance/.modl-instance` differs) or holds files without that marker. Give each installation its own bucket; if the files are this installation's, store the text the line names as `modl_instance/.modl-instance`. |
 | `This modl installation cannot use the storage for uploaded files: <reason>.` | The ownership marker of the storage uploads go to no longer matches this installation. Fix it as above, or move the uploads to storage of their own in Settings > System > Storage. |
 | `modl cannot read the versioning state of the S3 bucket <bucket>` | Allow `s3:GetBucketVersioning` for the modl keys ([Database and Storage](Database-and-Storage)). Until then, deleted files may stay in the bucket as old versions. |
-| `Voice clips are being removed early: storage is full (<used> of <limit>).` | The total storage limit is reached, so the oldest voice clips nothing holds are deleted before their period ends. Raise the limit in Settings > System > Storage or shorten the voice clip period in Settings > System > Data retention ([Voice Chat](Voice-Chat#retention)). |
+| `Voice clips are being removed early: storage is full (<used> of <limit>).` | The total storage limit is reached, so the oldest voice clips nothing holds are deleted before their period ends. Raise the limit in Settings > System > Storage or shorten the voice clip period in Settings > System > Storage > Retention ([Voice Chat](Voice-Chat#retention)). |
 
 ## Sign-in
 
@@ -206,7 +206,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `There is not enough free disk space to copy the <source> database` | Free disk space on the server; the copy is deleted after the import. |
 | `<source> is running and keeps its database file open` | Remove that plugin's jar (keep its folder), restart, and import again ([Migrating from Other Plugins](Migrating-from-Other-Plugins)). |
 | `Uploaded files are being moved to another storage` | Wait for the move in Settings > System > Storage, then import. |
-| `modl is moving to another database` | Wait for the move in Settings > System > Database, then import. |
+| `modl is moving to another database` | Wait for the move in Settings > System > Storage > Database, then import. |
 | `The import from modl.gg is waiting: <reason>. modl keeps trying for up to <n> minutes.` | Free disk space or make the database reachable; the import continues on its own. After that time it pauses; resume it on the import page that the pause line names. |
 | `The import from modl.gg paused: <reason>. Open <page> to resume it.` | Fix the reason, then resume it on that page. When the line says to abandon or finish it instead (the archive file is missing or changed), the import cannot resume: abandon it before staff access is restored, or finish it with the imported data after that. |
 | `Missing locale: <key>` | A bundled message is missing; report it with the key. Your own `locale/<locale>.yml` cannot cause it. |

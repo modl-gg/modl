@@ -4,10 +4,8 @@ import { ActionForm } from '@/components/ui/ActionForm';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CheckButton } from '@/components/ui/CheckButton';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
 import { Notice } from '@/components/ui/Notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/features/settings/save/use-check-outcome';
@@ -28,8 +26,13 @@ import {
   type DatabaseTestResult,
   type DatabaseWarning,
 } from '@/features/settings/system/database';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from '../layout/SettingsSections';
+import type { OperatorLimitId } from '@/features/settings/system/operations';
+import { AdvancedSettings } from '../../layout/AdvancedSettings';
+import { NumberField, SwitchRow, ValueRow } from '../../layout/SettingFields';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../../layout/SettingsSections';
 import { PORT_RANGE, portOf } from '@/lib/network-port';
+import { LimitFields } from './LimitFields';
+import type { LimitsDraft } from './use-limits-draft';
 
 const KIND_IDS: readonly DatabaseKindId[] = ['sqlite', 'mysql', 'mariadb', 'postgresql'];
 
@@ -68,7 +71,9 @@ function isResultCode(code: string): code is ResultCode {
   return Object.hasOwn(RESULT_TEXT_TAKES_DETAIL, code);
 }
 
-const TEXT_FIELDS = ['host', 'database', 'username'] as const;
+const TEXT_FIELDS = ['host', 'database', 'username', 'password'] as const;
+
+export const BACKUP_LIMITS: readonly OperatorLimitId[] = ['backupKeep', 'backupHour'];
 
 type DraftKind = DatabaseKindId | '';
 
@@ -186,6 +191,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
   const test = useTestDatabaseConnection();
   const move = useMoveDatabase();
   const locked = isMoveActive(settings.move) || move.isPending;
+  const portInvalid = draft.port.trim() !== '' && portOf(draft.port) === null;
   const connection = toConnectionDraft(draft);
   const check = useCheckOutcome<DatabaseTestResult>(JSON.stringify(connection));
   const result = check.outcome?.kind === 'result' ? check.outcome.result : null;
@@ -230,8 +236,6 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
     });
   };
 
-  const portInvalid = draft.port.trim() !== '' && portOf(draft.port) === null;
-
   return (
     <ActionForm
       className="space-y-5"
@@ -240,7 +244,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
         canSubmit: !locked && connection !== null && !test.isPending,
       }}
     >
-      <Field label={t('settings.database.kindLabel')} className={FIELD_WIDTH.short}>
+      <Field layout="wide" label={t('settings.database.kindLabel')}>
         {(control) => (
           <Select value={draft.kind} onValueChange={changeKind} disabled={locked}>
             <SelectTrigger {...control}>
@@ -255,12 +259,13 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
         )}
       </Field>
       {external && (
-        <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+        <>
           {TEXT_FIELDS.map((field) => (
-            <Field key={field} label={t(`settings.database.field.${field}`)}>
+            <Field key={field} layout="wide" label={t(`settings.database.field.${field}`)}>
               {(control) => (
                 <Input
                   {...control}
+                  type={field === 'password' ? 'password' : 'text'}
                   autoComplete="off"
                   spellCheck={false}
                   value={draft[field]}
@@ -270,45 +275,18 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
               )}
             </Field>
           ))}
-          <Field label={t('settings.database.field.port')} error={portInvalid && t('settings.mail.portInvalid', { min: PORT_RANGE.min, max: PORT_RANGE.max })}>
-            {(control) => (
-              <Input
-                {...control}
-                type="number"
-                inputMode="numeric"
-                min={PORT_RANGE.min}
-                max={PORT_RANGE.max}
-                step={1}
-                value={draft.port}
-                disabled={locked}
-                className={FIELD_WIDTH.number}
-                onChange={(event) => { update({ port: event.target.value }); }}
-              />
-            )}
-          </Field>
-          <Field label={t('settings.database.field.password')}>
-            {(control) => (
-              <Input
-                {...control}
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                value={draft.password}
-                disabled={locked}
-                onChange={(event) => { update({ password: event.target.value }); }}
-              />
-            )}
-          </Field>
-          <div className="flex items-center gap-3 sm:col-span-2">
-            <Checkbox
-              id={tlsId}
-              checked={draft.tls}
+          <SwitchRow id={tlsId} label={t('settings.database.field.tls')} checked={draft.tls} disabled={locked} onChange={(tls) => { update({ tls }); }} />
+          <AdvancedSettings>
+            <NumberField
+              layout="row"
+              label={t('settings.database.field.port')}
+              range={PORT_RANGE}
+              value={draft.port}
               disabled={locked}
-              onCheckedChange={(checked) => { update({ tls: checked === true }); }}
+              onChange={(port) => { update({ port }); }}
             />
-            <Label htmlFor={tlsId}>{t('settings.database.field.tls')}</Label>
-          </div>
-        </div>
+          </AdvancedSettings>
+        </>
       )}
       {failure !== null && <Notice variant="error" announce>{failure}</Notice>}
       {result?.ok === true && result.warnings.length > 0 && (
@@ -345,31 +323,28 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
   );
 }
 
-const DatabaseSettings = () => {
+export function DatabaseTab({ limits }: { limits: LimitsDraft }) {
   const { t } = useTranslation();
-  const { data, isLoading, refetch } = useDatabaseSettings();
+  const database = useDatabaseSettings();
+  const { data } = database;
 
-  if (isLoading) return <SettingsLoading />;
-
-  if (!data) {
-    return (
-      <div className="space-y-3">
-        <Notice variant="error" announce>{t('settings.database.loadFailed')}</Notice>
-        <Button type="button" variant="secondary" size="sm" onClick={() => { void refetch(); }}>
-          {t('common.retry')}
-        </Button>
-      </div>
-    );
+  if (data === undefined) {
+    return <SettingsLoadPlaceholder loads={[database]} failureMessage={t('settings.database.loadFailed')} />;
   }
 
   return (
     <SettingsSections>
-      <SettingsSection title={t('settings.database.currentTitle')}>
-        <p className="text-sm text-muted-foreground">{connectionLabel(data.current, t(`settings.database.kind.${data.current.kind}`))}</p>
+      <SettingsSection>
+        <dl>
+          <ValueRow label={t('settings.database.currentTitle')}>
+            {connectionLabel(data.current, t(`settings.database.kind.${data.current.kind}`))}
+          </ValueRow>
+        </dl>
         {data.managed && <Notice variant="info">{t('settings.database.managed')}</Notice>}
         {data.move !== null && (
           <MoveStatus move={data.move} kindName={t(`settings.database.kind.${data.move.target.kind}`)} />
         )}
+        {data.current.kind === 'sqlite' && <LimitFields ids={BACKUP_LIMITS} draft={limits} disabled={false} />}
       </SettingsSection>
       {!data.managed && (
         <SettingsSection title={t('settings.database.moveSectionTitle')}>
@@ -378,6 +353,4 @@ const DatabaseSettings = () => {
       )}
     </SettingsSections>
   );
-};
-
-export default DatabaseSettings;
+}

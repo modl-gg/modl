@@ -1117,11 +1117,6 @@
       "copyReport": "复制支持报告",
       "copyFailed": "无法复制报告。",
       "loadFailed": "无法加载状态。",
-      "level": {
-        "ok": "正常",
-        "warning": "警告",
-        "problem": "问题"
-      },
       "section": {
         "instance": "实例",
         "network": "网络",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "AI 可建议的处罚类型"
         }
+      },
+      "level": {
+        "warning": "警告",
+        "problem": "问题"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "上传文件",
+        "database": "数据库",
+        "retention": "保留"
+      },
       "whereTitle": "上传文件的存放位置",
       "usedOf": "已用 {{used}}，共 {{total}}",
       "usedOnly": "已用 {{used}}",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "存储桶中已有不属于此安装的文件。",
         "S3_FAILED": "S3 服务拒绝了测试。"
       },
-      "limitsTitle": "限制和备份",
+      "limitsTitle": "限制",
       "limits": {
         "maxUploadMb": {
-          "label": "单个上传上限（MB）"
+          "label": "单个上传上限"
         },
         "maxStorageGb": {
-          "label": "上传总容量（GB）"
+          "label": "上传总容量"
         },
         "backupKeep": {
           "label": "保留的夜间备份数"
@@ -1286,17 +1290,19 @@
           "label": "夜间备份时间（小时）"
         }
       },
-      "invalidNumber": "请输入 {{min}} 到 {{max}} 之间的整数。",
       "saveFailed": "无法保存更改。",
       "loadFailed": "无法加载存储设置。",
       "blocked": {
         "updateInstalling": "modl 正在安装更新。请在其重启后再更改存储。",
         "databaseMoving": "modl 正在迁移到其他数据库。请在迁移完成后再更改存储。",
         "importRunning": "正在进行导入。请在导入完成后再更改存储。"
-      }
+      },
+      "move": "移动",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 表示不限制。"
     },
     "database": {
-      "currentTitle": "数据库",
+      "currentTitle": "当前数据库",
       "moveSectionTitle": "迁移到其他数据库",
       "managed": "数据库由 MODL_DATABASE_URL 或 connection.yml 中的 embedded.database 设置，因此无法在此更改。",
       "loadFailed": "无法加载数据库设置。",
@@ -1395,7 +1401,6 @@
       "homepage": "主页",
       "knowledgebase": "知识库",
       "storage": "存储",
-      "database": "数据库",
       "dataRetention": "数据保留",
       "updates": "更新",
       "status": "状态",

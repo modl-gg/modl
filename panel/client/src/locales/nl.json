@@ -1117,11 +1117,6 @@
       "copyReport": "Supportrapport kopiëren",
       "copyFailed": "Het rapport kon niet worden gekopieerd.",
       "loadFailed": "De status kon niet worden geladen.",
-      "level": {
-        "ok": "OK",
-        "warning": "Waarschuwing",
-        "problem": "Probleem"
-      },
       "section": {
         "instance": "Instantie",
         "network": "Netwerk",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "Straftypen die AI kan voorstellen"
         }
+      },
+      "level": {
+        "warning": "Waarschuwing",
+        "problem": "Probleem"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Uploads",
+        "database": "Database",
+        "retention": "Bewaring"
+      },
       "whereTitle": "Waar uploads worden bewaard",
       "usedOf": "{{used}} van {{total}} gebruikt",
       "usedOnly": "{{used}} gebruikt",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "De bucket bevat al bestanden die niet bij deze installatie horen.",
         "S3_FAILED": "De S3-dienst heeft de test geweigerd."
       },
-      "limitsTitle": "Limieten en back-ups",
+      "limitsTitle": "Limieten",
       "limits": {
         "maxUploadMb": {
-          "label": "Grootste upload (MB)"
+          "label": "Grootste upload"
         },
         "maxStorageGb": {
-          "label": "Totale uploadopslag (GB)"
+          "label": "Totale uploadopslag"
         },
         "backupKeep": {
           "label": "Bewaarde nachtelijke back-ups"
@@ -1286,17 +1290,19 @@
           "label": "Uur van de nachtelijke back-up"
         }
       },
-      "invalidNumber": "Vul een geheel getal van {{min}} tot {{max}} in.",
       "saveFailed": "De wijziging kon niet worden opgeslagen.",
       "loadFailed": "De opslaginstellingen konden niet worden geladen.",
       "blocked": {
         "updateInstalling": "modl installeert een update. Wijzig de opslag zodra modl opnieuw is gestart.",
         "databaseMoving": "modl verhuist naar een andere database. Wijzig de opslag zodra de verhuizing klaar is.",
         "importRunning": "Er loopt een import. Wijzig de opslag zodra die klaar is."
-      }
+      },
+      "move": "Verplaatsen",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 betekent geen limiet."
     },
     "database": {
-      "currentTitle": "Database",
+      "currentTitle": "Huidige database",
       "moveSectionTitle": "Naar een andere database verplaatsen",
       "managed": "De database is ingesteld met MODL_DATABASE_URL of embedded.database in connection.yml en kan hier niet worden gewijzigd.",
       "loadFailed": "De database-instellingen konden niet worden geladen.",
@@ -1395,7 +1401,6 @@
       "homepage": "Startpagina",
       "knowledgebase": "Kennisbank",
       "storage": "Opslag",
-      "database": "Database",
       "dataRetention": "Gegevensbewaring",
       "updates": "Updates",
       "status": "Status",

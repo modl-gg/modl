@@ -48,6 +48,15 @@ export function SettingRow({ label, hint, children }: SettingRowProps) {
   );
 }
 
+export function ValueRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+      <dt className="font-medium">{label}</dt>
+      <dd className="min-w-0 text-muted-foreground wrap-anywhere">{children}</dd>
+    </div>
+  );
+}
+
 interface NumberFieldProps {
   readonly label: string;
   readonly unit?: string | undefined;

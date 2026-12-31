@@ -1117,11 +1117,6 @@
       "copyReport": "サポート用レポートをコピー",
       "copyFailed": "レポートをコピーできませんでした。",
       "loadFailed": "ステータスを読み込めませんでした。",
-      "level": {
-        "ok": "OK",
-        "warning": "警告",
-        "problem": "問題"
-      },
       "section": {
         "instance": "インスタンス",
         "network": "ネットワーク",
@@ -1187,9 +1182,18 @@
         "ai": {
           "punishmentTypes": "AI が提案できる処罰の種類"
         }
+      },
+      "level": {
+        "warning": "警告",
+        "problem": "問題"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "アップロード",
+        "database": "データベース",
+        "retention": "保持期間"
+      },
       "whereTitle": "アップロードの保存先",
       "usedOf": "{{total}} 中 {{used}} 使用",
       "usedOnly": "{{used}} 使用",
@@ -1271,13 +1275,13 @@
         "S3_NOT_OWNED": "バケットには、このインストールに属さないファイルがすでにあります。",
         "S3_FAILED": "S3 サービスがテストを拒否しました。"
       },
-      "limitsTitle": "制限とバックアップ",
+      "limitsTitle": "制限",
       "limits": {
         "maxUploadMb": {
-          "label": "最大アップロード (MB)"
+          "label": "最大アップロード"
         },
         "maxStorageGb": {
-          "label": "アップロードの総容量 (GB)"
+          "label": "アップロードの総容量"
         },
         "backupKeep": {
           "label": "保持する夜間バックアップ数"
@@ -1286,17 +1290,19 @@
           "label": "夜間バックアップの時刻"
         }
       },
-      "invalidNumber": "{{min}}〜{{max}} の整数を入力してください。",
       "saveFailed": "変更を保存できませんでした。",
       "loadFailed": "ストレージ設定を読み込めませんでした。",
       "blocked": {
         "updateInstalling": "modl がアップデートをインストール中です。再起動してからストレージを変更してください。",
         "databaseMoving": "modl を別のデータベースに移動中です。移動が終わってからストレージを変更してください。",
         "importRunning": "インポートを実行中です。終わってからストレージを変更してください。"
-      }
+      },
+      "move": "移動",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 は無制限です。"
     },
     "database": {
-      "currentTitle": "データベース",
+      "currentTitle": "現在のデータベース",
       "moveSectionTitle": "別のデータベースへ移動",
       "managed": "データベースは MODL_DATABASE_URL または connection.yml の embedded.database で設定されているため、ここでは変更できません。",
       "loadFailed": "データベース設定を読み込めませんでした。",
@@ -1395,7 +1401,6 @@
       "homepage": "ホームページ",
       "knowledgebase": "ナレッジベース",
       "storage": "ストレージ",
-      "database": "データベース",
       "dataRetention": "データ保持",
       "updates": "アップデート",
       "status": "ステータス",

@@ -362,13 +362,13 @@ export const DatabaseMoveMessages = {
   exits: /modl copied its data to .+ and exits now; its container restart policy starts it again on the new database\./,
   waitsForRestart: /modl copied its data to .+\. Restart modl to finish the move; changes are paused until then\./,
   adopted: /modl now uses .+\. The previous database was kept unchanged\./,
-  fellBack: /modl could not reach .+ \(.*\), so it keeps using .+\. Fix the connection, then move again in Panel > Settings > System > Database\./,
+  fellBack: /modl could not reach .+ \(.*\), so it keeps using .+\. Fix the connection, then move again in Panel > Settings > System > Storage > Database\./,
   waitingForTarget: /Waiting up to \d+ seconds for .+ to answer\./,
-  stopped: /Moving the database to .+ stopped: .+\. modl keeps using .+\. Open Panel > Settings > System > Database to try again\./,
+  stopped: /Moving the database to .+ stopped: .+\. modl keeps using .+\. Open Panel > Settings > System > Storage > Database to try again\./,
   panelChoiceRetired:
     /The database is set by MODL_DATABASE_URL or connection\.yml, so modl no longer uses the one chosen in the panel\. Its choice was kept as .+\./,
   importRefused: /modl is moving to another database\. Try again when the move finishes\./,
-  copyMissing: /.+ does not hold the copy modl made \((?!it does not hold).+\), so modl keeps using .+\. Move again in Panel > Settings > System > Database\./,
+  copyMissing: /.+ does not hold the copy modl made \((?!it does not hold).+\), so modl keeps using .+\. Move again in Panel > Settings > System > Storage > Database\./,
   reopened: /modl reopened this database, which was moved to .+ at \S+\. Remove MODL_DATABASE_REOPEN again\./,
 } as const;
 

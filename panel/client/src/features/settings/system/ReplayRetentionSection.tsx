@@ -8,7 +8,6 @@ import { PatchReplayRetentionSettingsRequestSchema } from '@proto/modl/v1/settin
 import { DaysField } from './DaysField';
 import { SwitchRow } from '../layout/SettingFields';
 import { SettingsSection } from '../layout/SettingsSections';
-import { useOwnerOnlyHint } from '../layout/use-owner-only-hint';
 import { useSettingsDraft } from '../save/use-settings-draft';
 
 const REPLAY_DAYS = inclusiveRangeOf(PatchReplayRetentionSettingsRequestSchema.field.days);
@@ -45,15 +44,20 @@ export function useReplayRetentionDraft() {
 
 type ReplayRetention = ReturnType<typeof useReplayRetentionDraft>;
 
-export function ReplayRetentionSection({ title, retention }: { title: string; retention: ReplayRetention }) {
+interface ReplayRetentionSectionProps {
+  title: string;
+  hint?: string | undefined;
+  retention: ReplayRetention;
+}
+
+export function ReplayRetentionSection({ title, hint, retention }: ReplayRetentionSectionProps) {
   const { t } = useTranslation();
   const { isSuperAdmin } = usePermissions();
   const { draft } = retention;
-  const ownerOnly = useOwnerOnlyHint();
   const disabled = !isSuperAdmin;
 
   return (
-    <SettingsSection title={title} hint={ownerOnly}>
+    <SettingsSection title={title} hint={hint}>
       <SwitchRow
         id="replay-retention-enabled"
         label={t('settings.dataRetention.replaysEnabled')}

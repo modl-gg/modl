@@ -5,7 +5,7 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
-import gg.modl.backend.limits.OperatorLimitGroup;
+import gg.modl.backend.limits.OperatorLimit;
 import gg.modl.backend.limits.OperatorLimits;
 import gg.modl.backend.limits.controller.OperatorLimitProtoMapper;
 import gg.modl.backend.role.service.PermissionService;
@@ -46,7 +46,7 @@ public class PanelStorageSettingsController {
 
     @PatchMapping("/limits")
     public StorageSettingsResponse patchLimits(@RequestBody PatchOperatorLimitsRequest body, HttpServletRequest request) {
-        limits.change(server(request), RequestUtil.requireSessionEmail(request), body.getExpectedVersion(), OperatorLimitGroup.STORAGE,
+        limits.change(server(request), RequestUtil.requireSessionEmail(request), body.getExpectedVersion(), OperatorLimit.UPLOADS,
             OperatorLimitProtoMapper.toChanges(body.getLimitsList()));
         return response(backends.view());
     }
@@ -84,7 +84,7 @@ public class PanelStorageSettingsController {
     }
 
     private StorageSettingsResponse response(StorageBackendView backend) {
-        return StorageSettingsProtoMapper.toResponse(limits.all(OperatorLimitGroup.STORAGE), limits.version(), backend,
+        return StorageSettingsProtoMapper.toResponse(limits.all(OperatorLimit.UPLOADS), limits.version(), backend,
             usageReport.current(backend.active()));
     }
 

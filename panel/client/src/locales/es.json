@@ -1118,11 +1118,6 @@
       "copyReport": "Copiar informe de soporte",
       "copyFailed": "No se pudo copiar el informe.",
       "loadFailed": "No se pudo cargar el estado.",
-      "level": {
-        "ok": "OK",
-        "warning": "Aviso",
-        "problem": "Problema"
-      },
       "section": {
         "instance": "Instancia",
         "network": "Red",
@@ -1188,9 +1183,18 @@
         "ai": {
           "punishmentTypes": "Tipos de sanción que la IA puede sugerir"
         }
+      },
+      "level": {
+        "warning": "Aviso",
+        "problem": "Problema"
       }
     },
     "storage": {
+      "tabs": {
+        "uploads": "Archivos",
+        "database": "Base de datos",
+        "retention": "Retención"
+      },
       "whereTitle": "Dónde se guardan los archivos subidos",
       "usedOf": "{{used}} de {{total}} usados",
       "usedOnly": "{{used}} usados",
@@ -1272,13 +1276,13 @@
         "S3_NOT_OWNED": "El bucket ya contiene archivos que no pertenecen a esta instalación.",
         "S3_FAILED": "El servicio S3 rechazó la prueba."
       },
-      "limitsTitle": "Límites y copias de seguridad",
+      "limitsTitle": "Límites",
       "limits": {
         "maxUploadMb": {
-          "label": "Archivo más grande (MB)"
+          "label": "Archivo más grande"
         },
         "maxStorageGb": {
-          "label": "Almacenamiento total de archivos (GB)"
+          "label": "Almacenamiento total de archivos"
         },
         "backupKeep": {
           "label": "Copias nocturnas conservadas"
@@ -1287,17 +1291,19 @@
           "label": "Hora de la copia nocturna"
         }
       },
-      "invalidNumber": "Introduce un número entero de {{min}} a {{max}}.",
       "saveFailed": "No se pudo guardar el cambio.",
       "loadFailed": "No se pudieron cargar los ajustes de almacenamiento.",
       "blocked": {
         "updateInstalling": "modl está instalando una actualización. Cambia el almacenamiento cuando se haya reiniciado.",
         "databaseMoving": "modl se está trasladando a otra base de datos. Cambia el almacenamiento cuando termine el traslado.",
         "importRunning": "Hay una importación en curso. Cambia el almacenamiento cuando termine."
-      }
+      },
+      "move": "Mover",
+      "gigabytes": "GB",
+      "zeroIsUnlimited": "0 significa sin límite."
     },
     "database": {
-      "currentTitle": "Base de datos",
+      "currentTitle": "Base de datos actual",
       "moveSectionTitle": "Mover a otra base de datos",
       "managed": "La base de datos la fija MODL_DATABASE_URL o embedded.database en connection.yml, así que no se puede cambiar aquí.",
       "loadFailed": "No se pudieron cargar los ajustes de la base de datos.",
@@ -1396,7 +1402,6 @@
       "homepage": "Página de inicio",
       "knowledgebase": "Base de conocimiento",
       "storage": "Almacenamiento",
-      "database": "Base de datos",
       "dataRetention": "Retención de datos",
       "updates": "Actualizaciones",
       "status": "Estado",

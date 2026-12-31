@@ -47,8 +47,6 @@ export const SETTINGS_PAGE_IDS = [
   'knowledgebase',
   'theme',
   'storage',
-  'database',
-  'data-retention',
   'updates',
   'status',
 ] as const;
@@ -127,13 +125,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
     id: 'system',
     pages: [
       { id: 'storage', canAccess: storageViewers, canModify: storageEditors },
-      { id: 'database', canAccess: superAdminOnly, canModify: superAdminOnly },
-      { id: 'data-retention', canAccess: settingsViewers, canModify: superAdminOnly },
       { id: 'updates', canAccess: superAdminOnly, canModify: superAdminOnly },
       { id: 'status', canAccess: superAdminOnly, canModify: superAdminOnly },
     ],
   },
 ];
+
+export const canViewDataRetention = settingsViewers;
 
 export const DEFAULT_SETTINGS_PAGE: SettingsPageId = 'profile';
 

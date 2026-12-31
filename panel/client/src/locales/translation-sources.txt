@@ -1381,7 +1381,7 @@ settings.dataRetention.replaysExemption 5c4ae8bc28536d30
 settings.dataRetention.replaysKeep 6a349ef16308aad2
 settings.dataRetention.voiceClips 6d5bf4219d0ab20b
 settings.dataRetention.voiceLogs 87073343ccfffe4a
-settings.database.currentTitle fa7fe67124e94375
+settings.database.currentTitle e98ded6094b3a875
 settings.database.field.database e97a0773fb7b656c
 settings.database.field.host 4a823118b9ba8baa
 settings.database.field.password e7cf3ef4f17c3999
@@ -1820,7 +1820,6 @@ settings.page.uploadFailedDesc ed7e08ba27c439b4
 settings.pages.aiModeration 4d808aae7581d1c0
 settings.pages.customCss 9d3b9a0e78eaa728
 settings.pages.dataRetention 71f7f6993a05b93f
-settings.pages.database fa7fe67124e94375
 settings.pages.email 969ccbd3cf6300ec
 settings.pages.forms 858451263b1b9b41
 settings.pages.homepage 9e3391e9bf072ad3
@@ -2274,7 +2273,6 @@ settings.status.item.updates.lastFailure 051fa8f8ed2de6b5
 settings.status.item.voice.evidence 27009d77131589a0
 settings.status.item.voice.live 0330df9e4ec83491
 settings.status.item.voice.plugins 7e41271123813851
-settings.status.level.ok 565339bc4d33d728
 settings.status.level.problem a1c5ae7bcb34bbf4
 settings.status.level.warning e981ddae45d8f4ca
 settings.status.loadFailed e7025e785ecd8b85
@@ -2294,6 +2292,7 @@ settings.storage.backendName.s3 44d6a8a73eddb284
 settings.storage.blocked.databaseMoving 81c9a49b07f3b18b
 settings.storage.blocked.importRunning 575b7061054a1fa3
 settings.storage.blocked.updateInstalling 7aa9fed9c9309747
+settings.storage.gigabytes b4043b0b8297e379
 settings.storage.group.articles b14ac78a46e90b71
 settings.storage.group.evidence 03867aea70acaf4c
 settings.storage.group.icons eae96e02bbc47144
@@ -2301,13 +2300,13 @@ settings.storage.group.other f97e9da0e3b879f0
 settings.storage.group.replays 178657fde139916d
 settings.storage.group.tickets 70782995106af91b
 settings.storage.group.voice 6d5bf4219d0ab20b
-settings.storage.invalidNumber 4cfa11fa0eea2791
 settings.storage.limits.backupHour.label d8912f144293fd2d
 settings.storage.limits.backupKeep.label 12c1a49edf0d6cf7
-settings.storage.limits.maxStorageGb.label 2179aa8bce843f67
-settings.storage.limits.maxUploadMb.label a05d0555fdf58827
-settings.storage.limitsTitle 0d41ed5885f693f5
+settings.storage.limits.maxStorageGb.label 7f577838063a55be
+settings.storage.limits.maxUploadMb.label 47e44358e087459a
+settings.storage.limitsTitle dffb64dc70011ecf
 settings.storage.loadFailed 60b6254938a75f34
+settings.storage.move 6ecc3df6bffdd06c
 settings.storage.moveBack d269897df5ba1540
 settings.storage.moveConfirm.local 7cdd4e9398779f88
 settings.storage.moveConfirm.s3 c88e08a70d652831
@@ -2345,6 +2344,9 @@ settings.storage.s3Result.S3_UNREACHABLE 77ee310d4970359d
 settings.storage.s3Result.S3_WRONG_REGION 3e1c15324bf368d4
 settings.storage.s3Title 15af38f92a389976
 settings.storage.saveFailed 6242e35a31af4d1e
+settings.storage.tabs.database fa7fe67124e94375
+settings.storage.tabs.retention 3b1f58d94eacf04f
+settings.storage.tabs.uploads d084236cbcc7f7f0
 settings.storage.testFailed 0f04a84aa3fd9a18
 settings.storage.testS3 5bcf311b19d80c56
 settings.storage.transferDone.local 95386d475eeacaf8
@@ -2358,6 +2360,7 @@ settings.storage.transferRunning.s3 4447ce2047c30057
 settings.storage.usedOf c5e231214a90f7c9
 settings.storage.usedOnly 160ebcb63a57965f
 settings.storage.whereTitle cd10d3612c9b7aab
+settings.storage.zeroIsUnlimited 03501705e7314be6
 settings.theme.accentColor baeefbad50a33e7c
 settings.theme.backgroundColor 3e314dafdf7c6c51
 settings.theme.backgroundImage f52a682653bc4120

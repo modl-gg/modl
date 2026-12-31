@@ -1,17 +1,42 @@
 import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Notice } from '@/components/ui/Notice';
 import { useCopyToClipboard } from '@/components/ui/use-copy-to-clipboard';
 import { useStatusReport, type StatusLevelId, type StatusReportEntry } from '@/features/settings/system/operations';
 import { statusItemLabel, statusSectionTitle } from '@/features/settings/system/status-labels';
+import { ValueRow } from '../layout/SettingFields';
 import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from '../layout/SettingsSections';
 import { SettingsPageAction, SettingsPageActionButton } from '../layout/SettingsPageFrame';
 
-const LEVEL_INTENTS = {
-  ok: 'success',
+const NOTICE_VARIANTS = {
+  problem: 'error',
   warning: 'warning',
-  problem: 'destructive',
-} as const satisfies Record<StatusLevelId, 'success' | 'warning' | 'destructive'>;
+} as const;
+
+const VALUE_CLASSES: Readonly<Record<StatusLevelId, string | undefined>> = {
+  ok: undefined,
+  warning: 'text-warning',
+  problem: 'text-destructive-text',
+};
+
+function LeveledValue({ entry }: { entry: StatusReportEntry }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {entry.level !== 'ok' && <span className="sr-only">{`${t(`settings.status.level.${entry.level}`)}: `}</span>}
+      {entry.value}
+    </>
+  );
+}
+
+function StatusNotices({ entries, level }: { entries: readonly StatusReportEntry[]; level: keyof typeof NOTICE_VARIANTS }) {
+  const { t } = useTranslation();
+  return entries.filter((entry) => entry.level === level).map((entry) => (
+    <Notice key={entry.key} variant={NOTICE_VARIANTS[level]} title={`${statusSectionTitle(entry.section, t)}: ${statusItemLabel(entry, t)}`}>
+      <LeveledValue entry={entry} />
+    </Notice>
+  ));
+}
 
 function groupBySection(entries: readonly StatusReportEntry[]): [string, StatusReportEntry[]][] {
   const sections = new Map<string, StatusReportEntry[]>();
@@ -38,19 +63,19 @@ const StatusSettings = () => {
           onClick={(event) => { void copy(data.report, event.currentTarget); }}
         />
       </SettingsPageAction>
+      {data.entries.some((entry) => entry.level !== 'ok') && (
+        <div className="space-y-3">
+          <StatusNotices entries={data.entries} level="problem" />
+          <StatusNotices entries={data.entries} level="warning" />
+        </div>
+      )}
       {groupBySection(data.entries).map(([section, entries]) => (
         <SettingsSection key={section} title={statusSectionTitle(section, t)}>
-          <dl className="divide-y rounded-md border">
+          <dl className="space-y-4">
             {entries.map((entry) => (
-              <div key={entry.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <dt className="text-sm text-muted-foreground">{statusItemLabel(entry, t)}</dt>
-                <dd className="flex items-center gap-2 text-sm break-all">
-                  {entry.value}
-                  {entry.level !== 'ok' && (
-                    <StatusBadge intent={LEVEL_INTENTS[entry.level]}>{t(`settings.status.level.${entry.level}`)}</StatusBadge>
-                  )}
-                </dd>
-              </div>
+              <ValueRow key={entry.key} label={statusItemLabel(entry, t)}>
+                <span className={VALUE_CLASSES[entry.level]}><LeveledValue entry={entry} /></span>
+              </ValueRow>
             ))}
           </dl>
         </SettingsSection>

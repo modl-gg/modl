@@ -66,7 +66,7 @@ public final class RESTMappingV1 {
     public static final String PANEL_SETTINGS_VOICE_CHAT = PANEL_SETTINGS + "/voice-chat";
     public static final String PANEL_SETTINGS_LIVE_MODERATION = PANEL_SETTINGS + "/live-moderation";
     public static final String PANEL_LIVE_WATCH = PREFIX_PANEL + "/live-moderation/watch";
-    public static final String PANEL_SETTINGS_RETENTION_LIMITS = PANEL_SETTINGS + "/data-retention/limits";
+    public static final String PANEL_SETTINGS_LIMITS = PANEL_SETTINGS + "/limits";
     public static final String MINECRAFT_STATUS = PREFIX_MINECRAFT + "/status";
     public static final String PANEL_STAFF_SECURITY = PREFIX_PANEL + "/staff-security";
     public static final String PUBLIC_SETTINGS = PREFIX_PUBLIC + SETTINGS;

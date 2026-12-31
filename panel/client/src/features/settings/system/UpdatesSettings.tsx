@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Label } from '@/components/ui/Label';
 import { Notice } from '@/components/ui/Notice';
-import { Switch } from '@/components/ui/Switch';
 import { toast } from '@/components/ui/use-toast';
 import {
   isInstalling,
@@ -21,24 +19,11 @@ import { UpdateNowDialog } from '@/features/update/UpdateNowDialog';
 import { UpdateProgress } from '@/features/update/UpdateProgress';
 import { updateErrorKey } from '@/features/update/update-errors';
 import { useInstalledVersionReload } from '@/features/update/use-installed-version-reload';
+import { SwitchRow, ValueRow } from '../layout/SettingFields';
+import { SettingsPageAction } from '../layout/SettingsPageFrame';
 import { SettingsLoading, SettingsSection, SettingsSections } from '../layout/SettingsSections';
 import { useSettingsDraft } from '../save/use-settings-draft';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-
-function CheckSummary({ status }: { status: UpdateStatus }) {
-  const { t } = useTranslation();
-  const lastChecked = status.lastCheckedAt === null ? null : formatDateWithTime(status.lastCheckedAt);
-  const failure = status.lastOutcome === 'succeeded' ? null : status.lastOutcome;
-  return (
-    <div className="space-y-1 text-sm">
-      <p>
-        <span className="text-muted-foreground">{t('settings.updates.lastChecked')}: </span>
-        {lastChecked ?? t('settings.updates.never')}
-      </p>
-      {failure !== null && <Notice variant="warning">{t(`settings.updates.outcome.${failure}`)}</Notice>}
-    </div>
-  );
-}
 
 function preferencesOf({ checksEnabled, includePrereleases, automaticPatches }: UpdateStatus): UpdatePreferences {
   return { checksEnabled, includePrereleases, automaticPatches };
@@ -56,42 +41,30 @@ function CheckSwitches({ status }: { status: UpdateStatus }) {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="update-checks">{t('settings.updates.automatic')}</Label>
-          <p className="text-xs text-muted-foreground">
-            {status.checksManagedByConfig ? t('settings.updates.managedByConfig') : t('settings.updates.automaticHint')}
-          </p>
-        </div>
-        <Switch
-          id="update-checks"
-          checked={draft.value.checksEnabled}
-          disabled={status.checksManagedByConfig}
-          onCheckedChange={(checksEnabled) => { draft.update((current) => ({ ...current, checksEnabled })); }}
-        />
-      </div>
-      <div className="flex items-start justify-between gap-4">
-        <Label htmlFor="update-prereleases">{t('settings.updates.prereleases')}</Label>
-        <Switch
-          id="update-prereleases"
-          checked={draft.value.includePrereleases}
-          onCheckedChange={(includePrereleases) => { draft.update((current) => ({ ...current, includePrereleases })); }}
-        />
-      </div>
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="update-automatic-patches">{t('settings.updates.automaticPatches')}</Label>
-          {!status.automaticPatchesSupported && <p className="text-xs text-muted-foreground">{t('settings.needs.selfUpdate')}</p>}
-        </div>
-        <Switch
-          id="update-automatic-patches"
-          checked={draft.value.automaticPatches}
-          disabled={!status.automaticPatchesSupported}
-          onCheckedChange={(automaticPatches) => { draft.update((current) => ({ ...current, automaticPatches })); }}
-        />
-      </div>
-    </div>
+    <>
+      <SwitchRow
+        id="update-checks"
+        label={t('settings.updates.automatic')}
+        hint={t(status.checksManagedByConfig ? 'settings.updates.managedByConfig' : 'settings.updates.automaticHint')}
+        checked={draft.value.checksEnabled}
+        disabled={status.checksManagedByConfig}
+        onChange={(checksEnabled) => { draft.update((current) => ({ ...current, checksEnabled })); }}
+      />
+      <SwitchRow
+        id="update-prereleases"
+        label={t('settings.updates.prereleases')}
+        checked={draft.value.includePrereleases}
+        onChange={(includePrereleases) => { draft.update((current) => ({ ...current, includePrereleases })); }}
+      />
+      <SwitchRow
+        id="update-automatic-patches"
+        label={t('settings.updates.automaticPatches')}
+        hint={status.automaticPatchesSupported ? undefined : t('settings.needs.selfUpdate')}
+        checked={draft.value.automaticPatches}
+        disabled={!status.automaticPatchesSupported}
+        onChange={(automaticPatches) => { draft.update((current) => ({ ...current, automaticPatches })); }}
+      />
+    </>
   );
 }
 
@@ -118,28 +91,46 @@ export default function UpdatesSettings() {
   }
   const release = current.release;
   const busy = isInstalling(current);
+  const checkFailure = current.lastOutcome === 'succeeded' ? null : current.lastOutcome;
 
   return (
     <SettingsSections>
+      <SettingsPageAction>
+        <Button
+          variant="secondary"
+          className="h-9"
+          disabled={!current.canCheckNow || check.isPending || busy}
+          onClick={() => {
+            check.mutate(undefined, {
+              onError: (error) => {
+                toast({ title: t(updateErrorKey(error)), variant: 'destructive' });
+              },
+            });
+          }}
+        >
+          {check.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {t('settings.updates.checkNow')}
+        </Button>
+      </SettingsPageAction>
       <SettingsSection>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">{t('settings.updates.current')}</dt>
-          <dd className="font-mono">{current.currentVersion}</dd>
+        {checkFailure !== null && <Notice variant="warning">{t(`settings.updates.outcome.${checkFailure}`)}</Notice>}
+        <dl className="space-y-4">
+          <ValueRow label={t('settings.updates.current')}>{current.currentVersion}</ValueRow>
           {(release !== null || current.lastCheckedAt !== null) && (
-            <>
-              <dt className="text-muted-foreground">{t('settings.updates.latest')}</dt>
-              <dd>
-                {release === null ? t('settings.updates.upToDate') : (
-                  <span className="flex flex-wrap items-baseline gap-x-3">
-                    <span className="font-mono">{release.version}</span>
-                    <a href={release.releaseUrl} target="_blank" rel="noreferrer" className="underline">
-                      {t('settings.updates.releaseNotes')}
-                    </a>
-                  </span>
-                )}
-              </dd>
-            </>
+            <ValueRow label={t('settings.updates.latest')}>
+              {release === null ? t('settings.updates.upToDate') : (
+                <span className="flex flex-wrap items-baseline gap-x-3">
+                  <a href={release.releaseUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                    {t('settings.updates.releaseNotes')}
+                  </a>
+                  <span className="text-foreground">{release.version}</span>
+                </span>
+              )}
+            </ValueRow>
           )}
+          <ValueRow label={t('settings.updates.lastChecked')}>
+            {current.lastCheckedAt === null ? t('settings.updates.never') : formatDateWithTime(current.lastCheckedAt)}
+          </ValueRow>
         </dl>
         {release?.critical === true && (
           <Notice variant="error" title={t('updates.banner.critical', { version: release.version })} />
@@ -169,23 +160,6 @@ export default function UpdatesSettings() {
       </SettingsSection>
       <ServerUpdates status={current} />
       <SettingsSection>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <CheckSummary status={current} />
-          <Button
-            variant="secondary"
-            disabled={!current.canCheckNow || check.isPending || busy}
-            onClick={() => {
-              check.mutate(undefined, {
-                onError: (error) => {
-                  toast({ title: t(updateErrorKey(error)), variant: 'destructive' });
-                },
-              });
-            }}
-          >
-            {check.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {t('settings.updates.checkNow')}
-          </Button>
-        </div>
         <CheckSwitches status={current} />
       </SettingsSection>
     </SettingsSections>
