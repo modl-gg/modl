@@ -138,6 +138,7 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, ticketsLoad, n
   return (
     <div
       ref={containerRef}
+      data-testid="punishment-entry"
       className={cn(isFocused && 'rounded-md ring-2 ring-primary')}
     >
       <div className={profileRecordClasses(canExpand)} onClick={toggleUnlessSelectingText}>

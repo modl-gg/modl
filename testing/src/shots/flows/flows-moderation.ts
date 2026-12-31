@@ -5,7 +5,7 @@ import { AUTOMOD_SUBJECT, AutomodDecisions, LiveEndpoints } from "../../lib/ai/l
 import { sleep } from "../../lib/util";
 import { APPLIED_SUSPECT, DISMISSED_SUSPECT, type AutomodSuspect } from "../automod";
 import { withAiModel } from "./flow-ai";
-import { eventually, expect, seedPlayer, visible, type Flow, type FlowContext } from "./flow-context";
+import { eventually, expect, openHistoryEntry, seedPlayer, visible, type Flow, type FlowContext } from "./flow-context";
 
 const AI_ANALYSIS_TIMEOUT_MS = 60_000;
 const ANALYSIS_POLL_MS = 500;
@@ -74,9 +74,7 @@ export const CONFIRM_AUTOMATED_MUTE: Flow = {
       expect(await awaiting(), "the automated mute does not await confirmation");
       const page = await context.page(true);
       const window = await context.openPlayerWindow(page, AI_MUTED_PLAYER);
-      await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
-      const entry = window.locator("div.rounded-lg.border", { hasText: punishmentId }).first();
-      await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+      const entry = await openHistoryEntry(context, window, punishmentId);
       await entry.getByRole("button", { name: context.t("ticket.ai.confirm"), exact: true }).click();
       await visible(page.locator("li", { hasText: context.t("ticket.aiConfirmed") }));
       await eventually(async () => jsonField((await context.api(AiEndpoints.punishment(punishmentId))).json, "automatedConfirmed") === true, "the automated mute is not confirmed");

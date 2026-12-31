@@ -153,6 +153,13 @@ export async function choosePunishmentType(context: FlowContext, form: Locator, 
   await form.page().getByRole("option", { name, exact: true }).click();
 }
 
+export async function openHistoryEntry(context: FlowContext, window: Locator, text: string): Promise<Locator> {
+  await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
+  const entry = window.getByTestId("punishment-entry").filter({ hasText: text }).first();
+  await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+  return entry;
+}
+
 export async function eventually(check: () => Promise<boolean>, message: string): Promise<void> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   while (Date.now() < deadline) {

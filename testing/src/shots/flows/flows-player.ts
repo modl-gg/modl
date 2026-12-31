@@ -4,7 +4,7 @@ import { CHAT_ABUSE_ORDINAL } from "../../lib/ai/ai-moderation-settings";
 import { Endpoints } from "../../lib/contract/contract";
 import { EXAMPLE_PLAYER } from "../../seed/dataset";
 import { expectOk } from "./flow-api";
-import { attachFile, choosePunishmentType, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, requestDuring, seedPlayer, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
+import { attachFile, choosePunishmentType, delayRequests, eventually, expect, failRequests, INSULT_REPORT, ONE_PIXEL_PNG, openHistoryEntry, requestDuring, seedPlayer, staysVisible, visible, type Flow, type FlowContext } from "./flow-context";
 
 const UPLOAD_PLAYER = seedPlayer("LapisLad");
 const RENAMED_TYPE_PLAYER = seedPlayer("JungleJim");
@@ -75,9 +75,7 @@ export const PUNISH_WITHOUT_REASON: Flow = {
     await window.getByRole("textbox", { name: context.t("punishment.staffNotes") }).fill(note);
     await applyButton(window).click();
     await eventually(async () => (await context.playerText(EXAMPLE_PLAYER.uuid)).includes(note), "the new ban is not on the player");
-    await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
-    const entry = window.locator("div.rounded-lg.border", { hasText: "Manual Ban" }).first();
-    await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+    const entry = await openHistoryEntry(context, window, "Manual Ban");
     await visible(entry.getByText(note));
   },
 };

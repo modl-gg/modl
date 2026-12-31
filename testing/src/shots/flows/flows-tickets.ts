@@ -3,7 +3,7 @@ import { Endpoints } from "../../lib/contract/contract";
 import { EXAMPLE_PLAYER } from "../../seed/dataset";
 import { sleep } from "../../lib/util";
 import { createRole, expectOk, expectTicketClosed } from "./flow-api";
-import { attachFile, choosePunishmentType, eventually, expect, INSULT_REPORT, occurrences, responseDuring, rewriteAnswers, SETTLE_MS, visible, type Flow } from "./flow-context";
+import { attachFile, choosePunishmentType, eventually, expect, INSULT_REPORT, occurrences, openHistoryEntry, responseDuring, rewriteAnswers, SETTLE_MS, visible, type Flow } from "./flow-context";
 
 const LOST_ITEMS = "Lost my items";
 const PROGRESS_LABEL = "in progress";
@@ -27,16 +27,15 @@ export const TICKET_REPLY: Flow = {
     const page = await context.page(true);
     await context.openTicket(page, id);
     const send = page.getByRole("button", { name: context.t("ticket.send") });
+    expect(await send.isDisabled(), "Send is enabled with neither text nor a file");
     await attachFile(page.getByRole("button", { name: context.t("upload.attachFiles") }), { name: attachment, mimeType: "text/plain", buffer: Buffer.from("restored items\n") });
     await visible(page.getByText(context.t("ticket.pendingFile")));
-    expect(await send.isDisabled(), "Send is enabled with an attachment and no text");
-    await page.getByRole("textbox", { name: context.t("ticket.replyLabel") }).fill(reply);
-    await eventually(async () => send.isEnabled(), "Send stays disabled after typing the reply");
+    await eventually(async () => send.isEnabled(), "Send stays disabled with a file and no text");
     await send.click();
-    await eventually(async () => {
-      const text = (await context.api(Endpoints.ticket(id))).text;
-      return text.includes(reply) && text.includes(attachment);
-    }, "the reply with its attachment is not on the ticket");
+    await eventually(async () => (await context.api(Endpoints.ticket(id))).text.includes(attachment), "the file sent without text is not on the ticket");
+    await page.getByRole("textbox", { name: context.t("ticket.replyLabel") }).fill(reply);
+    await send.click();
+    await eventually(async () => (await context.api(Endpoints.ticket(id))).text.includes(reply), "the reply is not on the ticket");
     await visible(page.getByText(reply));
     await eventually(async () => shownInMessageList(page, reply), "the new reply is scrolled out of the ticket's message list");
   },
@@ -109,9 +108,7 @@ export const LINKED_TICKETS: Flow = {
   async run(context) {
     const id = await context.ticketIdWithSubject(INSULT_REPORT);
     const window = await context.openPlayerWindow(await context.page(true), EXAMPLE_PLAYER);
-    await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
-    const entry = window.locator("div.rounded-lg.border", { hasText: "Toxic behaviour toward other players" }).first();
-    await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+    const entry = await openHistoryEntry(context, window, "Toxic behaviour toward other players");
     await entry.getByRole("button", { name: context.t("player.tabs.tickets"), exact: true }).click();
     await entry.getByRole("button", { name: context.t("player.addTicketNamed", { ticket: id }), exact: true }).click();
     await visible(entry.getByText(id));
