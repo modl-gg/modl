@@ -2,10 +2,19 @@ import { useCallback, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { navigate, useBrowserLocation } from 'wouter/use-browser-location';
 import { navigationGuard } from './navigation-guard';
 
+export type NavigationKind = 'push' | 'replace' | 'history';
+
+let latestNavigation: NavigationKind = 'push';
+
+export function latestNavigationKind(): NavigationKind {
+  return latestNavigation;
+}
+
 const PATH_ONLY: readonly string[] = [];
 
 const guardedNavigate: typeof navigate = (to, options) => {
   if (navigationGuard.intercept(to.toString(), window.location.href)) return;
+  latestNavigation = options?.replace === true ? 'replace' : 'push';
   navigate(to, options);
 };
 
@@ -16,6 +25,7 @@ export function useGuardedBrowserLocation(options?: Parameters<typeof useBrowser
 
 export function installHistoryGuard(): void {
   window.addEventListener('popstate', () => {
+    latestNavigation = 'history';
     const restored = navigationGuard.restoreTarget(window.location.href);
     if (restored !== null) window.history.pushState(restored.state, '', restored.path);
   });

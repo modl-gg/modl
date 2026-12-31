@@ -9,6 +9,7 @@ import {
   needsSecondFactorGate,
   needsSignedInProfile,
   pageOf,
+  pagePlaceOf,
   pageTitleKey,
   reachableWithoutSettings,
 } from './app-pages.ts';
@@ -71,12 +72,26 @@ await test('only pages that work without the public settings open while the sett
   const reachable = Object.keys(APP_PAGES).filter((path) => reachableWithoutSettings(path));
   assert.deepEqual(reachable, [
     '/auth/link',
-    '/setup',
-    '/setup/:step',
+    '/setup/:step?',
     '/verify/:token',
     '/replay',
     '/voice/:token',
     '/reset-password',
     '/replay/:token',
   ]);
+});
+
+await test('the place of a page follows from its path', () => {
+  assert.deepEqual(pagePlaceOf('/'), { area: 'public', level: 'home', listPage: null });
+  assert.deepEqual(pagePlaceOf('/submit-ticket/staff'), { area: 'public', level: 'page', listPage: null });
+  assert.deepEqual(pagePlaceOf('/article/rules'), { area: 'public', level: 'record', listPage: '/knowledgebase' });
+  assert.deepEqual(pagePlaceOf('/panel/settings/roles/3'), { area: 'panel', level: 'page', listPage: null });
+  assert.deepEqual(pagePlaceOf('/panel/tickets/a'), { area: 'panel', level: 'record', listPage: '/panel/tickets' });
+  for (const location of ['/setup/ai', '/panel/auth', '/auth/link', '/missing']) assert.equal(pagePlaceOf(location), null, location);
+});
+
+await test('every record of the panel and the knowledgebase names a real list page', () => {
+  const records = Object.entries(APP_PAGES).filter(([path, page]) => /:[^/?]+(\/|$)/.test(path) && (page.branch === 'panel' || page.branch === 'public'));
+  assert.ok(records.length > 0);
+  for (const [path, page] of records) assert.ok('listPage' in page && page.listPage in APP_PAGES, path);
 });

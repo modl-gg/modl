@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { Textarea } from '@/components/ui/Textarea';
-import { DepthSlide } from '@/components/ui/Slide';
+import { StepSlide } from '@/components/ui/Slide';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import type { ProfileLoad } from '@/features/player/profile/use-player-profile';
@@ -569,16 +569,16 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
 
   if (!currentPunishmentType) {
     return (
-      <DepthSlide depth={0} className="space-y-4">
+      <StepSlide step={0} className="space-y-4">
         {punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
-      </DepthSlide>
+      </StepSlide>
     );
   }
 
   const punishmentDescription = describePunishment(currentPunishmentType, appliedSelection, getSelectedSeverityPreview(), t);
 
   return (
-    <DepthSlide depth={1} className="space-y-4">
+    <StepSlide step={1} className="space-y-4">
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -615,7 +615,7 @@ const PunishmentSteps: React.FC<PlayerPunishmentProps> = ({
           {t('punishment.offlineTimerNotice')}
         </p>
       )}
-    </DepthSlide>
+    </StepSlide>
   );
 };
 

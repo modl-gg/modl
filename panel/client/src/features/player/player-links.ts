@@ -8,11 +8,6 @@ export function playerPagePath(playerId: string, punishmentId = ''): string {
   return punishmentId === '' ? path : `${path}?${new URLSearchParams({ [PUNISHMENT_PARAM]: punishmentId }).toString()}`;
 }
 
-export function lookupDepth(path: string): number | null {
-  if (path === LOOKUP_PATH) return 0;
-  return path.startsWith(PLAYER_PAGE_PREFIX) ? 1 : null;
-}
-
 export type PlayerOpenTarget = { readonly kind: 'window' } | { readonly kind: 'page'; readonly path: string };
 
 const WINDOW_TARGET: PlayerOpenTarget = { kind: 'window' };

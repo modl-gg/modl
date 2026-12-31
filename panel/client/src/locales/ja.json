@@ -20,6 +20,7 @@
     "confirm": "確認",
     "reason": "理由",
     "back": "戻る",
+    "backToHome": "ホームに戻る",
     "reset": "リセット",
     "copied": "コピーしました",
     "none": "なし",
@@ -3068,7 +3069,6 @@
     "loading": "記事を読み込み中...",
     "error": "エラー: {{message}}",
     "notFound": "記事が見つかりません。",
-    "backToHome": "ホームに戻る",
     "lastUpdated": "最終更新日：{{date}}",
     "loadFailed": "記事を読み込めませんでした。"
   },

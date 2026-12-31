@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HomeLink } from '@/app/HomeLink';
 import { useLocation } from 'wouter';
 import { AppealForm } from '@/features/appeal/AppealForm';
 import { ExistingAppealCard } from '@/features/appeal/ExistingAppealCard';
@@ -86,37 +87,40 @@ const AppealsPage = () => {
 
   return (
     <div className="min-h-screen p-4 sm:p-6">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <h1 data-modl="page-title" className="text-xl font-semibold">{t('appeals.title')}</h1>
+      <div className="max-w-2xl mx-auto">
+        <HomeLink />
+        <div className="space-y-6">
+          <h1 data-modl="page-title" className="text-xl font-semibold">{t('appeals.title')}</h1>
 
-        <PunishmentLookup
-          failure={lookupFailure}
-          found={found !== null}
-          isLoading={isLoading}
-          onEdit={() => { setLookupFailure(null); }}
-          onLookUp={lookUp}
-        />
-
-        {found !== null && <PunishmentSummary info={found.info} />}
-
-        {existingAppeal !== null && <ExistingAppealCard appeal={existingAppeal} />}
-
-        {found?.offersForm === true && (
-          <AppealForm
-            key={found.lookup}
-            info={found.info}
-            initialEmail={email}
-            onEmailChange={setEmail}
-            onCreated={(publicUrl) => {
-              setFound({ ...found, offersForm: false });
-              openCreatedAppeal(found.info.id, publicUrl);
-            }}
-            onPunishmentEnded={() => {
-              setFound({ ...found, offersForm: false });
-              explainEnded();
-            }}
+          <PunishmentLookup
+            failure={lookupFailure}
+            found={found !== null}
+            isLoading={isLoading}
+            onEdit={() => { setLookupFailure(null); }}
+            onLookUp={lookUp}
           />
-        )}
+
+          {found !== null && <PunishmentSummary info={found.info} />}
+
+          {existingAppeal !== null && <ExistingAppealCard appeal={existingAppeal} />}
+
+          {found?.offersForm === true && (
+            <AppealForm
+              key={found.lookup}
+              info={found.info}
+              initialEmail={email}
+              onEmailChange={setEmail}
+              onCreated={(publicUrl) => {
+                setFound({ ...found, offersForm: false });
+                openCreatedAppeal(found.info.id, publicUrl);
+              }}
+              onPunishmentEnded={() => {
+                setFound({ ...found, offersForm: false });
+                explainEnded();
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

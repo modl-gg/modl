@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { HomeLink } from '@/app/HomeLink';
 import PageContainer from '@/components/ui/PageContainer';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -81,27 +82,30 @@ export default function ModerationProcessingPage() {
 
   return (
     <PageContainer>
-      <article className="mx-auto max-w-3xl space-y-8">
-        <h1 data-modl="page-title" className="text-xl font-semibold">{t('privacy.title')}</h1>
-        {processing.isPending && (
-          <div className="flex justify-center py-16" role="status" aria-label={t('privacy.loading')}>
-            <LoadingSpinner className="h-6 w-6 text-primary" />
-          </div>
-        )}
-        {processing.isError && <LoadFailure message={t('privacy.loadFailed')} onRetry={() => { void processing.refetch(); }} />}
-        {processing.data !== undefined && (
-          <>
-            <section className="space-y-3">
-              <h2 className="text-base font-semibold">{t('privacy.chat.title')}</h2>
-              <ChatFacts facts={processing.data} />
-            </section>
-            <section className="space-y-3">
-              <h2 className="text-base font-semibold">{t('privacy.voice.title')}</h2>
-              <VoiceFacts facts={processing.data} />
-            </section>
-          </>
-        )}
-      </article>
+      <div className="mx-auto max-w-3xl">
+        <HomeLink />
+        <article className="space-y-8">
+          <h1 data-modl="page-title" className="text-xl font-semibold">{t('privacy.title')}</h1>
+          {processing.isPending && (
+            <div className="flex justify-center py-16" role="status" aria-label={t('privacy.loading')}>
+              <LoadingSpinner className="h-6 w-6 text-primary" />
+            </div>
+          )}
+          {processing.isError && <LoadFailure message={t('privacy.loadFailed')} onRetry={() => { void processing.refetch(); }} />}
+          {processing.data !== undefined && (
+            <>
+              <section className="space-y-3">
+                <h2 className="text-base font-semibold">{t('privacy.chat.title')}</h2>
+                <ChatFacts facts={processing.data} />
+              </section>
+              <section className="space-y-3">
+                <h2 className="text-base font-semibold">{t('privacy.voice.title')}</h2>
+                <VoiceFacts facts={processing.data} />
+              </section>
+            </>
+          )}
+        </article>
+      </div>
     </PageContainer>
   );
 }

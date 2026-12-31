@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HomeLink } from '@/app/HomeLink';
 import { useParams } from 'wouter';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -190,7 +191,10 @@ const PlayerTicket = () => {
   if (!ticketData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
-        <Notice variant="error" title={t('playerTicket.notFound')} className="max-w-md">{t('playerTicket.notFoundDesc')}</Notice>
+        <div className="max-w-md">
+          <HomeLink />
+          <Notice variant="error" title={t('playerTicket.notFound')}>{t('playerTicket.notFoundDesc')}</Notice>
+        </div>
       </div>
     );
   }
@@ -237,53 +241,56 @@ const PlayerTicket = () => {
 
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <Card data-modl="ticket-verification" className="w-full max-w-md shadow-card">
-          <CardHeader>
-            <CardTitle>{t('playerTicket.verificationRequired')}</CardTitle>
-            {ticketData.emailHint && (
-              <CardDescription>
-                {t('playerTicket.verificationRequiredDesc')}
-              </CardDescription>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {!ticketData.emailHint ? (
-              <PrivateRecordNotice />
-            ) : !codeSent ? (
-              <Button data-modl="submit-button" onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
-                {requestVerificationMutation.isPending ? (
-                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.sending')}</>
-                ) : (
-                  t('playerTicket.sendVerificationCode')
-                )}
-              </Button>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="verificationCode">{t('playerTicket.enterCode', { email: verificationEmailHint || ticketData.emailHint })}</Label>
-                  <EmailCodeInput
-                    id="verificationCode"
-                    placeholder={t('playerTicket.codePlaceholder')}
-                    value={verificationCode}
-                    onChange={setVerificationCode}
-                    codeLength={codeLength}
-                    className="text-center text-lg"
-                  />
-                </div>
-                <Button data-modl="submit-button" onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
-                  {verifyCodeMutation.isPending ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.verifying')}</>
+        <div className="w-full max-w-md">
+          <HomeLink />
+          <Card data-modl="ticket-verification" className="shadow-card">
+            <CardHeader>
+              <CardTitle>{t('playerTicket.verificationRequired')}</CardTitle>
+              {ticketData.emailHint && (
+                <CardDescription>
+                  {t('playerTicket.verificationRequiredDesc')}
+                </CardDescription>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!ticketData.emailHint ? (
+                <PrivateRecordNotice />
+              ) : !codeSent ? (
+                <Button data-modl="submit-button" onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
+                  {requestVerificationMutation.isPending ? (
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.sending')}</>
                   ) : (
-                    t('playerTicket.verifyCode')
+                    t('playerTicket.sendVerificationCode')
                   )}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
-                  {t('playerTicket.resendCode')}
-                </Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="verificationCode">{t('playerTicket.enterCode', { email: verificationEmailHint || ticketData.emailHint })}</Label>
+                    <EmailCodeInput
+                      id="verificationCode"
+                      placeholder={t('playerTicket.codePlaceholder')}
+                      value={verificationCode}
+                      onChange={setVerificationCode}
+                      codeLength={codeLength}
+                      className="text-center text-lg"
+                    />
+                  </div>
+                  <Button data-modl="submit-button" onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
+                    {verifyCodeMutation.isPending ? (
+                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.verifying')}</>
+                    ) : (
+                      t('playerTicket.verifyCode')
+                    )}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleRequestCode} disabled={requestVerificationMutation.isPending} className="w-full">
+                    {t('playerTicket.resendCode')}
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -430,6 +437,7 @@ const PlayerTicket = () => {
   return (
       <div className="min-h-screen p-6">
         <div className="max-w-5xl mx-auto">
+        <HomeLink />
         {!ticketData.emailAuthEnabled && (
           <Notice variant="warning" className="mb-6">
             {t('submitTicket.securityNoticeDesc')}

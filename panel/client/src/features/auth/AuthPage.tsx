@@ -22,6 +22,7 @@ import { apiErrorCode } from '@/api/http-error';
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { StepSlide } from "@/components/ui/Slide";
 import {
   Form,
   FormControl,
@@ -42,7 +43,8 @@ interface LoginFormValues {
   code: string;
 }
 
-type LoginStep = 'email' | 'verification';
+const LOGIN_STEPS = ['email', 'verification'] as const;
+type LoginStep = (typeof LOGIN_STEPS)[number];
 
 const AuthPage = () => {
   const [, setLocation] = useLocation();
@@ -295,6 +297,7 @@ const AuthPage = () => {
   );
 
   const openPanel = () => setLocation(landingPath);
+  const signInStep = challenge ? 2 : LOGIN_STEPS.indexOf(loginStep);
   const signInContent = challenge ? (
     <SecondFactorChallenge key={challenge.challenge} challenge={challenge} onSignedIn={openPanel} />
   ) : publicSettings?.signInMethod === 'password' ? (
@@ -315,7 +318,9 @@ const AuthPage = () => {
                   {t('auth.notSetUpDesc')}
                 </Notice>
               ) : (
-                signInContent
+                <div className="-mx-6 overflow-x-clip px-6">
+                  <StepSlide step={signInStep}>{signInContent}</StepSlide>
+                </div>
               )}
               {setupPhase === 'owner-sign-in' && (
                 <Notice variant="info" title={t('auth.ownerSignInTitle')}>

@@ -63,6 +63,10 @@ export function stepPosition(step: SetupStepId): number {
   return SETUP_CODE_POSITION + SETUP_STEP_IDS.indexOf(step) + 1;
 }
 
+export function screenPosition(screen: SetupScreen): number {
+  return screen === SETUP_CODE_SCREEN ? SETUP_CODE_POSITION : stepPosition(screen);
+}
+
 export function reachableStep(requested: SetupStepId, progress: readonly SetupStepProgress[]): SetupStepId {
   const open = firstPendingStep(progress);
   if (open === null) return requested;

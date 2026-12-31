@@ -11,7 +11,9 @@ import { useHomepageEnabled, usePublicSettings } from "@/app/use-public-settings
 import { useLanguagePreference } from "@/app/use-language-preference";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { PageLoader } from "@/components/ui/PageLoader";
-import { PublicMain } from "@/app/shell/PublicMain";
+import { PageSlide } from "@/app/shell/PageSlide";
+import { PageTrailProvider } from "@/app/shell/PageTrail";
+import { FILLS_ABOVE_LINK_CLASSES, PublicMain } from "@/app/shell/PublicMain";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import {
@@ -31,18 +33,14 @@ const SecondFactorGate = lazy(async () => ({ default: (await import("@/features/
 const RealtimeProvider = lazy(async () => ({ default: (await import("@/api/realtime/RealtimeProvider")).RealtimeProvider }));
 const NotFound = lazy(async () => import("@/app/NotFoundPage"));
 const AuthPage = lazy(async () => import("@/features/auth/AuthPage"));
-const SetupPage = lazy(async () => import("@/features/setup/SetupPage"));
-const SubmitTicketPage = lazy(async () => import("@/features/ticket/public/SubmitTicketPage"));
 
 const STANDALONE_PAGES: Readonly<Record<PagePathOf<"standalone">, ComponentType>> = {
   "/auth": AuthPage,
   "/panel/auth": AuthPage,
   "/auth/link": lazy(async () => import("@/features/auth/AuthLinkPage")),
-  "/setup": SetupPage,
-  "/setup/:step": SetupPage,
+  "/setup/:step?": lazy(async () => import("@/features/setup/SetupPage")),
   "/appeal": lazy(async () => import("@/features/appeal/AppealsPage")),
-  "/submit-ticket": SubmitTicketPage,
-  "/submit-ticket/:type": SubmitTicketPage,
+  "/submit-ticket/:type?": lazy(async () => import("@/features/ticket/public/SubmitTicketPage")),
   "/ticket/:id": lazy(async () => import("@/features/ticket/public/PlayerTicketPage")),
   "/accept-invitation": lazy(async () => import("@/features/auth/invitation/AcceptInvitationPage")),
   "/upload-evidence/:token": lazy(async () => import("@/features/punishment/evidence/UploadEvidencePage")),
@@ -95,7 +93,9 @@ function PublicPages({ pages }: { pages: Readonly<Record<string, ComponentType>>
     <PublicMain>
       <ErrorBoundary resetKey={location}>
         <Suspense fallback={<PageLoader />}>
-          <PageSwitch pages={pages} />
+          <PageSlide className={FILLS_ABOVE_LINK_CLASSES}>
+            <PageSwitch pages={pages} />
+          </PageSlide>
         </Suspense>
       </ErrorBoundary>
     </PublicMain>
@@ -208,7 +208,9 @@ function AppContent() {
     <>
       {user !== null && <Realtime identity={user.identity} />}
       <Toaster />
-      <Router />
+      <PageTrailProvider>
+        <Router />
+      </PageTrailProvider>
     </>
   );
 }

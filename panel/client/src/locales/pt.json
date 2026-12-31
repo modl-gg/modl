@@ -20,6 +20,7 @@
     "confirm": "Confirmar",
     "reason": "Motivo",
     "back": "Voltar",
+    "backToHome": "Voltar para o Início",
     "reset": "Redefinir",
     "copied": "Copiado",
     "none": "Nenhum",
@@ -3076,7 +3077,6 @@
     "loading": "Carregando artigo...",
     "error": "Erro: {{message}}",
     "notFound": "Artigo não encontrado.",
-    "backToHome": "Voltar para o Início",
     "lastUpdated": "Última atualização: {{date}}",
     "loadFailed": "Não foi possível carregar o artigo."
   },

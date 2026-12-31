@@ -1,12 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRoute, Link } from 'wouter';
+import { useRoute } from 'wouter';
 import PageContainer from '@/components/ui/PageContainer';
 import ArticleDisplay from '@/features/knowledgebase/ArticleDisplay';
 import { usePublicKnowledgebaseArticle } from '@/features/knowledgebase/knowledgebase';
 import { usePageName } from '@/lib/navigation/use-page-name';
-import { useHomepageEnabled } from '@/app/use-public-settings';
-import { PUBLIC_HOME_PATH } from '@/app/routes/home-path';
+import { HomeLink } from '@/app/HomeLink';
 import { describeError } from '@/api/http-error';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -15,7 +14,6 @@ const ArticleDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const [, params] = useRoute("/article/:articleSlug");
   const articleQuery = usePublicKnowledgebaseArticle(params?.articleSlug);
-  const homepageEnabled = useHomepageEnabled();
   usePageName(articleQuery.data?.title ?? null);
 
   if (articleQuery.isPending) {
@@ -45,12 +43,7 @@ const ArticleDetailPage: React.FC = () => {
   return (
     <PageContainer>
       <div className="mx-auto max-w-3xl">
-        {homepageEnabled && (
-          <div className="mb-6">
-            <Link data-modl="back-link" href={PUBLIC_HOME_PATH} className="text-sm text-muted-foreground hover:text-foreground hover:underline">{t('article.backToHome')}</Link>
-          </div>
-        )}
-
+        <HomeLink />
         <ArticleDisplay title={article.title} content={article.content} updatedAt={article.updatedAt} />
       </div>
     </PageContainer>

@@ -86,7 +86,7 @@ The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`,
 | `kb-category` | category section | knowledgebase |
 | `kb-category-title` | category title | knowledgebase |
 | `kb-category-description` | category text | knowledgebase |
-| `back-link` | link back to the homepage, absent while the homepage is off | article |
+| `back-link` | link back to the homepage, absent while the homepage is off | knowledgebase, article, appeal, submit-ticket, ticket, privacy |
 | `article` | article | article |
 | `article-title` | article title | article |
 | `article-updated` | last updated date | article |

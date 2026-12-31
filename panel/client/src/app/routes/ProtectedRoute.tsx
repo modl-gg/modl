@@ -1,6 +1,7 @@
 import { Redirect, Route, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/app/session/use-auth";
 import { useHomePath } from "@/app/routes/use-home-path";
+import { PageSlide } from "@/app/shell/PageSlide";
 import { Loader2 } from "lucide-react";
 import { PANEL_HOME_PATH, PANEL_SIGN_IN_PATH, readReturnPath, signInPathReturningTo } from "@/lib/navigation/return-path";
 
@@ -30,7 +31,7 @@ export function ProtectedRoute({ path, component: Component }: ProtectedRoutePro
           return <Redirect to={signInPathReturningTo(signInPath, search ? `${location}?${search}` : location)} />;
         }
 
-        return <Component {...params} />;
+        return <PageSlide><Component {...params} /></PageSlide>;
       }}
     </Route>
   );

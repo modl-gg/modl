@@ -20,6 +20,7 @@
     "confirm": "Bestätigen",
     "reason": "Grund",
     "back": "Zurück",
+    "backToHome": "Zurück zur Startseite",
     "reset": "Zurücksetzen",
     "copied": "Kopiert",
     "none": "Keine",
@@ -3068,7 +3069,6 @@
     "loading": "Artikel wird geladen...",
     "error": "Fehler: {{message}}",
     "notFound": "Artikel nicht gefunden.",
-    "backToHome": "Zurück zur Startseite",
     "lastUpdated": "Zuletzt aktualisiert: {{date}}",
     "loadFailed": "Artikel konnte nicht geladen werden."
   },

@@ -1,8 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { use, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '@/app/BrandLogo';
+import { StepSlide } from '@/components/ui/Slide';
 import { WikiHelpLink } from '@/components/ui/WikiHelpLink';
-import type { SetupScreen } from '@/features/setup/setup-steps';
+import { LastSetupScreenContext } from '@/features/setup/setup-slide';
+import { screenPosition, type SetupScreen } from '@/features/setup/setup-steps';
 import type { WikiLink } from '@/lib/wiki-links';
 import { SetupPosition } from './SetupPosition';
 import { SETUP_TITLE_ID } from './setup-title';
@@ -19,6 +21,7 @@ interface SetupShellProps {
 
 export function SetupShell({ screen, title, help, intro, stepper, footer, children }: SetupShellProps) {
   const { t } = useTranslation();
+  const lastScreenRef = use(LastSetupScreenContext);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -39,14 +42,16 @@ export function SetupShell({ screen, title, help, intro, stepper, footer, childr
         <div className="hidden md:block">{stepper}</div>
         <div className="flex min-w-0 flex-col">
           <SetupPosition screen={screen} />
-          <div className="flex items-center gap-1">
-            <h1 id={SETUP_TITLE_ID} ref={headingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight focus:outline-hidden">{title}</h1>
-            {help !== undefined && <WikiHelpLink link={help} />}
-          </div>
-          <div className="mt-2 max-w-2xl space-y-3 text-sm text-muted-foreground">
-            {intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-          </div>
-          <div className="mt-6 flex-1">{children}</div>
+          <StepSlide step={screenPosition(screen)} lastStepRef={lastScreenRef} className="flex flex-1 flex-col">
+            <div className="flex items-center gap-1">
+              <h1 id={SETUP_TITLE_ID} ref={headingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight focus:outline-hidden">{title}</h1>
+              {help !== undefined && <WikiHelpLink link={help} />}
+            </div>
+            <div className="mt-2 max-w-2xl space-y-3 text-sm text-muted-foreground">
+              {intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+            <div className="mt-6 flex-1">{children}</div>
+          </StepSlide>
           {footer !== null && <div className="sticky bottom-0 -mx-4 mt-8 border-t bg-background/95 px-4 py-3 backdrop-blur">{footer}</div>}
         </div>
       </div>

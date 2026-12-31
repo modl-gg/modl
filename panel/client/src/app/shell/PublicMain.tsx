@@ -13,7 +13,7 @@ import {
 import { publicThemeRules } from '@/features/public-theme/public-theme';
 import { publicPageOf, type PublicPageId } from '@/app/routes/routes';
 
-const SCREEN_PAGES_FILL_ABOVE_LINK = '[&>.min-h-screen]:min-h-0 [&>.min-h-screen]:flex-1';
+export const FILLS_ABOVE_LINK_CLASSES = 'flex flex-1 flex-col [&>.min-h-screen]:min-h-0 [&>.min-h-screen]:flex-1';
 
 function ThemedPublicMain({ page, children }: { page: PublicPageId; children: ReactNode }) {
   const theme = usePublicTheme();
@@ -28,7 +28,7 @@ function ThemedPublicMain({ page, children }: { page: PublicPageId; children: Re
 
   return (
     <main data-modl="page" data-modl-page={page} className="flex min-h-dvh flex-col bg-background">
-      <div className={`flex flex-1 flex-col ${SCREEN_PAGES_FILL_ABOVE_LINK}`}>
+      <div className={FILLS_ABOVE_LINK_CLASSES}>
         <PublicFooterSlotProvider slot={footerSlot}>{children}</PublicFooterSlotProvider>
       </div>
       <footer data-modl="footer">
@@ -47,7 +47,7 @@ export function PublicMain({ children }: { children: ReactNode }) {
   }
   return (
     <main className="flex min-h-dvh flex-col bg-background">
-      <div className={`flex flex-1 flex-col ${SCREEN_PAGES_FILL_ABOVE_LINK}`}>{children}</div>
+      <div className={FILLS_ABOVE_LINK_CLASSES}>{children}</div>
       <PageEndSourceCodeLink />
     </main>
   );

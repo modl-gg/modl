@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { SetupPhaseId } from '@/features/setup/setup';
 import { SETUP_CODE_SCREEN } from '@/features/setup/setup-steps';
+import { StepSlide } from '@/components/ui/Slide';
 import { SetupShell } from './SetupShell';
 import { SetupStepper } from './SetupStepper';
 import { setupCodeIntroKey } from './setup-title';
@@ -13,10 +14,11 @@ export const SETUP_CODE_FORM_ID = 'setup-code-form';
 interface SetupCodeScreenProps {
   phase: SetupPhaseId;
   submit: ReactNode;
+  step?: number;
   children: ReactNode;
 }
 
-export function SetupCodeScreen({ phase, submit, children }: SetupCodeScreenProps) {
+export function SetupCodeScreen({ phase, submit, step = 0, children }: SetupCodeScreenProps) {
   const { t } = useTranslation();
   return (
     <SetupShell
@@ -26,7 +28,7 @@ export function SetupCodeScreen({ phase, submit, children }: SetupCodeScreenProp
       stepper={<SetupStepper progress={[]} current={SETUP_CODE_SCREEN} />}
       footer={submit}
     >
-      <div className="max-w-md">{children}</div>
+      <StepSlide step={step} className="max-w-md">{children}</StepSlide>
     </SetupShell>
   );
 }

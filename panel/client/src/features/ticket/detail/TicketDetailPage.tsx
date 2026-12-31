@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import PageContainer from '@/components/ui/PageContainer';
-import { PageSlide } from '@/components/ui/Slide';
 import { AppealPunishmentCard } from '@/features/ticket/detail/AppealPunishmentCard';
 import { AutomodEpisodes } from '@/features/ticket/detail/AutomodEpisodes';
 import { TicketAiAnalysis } from '@/features/ticket/detail/TicketAiAnalysis';
@@ -21,13 +20,11 @@ import { useQuickActions } from '@/features/ticket/detail/use-quick-actions';
 import { useTicketReopen } from '@/features/ticket/detail/use-ticket-reopen';
 import { useTicketReply } from '@/features/ticket/detail/use-ticket-reply';
 import {
-  TICKETS_PAGE_PATH,
   messageIdentityKey,
   ticketCategoryOf,
   ticketIdOfRouteSegment,
   ticketMessagesOf,
   ticketOpenStateOf,
-  ticketsDepth,
 } from '@/features/ticket/ticket-view';
 import { Button } from '@/components/ui/Button';
 import { CopyField } from '@/components/ui/CopyButton';
@@ -223,7 +220,7 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
   );
 }
 
-function TicketDetail() {
+const TicketDetail = () => {
   const { t } = useTranslation();
   const [path, setLocation] = useLocation();
   const ticketId = ticketIdOfPath(path);
@@ -234,7 +231,7 @@ function TicketDetail() {
       window.history.back();
       return;
     }
-    setLocation(TICKETS_PAGE_PATH);
+    setLocation('/panel/tickets');
   };
 
   useEffect(() => {
@@ -282,8 +279,6 @@ function TicketDetail() {
       </PageContainer>
     </TooltipProvider>
   );
-}
+};
 
-const TicketDetailPage = () => <PageSlide depthOf={ticketsDepth}><TicketDetail /></PageSlide>;
-
-export default TicketDetailPage;
+export default TicketDetail;

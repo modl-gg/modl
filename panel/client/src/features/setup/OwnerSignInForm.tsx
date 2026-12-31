@@ -45,7 +45,7 @@ export function OwnerSignInForm() {
 
   if (challenge) {
     return (
-      <SetupCodeScreen phase="owner-sign-in" submit={null}>
+      <SetupCodeScreen phase="owner-sign-in" submit={null} step={1}>
         <SecondFactorChallenge challenge={challenge} onSignedIn={continueSetup} />
       </SetupCodeScreen>
     );

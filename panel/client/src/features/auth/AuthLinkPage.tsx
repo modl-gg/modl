@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { SignInBrand } from '@/app/BrandLogo';
+import { StepSlide } from '@/components/ui/Slide';
 import { Notice } from '@/components/ui/Notice';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SecondFactorChallenge } from '@/features/auth/second-factor/SecondFactorChallenge';
@@ -64,38 +65,40 @@ function LoginLink({ token }: { token: string }) {
             <CardTitle>{t('pages.authLink.title')}</CardTitle>
             {state === 'confirm' && <CardDescription>{t('pages.authLink.confirmDesc')}</CardDescription>}
           </CardHeader>
-          <CardContent>
-            {failure ? (
-              <div className="space-y-4">
-                <Notice variant="error" title={t(failure.title)} announce>
-                  {t(failure.description)}
-                </Notice>
-                {canRetry && (
-                  <Button type="button" className="w-full" onClick={() => { void signIn(token); }} disabled={isConsumingLink}>
-                    {t('common.retry')}
+          <CardContent className="overflow-x-clip">
+            <StepSlide step={state === 'second-factor' ? 1 : 0}>
+              {failure ? (
+                <div className="space-y-4">
+                  <Notice variant="error" title={t(failure.title)} announce>
+                    {t(failure.description)}
+                  </Notice>
+                  {canRetry && (
+                    <Button type="button" className="w-full" onClick={() => { void signIn(token); }} disabled={isConsumingLink}>
+                      {t('common.retry')}
+                    </Button>
+                  )}
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
+                    {t('pages.authLink.signInAnotherWay')}
                   </Button>
-                )}
-                <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
-                  {t('pages.authLink.signInAnotherWay')}
+                </div>
+              ) : state === 'second-factor' ? (
+                challenge ? (
+                  <SecondFactorChallenge challenge={challenge} onSignedIn={() => navigate('/panel')} />
+                ) : (
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
+                    {t('pages.authLink.signInAnotherWay')}
+                  </Button>
+                )
+              ) : state === 'confirm' ? (
+                <Button type="button" className="w-full" onClick={() => { void signIn(token); }}>
+                  {t('pages.authLink.confirm')}
                 </Button>
-              </div>
-            ) : state === 'second-factor' ? (
-              challenge ? (
-                <SecondFactorChallenge challenge={challenge} onSignedIn={() => navigate('/panel')} />
               ) : (
-                <Button type="button" variant="secondary" className="w-full" onClick={() => navigate('/panel/auth')}>
-                  {t('pages.authLink.signInAnotherWay')}
-                </Button>
-              )
-            ) : state === 'confirm' ? (
-              <Button type="button" className="w-full" onClick={() => { void signIn(token); }}>
-                {t('pages.authLink.confirm')}
-              </Button>
-            ) : (
-              <div className="flex justify-center py-6">
-                <LoadingSpinner className="h-6 w-6 text-primary" label={t('pages.authLink.signingIn')} />
-              </div>
-            )}
+                <div className="flex justify-center py-6">
+                  <LoadingSpinner className="h-6 w-6 text-primary" label={t('pages.authLink.signingIn')} />
+                </div>
+              )}
+            </StepSlide>
           </CardContent>
         </Card>
       </div>

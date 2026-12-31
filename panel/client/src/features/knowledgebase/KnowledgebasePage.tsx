@@ -5,6 +5,7 @@ import SearchBar from '@/features/knowledgebase/SearchBar';
 import CategoryDisplay from '@/features/knowledgebase/CategoryDisplay';
 import PageContainer from '@/components/ui/PageContainer';
 import { useTranslation } from 'react-i18next';
+import { HomeLink } from '@/app/HomeLink';
 import {
   MIN_KNOWLEDGEBASE_SEARCH_LENGTH,
   usePublicKnowledgebaseCategories,
@@ -55,54 +56,57 @@ const KnowledgebasePage: React.FC = () => {
 
   return (
     <PageContainer>
-      <div className="mx-auto max-w-3xl space-y-8">
-        <div className="space-y-4">
-          <h1 data-modl="page-title" className="text-xl font-semibold">{t('pages.knowledgebase.title')}</h1>
-          <SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
-        </div>
-
-        {isSearching && (
-          <div className="flex justify-center py-8" role="status" aria-label={t('home.searching')}>
-            <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
+      <div className="mx-auto max-w-3xl">
+        <HomeLink />
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <h1 data-modl="page-title" className="text-xl font-semibold">{t('pages.knowledgebase.title')}</h1>
+            <SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
           </div>
-        )}
 
-        {isSearchActive && !isSearching && searchResults.length > 0 && (
-          <section className="space-y-2">
-            <h2 className="text-base font-semibold">{t('pages.knowledgebase.searchResults')}</h2>
-            <ul data-modl="article-list" className="space-y-1">
-              {searchResults.map(article => (
-                <li key={article.id}>
-                  <Link data-modl="article-link" href={articlePath(article.slug)} className="text-sm text-primary hover:underline">
-                    {article.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          {isSearching && (
+            <div className="flex justify-center py-8" role="status" aria-label={t('home.searching')}>
+              <LoadingSpinner className="h-5 w-5 text-muted-foreground" />
+            </div>
+          )}
 
-        {searchFailed && !isSearching && (
-          <LoadFailure message={t('search.failed')} onRetry={() => { void searchQuery.refetch(); }} />
-        )}
+          {isSearchActive && !isSearching && searchResults.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold">{t('pages.knowledgebase.searchResults')}</h2>
+              <ul data-modl="article-list" className="space-y-1">
+                {searchResults.map(article => (
+                  <li key={article.id}>
+                    <Link data-modl="article-link" href={articlePath(article.slug)} className="text-sm text-primary hover:underline">
+                      {article.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        {isSearchActive && !isSearching && !searchFailed && searchResults.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.knowledgebase.noArticlesFound', { searchTerm })}</p>
-        )}
+          {searchFailed && !isSearching && (
+            <LoadFailure message={t('search.failed')} onRetry={() => { void searchQuery.refetch(); }} />
+          )}
 
-        {!isSearchActive && categories.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.knowledgebase.noCategories')}</p>
-        )}
+          {isSearchActive && !isSearching && !searchFailed && searchResults.length === 0 && (
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.knowledgebase.noArticlesFound', { searchTerm })}</p>
+          )}
 
-        {!isSearchActive && categories.map(category => (
-          <CategoryDisplay
-            key={category.id}
-            name={category.name}
-            slug={category.slug}
-            description={category.description}
-            articles={category.articles}
-          />
-        ))}
+          {!isSearchActive && categories.length === 0 && (
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('pages.knowledgebase.noCategories')}</p>
+          )}
+
+          {!isSearchActive && categories.map(category => (
+            <CategoryDisplay
+              key={category.id}
+              name={category.name}
+              slug={category.slug}
+              description={category.description}
+              articles={category.articles}
+            />
+          ))}
+        </div>
       </div>
     </PageContainer>
   );

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HomeLink } from '@/app/HomeLink';
 import { useLocation, useParams } from 'wouter';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { toInAppPath } from '@/lib/utils';
-import { DepthSlide } from '@/components/ui/Slide';
+import { StepSlide } from '@/components/ui/Slide';
 import { Button } from "@/components/ui/Button";
 import {
   Card,
@@ -260,8 +261,9 @@ const SubmitTicketPage = () => {
   if (effectiveType !== undefined) {
 
     return (
-      <DepthSlide depth={1} className="min-h-screen p-6">
+      <StepSlide step={1} className="min-h-screen p-6">
         <div className="max-w-5xl mx-auto">
+          <HomeLink />
           <Card data-modl="form-card" className="mb-6 shadow-card">
             <CardHeader>
               {selectedType !== null && (
@@ -282,31 +284,34 @@ const SubmitTicketPage = () => {
             </CardContent>
           </Card>
         </div>
-      </DepthSlide>
+      </StepSlide>
     );
   }
 
   return (
-    <DepthSlide depth={0} className="min-h-screen flex items-center justify-center p-4">
-      <Card data-modl="ticket-types" className="w-full max-w-lg shadow-card">
-        <CardHeader>
-          <CardTitle>{t('submitTicket.submitATicket')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {ticketTypes.map((type) => (
-            <Button
-              data-modl="ticket-type"
-              key={type.id}
-              variant="secondary"
-              onClick={() => setSelectedType(type.id)}
-              className="w-full justify-start"
-            >
-              {type.label}
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-    </DepthSlide>
+    <StepSlide step={0} className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-lg">
+        <HomeLink />
+        <Card data-modl="ticket-types" className="shadow-card">
+          <CardHeader>
+            <CardTitle>{t('submitTicket.submitATicket')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {ticketTypes.map((type) => (
+              <Button
+                data-modl="ticket-type"
+                key={type.id}
+                variant="secondary"
+                onClick={() => setSelectedType(type.id)}
+                className="w-full justify-start"
+              >
+                {type.label}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    </StepSlide>
   );
 };
 

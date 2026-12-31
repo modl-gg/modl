@@ -20,6 +20,7 @@
     "confirm": "Bevestigen",
     "reason": "Reden",
     "back": "Terug",
+    "backToHome": "Terug naar home",
     "reset": "Herstellen",
     "copied": "Gekopieerd",
     "none": "Geen",
@@ -3068,7 +3069,6 @@
     "loading": "Artikel laden...",
     "error": "Fout: {{message}}",
     "notFound": "Artikel niet gevonden.",
-    "backToHome": "Terug naar home",
     "lastUpdated": "Laatst bijgewerkt: {{date}}",
     "loadFailed": "Artikel kon niet worden geladen."
   },

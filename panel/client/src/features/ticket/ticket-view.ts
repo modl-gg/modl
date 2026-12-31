@@ -1,4 +1,3 @@
-import { depthUnder } from '@/lib/navigation/page-depth';
 import { isClosedTicketStatus } from '@/features/ticket/ticket-enums';
 import { ticketCategoryOfId, type TicketCategory } from '@/features/ticket/ticket-categories';
 import type { PanelTicket, PanelTicketReply, TicketAttachment } from '@/features/ticket/tickets';
@@ -53,9 +52,6 @@ export function messageIdentityKey(message: TicketMessageView): string {
   return message.id || `${String(message.created)}|${message.sender}`;
 }
 
-export const TICKETS_PAGE_PATH = '/panel/tickets';
-export const ticketsDepth = depthUnder(TICKETS_PAGE_PATH);
-
 const URL_SAFE_ID_PREFIX = 'ID-';
 const TICKET_ID_PREFIX = '#';
 
@@ -64,6 +60,6 @@ export function ticketIdOfRouteSegment(segment: string): string {
 }
 
 export function ticketRoutePath(ticketId: string): string {
-  return `${TICKETS_PAGE_PATH}/${encodeURIComponent(ticketId.replace(TICKET_ID_PREFIX, URL_SAFE_ID_PREFIX))}`;
+  return `/panel/tickets/${encodeURIComponent(ticketId.replace(TICKET_ID_PREFIX, URL_SAFE_ID_PREFIX))}`;
 }
 

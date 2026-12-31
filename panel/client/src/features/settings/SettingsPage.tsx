@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react';
 import PageContainer from '@/components/ui/PageContainer';
 import { SETTINGS_ITEM_VIEWS, SETTINGS_PAGE_VIEWS } from '@/features/settings/settings-pages';
 import { SettingsLoading } from '@/features/settings/layout/SettingsSections';
-import { PageSlide } from '@/components/ui/Slide';
+import { PageSlide } from '@/app/shell/PageSlide';
 import { LargeText } from '@/components/ui/text-size';
 import { LoadFailure } from '@/components/ui/LoadFailure';
 import { SettingsPageFrame } from '@/features/settings/layout/SettingsPageFrame';
@@ -22,7 +22,7 @@ import {
   type SettingsGroupId,
   type SettingsPageId,
 } from '@/features/settings/settings-access';
-import { depthUnder, type PageDepth } from '@/lib/navigation/page-depth';
+import { movesUnder, type PageMoveRule } from '@/lib/navigation/page-moves';
 import { cn } from '@/lib/utils';
 import { SETTINGS_PAGE_HELP } from '@/features/settings/wiki-help';
 
@@ -30,7 +30,7 @@ const SIDE_MENU_MIN_VIEWPORT_WIDTH = 1024;
 
 const PAGE_VIEW_CLASSES = 'flex min-h-[calc(100dvh-8rem)] min-w-0 flex-1 flex-col';
 const PAGE_SLIDE_CLASSES = 'flex min-w-0 flex-1 flex-col';
-const menuDepth = depthUnder(SETTINGS_ROOT_PATH);
+const menuMoves = movesUnder(SETTINGS_ROOT_PATH);
 
 const GROUP_TITLE_KEYS: Record<SettingsGroupId, string> = {
   account: 'settings.groups.account',
@@ -115,11 +115,11 @@ function SettingsNav({ groups, activePage, touch }: SettingsNavProps) {
 interface SettingsPageViewProps {
   pageId: SettingsPageId;
   item: string | undefined;
-  depthOf: PageDepth;
+  moves: PageMoveRule;
   canModify: boolean;
 }
 
-function SettingsPageView({ pageId, item, depthOf, canModify }: SettingsPageViewProps) {
+function SettingsPageView({ pageId, item, moves, canModify }: SettingsPageViewProps) {
   const { t } = useTranslation();
   const PageContent = SETTINGS_PAGE_VIEWS[pageId];
 
@@ -129,7 +129,7 @@ function SettingsPageView({ pageId, item, depthOf, canModify }: SettingsPageView
     return (
       <LargeText className={PAGE_VIEW_CLASSES}>
         <Suspense fallback={<SettingsLoading />}>
-          <PageSlide depthOf={depthOf} className={PAGE_SLIDE_CLASSES}>
+          <PageSlide rule={moves} className={PAGE_SLIDE_CLASSES}>
             <ItemContent key={item} item={item} canModify={canModify} />
           </PageSlide>
         </Suspense>
@@ -139,7 +139,7 @@ function SettingsPageView({ pageId, item, depthOf, canModify }: SettingsPageView
 
   return (
     <LargeText className={PAGE_VIEW_CLASSES}>
-      <PageSlide depthOf={depthOf} className={PAGE_SLIDE_CLASSES}>
+      <PageSlide rule={moves} className={PAGE_SLIDE_CLASSES}>
         <SettingsPageFrame key={pageId} title={t(PAGE_TITLE_KEYS[pageId])} help={SETTINGS_PAGE_HELP[pageId]} canModify={canModify}>
           <SettingsSaveScope>
             <Suspense fallback={<SettingsLoading />}>
@@ -186,7 +186,7 @@ const Settings = () => {
           </aside>
         )}
         {activePage === null && (
-          <PageSlide depthOf={menuDepth} className="min-w-0 flex-1">
+          <PageSlide rule={menuMoves} className="min-w-0 flex-1">
             <h2 className="mb-6 text-xl font-semibold">{t('settings.page.title')}</h2>
             <SettingsNav groups={groups} activePage={null} touch />
           </PageSlide>
@@ -197,7 +197,7 @@ const Settings = () => {
             <SettingsPageView
               pageId={activePage}
               item={item}
-              depthOf={stacked ? menuDepth : depthUnder(settingsPagePath(activePage))}
+              moves={stacked ? menuMoves : movesUnder(settingsPagePath(activePage))}
               canModify={canModifySettingsPage(activePage, settingsAccess)}
             />
           </div>

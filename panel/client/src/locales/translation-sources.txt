@@ -55,7 +55,6 @@ appeals.validation.required fd35264707d98770
 appeals.validation.selectAtLeastOne 2bee47e4f5d83c0f
 appeals.validation.tooShort_one da33d0a5987efa84
 appeals.validation.tooShort_other 88cb28947a09e82e
-article.backToHome 76c5505ff2e27ef4
 article.error 537574019c7794cc
 article.lastUpdated a24a0f4c52db8ae9
 article.loadFailed 215261ecf67ec2d9
@@ -234,6 +233,7 @@ common.add 9fd728c66c9a256b
 common.advanced 9f088dbebd6c3c70
 common.areYouSure f0762c4f3bfcd695
 common.back 76900f1bfd16c8d4
+common.backToHome 76c5505ff2e27ef4
 common.cancel 19766ed6ccb2f4a3
 common.checkFailed 031a8f0f659df890
 common.checkPassed 436fe71bb9561f05
