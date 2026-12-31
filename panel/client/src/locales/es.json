@@ -474,6 +474,7 @@
         "noPassword": "Sin contraseña",
         "twoFactor": "Autenticación de dos factores",
         "noTwoFactor": "Sin configurar",
+        "missingTwoFactor": "Sin autenticación de dos factores",
         "createResetLink": "Crear enlace de restablecimiento",
         "linkTitle": "Enlace para restablecer la contraseña",
         "linkDesc": "Válido durante 1 hora y un solo uso. Envíalo solo a {{email}}. Solo se muestra ahora.",

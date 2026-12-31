@@ -474,6 +474,7 @@
         "noPassword": "Nessuna password",
         "twoFactor": "Autenticazione a due fattori",
         "noTwoFactor": "Non configurata",
+        "missingTwoFactor": "Nessuna autenticazione a due fattori",
         "createResetLink": "Crea link di reimpostazione",
         "linkTitle": "Link per reimpostare la password",
         "linkDesc": "Valido 1 ora e per un solo uso. Invialo solo a {{email}}. Viene mostrato solo ora.",

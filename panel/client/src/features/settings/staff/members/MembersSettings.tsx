@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Mail, Plus } from 'lucide-react';
 import { describeError } from '@/api/http-error';
-import { useEmailDelivery } from '@/app/use-public-settings';
+import { usePermissions } from '@/app/session/use-permissions';
+import { useEmailDelivery, useSignInMethod } from '@/app/use-public-settings';
 import { IconAction } from '@/components/ui/IconAction';
 import { ListColumns, ListGroup, ListRow, ListRows } from '@/components/ui/List';
 import { PencilSolid, TrashSolid } from '@/components/ui/solid-icons';
@@ -13,6 +14,7 @@ import { useConfirmedDeletion } from '../../layout/use-confirmed-deletion';
 import { InviteLinksDialog } from './InviteLinksDialog';
 import InviteStaffModal from './InviteStaffModal';
 import { MemberDialog } from './MemberDialog';
+import { useStaffSecurity, type StaffSecurityMember } from './staff-security';
 import { isPendingInvitation, useRemoveStaffMember, useResendInvitation, useStaff, type InviteLink, type StaffMember } from './staff';
 
 interface RowProps {
@@ -20,15 +22,30 @@ interface RowProps {
   onRemove: (member: StaffMember) => void;
 }
 
-function MemberRow({ member, onRemove, onEdit }: RowProps & { onEdit: (member: StaffMember) => void }) {
+interface MemberRowProps extends RowProps {
+  security: StaffSecurityMember | undefined;
+  onEdit: (member: StaffMember) => void;
+}
+
+function MemberRow({ member, security, onRemove, onEdit }: MemberRowProps) {
   const { t } = useTranslation();
   const editable = member.allowedActions.has('change-role') || member.allowedActions.has('assign-minecraft-player');
   const edit = () => { onEdit(member); };
+  const signInMethod = useSignInMethod();
+  const missing = [
+    security?.hasPassword === false && signInMethod === 'password' && t('settings.staff.security.noPassword'),
+    security?.hasSecondFactor === false && t('settings.staff.security.missingTwoFactor'),
+  ].filter((factor) => factor !== false);
 
   return (
     <ListRow
       title={member.username}
-      description={member.email}
+      description={(
+        <>
+          <span className="block truncate">{member.email}</span>
+          {missing.length > 0 && <span className="block">{missing.join(' · ')}</span>}
+        </>
+      )}
       onOpen={editable ? edit : undefined}
       column={<ListColumns><span>{member.role}</span><span>{member.assignedMinecraftUsername}</span></ListColumns>}
       actions={(
@@ -87,7 +104,9 @@ function InvitationRow({ member, onRemove, onInviteLinks }: RowProps & { onInvit
 
 export default function MembersSettings() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = usePermissions();
   const staff = useStaff();
+  const security = useStaffSecurity({ enabled: isSuperAdmin });
   const removeStaffMember = useRemoveStaffMember();
   const [isInviting, setIsInviting] = useState(false);
   const [inviteLinks, setInviteLinks] = useState<InviteLink[]>([]);
@@ -121,6 +140,7 @@ export default function MembersSettings() {
           <SettingsPageActionButton icon={Plus} label={t('settings.staff.invite')} onClick={() => { setIsInviting(true); }} />
         </SettingsPageAction>
       )}
+      {security.isLoadingError && <SettingsLoadPlaceholder loads={[security]} />}
       <ListGroup
         title={t('settings.pages.members')}
         count={members.length}
@@ -128,7 +148,7 @@ export default function MembersSettings() {
       >
         <ListRows>
           {members.map((member) => (
-            <MemberRow key={member.id} member={member} onRemove={removal.requestDeletion} onEdit={({ id }) => { setEditedId(id); }} />
+            <MemberRow key={member.id} member={member} security={security.data?.find(({ staffId }) => staffId === member.id)} onRemove={removal.requestDeletion} onEdit={({ id }) => { setEditedId(id); }} />
           ))}
         </ListRows>
       </ListGroup>

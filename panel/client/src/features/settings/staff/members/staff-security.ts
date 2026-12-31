@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PasswordResetLinkResponseSchema, StaffSecurityListResponseSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { protoFetch, sendWithoutBody } from '@/api/proto-fetch';
+import type { QueryGate } from '@/api/query-gate';
 import { SIGN_IN_SETTINGS_QUERY_KEY } from '@/features/auth/sign-in';
 import { STAFF_QUERY_KEY } from './staff';
 
@@ -20,8 +21,9 @@ export interface PasswordResetLink {
   email: string;
 }
 
-export function useStaffSecurity() {
+export function useStaffSecurity({ enabled = true }: QueryGate = {}) {
   return useQuery({
+    enabled,
     queryKey: STAFF_SECURITY_QUERY_KEY,
     queryFn: async (): Promise<StaffSecurityMember[]> => {
       const response = await protoFetch(StaffSecurityListResponseSchema, STAFF_SECURITY_PATH);

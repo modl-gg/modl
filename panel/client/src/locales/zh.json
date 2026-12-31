@@ -474,6 +474,7 @@
         "noPassword": "未设置密码",
         "twoFactor": "双重身份验证",
         "noTwoFactor": "未设置",
+        "missingTwoFactor": "无双重身份验证",
         "createResetLink": "创建重置链接",
         "linkTitle": "密码重置链接",
         "linkDesc": "有效期 1 小时，仅可使用一次。只发送给 {{email}}。仅在此时显示。",

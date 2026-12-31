@@ -474,6 +474,7 @@
         "noPassword": "Kein Passwort",
         "twoFactor": "Zwei-Faktor-Authentifizierung",
         "noTwoFactor": "Nicht eingerichtet",
+        "missingTwoFactor": "Keine Zwei-Faktor-Authentifizierung",
         "createResetLink": "Link zum Zurücksetzen erstellen",
         "linkTitle": "Link zum Zurücksetzen des Passworts",
         "linkDesc": "1 Stunde und einmalig gültig. Sende ihn nur an {{email}}. Er wird nur jetzt angezeigt.",

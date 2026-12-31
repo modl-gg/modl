@@ -474,6 +474,7 @@
         "noPassword": "パスワード未設定",
         "twoFactor": "二要素認証",
         "noTwoFactor": "未設定",
+        "missingTwoFactor": "二要素認証なし",
         "createResetLink": "リセットリンクを作成",
         "linkTitle": "パスワードリセットリンク",
         "linkDesc": "有効期間は1時間、1回限りです。{{email}} にのみ送信してください。表示されるのは今だけです。",

@@ -474,6 +474,7 @@
         "noPassword": "Aucun mot de passe",
         "twoFactor": "Authentification à deux facteurs",
         "noTwoFactor": "Non configurée",
+        "missingTwoFactor": "Pas d'authentification à deux facteurs",
         "createResetLink": "Créer un lien de réinitialisation",
         "linkTitle": "Lien de réinitialisation du mot de passe",
         "linkDesc": "Valable 1 heure et une seule fois. Envoyez-le uniquement à {{email}}. Il n'est affiché que maintenant.",

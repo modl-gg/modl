@@ -474,6 +474,7 @@
         "noPassword": "Geen wachtwoord",
         "twoFactor": "Tweestapsverificatie",
         "noTwoFactor": "Niet ingesteld",
+        "missingTwoFactor": "Geen tweestapsverificatie",
         "createResetLink": "Herstellink maken",
         "linkTitle": "Herstellink voor wachtwoord",
         "linkDesc": "1 uur en eenmalig geldig. Stuur hem alleen naar {{email}}. Hij wordt alleen nu getoond.",

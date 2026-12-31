@@ -61,7 +61,7 @@ interface ListRowProps {
   ref?: Ref<HTMLDivElement>;
   number?: number;
   title: ReactNode;
-  description?: string | undefined;
+  description?: ReactNode;
   href?: string | undefined;
   onOpen?: (() => void) | undefined;
   column?: ReactNode;

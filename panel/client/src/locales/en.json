@@ -474,6 +474,7 @@
         "noPassword": "No password",
         "twoFactor": "Two-factor authentication",
         "noTwoFactor": "Not set up",
+        "missingTwoFactor": "No two-factor",
         "createResetLink": "Create reset link",
         "linkTitle": "Password reset link",
         "linkDesc": "Valid for 1 hour and one use. Send it only to {{email}}. It is shown only now.",

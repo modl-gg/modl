@@ -2242,6 +2242,7 @@ settings.staff.security.copyFailed 37a5dedf3db43812
 settings.staff.security.createResetLink 9aa4e568321caad7
 settings.staff.security.linkDesc b3ed202faa304fb1
 settings.staff.security.linkTitle 549aa0fd1205d433
+settings.staff.security.missingTwoFactor 48990e5a95b40cd7
 settings.staff.security.noPassword 56b9e00d72e779e6
 settings.staff.security.noTwoFactor 94b768af74236a67
 settings.staff.security.password e7cf3ef4f17c3999
