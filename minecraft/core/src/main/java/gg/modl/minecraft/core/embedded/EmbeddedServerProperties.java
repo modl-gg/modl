@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
 import gg.modl.minecraft.core.connection.config.SmtpSettings;
 import gg.modl.minecraft.core.connection.config.TunnelSettings;
 import gg.modl.minecraft.core.util.StringUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -16,7 +17,7 @@ final class EmbeddedServerProperties {
     }
 
     static Map<String, String> of(EmbeddedSettings settings, EmbeddedServerPaths paths, String internalApiKey,
-                                  Map<String, String> forwardedSwitches) {
+                                  @Nullable String gameHostPortHint, Map<String, String> forwardedSwitches) {
         Map<String, String> properties = new LinkedHashMap<>();
         properties.put("MODL_PORT", String.valueOf(settings.getPort()));
         putIfPresent(properties, "MODL_BIND_ADDRESS", settings.getBindAddress());
@@ -35,6 +36,7 @@ final class EmbeddedServerProperties {
         properties.put("MODL_LOG_DIR", paths.getLogDirectory().toString());
         properties.put("MODL_SETUP_CODE_FILE", paths.getSetupCodeFile().toString());
         properties.put("MODL_INTERNAL_API_KEY", internalApiKey);
+        if (gameHostPortHint != null) properties.put("MODL_GAME_HOST_PORT_HINT", gameHostPortHint);
         properties.putAll(forwardedSwitches);
         return Collections.unmodifiableMap(properties);
     }

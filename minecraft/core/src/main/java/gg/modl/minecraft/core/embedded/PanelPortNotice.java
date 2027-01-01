@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.embedded;
 import gg.modl.minecraft.core.connection.WikiPages;
 import gg.modl.minecraft.core.connection.config.ConnectionYaml;
 import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
-import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.StringUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -21,12 +20,6 @@ final class PanelPortNotice {
         this.settings = settings;
         this.configPath = configPath;
         this.environment = environment;
-    }
-
-    void announce(PluginLogger logger) {
-        logger.info(listening());
-        String hint = gameHostHint();
-        if (hint != null) logger.warning(hint);
     }
 
     String listening() {

@@ -29,6 +29,7 @@ public class PanelReachabilityCheck {
         + ". Some networks cannot reach their own public address, so if the page opens for you, ignore this.";
     static final String LOOPBACK_UNREACHABLE_NOTICE = "This server could not open the panel at {}. Nothing answers at that"
         + " address on this machine; start the panel, or the proxy in front of it, or fix the Panel URL.";
+    static final String PORT_HINT_NOTICE = "{}";
     static final String OTHER_SERVICE_NOTICE = "{} answers, but not with this panel: the address or port points at another"
         + " server or service. Fix the Panel URL or the port forwarding; see " + WIKI_PAGE + ".";
 
@@ -38,22 +39,25 @@ public class PanelReachabilityCheck {
     private final Clock clock;
     private final Executor executor;
     private final TunnelProperties tunnel;
+    private final GameHostPort gameHostPort;
     private final AtomicReference<PanelReachability> latest = new AtomicReference<>(PanelReachability.NOT_CHECKED);
 
     @Autowired
     public PanelReachabilityCheck(PublicUrlProbe probe, PublicUrls publicUrls, OperatorNotice notice, Clock clock,
-                                  TunnelProperties tunnel) {
-        this(probe, publicUrls, notice, clock, task -> Thread.ofVirtual().name("modl-panel-reachability").start(task), tunnel);
+                                  TunnelProperties tunnel, GameHostPort gameHostPort) {
+        this(probe, publicUrls, notice, clock, task -> Thread.ofVirtual().name("modl-panel-reachability").start(task), tunnel,
+            gameHostPort);
     }
 
     PanelReachabilityCheck(PublicUrlProbe probe, PublicUrls publicUrls, OperatorNotice notice, Clock clock, Executor executor,
-                           TunnelProperties tunnel) {
+                           TunnelProperties tunnel, GameHostPort gameHostPort) {
         this.probe = probe;
         this.publicUrls = publicUrls;
         this.notice = notice;
         this.clock = clock;
         this.executor = executor;
         this.tunnel = tunnel;
+        this.gameHostPort = gameHostPort;
     }
 
     public PanelReachability latest() {
@@ -113,13 +117,27 @@ public class PanelReachabilityCheck {
         String url = result.url();
         if (url == null) {
             logUnknownUrl();
+            hintAtThePort();
             return;
         }
         switch (result.outcome()) {
-            case UNREACHABLE -> notice.publish(isLoopback(url) ? LOOPBACK_UNREACHABLE_NOTICE : UNREACHABLE_NOTICE, url);
-            case OTHER_SERVICE -> notice.publish(OTHER_SERVICE_NOTICE, url);
+            case UNREACHABLE -> announceProblem(isLoopback(url) ? LOOPBACK_UNREACHABLE_NOTICE : UNREACHABLE_NOTICE, url);
+            case OTHER_SERVICE -> announceProblem(OTHER_SERVICE_NOTICE, url);
             case REACHABLE -> log.info("The panel answers at {}", url);
             case NOT_CHECKED, URL_UNKNOWN -> logUnknownUrl();
+        }
+    }
+
+    private void announceProblem(String problem, String url) {
+        notice.publish(problem, url);
+        if (!isLoopback(url)) {
+            hintAtThePort();
+        }
+    }
+
+    private void hintAtThePort() {
+        if (!tunnel.enabled()) {
+            gameHostPort.hint().ifPresent(hint -> notice.publish(PORT_HINT_NOTICE, hint));
         }
     }
 

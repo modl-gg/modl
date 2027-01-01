@@ -81,7 +81,7 @@ public final class EmbeddedServerHost {
             handle.close();
             return;
         }
-        new PanelPortNotice(settings, configPath, environment).announce(logger);
+        logger.info(portNotice().listening());
         if (!started.complete(handle)) handle.close();
     }
 
@@ -231,10 +231,15 @@ public final class EmbeddedServerHost {
         }
     }
 
+    private PanelPortNotice portNotice() {
+        return new PanelPortNotice(settings, configPath, environment);
+    }
+
     Map<String, Object> contractInputs() throws IOException {
         ReleaseTrust trust = artifacts.trust();
         List<String> keyIds = new ArrayList<>(new TreeSet<>(trust.keys().keyIds()));
-        Inputs.Builder inputs = Inputs.builder(EmbeddedServerProperties.of(settings, paths, internalApiKey, forwardedSwitches),
+        Inputs.Builder inputs = Inputs.builder(EmbeddedServerProperties.of(settings, paths, internalApiKey,
+                                portNotice().gameHostHint(), forwardedSwitches),
                         new EmbeddedLogSink(logger), progress::report, artifacts.pin().version(), keyIds)
                 .panelRestart(() -> restarts.request(PanelRestartReason.DATABASE_MOVE));
         if (trust.offersUpdates()) inputs.updates(updates::prepareAsync, updates.restartWith(restarts));

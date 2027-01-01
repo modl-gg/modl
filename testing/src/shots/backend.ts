@@ -17,7 +17,7 @@ import { serverJarPath } from "../lib/product";
 import { hostUser } from "../lib/settings";
 import type { InstanceState } from "../lib/environment/state";
 import { backendJvmOptions, identityMounts, writeIdentityFiles } from "../lib/topology/compose";
-import { errorMessage, newestModification, readTextFile, removePath, sleep, writeText } from "../lib/util";
+import { errorMessage, newestModification, readTextFile, removePath, sleep, stageAndRename, writeText } from "../lib/util";
 import { panelPaths, REVIEW_DIR, SHOTS_RUNTIME, type PanelPaths } from "./paths";
 
 const PROJECT = `modl-shots-${CHECKOUT_ID}`;
@@ -340,7 +340,9 @@ export class ShotsBackend {
 
   private writeClock(virtualNow: number): void {
     this.offsetMs = virtualNow - Date.now();
-    writeText(join(this.paths.clock, CLOCK_FILE), offsetText(this.offsetMs));
+    stageAndRename(join(this.paths.clock, CLOCK_FILE), (staged) => {
+      writeText(staged, offsetText(this.offsetMs));
+    });
   }
 
   private composeFile(image: string, jar: string): string {

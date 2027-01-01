@@ -28,7 +28,7 @@ class EmbeddedServerPropertiesTest {
                 .smtp(SmtpSettings.builder().host("smtp.example.com").port(465).from("modl@example.com").starttls(false).build())
                 .build();
 
-        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", null, Collections.emptyMap());
 
         assertEquals("18123", properties.get("MODL_PORT"));
         assertEquals("0.0.0.0", properties.get("MODL_BIND_ADDRESS"));
@@ -50,6 +50,16 @@ class EmbeddedServerPropertiesTest {
     }
 
     @Test
+    void forwardsTheGameHostHintOnlyWhenThereIsOne() {
+        EmbeddedSettings settings = EmbeddedSettings.builder().build();
+
+        assertEquals("Add an allocation", EmbeddedServerProperties.of(settings, paths, "key", "Add an allocation",
+                Collections.emptyMap()).get("MODL_GAME_HOST_PORT_HINT"));
+        assertFalse(EmbeddedServerProperties.of(settings, paths, "key", null, Collections.emptyMap())
+                .containsKey("MODL_GAME_HOST_PORT_HINT"));
+    }
+
+    @Test
     void forwardsTheTunnelWithItsLoopbackNetworkDefaults() {
         EmbeddedSettings settings = EmbeddedSettings.builder()
                 .publicUrl("https://panel.example.com")
@@ -57,7 +67,7 @@ class EmbeddedServerPropertiesTest {
                 .build()
                 .withTunnelNetworkDefaults();
 
-        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", null, Collections.emptyMap());
 
         assertEquals("cloudflare", properties.get("MODL_TUNNEL"));
         assertEquals(" tunnel-token ", properties.get("MODL_TUNNEL_TOKEN"));
@@ -77,18 +87,18 @@ class EmbeddedServerPropertiesTest {
                 .smtp(SmtpSettings.builder().host("smtp.example.com").password("   ").build())
                 .build();
 
-        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "key", Collections.emptyMap());
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "key", null, Collections.emptyMap());
 
         assertEquals(" s3cret ", properties.get("MODL_SMTP_PASSWORD"));
         assertEquals(" db secret ", properties.get("MODL_DATABASE_PASSWORD"));
         assertEquals("smtp.example.com", properties.get("MODL_SMTP_HOST"));
-        assertFalse(EmbeddedServerProperties.of(blank, paths, "key", Collections.emptyMap())
+        assertFalse(EmbeddedServerProperties.of(blank, paths, "key", null, Collections.emptyMap())
                 .containsKey("MODL_SMTP_PASSWORD"));
     }
 
     @Test
     void withoutATunnelNothingIsForwarded() {
-        Map<String, String> properties = EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key",
+        Map<String, String> properties = EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key", null,
                 Collections.emptyMap());
 
         assertFalse(properties.containsKey("MODL_TUNNEL"));
@@ -100,7 +110,7 @@ class EmbeddedServerPropertiesTest {
         Map<String, String> switches = Collections.singletonMap("MODL_UPDATE_CHECK", "false");
 
         Map<String, String> properties =
-                EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key", switches);
+                EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key", null, switches);
 
         assertEquals("false", properties.get("MODL_UPDATE_CHECK"));
     }
@@ -111,7 +121,7 @@ class EmbeddedServerPropertiesTest {
                 .ai(AiSettings.builder().provider("ollama").apiKey(" sk-secret ").model("llama").baseUrl("http://10.0.0.5:11434/v1").build())
                 .build();
 
-        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", null, Collections.emptyMap());
 
         assertEquals("ollama", properties.get("MODL_AI_PROVIDER"));
         assertEquals(" sk-secret ", properties.get("MODL_AI_API_KEY"));
@@ -129,7 +139,7 @@ class EmbeddedServerPropertiesTest {
                 .screening(AiSettings.builder().provider("moderation-api").apiKey("sc-secret").build())
                 .build();
 
-        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", null, Collections.emptyMap());
 
         assertEquals("speaches", properties.get("MODL_TRANSCRIPTION_PROVIDER"));
         assertEquals("tr-secret", properties.get("MODL_TRANSCRIPTION_API_KEY"));
@@ -145,7 +155,7 @@ class EmbeddedServerPropertiesTest {
 
     @Test
     void leavesBlankSettingsToTheServerDefaults() {
-        Map<String, String> properties = EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key",
+        Map<String, String> properties = EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key", null,
                 Collections.emptyMap());
 
         assertFalse(properties.containsKey("MODL_PUBLIC_URL"));

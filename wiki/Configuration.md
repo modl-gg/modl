@@ -156,7 +156,7 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 
 The switches `MODL_UPDATE_CHECK`, `MODL_PRE_UPDATE_BACKUP`, `MODL_ALLOW_DOWNGRADE`, `MODL_UPDATE_BASE_URL`, `MODL_UPDATE_API_URL`, and `MODL_DATABASE_REOPEN` also reach the built-in panel as environment variables or `-D` properties of the Minecraft server. `update_checker.enabled: false` in `config.yml` turns checks and the server's own updates off there.
 
-The plugin and Docker set `MODL_LOG_DIR`, `MODL_INTERNAL_API_KEY`, and `MODL_DEPLOYMENT` themselves; do not set them.
+The plugin and Docker set `MODL_LOG_DIR`, `MODL_INTERNAL_API_KEY`, `MODL_GAME_HOST_PORT_HINT`, and `MODL_DEPLOYMENT` themselves; do not set them.
 
 ## Player addresses
 

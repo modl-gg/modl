@@ -30,6 +30,8 @@ import org.springframework.context.event.EventListener;
 class PanelReachabilityCheckTest {
     private static final String PANEL = "http://203.0.113.7:8080";
 
+    private static final String HINT = "Add an allocation for port 8080";
+
     private PublicUrlProbe probe;
     private PublicUrls urls;
     private OperatorNotice notice;
@@ -40,14 +42,15 @@ class PanelReachabilityCheckTest {
         probe = mock(PublicUrlProbe.class);
         urls = mock(PublicUrls.class);
         notice = mock(OperatorNotice.class);
-        check = new PanelReachabilityCheck(probe, urls, notice, Clock.systemUTC(), Runnable::run, TunnelProperties.off());
+        check = new PanelReachabilityCheck(probe, urls, notice, Clock.systemUTC(), Runnable::run, TunnelProperties.off(),
+            new GameHostPort(HINT));
         when(urls.knownOrigin()).thenReturn(HttpOrigin.parseExact(PANEL));
     }
 
     @Test
     void withTheBuiltInTunnelTheCheckWaitsForTheTunnelInsteadOfTheCommit() {
         PanelReachabilityCheck tunnelled = new PanelReachabilityCheck(probe, urls, notice, Clock.systemUTC(), Runnable::run,
-            new TunnelProperties("cloudflare", "token"));
+            new TunnelProperties("cloudflare", "token"), new GameHostPort(HINT));
         when(probe.check(PANEL)).thenReturn(new PublicUrlCheck(PublicUrlVerdict.UNREACHABLE, PANEL));
 
         tunnelled.checkAfterCommit();
@@ -55,6 +58,7 @@ class PanelReachabilityCheckTest {
 
         tunnelled.checkAfterTunnelSettled();
         verify(probe).check(PANEL);
+        verify(notice, never()).publish(any(), eq(HINT));
     }
 
     @Test
@@ -75,6 +79,7 @@ class PanelReachabilityCheckTest {
         check.checkAfterCommit();
 
         verify(notice, times(1)).publish(eq(PanelReachabilityCheck.UNREACHABLE_NOTICE), eq(PANEL));
+        verify(notice, times(1)).publish(any(), eq(HINT));
         assertThat(PanelReachabilityCheck.UNREACHABLE_NOTICE).contains("wiki/Panel-Port-and-Tunnels");
         assertThat(check.latest().outcome()).isEqualTo(PanelReachability.Outcome.UNREACHABLE);
     }
@@ -89,6 +94,7 @@ class PanelReachabilityCheckTest {
 
         verify(notice).publish(eq(PanelReachabilityCheck.LOOPBACK_UNREACHABLE_NOTICE), eq(local));
         verify(notice, never()).publish(eq(PanelReachabilityCheck.UNREACHABLE_NOTICE), any(Object[].class));
+        verify(notice, never()).publish(any(), eq(HINT));
     }
 
     @Test
@@ -98,6 +104,19 @@ class PanelReachabilityCheckTest {
         check.checkAfterCommit();
 
         verify(notice).publish(eq(PanelReachabilityCheck.OTHER_SERVICE_NOTICE), eq(PANEL));
+        verify(notice).publish(any(), eq(HINT));
+    }
+
+    @Test
+    void anotherServiceOnALoopbackPanelUrlGetsNoPortHint() {
+        String local = "http://localhost:3000";
+        when(urls.knownOrigin()).thenReturn(HttpOrigin.parseExact(local));
+        when(probe.check(local)).thenReturn(new PublicUrlCheck(PublicUrlVerdict.OTHER_SERVICE, local));
+
+        check.checkAfterCommit();
+
+        verify(notice).publish(eq(PanelReachabilityCheck.OTHER_SERVICE_NOTICE), eq(local));
+        verify(notice, never()).publish(any(), eq(HINT));
     }
 
     @Test
@@ -131,12 +150,13 @@ class PanelReachabilityCheckTest {
     }
 
     @Test
-    void withoutAPanelUrlNothingIsProbed() {
+    void withoutAPanelUrlNothingIsProbedAndAGameHostStillGetsThePortHint() {
         when(urls.knownOrigin()).thenReturn(Optional.empty());
 
         check.checkAfterCommit();
 
         verify(probe, never()).check(any());
+        verify(notice).publish(any(), eq(HINT));
         assertThat(check.latest().outcome()).isEqualTo(PanelReachability.Outcome.URL_UNKNOWN);
     }
 }

@@ -45,7 +45,7 @@ The token stays in the configuration: it is never shown in the panel, in `/modl 
 
 If the host gives no extra ports, use the [built-in Cloudflare Tunnel](#built-in-cloudflare-tunnel), another tunnel (below), or run the panel separately ([Separate Panel](Separate-Panel)).
 
-`The built-in panel is listening on port ...` only means the panel runs; on a game host modl adds a line naming the allocation to add. After setup, modl opens its own Panel URL once at start (with the built-in tunnel, once it connects, or at start when modl has no cloudflared build for the host) and prints `This server could not open the panel at ...` when that fails. Networks that cannot reach their own public address show this even when the page works.
+`The built-in panel is listening on port ...` only means the panel runs. modl opens its own Panel URL once at start (with the built-in tunnel, once it connects, or at start when modl has no cloudflared build for the host) and prints `This server could not open the panel at ...` when that fails. On a game host it then also names the allocation to add. It does the same when something else answers at that address, and while it doesn't know its Panel URL yet, like on the first start. Networks that cannot reach their own public address show this even when the page works.
 
 ## Other tunnels
 
