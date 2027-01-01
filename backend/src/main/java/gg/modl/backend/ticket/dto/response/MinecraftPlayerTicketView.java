@@ -9,7 +9,6 @@ public record MinecraftPlayerTicketView(
     @Nullable String category,
     @Nullable String subject,
     @Nullable String status,
-    Instant createdAt,
-    @Nullable String publicUrl
+    Instant createdAt
 ) {
 }

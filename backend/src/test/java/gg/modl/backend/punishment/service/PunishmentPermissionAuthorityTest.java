@@ -23,6 +23,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.service.TicketChange;
 import java.util.List;
@@ -84,7 +85,7 @@ class PunishmentPermissionAuthorityTest {
     @Test
     void replyingToTheReportWhenIssuingNeedsThePermissionToReply() {
         ReportReplyRequest reply = new ReportReplyRequest(REPORT.getFirst(),
-            new AddReplyRequest("Mod", "We accepted your report.", null, "Accept", null));
+            new AddReplyRequest(new TicketAuthor("Mod", null), "We accepted your report.", null, "Accept", null));
         givenModerator(BAN_APPLY_PERMISSION, PermissionService.PUNISHMENT_MODIFY_TICKETS, PermissionService.TICKET_CLOSE_ALL);
         assertRefused(MODERATOR_EMAIL, REPORT, reply);
 

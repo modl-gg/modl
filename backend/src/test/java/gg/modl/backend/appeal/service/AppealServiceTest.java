@@ -2,8 +2,6 @@ package gg.modl.backend.appeal.service;
 
 import static gg.modl.backend.appeal.service.AppealServices.NO_CODE;
 import static gg.modl.backend.ticket.TicketHarness.NOW;
-import static gg.modl.backend.ticket.TicketHarness.UPLOAD_KEY;
-import static gg.modl.backend.ticket.TicketHarness.UPLOAD_URL;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,6 +40,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
+import gg.modl.backend.ticket.content.TicketContentService;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
@@ -62,6 +61,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 class AppealServiceTest {
+    private static final String UPLOAD_KEY = StorageNamespace.KEY_PREFIX + "appeal/new/shot.png";
+    private static final String UPLOAD_URL = TicketHarness.OBJECTS_PREFIX + UPLOAD_KEY;
     private static final int BAN_TYPE_ORDINAL = 2;
     private static final String PUNISHMENT = "BANAAAAA";
     private static final String PLAYER_UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -136,6 +137,30 @@ class AppealServiceTest {
     }
 
     @SqlContractTest
+    void anAppealAndItsRepliesTakeOnlyTheirOwnUploads(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            startedPunishment(false);
+            AppealService service = service(harness);
+            String own = TicketHarness.OBJECTS_PREFIX + "modl_instance/appeal/APPEAL-100001/shot.png";
+
+            for (String url : List.of("https://example.com/evidence.png", TicketHarness.UPLOAD_URL, own)) {
+                ValidationException refusal = assertThrows(ValidationException.class,
+                    () -> service.createAppeal(server, request(null, REASON, List.of(Map.of("url", url))), NO_CODE));
+                assertEquals(TicketContentService.NOT_UPLOADED_CODE, refusal.getMachineCode());
+            }
+            harness.insert(appeal());
+            for (String url : List.of("https://example.com/evidence.png", UPLOAD_URL)) {
+                ValidationException refusal = assertThrows(ValidationException.class,
+                    () -> service.addPublicReply(server, "APPEAL-100001", "proof", List.of(url)));
+                assertEquals(TicketContentService.NOT_UPLOADED_CODE, refusal.getMachineCode());
+            }
+            service.addPublicReply(server, "APPEAL-100001", "proof", List.of(own));
+
+            assertEquals(1, harness.stored("APPEAL-100001").getReplies().size());
+        }
+    }
+
+    @SqlContractTest
     void appealAnswersKeepLocalUploads(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             startedPunishment(false);
@@ -179,7 +204,7 @@ class AppealServiceTest {
         try (TicketHarness harness = start(target)) {
             startedPunishment(false);
             List<Object> tooLarge = List.of(Map.of(
-                "url", "https://cdn.example/a", "fileName", "n".repeat(TicketAttachmentLimits.MAX_ITEM_BYTES)));
+                "url", TicketHarness.OBJECTS_PREFIX + "modl_instance/appeal/APPEAL-100001/a.png", "fileName", "n".repeat(TicketAttachmentLimits.MAX_ITEM_BYTES) + ".png"));
             harness.insert(appeal());
 
             assertThrows(ValidationException.class,
@@ -218,7 +243,7 @@ class AppealServiceTest {
         try (TicketHarness harness = start(target)) {
             startedPunishment(false);
             List<Object> tooLarge = List.of(Map.of(
-                "url", "https://cdn.example/a", "fileName", "n".repeat(TicketAttachmentLimits.MAX_ITEM_BYTES)));
+                "url", UPLOAD_URL, "fileName", "n".repeat(TicketAttachmentLimits.MAX_ITEM_BYTES) + ".png"));
 
             assertThrows(ValidationException.class,
                 () -> service(harness).createAppeal(server, request(null, REASON, tooLarge), NO_CODE));

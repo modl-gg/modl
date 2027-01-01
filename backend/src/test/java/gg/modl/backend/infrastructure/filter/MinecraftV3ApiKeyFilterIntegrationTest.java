@@ -39,9 +39,11 @@ import gg.modl.backend.punishment.type.PunishmentTypeService;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -72,7 +74,7 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
             instanceContext, new InstanceProperties(null, null, null, null, null, null), serverKeys,
             mock(ServerKeyLastSeen.class));
         RateLimitGate gate = new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(),
-            new ProtobufErrorResponseWriter());
+            new ProtobufErrorResponseWriter(), verifier);
         ApiKeyFilter apiKeyFilter = new ApiKeyFilter(verifier, instanceContext, new ProtobufErrorResponseWriter(), gate);
         mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentTypeV3Controller(punishmentTypes,
                 mock(PunishmentDefaultSettingsService.class)))
@@ -80,6 +82,11 @@ class MinecraftV3ApiKeyFilterIntegrationTest {
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .build();
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test

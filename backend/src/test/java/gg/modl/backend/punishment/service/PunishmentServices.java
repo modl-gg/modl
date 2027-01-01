@@ -5,13 +5,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.appeal.service.WaitingAppealCodes;
-import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.player.address.AccountLinkingService;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.service.LoginEnforcement;
 import gg.modl.backend.player.service.PlayerLoginService;
 import gg.modl.backend.player.service.PlayerPresence;
@@ -156,7 +155,7 @@ public record PunishmentServices(
                 mock(AccountLinkingService.class), mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
             lifecycle,
             presence,
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(WaitingNotifications.class),
             mock(WaitingAppealCodes.class));
         return new PunishmentServices(store, statusCalculator, issuers, realtime, logs, webhooks, promotion, linkedBans,
             restrictionPardons, lifecycle, mutations, logins, muteChannelRules, punishmentDefaults);

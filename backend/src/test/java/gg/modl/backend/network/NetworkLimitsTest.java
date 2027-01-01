@@ -26,6 +26,8 @@ class NetworkLimitsTest {
         Descriptor event = VoiceMuteRosterEvent.getDescriptor();
 
         assertThat(rules(event, "entries").getRepeated().getMaxItems()).isEqualTo(NetworkLimits.VOICE_ROSTER_PAGE_SIZE);
+        assertThat(rules(event, "chat_entries").getRepeated().getMaxItems()).isEqualTo(NetworkLimits.VOICE_ROSTER_PAGE_SIZE);
+        assertThat(rules(event, "muted_commands").getRepeated().getMaxItems()).isEqualTo(NetworkLimits.MUTED_COMMANDS);
         assertThat(rules(event, "page").getUint32().getLt()).isEqualTo(NetworkLimits.VOICE_ROSTER_MAX_PAGES);
         assertThat(rules(event, "page_count").getUint32().getLte()).isEqualTo(NetworkLimits.VOICE_ROSTER_MAX_PAGES);
     }

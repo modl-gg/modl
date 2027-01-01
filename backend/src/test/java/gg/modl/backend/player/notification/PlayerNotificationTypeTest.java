@@ -9,6 +9,6 @@ class PlayerNotificationTypeTest {
     @Test
     void thePluginRendersExactlyTheseNotificationTypesAndShowsAnyOtherAsANotice() {
         assertThat(Arrays.stream(PlayerNotificationType.values()).map(Enum::name))
-            .containsExactly("NOTICE", "PLAYER_WARNING", "TICKET_REPLY", "TICKET_CLOSED");
+            .containsExactly("NOTICE", "PLAYER_WARNING", "MORE_WARNINGS", "TICKET_REPLY", "TICKET_CLOSED");
     }
 }

@@ -11,6 +11,10 @@ public interface PanelLauncher {
 
     void shutdown();
 
+    default boolean updating() {
+        return false;
+    }
+
     default HostedPanel hostedPanel() {
         return HostedPanel.NONE;
     }

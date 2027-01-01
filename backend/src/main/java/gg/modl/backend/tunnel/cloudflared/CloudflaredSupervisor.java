@@ -1,5 +1,6 @@
 package gg.modl.backend.tunnel.cloudflared;
 
+import gg.modl.backend.infrastructure.scheduling.EnduringLoop;
 import gg.modl.backend.tunnel.TunnelEvents;
 import gg.modl.backend.tunnel.TunnelState;
 import java.io.BufferedReader;
@@ -35,6 +36,7 @@ public class CloudflaredSupervisor {
     private volatile boolean running;
     private @Nullable Thread thread;
     private @Nullable Process process;
+    private Duration retry;
     private volatile @Nullable URI readiness;
 
     public CloudflaredSupervisor(BinarySource binaries, CloudflaredLauncher launcher, TunnelEvents events, Timing timing,
@@ -46,6 +48,7 @@ public class CloudflaredSupervisor {
         this.clock = clock;
         this.token = token;
         this.output = output;
+        this.retry = timing.firstRetry();
         this.watch = new ConnectionWatch(timing.notConnectedAfter());
     }
 
@@ -80,17 +83,18 @@ public class CloudflaredSupervisor {
     }
 
     private void supervise() {
-        Duration retry = timing.firstRetry();
-        while (running) {
-            boolean connected = runOnce();
-            if (!running) {
-                return;
-            }
-            Duration delay = connected ? timing.firstRetry() : retry;
-            retry = connected ? timing.firstRetry() : doubled(retry);
-            log.info("Starting cloudflared again in {} seconds", delay.toSeconds());
-            pause(delay);
+        EnduringLoop.run(() -> running, this::superviseOnce);
+    }
+
+    private void superviseOnce() {
+        boolean connected = runOnce();
+        if (!running) {
+            return;
         }
+        Duration delay = connected ? timing.firstRetry() : retry;
+        retry = connected ? timing.firstRetry() : doubled(retry);
+        log.info("Starting cloudflared again in {} seconds", delay.toSeconds());
+        pause(delay);
     }
 
     private boolean runOnce() {
@@ -174,6 +178,9 @@ public class CloudflaredSupervisor {
             }
         } catch (IOException closed) {
             log.debug("The cloudflared output ended", closed);
+        } catch (Error failed) {
+            CloudflaredLauncher.stop(started.toHandle());
+            throw failed;
         }
     }
 

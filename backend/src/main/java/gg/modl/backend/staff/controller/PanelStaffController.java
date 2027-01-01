@@ -13,8 +13,10 @@ import gg.modl.backend.staff.dto.request.InviteStaffRequest;
 import gg.modl.backend.staff.dto.response.InviteResultResponse;
 import gg.modl.backend.staff.service.InvitationService;
 import gg.modl.backend.staff.service.MinecraftStaffService;
+import gg.modl.backend.staff.service.StaffRenameService;
 import gg.modl.backend.staff.service.StaffService;
 import gg.modl.proto.modl.v1.PanelStaffListResponse;
+import gg.modl.proto.modl.v1.RenameStaffRequest;
 import gg.modl.proto.modl.v1.StaffMutationResponse;
 import gg.modl.proto.modl.v1.UpdateStaffRoleRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PanelStaffController {
     private final StaffService staffService;
+    private final StaffRenameService staffRenameService;
     private final MinecraftStaffService minecraftStaffService;
     private final InvitationService invitationService;
     private final RoleAuthorization roleAuthorization;
@@ -60,6 +63,21 @@ public class PanelStaffController {
 
         return staffService.updateStaffRole(server, id, roleRequest.getRole(), performer)
             .map(staff -> ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse("Role updated successfully.", staff)))
+            .orElseThrow(StaffFailures::staffNotFound);
+    }
+
+    @PatchMapping("/{email}/username")
+    public ResponseEntity<StaffMutationResponse> renameStaff(
+        @PathVariable String email,
+        @RequestBody RenameStaffRequest renameRequest,
+        HttpServletRequest request
+    ) {
+        Server server = RequestUtil.getRequestServer(request);
+        RoleAuthorization.PerformerAuthority performer =
+            roleAuthorization.panelPerformer(server, RequestUtil.getSessionEmail(request));
+
+        return staffRenameService.rename(server, email, renameRequest.getUsername(), performer)
+            .map(staff -> ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse("Name changed successfully.", staff)))
             .orElseThrow(StaffFailures::staffNotFound);
     }
 

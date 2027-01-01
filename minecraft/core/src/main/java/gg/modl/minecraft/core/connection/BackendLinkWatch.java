@@ -6,12 +6,13 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 public final class BackendLinkWatch implements ConnectionListener, BackendReachability {
     public static final long REALTIME_GRACE_MILLIS = 10_000;
 
     private final PluginLogger logger;
-    private final String url;
+    private final Supplier<String> url;
     private final LongSupplier clockMillis;
     private boolean realtimeLinked;
     private boolean realtimeEnded;
@@ -20,7 +21,7 @@ public final class BackendLinkWatch implements ConnectionListener, BackendReacha
     private boolean lostAnnounced;
     private boolean stopped;
 
-    public BackendLinkWatch(PluginLogger logger, String url, LongSupplier clockMillis) {
+    public BackendLinkWatch(PluginLogger logger, Supplier<String> url, LongSupplier clockMillis) {
         this.logger = logger;
         this.url = url;
         this.clockMillis = clockMillis;
@@ -103,7 +104,7 @@ public final class BackendLinkWatch implements ConnectionListener, BackendReacha
         missing = false;
         if (stopped || !lostAnnounced) return null;
         lostAnnounced = false;
-        return restoredNotice(url);
+        return restoredNotice(url.get());
     }
 
     private @Nullable String missedLocked(long graceMillis) {
@@ -115,6 +116,6 @@ public final class BackendLinkWatch implements ConnectionListener, BackendReacha
         }
         if (now - missingSinceMillis < graceMillis) return null;
         lostAnnounced = true;
-        return lostNotice(url);
+        return lostNotice(url.get());
     }
 }

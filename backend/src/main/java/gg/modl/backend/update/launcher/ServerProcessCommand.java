@@ -12,6 +12,7 @@ import java.util.Map;
 public final class ServerProcessCommand {
     private static final List<String> DROPPED_PREFIXES = List.of("-agentlib:jdwp", "-Xrunjdwp",
         "-Dcom.sun.management.jmxremote.port=", "-Dcom.sun.management.jmxremote.rmi.port=");
+    static final String EXIT_ON_OUT_OF_MEMORY = "-XX:+ExitOnOutOfMemoryError";
     static final String SERVER_OPTIONS = "MODL_SERVER_JAVA_OPTIONS";
     private static final String JAVA_LAUNCHER_OPTIONS = "JDK_JAVA_OPTIONS";
     static final List<String> OPTION_VARIABLES = List.of("JAVA_TOOL_OPTIONS", JAVA_LAUNCHER_OPTIONS, "_JAVA_OPTIONS");
@@ -35,6 +36,7 @@ public final class ServerProcessCommand {
     static List<String> build(String java, List<String> jvmArguments, Path jar, String[] programArguments) {
         List<String> command = new ArrayList<>();
         command.add(java);
+        command.add(EXIT_ON_OUT_OF_MEMORY);
         jvmArguments.stream().filter(ServerProcessCommand::kept).forEach(command::add);
         command.add("-jar");
         command.add(jar.toAbsolutePath().toString());

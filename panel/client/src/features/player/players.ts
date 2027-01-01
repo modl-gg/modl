@@ -10,11 +10,14 @@ import { toNum } from '@/api/proto-ui';
 import { mapPunishment } from '@/features/punishment/punishment-mapping';
 import {
   PANEL_PLAYERS_PATH,
+  laterNotesKey,
+  laterPunishmentsKey,
   linkedAccountSearchQueryKey,
   linkedPlayersQueryKey,
   playerQueryKey,
   playerReplaysQueryKey,
 } from './player-query-keys';
+import { useLaterRecords } from './later-records';
 import {
   CreatePlayerNoteRequestSchema,
   VpnStatus,
@@ -24,6 +27,8 @@ import {
   PlayerDetailResponseSchema,
   PanelLinkedAccountsResponseSchema,
   PanelFindAndLinkAccountsResponseSchema,
+  PlayerNotesPageResponseSchema,
+  PlayerPunishmentsPageResponseSchema,
   PlayerReplaysResponseSchema,
   PlayerSearchResultsResponseSchema,
   type PlayerDetailResponse,
@@ -117,6 +122,32 @@ export function usePlayer(uuid: string) {
     enabled: !!uuid,
     staleTime: 30_000,
     refetchOnWindowFocus: true
+  });
+}
+
+function laterPagePath(uuid: string, records: 'notes' | 'punishments', cursor: string): string {
+  return `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/${records}?cursor=${encodeURIComponent(cursor)}`;
+}
+
+export function useLaterNotes(uuid: string, firstCursor: string) {
+  return useLaterRecords({
+    ownerKey: laterNotesKey(uuid),
+    firstCursor,
+    fetchPage: async (cursor, signal) => {
+      const page = await protoFetch(PlayerNotesPageResponseSchema, laterPagePath(uuid, 'notes', cursor), { signal });
+      return { records: page.notes, nextCursor: page.nextCursor };
+    },
+  });
+}
+
+export function useLaterPunishments(uuid: string, firstCursor: string) {
+  return useLaterRecords({
+    ownerKey: laterPunishmentsKey(uuid),
+    firstCursor,
+    fetchPage: async (cursor, signal) => {
+      const page = await protoFetch(PlayerPunishmentsPageResponseSchema, laterPagePath(uuid, 'punishments', cursor), { signal });
+      return { records: page.punishments.map(mapPunishment), nextCursor: page.nextCursor };
+    },
   });
 }
 

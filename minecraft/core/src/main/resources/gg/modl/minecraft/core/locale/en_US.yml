@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cYour login could not be checked against this server's bans. Please contact the server staff."
   shortening_needs_pardon: "&cMaking a punishment end earlier needs the permissions to change its duration and to pardon it."
   punishment_ended: "&cThis punishment has already ended. Issue a new one instead."
+  note_limit: "&cYou wrote too many notes and warnings in one minute. Wait a moment, then try again."
 
 pardon:
   success_id: "&aPardoned punishment &e#{id}&a."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lYou have received a warning from {issuer}.\n&fReason: &7{reason}"
+  more_waiting: "&7Older warnings not shown: &f{count}"
   success: "&aWarned &f{target}&a for: &7{reason}"
   staff_notification: "&7&o[{issuer}: warned {target} for {reason}&7&o]"
   error: "&cFailed to create warning: {error}"

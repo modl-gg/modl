@@ -156,14 +156,18 @@ export class HttpSession {
     };
   }
 
+  sessionHeaders(path: string): Record<string, string> {
+    const url = this.resolve(path);
+    if (url.origin !== new URL(this.baseUrl).origin) throw new Error(`refusing to send instance credentials to ${url.origin}`);
+    const headers: Record<string, string> = {};
+    if (this.cookies.size > 0) headers["Cookie"] = this.cookieHeader();
+    if (this.sessionKey !== null && url.pathname.startsWith(PANEL_API_PREFIX)) headers[SESSION_KEY_HEADER] = this.sessionKey;
+    return headers;
+  }
+
   async bytes(path: string, options: ByteRequest = {}): Promise<ByteResult> {
     const url = this.resolve(path);
-    const headers: Record<string, string> = {};
-    if (options.auth === "session") {
-      if (url.origin !== new URL(this.baseUrl).origin) throw new Error(`refusing to send instance credentials to ${url.origin}`);
-      if (this.cookies.size > 0) headers["Cookie"] = this.cookieHeader();
-      if (this.sessionKey !== null && url.pathname.startsWith(PANEL_API_PREFIX)) headers[SESSION_KEY_HEADER] = this.sessionKey;
-    }
+    const headers = options.auth === "session" ? this.sessionHeaders(path) : {};
     const response = await fetch(url, { headers, redirect: "manual", signal: requestSignal(60_000) });
     return {
       status: response.status,

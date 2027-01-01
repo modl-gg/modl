@@ -12,6 +12,7 @@ import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.service.MediaAccessService;
 import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.UploadOrchestrationService;
+import gg.modl.backend.storage.service.Uploader;
 import gg.modl.proto.modl.v1.ConfirmUploadRequest;
 import gg.modl.proto.modl.v1.MediaConfigResponse;
 import gg.modl.proto.modl.v1.PresignUploadRequest;
@@ -40,7 +41,7 @@ public class PublicMediaController {
     @GetMapping("/config")
     public ResponseEntity<MediaConfigResponse> getMediaConfig() {
         return ResponseEntity.ok(StorageProtoMapper.toMediaConfigResponse(
-            validationService.supportedTypes(),
+            validationService.supportedFormats(),
             validationService.publicSizeLimits(),
             objectStorage.publicBaseUrl()
         ));
@@ -67,7 +68,7 @@ public class PublicMediaController {
                 presignRequest.getContentType(),
                 presignRequest.getFileSize(),
                 normalizedEntityId,
-                clientIpResolver.resolveNetwork(request)
+                new Uploader.Visitor(clientIpResolver.resolveNetwork(request))
             ));
         return ResponseEntity.ok(StorageProtoMapper.toPresignUploadResponse(upload));
     }

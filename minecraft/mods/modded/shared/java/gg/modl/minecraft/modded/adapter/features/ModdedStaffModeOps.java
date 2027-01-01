@@ -61,6 +61,12 @@ final class ModdedStaffModeOps implements StaffModeOps {
     }
 
     @Override
+    public boolean isConnected(UUID uuid) {
+        ServerPlayer player = server.player(uuid);
+        return player != null && player.connection.isAcceptingMessages();
+    }
+
+    @Override
     public @Nullable String playerName(UUID uuid) {
         ServerPlayer player = server.player(uuid);
         return player == null ? null : Profiles.name(player.getGameProfile());

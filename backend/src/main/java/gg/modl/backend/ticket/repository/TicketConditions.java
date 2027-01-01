@@ -1,6 +1,7 @@
 package gg.modl.backend.ticket.repository;
 
 import static gg.modl.backend.database.jooq.Tables.AUTOMOD_TICKETS;
+import static gg.modl.backend.database.jooq.Tables.STAFF;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
@@ -84,7 +85,14 @@ final class TicketConditions {
             .or(FreeText.contains(TICKETS.CREATOR_NAME, term))
             .or(DSL.exists(DSL.selectOne().from(TICKET_REPLIES)
                 .where(TICKET_REPLIES.TICKET_ID.eq(TICKETS.ID))
-                .and(FreeText.contains(TICKET_REPLIES.AUTHOR_NAME, term).or(FreeText.contains(TICKET_REPLIES.CONTENT, term)))));
+                .and(replyAuthor(term).or(FreeText.contains(TICKET_REPLIES.CONTENT, term)))));
+    }
+
+    private static Condition replyAuthor(String term) {
+        Condition writtenByStaff = STAFF.ID.eq(TICKET_REPLIES.AUTHOR_ID);
+        return DSL.exists(DSL.selectOne().from(STAFF).where(writtenByStaff).and(FreeText.contains(STAFF.USERNAME, term)))
+            .or(FreeText.contains(TICKET_REPLIES.AUTHOR_NAME, term)
+                .and(DSL.notExists(DSL.selectOne().from(STAFF).where(writtenByStaff))));
     }
 
     private static Condition types(@Nullable List<String> types) {

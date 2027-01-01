@@ -24,10 +24,13 @@ public final class ApiFailures {
     public static final String MOJANG_UNAVAILABLE_KEY = "api_errors.mojang_unavailable";
     public static final String PUNISHMENT_ENDED = "PUNISHMENT_ENDED";
     public static final String PUNISHMENT_ENDED_KEY = "api_errors.punishment_ended";
+    public static final String NOTE_LIMIT = "STAFF_NOTE_LIMIT_REACHED";
+    public static final String NOTE_LIMIT_KEY = "api_errors.note_limit";
     public static final String PANEL_UNAVAILABLE_KEY = "api_errors.panel_unavailable";
 
     private static final Map<String, String> REFUSAL_KEYS = mapOf(SHORTENING_NEEDS_PARDON, SHORTENING_NEEDS_PARDON_KEY,
-            PUNISHMENT_TARGET_OFFLINE, PLAYER_NOT_ONLINE_KEY, PUNISHMENT_ENDED, PUNISHMENT_ENDED_KEY);
+            PUNISHMENT_TARGET_OFFLINE, PLAYER_NOT_ONLINE_KEY, PUNISHMENT_ENDED, PUNISHMENT_ENDED_KEY,
+            NOTE_LIMIT, NOTE_LIMIT_KEY);
     private static final Map<String, String> UNAVAILABLE_KEYS = mapOf(DATABASE_MOVING, DATABASE_MOVING_KEY,
             MOJANG_UNAVAILABLE, MOJANG_UNAVAILABLE_KEY);
 

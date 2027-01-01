@@ -78,6 +78,8 @@ curl -s -X POST "$PANEL/v1/minecraft/players/<uuid>/notes" -H "X-API-Key: $KEY" 
   -H 'Content-Type: application/json' -d '{"text":"Watch for x-ray","kind":"NOTE","console":true}'
 ```
 
+A text of only spaces is refused. With a staff issuer, notes and warnings count toward that staff member's limit per minute (20 by default); over it the answer is 429 with `STAFF_NOTE_LIMIT_REACHED`.
+
 ## Endpoints worth using
 
 | Method and path | Returns |
@@ -101,13 +103,13 @@ curl -s -X POST "$PANEL/v1/minecraft/players/<uuid>/notes" -H "X-API-Key: $KEY" 
 | `POST /v1/minecraft/tickets` | Create (`creatorUuid`, `type` such as `support`, `bug`, `player`, `chat`, `subject`, `description`, optional `replayUrl`: a replay of this panel is attached when it shows the reported player, and a web link that names no replay of this panel is kept as a staff note, except from a behind-proxy key); returns `ticketId`, `publicUrl` |
 | `GET /v1/minecraft/staff/permissions` | Linked staff with ids, roles, and permissions |
 | `GET /v1/minecraft/dashboard/stats` | Counts for a status display |
-| `GET /v1/health` | `{"status":"ok","timestamp":<epoch ms>}` |
+| `GET /v1/health` | `{"status":"ok","timestamp":<epoch ms>}`, or 503 with `"status":"down"` when the public port stopped taking connections |
 
 Do not call `/players/login-check`, `/players/join`, `/players/disconnect`, `/players/sync`, `/punishments/acknowledge`, or `/v2/minecraft/startup`: they change how the panel sees online players and enforcement.
 
 ## Responses and errors
 
-Success bodies carry `"status": 200` and the data. Errors (those with 401, 413, or 429 also carry `"success": false`):
+Success bodies carry `"status": 200` and the data. Errors (those with 401, 408, 413, 415, or 429, and `OVERLOADED`, also carry `"success": false`):
 
 ```json
 {"status":403,"error":"You do not have permission to do this","message":"You do not have permission to do this","code":"PERMISSION_DENIED"}
@@ -120,9 +122,11 @@ Success bodies carry `"status": 200` and the data. Errors (those with 401, 413, 
 | 403 | `PERMISSION_DENIED`, `SERVER_KEY_SCOPE`, `RECORD_VERIFICATION_REQUIRED` | Issuer lacks the permission, key scope, or (public ticket routes) the visitor has not confirmed their email |
 | 404 | `NOT_FOUND` | Player, record, or endpoint not found |
 | 409 | `CONFLICT`, `VERSION_MISMATCH` | Conflict; `VERSION_MISMATCH` only when you send `X-Modl-Plugin-Version` (do not) |
-| 413 | `PAYLOAD_TOO_LARGE` | Body over 16 MiB |
+| 408 | `REQUEST_TIMEOUT` | The body arrived too slowly. It gets 20 seconds, plus 1 second for every 32 KiB already received |
+| 413 | `PAYLOAD_TOO_LARGE` | The body is too large or holds too many JSON values. Minecraft routes take 2 MiB and 50,000 values, public routes 64 KiB and 1,000 values, and creating a ticket or appeal there 1 MiB and 5,000 values |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Send JSON, not a form |
 | 429 | `RATE_LIMITED` | Wait `Retry-After` seconds (`retryAfterSeconds` in the body) |
-| 503 | `DATABASE_BUSY`, `DATABASE_UNAVAILABLE`, `DATABASE_DISK_FULL`, `DATABASE_MOVING`, `UPDATE_STARTING`, `MOJANG_UNAVAILABLE` | Retry later, after `Retry-After` when it is sent; `MOJANG_UNAVAILABLE`: Mojang could not be asked about an unknown player |
+| 503 | `OVERLOADED`, `DATABASE_BUSY`, `DATABASE_UNAVAILABLE`, `DATABASE_DISK_FULL`, `DATABASE_MOVING`, `UPDATE_STARTING`, `MOJANG_UNAVAILABLE` | Retry later, after `Retry-After` when it is sent; `OVERLOADED`: too many requests run at once; `MOJANG_UNAVAILABLE`: Mojang could not be asked about an unknown player |
 
 Branch on `code`, never on the message.
 

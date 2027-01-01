@@ -370,6 +370,41 @@ class UpdateLauncherSupervisionTest {
         assertThat(fixture.launched).containsExactly(TARGET.toString());
     }
 
+    @Test
+    void aServerThatRanOutOfMemoryStartsAgainAfterAPauseAndOnlyThreeTimesAnHour() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        for (int start = 0; start <= OutOfMemoryRestarts.MOST; start++) {
+            fixture.then((files, deadline) -> new ChildExit(ChildExit.OUT_OF_MEMORY, false));
+        }
+
+        assertThat(fixture.supervise()).isEqualTo(ChildExit.OUT_OF_MEMORY);
+
+        assertThat(fixture.launched).hasSize(OutOfMemoryRestarts.MOST + 1).containsOnly(BASE.toString());
+        assertThat(fixture.arguments.getFirst()).isEmpty();
+        assertThat(fixture.arguments.subList(1, fixture.arguments.size())).containsOnly(List.of("-Dmodl.ran-out-of-memory=true"));
+        assertThat(fixture.pauses).hasSize(OutOfMemoryRestarts.MOST).containsOnly(OutOfMemoryRestarts.DELAY);
+        assertThat(fixture.console()).contains("modl ran out of memory and starts again in 10 seconds")
+            .contains("modl ran out of memory again after 3 restarts within an hour and stops.");
+    }
+
+    @Test
+    void anUpdateThatRunsOutOfMemoryWhileItStartsIsRolledBackInsteadOfRetried() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        fixture.then((files, deadline) -> {
+            write(files, UpdateTransaction::backingUp);
+            return new ChildExit(ChildExit.OUT_OF_MEMORY, false);
+        }).thenTheSupervisorIsStopped((files, deadline) -> {
+            finishRollback(files);
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(TARGET.toString(), BASE.toString());
+        assertThat(fixture.pauses).isEmpty();
+    }
+
     private static void installTarget(LauncherFixture fixture) throws IOException {
         fixture.files.writeCommitted(CommittedUpdate.of(fixture.staged(), NOW));
         fixture.files.deletePending();

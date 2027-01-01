@@ -920,6 +920,30 @@ class PlayerRepositoryContractTest {
     }
 
     @SqlContractTest
+    void everyNoteIsReachedNewestFirstEvenWhenManyShareOneMoment(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String id = login(players, "Steve", IP, NOW);
+            String other = login(players, "Alex", IP, NOW);
+            players.addNote(other, new NoteEntry("foreign", "text", NOW, "Moderator", null, PlayerNoteKind.NOTE));
+            for (int index = 0; index < 7; index++) {
+                players.addNote(id, new NoteEntry("note-" + index, "text", NOW.plusSeconds(index / 3), "Moderator", null,
+                    PlayerNoteKind.NOTE));
+            }
+
+            List<String> seen = new ArrayList<>();
+            PlayerNotePage page = players.newestNotes(id, null, 2);
+            page.notes().forEach(note -> seen.add(note.getId()));
+            while (page.next() != null) {
+                page = players.newestNotes(id, page.next(), 2);
+                page.notes().forEach(note -> seen.add(note.getId()));
+            }
+
+            assertThat(seen).containsExactly("note-6", "note-5", "note-4", "note-3", "note-2", "note-1", "note-0");
+        }
+    }
+
+    @SqlContractTest
     void deletingAPlayerCascadesToEveryChild(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();

@@ -12,7 +12,9 @@ import {
 } from "@/features/punishment/evidence/evidence-upload";
 import { hasUploadsInFlight, splitBySizeLimit, type EvidenceUploadState } from "@/features/punishment/evidence/evidence-upload-rows";
 import { refusalText } from "@/api/refusal-messages";
+import { acceptedFiles, splitBySupport } from "@/features/media/upload-endings";
 import { freeUploadSlots, withinSlots } from "@/features/media/upload-slots";
+import { mediaUploadRules, useMediaUploadConfig } from "@/features/media/use-media-upload";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/lib/file-utils";
 import { randomId } from "@/lib/random-id";
@@ -48,6 +50,8 @@ export default function UploadEvidencePage() {
   const { t } = useTranslation();
 
   const tokenQuery = useEvidenceUploadToken(token);
+  const mediaConfigQuery = useMediaUploadConfig(true);
+  const endings = mediaConfigQuery.data && mediaUploadRules(mediaConfigQuery.data, "evidence")?.endings;
   const submitMutation = useSubmitEvidence(token);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<EvidenceFileRow[]>([]);
@@ -57,7 +61,7 @@ export default function UploadEvidencePage() {
   const submitting = submitMutation.isPending;
   const attachedCount = files.filter((row) => row.upload.status !== "error").length;
   const freeSlots = tokenQuery.data === undefined ? 0 : freeUploadSlots(tokenQuery.data.maxFiles, attachedCount, 0);
-  const acceptsFiles = !submitted && !submitting && freeSlots > 0;
+  const acceptsFiles = !submitted && !submitting && freeSlots > 0 && endings !== undefined;
 
   const updateUpload = (fileId: string, upload: EvidenceUploadState) => {
     setFiles((prev) => prev.map((f) => (f.id === fileId ? { ...f, upload } : f)));
@@ -85,9 +89,13 @@ export default function UploadEvidencePage() {
     if (!acceptsFiles || tokenQuery.data === undefined) return;
     const { maxUploadBytes, maxFiles } = tokenQuery.data;
 
-    const { fitting, oversized } = splitBySizeLimit(newFiles, maxUploadBytes);
+    const { supported, unsupported } = splitBySupport(newFiles, endings);
+    const { fitting, oversized } = splitBySizeLimit(supported, maxUploadBytes);
     const { accepted, dropped } = withinSlots(fitting, freeSlots);
     const problems = [
+      ...(unsupported.length > 0
+        ? [t('upload.namedError', { name: unsupported.map((file) => file.name).join(", "), error: t('upload.unsupportedType') })]
+        : []),
       ...(oversized.length > 0
         ? [t('evidence.filesTooLarge', {
           limit: formatFileSize(maxUploadBytes),
@@ -146,7 +154,7 @@ export default function UploadEvidencePage() {
     setIsDragging(false);
   };
 
-  if (tokenQuery.isPending) {
+  if (tokenQuery.isPending || mediaConfigQuery.isPending) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -154,12 +162,12 @@ export default function UploadEvidencePage() {
     );
   }
 
-  if (tokenQuery.isError) {
+  if (tokenQuery.isError || mediaConfigQuery.isError) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center max-w-md p-8">
           <h1 className="text-xl font-semibold mb-2">{t('evidence.uploadUnavailable')}</h1>
-          <p className="text-sm text-muted-foreground">{refusalText(tokenQuery.error, t, t('evidence.validateFailed'))}</p>
+          <p className="text-sm text-muted-foreground">{refusalText(tokenQuery.error ?? mediaConfigQuery.error, t, t('evidence.validateFailed'))}</p>
         </div>
       </div>
     );
@@ -216,6 +224,7 @@ export default function UploadEvidencePage() {
           <input
             type="file"
             multiple
+            accept={endings && acceptedFiles(endings)}
             className="sr-only"
             disabled={!acceptsFiles}
             onChange={(e) => {

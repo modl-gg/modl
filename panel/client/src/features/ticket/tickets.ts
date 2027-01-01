@@ -104,15 +104,6 @@ function readCreatorEmail(data: JsonObject | undefined): string | undefined {
   return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
 }
 
-function accessKeyOfPublicUrl(publicUrl: string): string | null {
-  if (!publicUrl) return null;
-  try {
-    return new URL(publicUrl).searchParams.get('key');
-  } catch {
-    return null;
-  }
-}
-
 function mapListItem(item: TicketListItemResponse) {
   return {
     ...item,
@@ -430,8 +421,6 @@ export interface PanelTicket {
   aiAnalysis: PanelTicketAiAnalysis | null;
   replayUrl: string;
   media: PanelTicketMedia[];
-  publicUrl: string;
-  publicAccessKey: string | null;
   appealPunishmentId: string | undefined;
   appealPlayerUuid: string | undefined;
   automod: boolean;
@@ -561,8 +550,6 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     aiAnalysis: mapAiAnalysis(ticket.aiAnalysis),
     replayUrl: ticket.replayUrl,
     media: mapTicketMedia(ticket.media),
-    publicUrl: ticket.publicUrl,
-    publicAccessKey: accessKeyOfPublicUrl(ticket.publicUrl),
     appealPunishmentId: nonBlankText(ticket.data, 'punishmentId'),
     appealPlayerUuid: nonBlankText(ticket.data, 'playerUuid'),
     automod: ticket.automod,

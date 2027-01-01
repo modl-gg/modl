@@ -122,6 +122,22 @@ class ModerationReconcilerTest {
     }
 
     @Test
+    void deathsOfVanishedPlayersAreAnnouncedOnlyWhenEveryProxySaysSo() {
+        ModerationState announcing = new ModerationState(frozen(), staffSessions(), false);
+        reconciler.accept("first", new ModerationSnapshot("a", 1, announcing));
+        executor.runAll();
+        assertFalse(ops.vanishedDeathsHidden);
+
+        reconciler.accept("second", snapshot("b", 1, frozen(), staffSessions()));
+        executor.runAll();
+        assertTrue(ops.vanishedDeathsHidden);
+
+        reconciler.retire("second");
+        executor.runAll();
+        assertFalse(ops.vanishedDeathsHidden);
+    }
+
+    @Test
     void playersTheNetworkHasVanishedAreExpectedVanishedBeforeTheyJoin() {
         reconciler.accept("proxy", snapshot("a", 1, frozen(player), session(staff, true, true, null)));
         executor.runAll();
@@ -383,6 +399,7 @@ class ModerationReconcilerTest {
         final Set<UUID> refused = new HashSet<>();
         private final Set<UUID> vanished = new HashSet<>();
         private final Map<UUID, UUID> targets = new HashMap<>();
+        private boolean vanishedDeathsHidden = true;
         Set<UUID> vanishedOnArrival = Collections.emptySet();
 
         void releaseLocally(UUID uuid) {
@@ -457,6 +474,11 @@ class ModerationReconcilerTest {
         @Override
         public void expectVanishedOnArrival(Set<UUID> players) {
             vanishedOnArrival = new HashSet<>(players);
+        }
+
+        @Override
+        public void hideVanishedDeaths(boolean hidden) {
+            vanishedDeathsHidden = hidden;
         }
 
         @Override

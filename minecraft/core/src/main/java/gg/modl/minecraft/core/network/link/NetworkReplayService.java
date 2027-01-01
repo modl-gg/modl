@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 public final class NetworkReplayService implements ReplayService {
@@ -37,14 +38,17 @@ public final class NetworkReplayService implements ReplayService {
     private final PluginLogger logger;
     private final PendingRequests<gg.modl.proto.modl.v1.ReplayCaptureResult> requests;
     private final Map<UUID, CompletableFuture<ReplayCaptureResult>> capturesByTarget = new ConcurrentHashMap<>();
+    private final CaptureOffers offers;
 
     NetworkReplayService(Platform platform, NetworkRoster roster, Predicate<RealtimeEnvelope> sender,
-                         BooleanSupplier replaysEnabled, ScheduledExecutorService scheduler, PluginLogger logger) {
+                         BooleanSupplier replaysEnabled, ScheduledExecutorService scheduler, LongSupplier clock,
+                         PluginLogger logger) {
         this.platform = platform;
         this.roster = roster;
         this.sender = sender;
         this.replaysEnabled = replaysEnabled;
         this.requests = new PendingRequests<>(scheduler);
+        this.offers = new CaptureOffers(clock);
         this.logger = logger;
     }
 
@@ -79,6 +83,12 @@ public final class NetworkReplayService implements ReplayService {
     @Override
     public CompletableFuture<Boolean> offersCapture(UUID playerUuid, String playerName) {
         if (!replaysEnabled.getAsBoolean()) return CompletableFuture.completedFuture(false);
+        String server = platform.getPlayerServer(playerUuid);
+        if (!roster.isEnforcedOn(server)) return CompletableFuture.completedFuture(false);
+        return offers.offer(playerUuid, server, () -> askForOffer(playerUuid, playerName));
+    }
+
+    private CompletableFuture<Boolean> askForOffer(UUID playerUuid, String playerName) {
         return request(playerUuid, playerName, ReplayRequestAction.REPLAY_REQUEST_ACTION_RECORDING_STATUS, OFFER_TIMEOUT_SECONDS)
                 .thenApply(answer -> answer.getOutcome() == ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK && answer.hasRecording());
     }
@@ -96,6 +106,7 @@ public final class NetworkReplayService implements ReplayService {
 
     void disconnected() {
         requests.failAll(MEMBER_DISCONNECTED);
+        offers.clear();
     }
 
     static ReplayCaptureResult resultOf(gg.modl.proto.modl.v1.ReplayCaptureResult result) {

@@ -29,6 +29,7 @@ import PageContainer from '@/components/ui/PageContainer';
 import { FilterDropdown } from '@/features/ticket/list/FilterDropdown';
 import { OPENED_FROM_TICKET_LIST } from '@/features/ticket/list/ticket-list-return';
 import { ticketRoutePath } from '@/features/ticket/ticket-view';
+import { SEARCH_TEXT_MAX_LENGTH } from '@/features/ticket/ticket-limits';
 import { useTicketListFilters } from '@/features/ticket/list/use-ticket-list-filters';
 import { useTicketSearchText } from '@/features/ticket/list/use-ticket-search-text';
 import { BulkActionBar } from '@/features/ticket/list/BulkActionBar';
@@ -441,6 +442,7 @@ const Tickets = () => {
               placeholder={t('tickets.searchTickets')}
               aria-label={t('tickets.searchTickets')}
               value={search.text}
+              maxLength={SEARCH_TEXT_MAX_LENGTH}
               onChange={(e) => { search.type(e.target.value); }}
               className="pl-10"
             />

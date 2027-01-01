@@ -373,7 +373,6 @@ markdown.formattingHelp 5208b8fcbfdc35cf
 markdown.helpExample 6d10825861896ed7
 markdown.openInNewTab e0af5c0bc2457475
 markdown.openLink 9982112adf5a8a27
-markdown.unknownTime bdda387b434325c2
 media.copyLink dbf362d4f210c780
 media.copyLinkFailed f5e805d39112ad2e
 media.share.create e6b850cff6af76ee
@@ -1179,6 +1178,9 @@ refusals.invitePending 939ce729e1ce72f9
 refusals.recordNotFound 0c80b38ff13d949e
 refusals.recordUploadLimit f644c34a47d836ac
 refusals.replyAlreadySent 9197173fc090fbf3
+refusals.staffNoteLimit fdfb2aceed72fdfb
+refusals.staffTextFull 838b660c18806fcd
+refusals.staffUploadLimit ebb057a07cc1f350
 refusals.storageFull a846f8e6235bf0ea
 refusals.temporaryUploadLimit 484250227eff8173
 refusals.uploadMissing 92c390491341dc05
@@ -1474,7 +1476,6 @@ settings.database.warning.notStrict c2dbeeb9484cf905
 settings.database.warning.setting 8971e8a2e89656ce
 settings.database.warning.synchronous 1e3bf97ae3b4c5f2
 settings.dateFormat 43123f5ccaa8e956
-settings.displayNamePlaceholder cf8c9b01114a182e
 settings.email 969ccbd3cf6300ec
 settings.emailChangeWarning 5d2a2b67463c2029
 settings.emailCodePlaceholder ad56c87ece8f24c8
@@ -1940,7 +1941,7 @@ settings.playerAddresses.testUnexpected ed93cffd19a024fb
 settings.playerAddresses.testUnreachable 2159f2000af986d2
 settings.playerAddresses.thirdPartyNote a722bd213d30f8d1
 settings.profileRejected.dateFormatUnsupported f9f9e8d7959ad3d7
-settings.profileRejected.displayNameInvalid b5e701388a52ce02
+settings.profileRejected.displayNameInvalid 42df99af1bd456a6
 settings.profileRejected.displayNameReserved 153602c845589d37
 settings.profileRejected.displayNameTaken b96ba1996de4dfb0
 settings.profileRejected.languageUnsupported b18544fd35a32810
@@ -2015,6 +2016,7 @@ settings.roles.deleteRoleFailed 40778470efa349b9
 settings.roles.deleteRoleInUse 9c307eeea9feb965
 settings.roles.deleteRoleTitle ac18d11a2f26fd25
 settings.roles.editRole e2afdd4eef04ed59
+settings.roles.notesPerMinute d40c591a66073c68
 settings.roles.permissionDescription.adminAuditView e34675dfdda6aa77
 settings.roles.permissionDescription.adminAuditViewAnalytics d00f9fdd64f87a4c
 settings.roles.permissionDescription.adminAuditViewDashboard ecd0bd5d82ef837b
@@ -2117,6 +2119,7 @@ settings.roles.saveRoleFailed 9f54b6f826d8edf6
 settings.roles.searchPermissions 0e0991138976f93b
 settings.roles.turnAllOff 59d74fd7dc6c7617
 settings.roles.turnAllOn 08f6d3f555b7c1f5
+settings.roles.warningsOnJoin 3c093c4726bbfcd8
 settings.saveBar.conflict 84eb8e6b8cd85bae
 settings.saveBar.reset daee7606b339f3c3
 settings.saveBar.save 1509f561f2416598
@@ -2249,6 +2252,7 @@ settings.staff.noPlayersFound e61c2fa388214dbe
 settings.staff.removeStaffConfirm 3b60dabefe46a0c9
 settings.staff.removeStaffFailed 464755d4fec68bba
 settings.staff.removeStaffMember 58c89a9db719e25b
+settings.staff.renameFailed 43899d901e0cb469
 settings.staff.resendInvitation 6402d96e5fc777b8
 settings.staff.resendInvitationFailed c3d2955c43d92723
 settings.staff.role 14736a2eb9f4159f
@@ -2713,6 +2717,7 @@ submitTicket.hiddenAttachmentsExcludedDesc_other 8574ba776db35ddf
 submitTicket.invalidEmail ed954df131333de8
 submitTicket.invalidEmailDesc 8a966af884a06484
 submitTicket.loadingForm bdcb58e9476802ad
+submitTicket.nameInvalid 4feda5131c399bfe
 submitTicket.nameRequired db25fea7d8ef1789
 submitTicket.nameRequiredDesc a480220a0f59c3ad
 submitTicket.noFormConfig 15d19a3ad405b4d4
@@ -2807,8 +2812,6 @@ ticket.chatLog.title_one d1d3ce9b6ae7f79a
 ticket.chatLog.title_other 8f18747fcf5da187
 ticket.close b5c31569965b6594
 ticket.closeMessage e3f1f95ba03cfb08
-ticket.copyLink dbf362d4f210c780
-ticket.copyLinkFailed f5e805d39112ad2e
 ticket.defaultFileName 3b9c358f36f0a31b
 ticket.filePreview 324b134f57c70c72
 ticket.filePreviewFull 82c43b24d2017a30
@@ -2835,7 +2838,6 @@ ticket.notes.empty f3655c40ce8fd0db
 ticket.notes.placeholder 659571d15c473f67
 ticket.pendingFile 920ee9de4a900372
 ticket.playerLabel 64aee8c6cbd026d9
-ticket.publicLinkLabel f6751b124813b194
 ticket.punishment.andClose 3a49ea10a459f697
 ticket.punishment.attachmentsNotUploaded aebdae03f5a5f996
 ticket.punishment.reportedPlayer b6a5eb42a2b0c860
@@ -2865,8 +2867,6 @@ ticket.replyFailed 35e951fb09c38f51
 ticket.replyLabel c253f451bdd56431
 ticket.send f6f4688ff23d50c6
 ticket.sendAndClose 9a9186b26ad85881
-ticket.shareLink 712a4823ccb996b0
-ticket.shareLinkDesc 400dabaee9ca457c
 ticket.summary.date 99c40ab405926cb5
 ticket.summary.email 969ccbd3cf6300ec
 ticket.summary.openedBy 00b32c3075046ace
@@ -2889,8 +2889,6 @@ ticketClaim.copyCommand 9a01feecae675f2f
 ticketClaim.copyFailed a451ed7ab2757fc2
 ticketClaim.openFromLink 6cb88489d2a8265b
 ticketClaim.runCommand 2c09e9b33365eb2c
-ticketClaim.staffCommandIntro 3e8eb4b820797d5b
-ticketClaim.staffTitle fdc17d529370ecc3
 tickets.addLabelFailed 5cc8d84625630cd8
 tickets.assignee 5e20d20e3978dcf8
 tickets.automod a3ed97174f90d79e

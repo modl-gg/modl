@@ -27,7 +27,7 @@ class PanelMediaUploadServiceTest {
     private static final String STAFF_EMAIL = "staff@example.com";
     private static final String KEY = StorageNamespace.KEY_PREFIX + "tickets/t1/upload.png";
     private static final UploadOrchestrationService.UploadPresignRequest PRESIGN_REQUEST =
-        new UploadOrchestrationService.UploadPresignRequest("ticket", "upload.png", "image/png", 1024, "t1", null);
+        new UploadOrchestrationService.UploadPresignRequest("ticket", "upload.png", "image/png", 1024, "t1", new Uploader.Staff(STAFF_EMAIL));
 
     private final PanelMediaUploadAuthorizer uploadAuthorizer = mock(PanelMediaUploadAuthorizer.class);
     private final UploadOrchestrationService uploadOrchestrationService = mock(UploadOrchestrationService.class);

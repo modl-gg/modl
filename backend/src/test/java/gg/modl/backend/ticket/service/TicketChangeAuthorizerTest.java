@@ -12,6 +12,7 @@ import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.dto.request.AddNoteRequest;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
@@ -39,15 +40,15 @@ class TicketChangeAuthorizerTest {
     @Test
     void aReplyNeedsNoExtraPermission() {
         assertThatCode(() -> authorizer.requirePermitted(server, EMAIL,
-            TicketChange.requestedBy(new UpdateTicketRequest(null, null, null, null, null, null, List.of("helper"), "Mod")))).doesNotThrowAnyException();
+            TicketChange.requestedBy(new UpdateTicketRequest(null, null, null, null, null, null, List.of("helper"), new TicketAuthor("Mod", null))))).doesNotThrowAnyException();
     }
 
     @Test
     void closingAndHidingNeedTheirOwnPermissions() {
         List<UpdateTicketRequest> changes = List.of(
-            new UpdateTicketRequest("closed", null, null, null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, true, null, null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, null, null, null, null, true, null, "Mod"));
+            new UpdateTicketRequest("closed", null, null, null, null, null, null, new TicketAuthor("Mod", null)),
+            new UpdateTicketRequest(null, true, null, null, null, null, null, new TicketAuthor("Mod", null)),
+            new UpdateTicketRequest(null, null, null, null, null, true, null, new TicketAuthor("Mod", null)));
 
         for (UpdateTicketRequest change : changes) {
             assertThatThrownBy(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(change))).isInstanceOf(ForbiddenException.class);
@@ -57,7 +58,7 @@ class TicketChangeAuthorizerTest {
     @Test
     void anInternalNoteNeedsTheNotePermissionWhichReplyingDoesNotImply() {
         UpdateTicketRequest withNote = new UpdateTicketRequest(null, null, null,
-            new AddNoteRequest("internal", null), null, null, null, "Mod");
+            new AddNoteRequest("internal", null), null, null, null, new TicketAuthor("Mod", null));
 
         assertThat(TicketChange.requestedBy(withNote)).containsExactly(TicketChange.NOTE);
         assertThatThrownBy(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(withNote)))
@@ -74,11 +75,11 @@ class TicketChangeAuthorizerTest {
         when(roles.panelPerformer(server, noteTaker)).thenReturn(new PerformerAuthority(noteTaker, "notes", false, true));
         when(permissions.hasPermission(server, "notes", PermissionService.TICKET_REPLY_ALL_NOTES)).thenReturn(true);
         UpdateTicketRequest withNote = new UpdateTicketRequest(null, null, null,
-            new AddNoteRequest("internal", null), null, null, null, "Mod");
+            new AddNoteRequest("internal", null), null, null, null, new TicketAuthor("Mod", null));
         List<UpdateTicketRequest> replierChanges = List.of(
-            new UpdateTicketRequest(null, null, new AddReplyRequest("Notes", "hello", null, null, null), null, null, null, null, "Mod"),
-            new UpdateTicketRequest(null, null, null, null, null, null, List.of("notes"), "Mod"),
-            new UpdateTicketRequest(null, null, null, null, Map.of("priority", "high"), null, null, "Mod"));
+            new UpdateTicketRequest(null, null, new AddReplyRequest(new TicketAuthor("Notes", null), "hello", null, null, null), null, null, null, null, new TicketAuthor("Mod", null)),
+            new UpdateTicketRequest(null, null, null, null, null, null, List.of("notes"), new TicketAuthor("Mod", null)),
+            new UpdateTicketRequest(null, null, null, null, Map.of("priority", "high"), null, null, new TicketAuthor("Mod", null)));
 
         assertThatCode(() -> authorizer.requirePermitted(server, noteTaker, TicketChange.requestedBy(withNote)))
             .doesNotThrowAnyException();

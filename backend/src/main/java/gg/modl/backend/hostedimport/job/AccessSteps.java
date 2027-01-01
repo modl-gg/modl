@@ -105,7 +105,7 @@ public class AccessSteps {
             if (ownerId == null) {
                 throw new IllegalStateException("The stored owner record has no id");
             }
-            staffRepository.updateProfile(ownerId, null, archived.getLanguage(), archived.getDateFormat(), clock.instant());
+            staffRepository.updateProfile(ownerId, archived.getLanguage(), archived.getDateFormat(), clock.instant());
         }
 
         private static void rename(Candidate archived, Staff stored, Map<String, String> storedNames) {

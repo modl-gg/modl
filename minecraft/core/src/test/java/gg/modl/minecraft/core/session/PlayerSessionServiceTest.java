@@ -599,7 +599,7 @@ class PlayerSessionServiceTest {
     }
 
     private static SyncResponse.PlayerNotification notification(String id) {
-        return new SyncResponse.PlayerNotification(id, "Staff replied to your ticket", PlayerNotificationType.TICKET_REPLY, null, null, null, null);
+        return new SyncResponse.PlayerNotification(id, "Staff replied to your ticket", PlayerNotificationType.TICKET_REPLY, null, null, null, null, null);
     }
 
     private static final class RecordingClient extends FakeModlHttpClient {

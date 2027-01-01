@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
+import gg.modl.minecraft.core.connection.BackendEndpoint;
+
 public interface BackendAvailability {
     BackendAvailability IGNORED = new BackendAvailability() {
         @Override
@@ -7,7 +9,7 @@ public interface BackendAvailability {
         }
 
         @Override
-        public void restarted() {
+        public void restarted(BackendEndpoint endpoint) {
         }
 
         @Override
@@ -17,7 +19,7 @@ public interface BackendAvailability {
 
     void restarting();
 
-    void restarted();
+    void restarted(BackendEndpoint endpoint);
 
     void restartFailed(StartupFailure failure);
 }

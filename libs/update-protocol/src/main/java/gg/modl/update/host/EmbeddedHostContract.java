@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletionStage;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -31,7 +32,9 @@ public final class EmbeddedHostContract {
         PANEL_RESTART(Direction.IN, "panelRestart", Runnable.class, false),
         LOCAL_URL(Direction.OUT, "localUrl", String.class, true),
         PUBLIC_URL(Direction.OUT, "publicUrl", String.class, true),
-        VERSION(Direction.OUT, "version", String.class, true);
+        VERSION(Direction.OUT, "version", String.class, true),
+        MOVING_DATABASE(Direction.OUT, "movingDatabase", String.class, false),
+        PLUGIN_URL(Direction.OUT, "pluginUrl", String.class, false);
 
         private final Direction direction;
         private final String wireName;
@@ -229,28 +232,36 @@ public final class EmbeddedHostContract {
     }
 
     public static final class Outputs {
+        private static final String TRUE = Boolean.toString(true);
+
         private final String localUrl;
+        private final @Nullable String pluginUrl;
         private final String publicUrl;
         private final String version;
+        private final boolean movingDatabase;
 
-        public Outputs(String localUrl, String publicUrl, String version) {
+        public Outputs(String localUrl, @Nullable String pluginUrl, String publicUrl, String version, boolean movingDatabase) {
             this.localUrl = localUrl;
+            this.pluginUrl = pluginUrl;
             this.publicUrl = publicUrl;
             this.version = version;
+            this.movingDatabase = movingDatabase;
         }
 
         public static Outputs read(Map<String, ?> output) {
             List<String> missing = new ArrayList<String>();
             for (Key key : Key.values()) {
-                if (key.direction == Direction.OUT && !(output.get(key.wireName) instanceof String)) {
+                if (key.direction == Direction.OUT && key.required && !(output.get(key.wireName) instanceof String)) {
                     missing.add(key.wireName);
                 }
             }
             if (!missing.isEmpty()) {
                 throw new IllegalArgumentException("The built-in panel reported no valid " + missing);
             }
-            return new Outputs(present(output, Key.LOCAL_URL, String.class), present(output, Key.PUBLIC_URL, String.class),
-                present(output, Key.VERSION, String.class));
+            Object pluginUrl = output.get(Key.PLUGIN_URL.wireName);
+            return new Outputs(present(output, Key.LOCAL_URL, String.class), pluginUrl instanceof String ? (String) pluginUrl : null,
+                present(output, Key.PUBLIC_URL, String.class),
+                present(output, Key.VERSION, String.class), TRUE.equals(output.get(Key.MOVING_DATABASE.wireName)));
         }
 
         public Map<String, String> toMap() {
@@ -258,11 +269,19 @@ public final class EmbeddedHostContract {
             map.put(Key.LOCAL_URL.wireName, localUrl);
             map.put(Key.PUBLIC_URL.wireName, publicUrl);
             map.put(Key.VERSION.wireName, version);
+            map.put(Key.MOVING_DATABASE.wireName, Boolean.toString(movingDatabase));
+            if (pluginUrl != null) {
+                map.put(Key.PLUGIN_URL.wireName, pluginUrl);
+            }
             return map;
         }
 
         public String localUrl() {
             return localUrl;
+        }
+
+        public Optional<String> pluginUrl() {
+            return Optional.ofNullable(pluginUrl);
         }
 
         public String publicUrl() {
@@ -271,6 +290,10 @@ public final class EmbeddedHostContract {
 
         public String version() {
             return version;
+        }
+
+        public boolean movingDatabase() {
+            return movingDatabase;
         }
     }
 

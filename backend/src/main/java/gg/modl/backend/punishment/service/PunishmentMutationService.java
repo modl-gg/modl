@@ -28,6 +28,7 @@ import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.punishment.view.PunishmentMapper;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
@@ -191,9 +192,10 @@ public class PunishmentMutationService {
 
     private void syncLinkedAppealOutcome(Server server, String punishmentId, AddModificationRequest request) {
         appealDecisionOf(request).ifPresent(decision -> {
-            String issuerName = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
+            TicketAuthor author = new TicketAuthor(
+                issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server), request.issuerId());
             appealWorkflowTransitionService.applyOutcomeForPunishment(
-                server, decision.appealTicketId(), punishmentId, decision.outcome(), issuerName, request.appealReply());
+                server, decision.appealTicketId(), punishmentId, decision.outcome(), author, request.appealReply());
         });
     }
 
@@ -375,13 +377,14 @@ public class PunishmentMutationService {
         if (changedInLockOrder.isEmpty()) {
             return;
         }
-        String issuerName = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
+        TicketAuthor author = new TicketAuthor(
+            issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server), request.issuerId());
         String punishedPlayerUuid = target.playerMinecraftUuid();
         for (String ticketId : changedInLockOrder) {
             if (updated.contains(ticketId)) {
-                ticketService.closeTicketForPunishment(server, ticketId, punishedPlayerUuid, issuerName);
+                ticketService.closeTicketForPunishment(server, ticketId, punishedPlayerUuid, author);
             } else {
-                ticketService.reopenTicketForPunishment(server, ticketId, punishedPlayerUuid, issuerName);
+                ticketService.reopenTicketForPunishment(server, ticketId, punishedPlayerUuid, author);
             }
         }
     }

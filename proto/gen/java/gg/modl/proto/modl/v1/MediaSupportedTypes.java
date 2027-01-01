@@ -42,6 +42,18 @@ private static final long serialVersionUID = 0L;
     return gg.modl.proto.modl.v1.StorageProto.internal_static_modl_v1_MediaSupportedTypes_descriptor;
   }
 
+  @SuppressWarnings({"rawtypes"})
+  @java.lang.Override
+  protected com.google.protobuf.MapFieldReflectionAccessor internalGetMapFieldReflection(
+      int number) {
+    switch (number) {
+      case 2:
+        return internalGetEndings();
+      default:
+        throw new RuntimeException(
+            "Invalid map field number: " + number);
+    }
+  }
   @java.lang.Override
   protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internalGetFieldAccessorTable() {
@@ -87,6 +99,85 @@ private static final long serialVersionUID = 0L;
     return types_.getByteString(index);
   }
 
+  public static final int ENDINGS_FIELD_NUMBER = 2;
+  private static final class EndingsDefaultEntryHolder {
+    static final com.google.protobuf.MapEntry<
+        java.lang.String, java.lang.String> defaultEntry =
+            com.google.protobuf.MapEntry
+            .<java.lang.String, java.lang.String>newDefaultInstance(
+                gg.modl.proto.modl.v1.StorageProto.internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_descriptor, 
+                com.google.protobuf.WireFormat.FieldType.STRING,
+                "",
+                com.google.protobuf.WireFormat.FieldType.STRING,
+                "");
+  }
+  @SuppressWarnings("serial")
+  private com.google.protobuf.MapField<
+      java.lang.String, java.lang.String> endings_;
+  private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+  internalGetEndings() {
+    if (endings_ == null) {
+      return com.google.protobuf.MapField.emptyMapField(
+          EndingsDefaultEntryHolder.defaultEntry);
+    }
+    return endings_;
+  }
+  public int getEndingsCount() {
+    return internalGetEndings().getMap().size();
+  }
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  @java.lang.Override
+  public boolean containsEndings(
+      java.lang.String key) {
+    java.util.Objects.requireNonNull(key, "map key");
+    return internalGetEndings().getMap().containsKey(key);
+  }
+  /**
+   * Use {@link #getEndingsMap()} instead.
+   */
+  @java.lang.Override
+  @java.lang.Deprecated
+  public java.util.Map<java.lang.String, java.lang.String> getEndings() {
+    return getEndingsMap();
+  }
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  @java.lang.Override
+  public java.util.Map<java.lang.String, java.lang.String> getEndingsMap() {
+    return internalGetEndings().getMap();
+  }
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  @java.lang.Override
+  public /* nullable */
+java.lang.String getEndingsOrDefault(
+      java.lang.String key,
+      /* nullable */
+java.lang.String defaultValue) {
+    java.util.Objects.requireNonNull(key, "map key");
+    java.util.Map<java.lang.String, java.lang.String> map =
+        internalGetEndings().getMap();
+    return map.containsKey(key) ? map.get(key) : defaultValue;
+  }
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  @java.lang.Override
+  public java.lang.String getEndingsOrThrow(
+      java.lang.String key) {
+    java.util.Objects.requireNonNull(key, "map key");
+    java.util.Map<java.lang.String, java.lang.String> map =
+        internalGetEndings().getMap();
+    if (!map.containsKey(key)) {
+      throw new java.lang.IllegalArgumentException();
+    }
+    return map.get(key);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -104,6 +195,12 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < types_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, types_.getRaw(i));
     }
+    com.google.protobuf.GeneratedMessage
+      .serializeStringMapTo(
+        output,
+        internalGetEndings(),
+        EndingsDefaultEntryHolder.defaultEntry,
+        2);
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -115,6 +212,16 @@ private static final long serialVersionUID = 0L;
       }
       size += dataSize;
       size += 1 * getTypesList().size();
+    }
+    for (java.util.Map.Entry<java.lang.String, java.lang.String> entry
+         : internalGetEndings().getMap().entrySet()) {
+      com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
+      endings__ = EndingsDefaultEntryHolder.defaultEntry.newBuilderForType()
+          .setKey(entry.getKey())
+          .setValue(entry.getValue())
+          .buildPartial();
+      size += com.google.protobuf.CodedOutputStream
+          .computeMessageSize(2, endings__);
     }
     return size;
   }
@@ -142,6 +249,8 @@ private static final long serialVersionUID = 0L;
 
     if (!getTypesList()
         .equals(other.getTypesList())) return false;
+    if (!internalGetEndings().equals(
+        other.internalGetEndings())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -156,6 +265,10 @@ private static final long serialVersionUID = 0L;
     if (getTypesCount() > 0) {
       hash = (37 * hash) + TYPES_FIELD_NUMBER;
       hash = (53 * hash) + getTypesList().hashCode();
+    }
+    if (!internalGetEndings().getMap().isEmpty()) {
+      hash = (37 * hash) + ENDINGS_FIELD_NUMBER;
+      hash = (53 * hash) + internalGetEndings().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -266,6 +379,28 @@ private static final long serialVersionUID = 0L;
       return gg.modl.proto.modl.v1.StorageProto.internal_static_modl_v1_MediaSupportedTypes_descriptor;
     }
 
+    @SuppressWarnings({"rawtypes"})
+    protected com.google.protobuf.MapFieldReflectionAccessor internalGetMapFieldReflection(
+        int number) {
+      switch (number) {
+        case 2:
+          return internalGetEndings();
+        default:
+          throw new RuntimeException(
+              "Invalid map field number: " + number);
+      }
+    }
+    @SuppressWarnings({"rawtypes"})
+    protected com.google.protobuf.MapFieldReflectionAccessor internalGetMutableMapFieldReflection(
+        int number) {
+      switch (number) {
+        case 2:
+          return internalGetMutableEndings();
+        default:
+          throw new RuntimeException(
+              "Invalid map field number: " + number);
+      }
+    }
     @java.lang.Override
     protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
         internalGetFieldAccessorTable() {
@@ -290,6 +425,7 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       types_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      internalGetMutableEndings().clear();
       return this;
     }
 
@@ -327,6 +463,10 @@ private static final long serialVersionUID = 0L;
         types_.makeImmutable();
         result.types_ = types_;
       }
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.endings_ = internalGetEndings();
+        result.endings_.makeImmutable();
+      }
     }
 
     @java.lang.Override
@@ -351,6 +491,9 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
+      internalGetMutableEndings().mergeFrom(
+          other.internalGetEndings());
+      bitField0_ |= 0x00000002;
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -380,6 +523,15 @@ private static final long serialVersionUID = 0L;
               types_.add(input.readStringRequireUtf8());
               break;
             } // case 10
+            case 18: {
+              com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
+              endings__ = input.readMessage(
+                  EndingsDefaultEntryHolder.defaultEntry.getParserForType(), extensionRegistry);
+              internalGetMutableEndings().getMutableMap().put(
+                  endings__.getKey(), endings__.getValue());
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 18
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -505,6 +657,133 @@ private static final long serialVersionUID = 0L;
       types_.add(value);
       bitField0_ |= 0x00000001;
       onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.MapField<
+        java.lang.String, java.lang.String> endings_;
+    private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+        internalGetEndings() {
+      if (endings_ == null) {
+        return com.google.protobuf.MapField.emptyMapField(
+            EndingsDefaultEntryHolder.defaultEntry);
+      }
+      return endings_;
+    }
+    private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+        internalGetMutableEndings() {
+      if (endings_ == null) {
+        endings_ = com.google.protobuf.MapField.newMapField(
+            EndingsDefaultEntryHolder.defaultEntry);
+      }
+      if (!endings_.isMutable()) {
+        endings_ = endings_.copy();
+      }
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return endings_;
+    }
+    public int getEndingsCount() {
+      return internalGetEndings().getMap().size();
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    @java.lang.Override
+    public boolean containsEndings(
+        java.lang.String key) {
+      java.util.Objects.requireNonNull(key, "map key");
+      return internalGetEndings().getMap().containsKey(key);
+    }
+    /**
+     * Use {@link #getEndingsMap()} instead.
+     */
+    @java.lang.Override
+    @java.lang.Deprecated
+    public java.util.Map<java.lang.String, java.lang.String> getEndings() {
+      return getEndingsMap();
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    @java.lang.Override
+    public java.util.Map<java.lang.String, java.lang.String> getEndingsMap() {
+      return internalGetEndings().getMap();
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    @java.lang.Override
+    public /* nullable */
+java.lang.String getEndingsOrDefault(
+        java.lang.String key,
+        /* nullable */
+java.lang.String defaultValue) {
+      java.util.Objects.requireNonNull(key, "map key");
+      java.util.Map<java.lang.String, java.lang.String> map =
+          internalGetEndings().getMap();
+      return map.containsKey(key) ? map.get(key) : defaultValue;
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    @java.lang.Override
+    public java.lang.String getEndingsOrThrow(
+        java.lang.String key) {
+      java.util.Objects.requireNonNull(key, "map key");
+      java.util.Map<java.lang.String, java.lang.String> map =
+          internalGetEndings().getMap();
+      if (!map.containsKey(key)) {
+        throw new java.lang.IllegalArgumentException();
+      }
+      return map.get(key);
+    }
+    public Builder clearEndings() {
+      bitField0_ = (bitField0_ & ~0x00000002);
+      internalGetMutableEndings().getMutableMap()
+          .clear();
+      return this;
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    public Builder removeEndings(
+        java.lang.String key) {
+      java.util.Objects.requireNonNull(key, "map key");
+      internalGetMutableEndings().getMutableMap()
+          .remove(key);
+      return this;
+    }
+    /**
+     * Use alternate mutation accessors instead.
+     */
+    @java.lang.Deprecated
+    public java.util.Map<java.lang.String, java.lang.String>
+        getMutableEndings() {
+      bitField0_ |= 0x00000002;
+      return internalGetMutableEndings().getMutableMap();
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    public Builder putEndings(
+        java.lang.String key,
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(key, "map key");
+      java.util.Objects.requireNonNull(value, "map value");
+      internalGetMutableEndings().getMutableMap()
+          .put(key, value);
+      bitField0_ |= 0x00000002;
+      return this;
+    }
+    /**
+     * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+     */
+    public Builder putAllEndings(
+        java.util.Map<java.lang.String, java.lang.String> values) {
+      internalGetMutableEndings().getMutableMap()
+          .putAll(values);
+      bitField0_ |= 0x00000002;
       return this;
     }
 

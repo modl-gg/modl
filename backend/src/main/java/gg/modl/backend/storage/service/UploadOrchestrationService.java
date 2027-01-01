@@ -34,7 +34,7 @@ public class UploadOrchestrationService {
             request.contentType(),
             request.fileSize(),
             request.uploadType(),
-            request.publicClientNetwork() != null
+            request.uploader() instanceof Uploader.Visitor
         );
         if (rejection.isPresent()) {
             throw new ValidationException(rejection.get(), UPLOAD_INVALID_CODE);
@@ -42,12 +42,10 @@ public class UploadOrchestrationService {
 
         String key = StorageKeyUtils.buildKey(request.uploadType(), request.fileName(), request.entityId());
         Instant uploadDeadline = storageLimitPolicy.uploadDeadline();
-        String publicClientNetwork = request.publicClientNetwork();
-        if (publicClientNetwork != null) {
-            storageLimitPolicy.reservePublic(key, request.fileSize(), uploadDeadline,
-                publicUpload(request.entityId(), publicClientNetwork, key));
-        } else {
-            storageLimitPolicy.reserve(key, request.fileSize(), uploadDeadline);
+        switch (request.uploader()) {
+            case Uploader.Visitor visitor -> storageLimitPolicy.reservePublic(key, request.fileSize(), uploadDeadline,
+                publicUpload(request.entityId(), visitor.clientNetwork(), key));
+            case Uploader.Staff staff -> storageLimitPolicy.reserveForStaff(key, request.fileSize(), uploadDeadline, staff.account());
         }
         UploadTarget target = presignReserved(key, request.contentType(), request.fileSize());
         return new PresignUploadResponse(target.url(), key, target.expiresAt(), target.method(), target.headers());
@@ -89,7 +87,7 @@ public class UploadOrchestrationService {
         String contentType,
         long fileSize,
         @Nullable String entityId,
-        @Nullable String publicClientNetwork
+        Uploader uploader
     ) {}
 
     private static PublicUpload publicUpload(@Nullable String entityId, String publicClientNetwork, String key) {

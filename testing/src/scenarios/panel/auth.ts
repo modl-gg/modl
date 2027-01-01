@@ -18,6 +18,7 @@ const TOO_SHORT_PASSWORD = "too short";
 const STAFF_PASSWORD = "modl harness staff password";
 const STAFF_RESET_PASSWORD = "modl harness staff password after reset";
 const INVITED_ROLE = "Moderator";
+const USERNAME_INVALID = "STAFF_USERNAME_INVALID";
 const FORBIDDEN = 403;
 const LOGIN_CODE_PRINT_WINDOW_MS = 3000;
 const RECOVERY_CODE_COUNT = 10;
@@ -353,7 +354,7 @@ export const setupPasswordClaim = defineScenario({
 
 export const passwordStaff = defineScenario({
   name: "password-staff",
-  description: "an invited staff member joins with a password, cannot manage credentials, and gets a single-use reset link from the owner that ends old sessions",
+  description: "an invited staff member joins with a password, cannot manage credentials or rename themselves, and gets a single-use reset link from the owner that ends old sessions",
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
@@ -395,6 +396,20 @@ export const passwordStaff = defineScenario({
           settings: await staff.request(Endpoints.signInSettings),
         };
         for (const [name, refused] of Object.entries(refusals)) t.check(`${name} is 403`, refused.status === FORBIDDEN, outcome(refused));
+      });
+
+      await t.step("staff cannot rename themselves, and the owner can rename them", async () => {
+        const wanted = `Иван ${suffix}`;
+        const refusals = {
+          "the own profile": await staff.request(Endpoints.ownProfile, "PATCH", { username: wanted }),
+          "the staff list": await staff.request(Endpoints.staffUsername(email), "PATCH", { username: wanted }),
+        };
+        for (const [name, refused] of Object.entries(refusals)) t.check(`a new name through ${name} is 403`, refused.status === FORBIDDEN, outcome(refused));
+        const link = await owner.request(Endpoints.staffUsername(email), "PATCH", { username: "join example.com" });
+        t.check(`a link as a name is 400 ${USERNAME_INVALID}`, link.status === HttpStatus.badRequest && apiErrorCode(link) === USERNAME_INVALID, outcome(link));
+        t.check("the name is unchanged", (await staffNameOf(t, email)) === displayName);
+        const renamed = await owner.request(Endpoints.staffUsername(email), "PATCH", { username: wanted });
+        t.check("the owner's new name is saved", renamed.status === HttpStatus.ok && (await staffNameOf(t, email)) === wanted, outcome(renamed));
       });
 
       await t.step("the owner's own account cannot get a reset link", async () => {

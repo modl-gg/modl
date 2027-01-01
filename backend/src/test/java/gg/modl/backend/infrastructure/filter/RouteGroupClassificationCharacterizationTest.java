@@ -1,5 +1,6 @@
 package gg.modl.backend.infrastructure.filter;
 
+import static org.mockito.Mockito.mock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,13 +17,16 @@ import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
 import gg.modl.backend.infrastructure.rest.RouteGroup;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import jakarta.servlet.http.Cookie;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class RouteGroupClassificationCharacterizationTest {
 
@@ -114,6 +118,11 @@ class RouteGroupClassificationCharacterizationTest {
 
     private static void put(Map<String, Expected> matrix, String path, RouteGroup group, ApiVersion version, String normalized) {
         matrix.put(path, new Expected(group, version, normalized));
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -325,7 +334,7 @@ class RouteGroupClassificationCharacterizationTest {
     @Test
     void invitationAcceptanceIsRateLimitedInEveryEncoding() {
         RateLimitGate gate = new RateLimitGate(new RateLimitConfig(new BucketPool()), new ClientIpResolver(),
-            new ProtobufErrorResponseWriter());
+            new ProtobufErrorResponseWriter(), mock(MinecraftCredentialVerifier.class));
 
         assertFalse(gate.isExempt(request("POST", "/v1/public/staff/invitations/accept")));
         for (String path : ENCODED_INVITATION_ACCEPT_PATHS) {

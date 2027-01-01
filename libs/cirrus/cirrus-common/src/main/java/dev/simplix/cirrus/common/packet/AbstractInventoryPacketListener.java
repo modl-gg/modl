@@ -16,6 +16,7 @@ import dev.simplix.cirrus.inventory.InventoryTracker.TrackedInventory;
 import dev.simplix.cirrus.model.CirrusClickType;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -23,6 +24,7 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
 
     protected final InventoryTracker inventoryTracker;
     protected final AbstractPacketMenuBuildService menuBuildService;
+    private final ClickLimiter clickLimiter = new ClickLimiter(() -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
 
     protected abstract UUID getPlayerUuid(Object playerHandle);
 
@@ -71,6 +73,9 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
 
         TrackedInventory tracked = trackedOpt.get();
         event.setCancelled(true);
+        if (!clickLimiter.allows(playerUuid)) {
+            return;
+        }
         Object playerHandle = resolvePlayerHandle(event, tracked);
         if (playerHandle == null) {
             log.warn("Ignoring tracked {} for player {} because no player handle could be resolved", event.getPacketType(), playerUuid);

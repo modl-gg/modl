@@ -13,6 +13,7 @@ import gg.modl.backend.infrastructure.exception.FieldValidationException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.access.ContactEmailPolicy;
+import gg.modl.backend.ticket.content.TicketContentService;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.form.FormExamples.TicketExample;
 import gg.modl.backend.ticket.settings.TicketFormSettings.FormField;
@@ -59,7 +60,7 @@ class FormIntakeTest {
     void anUnknownAnswerAndAFileForAnUnknownFieldAreLeftOut() {
         AcceptedForm accepted = intake.accept(OfferedForm.ofTicket(form(field("what", "text"))),
             Map.of("what", "Lag", "forged", "text"),
-            List.of(Map.of("url", TicketHarness.UPLOAD_URL, "fieldId", "forged"), Map.of("url", TicketHarness.UPLOAD_URL + "2")));
+            List.of(Map.of("url", TicketHarness.UPLOAD_URL, "fieldId", "forged"), Map.of("url", TicketHarness.UPLOAD_URL + "2")), FormExamples.OPENING);
 
         assertThat(accepted.answers()).isEqualTo(Map.of("what", "Lag"));
         assertThat(accepted.message()).isEqualTo("**what:** Lag");
@@ -74,13 +75,34 @@ class FormIntakeTest {
         OfferedForm offered = OfferedForm.ofTicket(form(proof));
         List<String> most = IntStream.range(0, TicketInputLimits.MAX_ATTACHMENTS).mapToObj(index -> TicketHarness.UPLOAD_URL + index).toList();
 
-        AcceptedForm accepted = intake.accept(offered, Map.of("proof", most), List.of());
+        AcceptedForm accepted = intake.accept(offered, Map.of("proof", most), List.of(), FormExamples.OPENING);
 
         assertThat(accepted.attachments()).hasSize(TicketInputLimits.MAX_ATTACHMENTS);
         assertThat(accepted.message()).isEmpty();
-        assertThatThrownBy(() -> intake.accept(offered, Map.of("proof", most), files(100, 1)))
+        assertThatThrownBy(() -> intake.accept(offered, Map.of("proof", most), files(100, 1), FormExamples.OPENING))
             .isInstanceOf(ValidationException.class)
             .hasMessage("attachments must have at most 20 entries");
+    }
+
+    @Test
+    void aFileAnswerMustBeAnUploadOfThisTicketInADraftToo() {
+        OfferedForm offered = OfferedForm.ofTicket(form(field("proof", "file_upload"), field("what", "text")));
+        List<Object> refused = List.of(
+            "https://example.com/evidence.png",
+            List.of(TicketHarness.UPLOAD_URL, "https://example.com/evidence.png"),
+            List.of(Map.of("url", TicketHarness.OBJECTS_PREFIX + "modl_instance/tickets/T-2/shot.png")));
+
+        for (Object answer : refused) {
+            Map<String, Object> answers = Map.of("proof", answer);
+            assertThatThrownBy(() -> intake.accept(offered, answers, List.of(), FormExamples.OPENING))
+                .isInstanceOfSatisfying(ValidationException.class,
+                    refusal -> assertThat(refusal.getMachineCode()).isEqualTo(TicketContentService.NOT_UPLOADED_CODE));
+            assertThatThrownBy(() -> intake.draft(offered, answers, List.of(), FormExamples.OPENING))
+                .isInstanceOfSatisfying(ValidationException.class,
+                    refusal -> assertThat(refusal.getMachineCode()).isEqualTo(TicketContentService.NOT_UPLOADED_CODE));
+        }
+        assertThat(intake.accept(offered, Map.of("what", "see https://example.com/evidence.png"), List.of(), FormExamples.OPENING).message())
+            .contains("https://example.com/evidence.png");
     }
 
     @Test
@@ -89,7 +111,7 @@ class FormIntakeTest {
         FormField areas = field("areas", "checkboxes");
         areas.setOptions(options);
 
-        assertThatThrownBy(() -> intake.accept(OfferedForm.ofTicket(form(areas)), Map.of("areas", options), List.of()))
+        assertThatThrownBy(() -> intake.accept(OfferedForm.ofTicket(form(areas)), Map.of("areas", options), List.of(), FormExamples.OPENING))
             .isInstanceOf(ValidationException.class)
             .hasMessage("areas must be at most 4000 characters");
     }
@@ -102,22 +124,22 @@ class FormIntakeTest {
         where.setLabel(" ");
 
         AcceptedForm accepted = intake.accept(OfferedForm.ofTicket(form(what, where)),
-            Map.of("what_happened", "Lag"), List.of());
-        AcceptedForm unlabelled = intake.accept(OfferedForm.ofTicket(form(what, where)), Map.of("whereWasIt", "Spawn"), List.of());
+            Map.of("what_happened", "Lag"), List.of(), FormExamples.OPENING);
+        AcceptedForm unlabelled = intake.accept(OfferedForm.ofTicket(form(what, where)), Map.of("whereWasIt", "Spawn"), List.of(), FormExamples.OPENING);
 
         assertThat(accepted.message()).isEqualTo("**What happened?** Lag");
         assertThat(unlabelled.message()).isEqualTo("**Where Was It:** Spawn");
     }
 
     private List<FieldProblem> problems(OfferedForm offered, Map<String, Object> answers) {
-        return catchThrowableOfType(FieldValidationException.class, () -> intake.accept(offered, answers, List.of())).problems();
+        return catchThrowableOfType(FieldValidationException.class, () -> intake.accept(offered, answers, List.of(), FormExamples.OPENING)).problems();
     }
 
     private static AcceptedForm submit(TicketExample example) {
         ContactEmailPolicy emails = new ContactEmailPolicy(example::emailDelivery);
         boolean emailCodes = emails.opensWithEmailCodes(example.form(), example.emailAuth());
         String keptEmail = emails.accept(example.email(), emails.forTickets(example.form(), emailCodes));
-        AcceptedForm accepted = FormExamples.intake(example.visitorStorageFull()).accept(OfferedForm.ofTicket(example.form()), example.answers(), FormExamples.filesFor(example.files()));
+        AcceptedForm accepted = FormExamples.intake(example.visitorStorageFull()).accept(OfferedForm.ofTicket(example.form()), example.answers(), FormExamples.filesFor(example.files()), FormExamples.OPENING);
         assertThat(keptEmail).as(example.name()).isEqualTo(example.keptEmail());
         assertThat(emailCodes).as(example.name()).isEqualTo(example.emailCodes());
         return accepted;

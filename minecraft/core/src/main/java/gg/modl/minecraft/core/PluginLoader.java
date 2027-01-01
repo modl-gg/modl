@@ -27,6 +27,8 @@ import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
+import gg.modl.minecraft.core.mute.LedgerChatMuteFeed;
 import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.voice.LedgerVoiceRosterFeed;
@@ -151,6 +153,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -166,6 +169,7 @@ public class PluginLoader {
     @Getter private final HttpClientHolder httpClientHolder;
     @Getter private final CachedProfileRegistry cachedProfileRegistry;
     @Getter private final VoiceMuteRoster voiceMuteRoster;
+    @Getter private final ChatMuteRoster chatMuteRoster = new ChatMuteRoster();
     @Getter private final Cache cache;
     @Getter private final LocaleManager localeManager;
     @Getter private final Admissions admissions = new Admissions();
@@ -240,6 +244,8 @@ public class PluginLoader {
         cachedProfileRegistry = new CachedProfileRegistry(muteLedgers);
         teardown.push("stop feeding the voice mute roster", muteLedgers.listen(new LedgerVoiceRosterFeed(voiceMuteRoster,
                 PluginLoader.ledgerLookup(cachedProfileRegistry))));
+        teardown.push("stop feeding the chat mute roster", muteLedgers.listen(new LedgerChatMuteFeed(chatMuteRoster,
+                PluginLoader.ledgerLookup(cachedProfileRegistry))));
         cache = new Cache(cachedProfileRegistry);
 
         this.configManager = new ConfigManager(dataDirectory, platform.getLogger());
@@ -277,6 +283,7 @@ public class PluginLoader {
         PlayerLookupService playerLookup = new PlayerLookupService(platform, httpClientHolder,
                 asyncCommandExecutor::executeOrReject, queryMojang);
         this.moderation = new ModerationSessionService();
+        applyStaffModeSettings();
         PlayerTargets playerTargets = new PlayerTargets(playerLookup, platform, this.localeManager, moderation);
 
         StaffChatService staffChatService = new StaffChatService(cachedProfileRegistry);
@@ -593,6 +600,11 @@ public class PluginLoader {
         cache.setPunishmentTypeItems(configManager.getPunishmentTypeItems());
         Map<String, Object> freshConfig = configManager.getRuntimeConfigSource().root();
         applyChatAndCommandSettings(freshConfig);
+        applyStaffModeSettings();
+    }
+
+    private void applyStaffModeSettings() {
+        moderation.hideVanishedDeaths(configManager.getStaffModeSettings().isHideVanishedDeaths());
     }
 
     private void applyChatAndCommandSettings(Map<String, Object> config) {
@@ -606,7 +618,9 @@ public class PluginLoader {
         PluginConfiguration.LoggingConfig logging = PluginConfiguration.loadLoggingConfig(config, logger);
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));
-        commandInterceptService.setMutedCommands(commandMatcher(PluginConfiguration.loadMutedCommands(config, logger)));
+        List<String> mutedCommands = PluginConfiguration.loadMutedCommands(config, logger);
+        commandInterceptService.setMutedCommands(commandMatcher(mutedCommands));
+        chatMuteRoster.useMutedCommands(mutedCommands);
         CommandSourceSettings commandSources = PluginConfiguration.loadCommandSources(config, logger);
         commandOriginPolicy.apply(commandSources);
         announceCommandBlockLimitation(commandSources);

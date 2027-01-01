@@ -15,6 +15,7 @@ import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -111,6 +112,20 @@ class PanelSessionIssuerTest {
         issuer.publish(SERVER, sessionFor("staff@example.com"), request(), response);
 
         assertEquals("session-id", response.getCookie(authConfiguration.getSessionCookieName()).getValue());
+    }
+
+    @Test
+    void onlyARequestThatCarriesTheSessionCookieHasItCleared() {
+        MockHttpServletResponse crossSite = new MockHttpServletResponse();
+        MockHttpServletResponse ownLogout = new MockHttpServletResponse();
+        MockHttpServletRequest signedIn = request();
+        signedIn.setCookies(new Cookie(authConfiguration.getSessionCookieName(), "session-id"));
+
+        issuer.expire(request(), crossSite);
+        issuer.expire(signedIn, ownLogout);
+
+        assertEquals(0, crossSite.getCookies().length);
+        assertEquals(0, ownLogout.getCookie(authConfiguration.getSessionCookieName()).getMaxAge());
     }
 
     private static IssuedSession sessionFor(String normalizedEmail) {

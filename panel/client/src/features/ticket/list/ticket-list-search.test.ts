@@ -47,6 +47,13 @@ await test('repeated values count once', () => {
   assert.deepEqual(parseTicketListSearch('label=a&label=b&label=a&label=&type=bug&type=bug'), { ...DEFAULTS, types: ['bug'], labels: ['a', 'b'] });
 });
 
+await test('longer searches and lists than the server takes are cut', () => {
+  const labels = Array.from({ length: 60 }, (_, index) => `label=l${String(index)}`).join('&');
+  const parsed = parseTicketListSearch(`q=${'x'.repeat(300)}&${labels}`);
+  assert.equal(parsed.search, 'x'.repeat(256));
+  assert.equal(parsed.labels.length, 50);
+});
+
 await test('parameters of open windows and dialogs are kept', () => {
   const search = 'player=abc&page=2&punishment=p1&replay=r1&voice=v1';
   assert.equal(withTicketListFilters(search, { ...DEFAULTS, labels: ['a'] }), 'player=abc&punishment=p1&replay=r1&voice=v1&label=a');

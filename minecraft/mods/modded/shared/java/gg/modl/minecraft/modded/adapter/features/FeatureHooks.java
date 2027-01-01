@@ -19,7 +19,7 @@ public final class FeatureHooks {
     private FeatureHooks() {
     }
 
-    private static @Nullable PlayerGuards guards() {
+    static @Nullable PlayerGuards guards() {
         ModdedServerFeatures features = ModdedServerFeatures.active();
         return features == null ? null : features.guards();
     }
@@ -87,8 +87,7 @@ public final class FeatureHooks {
     }
 
     public static boolean silencesQuit(ServerPlayer player) {
-        PlayerGuards guards = guards();
-        return guards != null && guards.isVanished(player.getUUID());
+        return ModdedServerFeatures.leavesUnseen(player.getUUID());
     }
 
     public static boolean whileAwarding(ServerPlayer player, BooleanSupplier award) {

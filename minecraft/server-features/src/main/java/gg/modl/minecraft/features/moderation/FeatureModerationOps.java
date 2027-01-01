@@ -73,6 +73,11 @@ public final class FeatureModerationOps implements LocalModerationOps {
     }
 
     @Override
+    public void hideVanishedDeaths(boolean hidden) {
+        staffModeCore.hideVanishedDeaths(hidden);
+    }
+
+    @Override
     public @Nullable UUID targetOf(UUID staff) {
         return staffModeCore.targetOf(staff);
     }

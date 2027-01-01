@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
 import gg.modl.backend.auth.signin.SecondFactorState;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.role.service.PermissionService;
@@ -51,15 +53,23 @@ class PanelProfileControllerTest {
         Staff staff = Staff.builder().id("staff-1").email(STAFF).username("Nova").language("de").roleId("moderator").build();
         when(permissions.effectiveRoleName(server, staff)).thenReturn("Moderator");
         when(staffLookup.findByEmail(server, STAFF)).thenReturn(Optional.of(staff));
-        when(profiles.updateProfile(server, STAFF, "Nova", null, null)).thenReturn(Optional.of(staff));
+        when(profiles.updateProfile(server, STAFF, "de", null)).thenReturn(Optional.of(staff));
 
         PanelProfileResponse saved = controller.updateProfile(request(STAFF),
-            PanelUpdateProfileRequest.newBuilder().setUsername("Nova").build()).getBody();
+            PanelUpdateProfileRequest.newBuilder().setLanguage("de").build()).getBody();
 
         assertEquals(controller.getCurrentUser(request(STAFF)).getBody(), saved);
         assertEquals("Moderator", saved.getRole());
         assertEquals("de", saved.getLanguage());
         assertEquals(SECOND_FACTOR_STATE_ENROLLMENT_REQUIRED, saved.getSecondFactorState());
+    }
+
+    @Test
+    void aNameIsNotChangedInTheProfile() {
+        assertThrows(ForbiddenException.class, () -> controller.updateProfile(request(STAFF),
+            PanelUpdateProfileRequest.newBuilder().setUsername("Nova").setLanguage("de").build()));
+
+        verifyNoInteractions(profiles);
     }
 
     @Test

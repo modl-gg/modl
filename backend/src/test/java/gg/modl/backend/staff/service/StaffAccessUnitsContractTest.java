@@ -79,6 +79,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.request.InviteStaffRequest;
 import gg.modl.backend.staff.dto.response.InviteResultResponse;
+import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.JooqInvitationRepository;
 import gg.modl.backend.staff.repository.JooqStaffRepository;
 import gg.modl.backend.staff.repository.StaffPorts;
@@ -253,6 +254,7 @@ class StaffAccessUnitsContractTest {
             assertThat(access.refusedName("console")).isEqualTo(ReservedStaffNames.RESERVED_CODE);
             assertThat(access.refusedName("bo\u200Bb")).isEqualTo(StaffUsernames.INVALID_CODE);
             assertThat(access.refusedName("  ")).isEqualTo(StaffUsernames.INVALID_CODE);
+            assertThat(access.refusedName("\u0410dmin")).isEqualTo(StaffUsernames.INVALID_CODE);
 
             assertThat(access.ports.staff().findByEmail(EMAIL)).isEmpty();
             assertThat(access.invitationService.acceptInvitation(server, TOKEN, null, "Nova Two").getUsername()).isEqualTo("Nova Two");
@@ -752,14 +754,14 @@ class StaffAccessUnitsContractTest {
             StaffPorts.insertTicket(database, "T-1");
             access.tickets.addAssignee("T-1", "original", NOW);
 
-            assertThat(access.profileService.updateProfile(server, EMAIL, null, "fr", null)).isPresent();
+            assertThat(access.profileService.updateProfile(server, EMAIL, "fr", null)).isPresent();
             verify(access.timestamps, never()).updateStaffPermissionsTimestamp(any());
             access.verifyStaffPanelsRefreshed(1);
-            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "Admin", null, null))
+            assertThatThrownBy(() -> access.rename(server, EMAIL, "Admin"))
                 .isInstanceOf(ValidationException.class);
             assertThat(access.assigneesOf("T-1")).containsExactly("original");
 
-            assertThat(access.profileService.updateProfile(server, EMAIL, "Nova", null, null)).isPresent();
+            assertThat(access.rename(server, EMAIL, "Nova")).isPresent();
 
             assertThat(access.assigneesOf("T-1")).containsExactly("nova");
             verify(access.timestamps, atLeastOnce()).updateStaffPermissionsTimestamp(server);
@@ -808,14 +810,14 @@ class StaffAccessUnitsContractTest {
             access.moderator();
 
             for (String ownerName : List.of("Admin", "ADMIN", "Admin ", "A.dmin", "Ａｄｍｉｎ")) {
-                assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, ownerName, null, null))
+                assertThatThrownBy(() -> access.rename(server, EMAIL, ownerName))
                     .as(ownerName).isInstanceOf(ValidationException.class);
             }
-            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, null, "fr", null)).get()
+            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, "fr", null)).get()
                 .extracting(Staff::getUsername).isEqualTo(SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME);
-            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, "TheOwner", null, null)).isPresent();
-            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, "Admin", null, null)).get()
-                .extracting(Staff::getUsername).isEqualTo("Admin");
+            assertThat(access.rename(server, OWNER_EMAIL, "TheOwner")).isPresent();
+            assertThat(access.rename(server, OWNER_EMAIL, "Admin")).get()
+                .extracting(StaffResponse::username).isEqualTo("Admin");
         }
     }
 
@@ -824,41 +826,100 @@ class StaffAccessUnitsContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
 
-            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, null, null, null)).isEmpty();
-            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, "TheOwner", "fr", "YYYY-MM-DD")).isPresent();
+            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, null, null)).isEmpty();
+            assertThat(access.profileService.updateProfile(server, OWNER_EMAIL, "fr", "YYYY-MM-DD")).isPresent();
 
             assertThat(access.ports.staff().findByEmail(OWNER_EMAIL)).get().satisfies(owner -> {
-                assertThat(owner.getUsername()).isEqualTo("TheOwner");
+                assertThat(owner.getUsername()).isEqualTo(SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME);
                 assertThat(owner.getLanguage()).isEqualTo("fr");
                 assertThat(owner.getDateFormat()).isEqualTo("YYYY-MM-DD");
                 assertThat(owner.getRoleId()).isEqualTo(RoleAuthorization.SUPER_ADMIN_ROLE_ID);
             });
-            assertThatThrownBy(() -> access.profileService.updateProfile(server, OWNER_EMAIL, " system ", null, null))
+            assertThatThrownBy(() -> access.rename(server, OWNER_EMAIL, " system "))
                 .isInstanceOf(ValidationException.class);
-            assertThat(access.profileService.updateProfile(server, "stranger@example.com", "Stranger", null, null)).isEmpty();
+            assertThat(access.profileService.updateProfile(server, "stranger@example.com", "fr", null)).isEmpty();
             assertThat(access.ports.staff().findAll()).hasSize(1);
         }
     }
 
     @SqlContractTest
-    void profileNamesAreTrimmedCheckedAndUniqueRegardlessOfLetterCase(DialectTarget target) {
+    void chosenNamesAreTrimmedCheckedAndUniqueRegardlessOfLetterCase(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
             access.moderator();
             access.ports.staff().insert(StaffPorts.member("other@example.com", "Bob"));
 
-            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "bob", null, null))
+            assertThatThrownBy(() -> access.rename(server, EMAIL, "bob"))
                 .isInstanceOfSatisfying(ConflictException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffUsernames.TAKEN_CODE));
             for (String invisible : List.of("bo\u200Bb", "bob\u0007", "   ")) {
-                assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, invisible, null, null))
+                assertThatThrownBy(() -> access.rename(server, EMAIL, invisible))
                     .isInstanceOfSatisfying(ValidationException.class,
                         refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffUsernames.INVALID_CODE));
             }
-            assertThat(access.profileService.updateProfile(server, EMAIL, "  Zoë Doe ", null, null)).get()
-                .extracting(Staff::getUsername).isEqualTo("Zoë Doe");
-            assertThat(access.profileService.updateProfile(server, EMAIL, "ZOë DOE", null, null)).get()
-                .extracting(Staff::getUsername).isEqualTo("ZOë DOE");
+            assertThat(access.rename(server, EMAIL, "  Zoë Doe ")).get()
+                .extracting(StaffResponse::username).isEqualTo("Zoë Doe");
+            assertThat(access.rename(server, EMAIL, "ZOë DOE")).get()
+                .extracting(StaffResponse::username).isEqualTo("ZOë DOE");
+        }
+    }
+
+    @SqlContractTest
+    void aNameKeepsToLettersDigitsAndAFewSignsOfAnyAlphabet(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.moderator();
+
+            for (String name : List.of("Мария", "さくら", "محمد", "प्रिया", "Jean-Luc_2", "St. John", "김 민준", "Иван Smith", "Νίκος",
+                "さくらSan")) {
+                assertThat(access.rename(server, EMAIL, name)).as(name).get().extracting(StaffResponse::username).isEqualTo(name);
+            }
+            for (String refused : List.of("No\u00A0va", "No  va", "No\u3164va", "modl.gg", "x.Example.com", "a/b", "[Nova](x)", "Nova✔",
+                "n".repeat(65), "\u0301Nova", "\u0410dmin", "b\u0443teful", "\u0391dmin", "The \u0410dmin")) {
+                assertThatThrownBy(() -> access.rename(server, EMAIL, refused)).as(refused)
+                    .isInstanceOfSatisfying(ValidationException.class,
+                        refusal -> assertThat(refusal.getMachineCode()).isEqualTo(StaffUsernames.INVALID_CODE));
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aNameThatLooksTakenOrIsARoleIsRefused(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.moderator();
+            access.ports.staff().insert(StaffPorts.member("other@example.com", "Ｂｏｂ"));
+
+            access.ports.staff().insert(StaffPorts.member("third@example.com", "straße"));
+            for (String taken : List.of("bob", "STRASSE")) {
+                assertThatThrownBy(() -> access.rename(server, EMAIL, taken)).as(taken).isInstanceOf(ConflictException.class);
+            }
+            for (String role : List.of("Moderator", "super admin", "Super_Admin", "Helper")) {
+                assertThatThrownBy(() -> access.rename(server, EMAIL, role)).as(role)
+                    .isInstanceOfSatisfying(ValidationException.class,
+                        refusal -> assertThat(refusal.getMachineCode()).isEqualTo(ReservedStaffNames.RESERVED_CODE));
+            }
+        }
+    }
+
+    @SqlContractTest
+    void renamingFollowsTheRankRulesAndIsAudited(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.admin();
+            access.moderator();
+            access.rename(server, OWNER_EMAIL, "TheOwner");
+            PerformerAuthority moderator = new PerformerAuthority(EMAIL, "moderator", false, true);
+
+            assertThat(access.renameService.rename(server, EMAIL, "Nova", ADMIN)).isPresent();
+            assertThat(access.renameService.rename(server, ADMIN.email(), "Boss", ADMIN)).isPresent();
+            assertThatThrownBy(() -> access.renameService.rename(server, OWNER_EMAIL, "Boss 2", ADMIN)).isInstanceOf(ForbiddenException.class);
+            assertThatThrownBy(() -> access.renameService.rename(server, EMAIL, "Self", moderator)).isInstanceOf(ForbiddenException.class);
+
+            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::getUsername).isEqualTo("Nova");
+            assertThat(access.audits.entries()).extracting(CommittedAudits.Entry::description)
+                .contains("Renamed staff member original to Nova").noneMatch(entry -> entry.contains("Boss 2"));
+            assertThat(access.renameService.rename(server, "stranger@example.com", "Stranger", OWNER)).isEmpty();
         }
     }
 
@@ -868,14 +929,14 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
             access.moderator();
 
-            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, null, "tlh", null))
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "tlh", null))
                 .isInstanceOfSatisfying(ValidationException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffProfileService.LANGUAGE_UNSUPPORTED));
-            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "renamed", null, "D.M.Y"))
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "fr", "D.M.Y"))
                 .isInstanceOfSatisfying(ValidationException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffProfileService.DATE_FORMAT_UNSUPPORTED));
-            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::getUsername).isEqualTo("original");
-            assertThat(access.profileService.updateProfile(server, EMAIL, null, "de", "DD/MM/YYYY")).get()
+            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::getLanguage).isNotEqualTo("fr");
+            assertThat(access.profileService.updateProfile(server, EMAIL, "de", "DD/MM/YYYY")).get()
                 .extracting(Staff::getLanguage, Staff::getDateFormat).containsExactly("de", "DD/MM/YYYY");
         }
     }
@@ -888,12 +949,11 @@ class StaffAccessUnitsContractTest {
 
             Optional<Staff> saved = StaffPorts.whileUncommitted(database,
                 () -> access.staffService.updateStaffRole(server, moderator.getId(), "Helper", OWNER),
-                () -> access.profileService.updateProfile(server, EMAIL, "renamed", "fr", null));
+                () -> access.profileService.updateProfile(server, EMAIL, "fr", null));
 
             assertThat(saved).get().extracting(Staff::getRoleId).isEqualTo("helper");
             assertThat(access.ports.staff().findById(moderator.getId())).get().satisfies(stored -> {
                 assertThat(stored.getRoleId()).isEqualTo("helper");
-                assertThat(stored.getUsername()).isEqualTo("renamed");
                 assertThat(stored.getLanguage()).isEqualTo("fr");
             });
         }
@@ -906,12 +966,11 @@ class StaffAccessUnitsContractTest {
             Staff moderator = access.moderator();
 
             StaffPorts.whileUncommitted(database,
-                () -> access.profileService.updateProfile(server, EMAIL, "renamed", "fr", null),
+                () -> access.profileService.updateProfile(server, EMAIL, "fr", null),
                 () -> access.staffService.updateStaffRole(server, moderator.getId(), "Helper", OWNER));
 
             assertThat(access.ports.staff().findById(moderator.getId())).get().satisfies(stored -> {
                 assertThat(stored.getRoleId()).isEqualTo("helper");
-                assertThat(stored.getUsername()).isEqualTo("renamed");
                 assertThat(stored.getLanguage()).isEqualTo("fr");
             });
         }
@@ -958,7 +1017,7 @@ class StaffAccessUnitsContractTest {
             access.tickets.addAssignee("T-1", "original", NOW);
 
             boolean removed = StaffPorts.whileUncommitted(database,
-                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null),
+                () -> access.rename(server, EMAIL, "renamed"),
                 () -> access.staffService.deleteStaff(server, moderator.getId(), OWNER));
 
             assertThat(removed).isTrue();
@@ -976,8 +1035,8 @@ class StaffAccessUnitsContractTest {
             access.tickets.addAssignee("T-1", "original", NOW);
 
             StaffPorts.whileUncommitted(database,
-                () -> access.profileService.updateProfile(server, EMAIL, "second", null, null),
-                () -> access.profileService.updateProfile(server, EMAIL, "third", null, null));
+                () -> access.rename(server, EMAIL, "second"),
+                () -> access.rename(server, EMAIL, "third"));
 
             assertThat(access.ports.staff().findById(moderator.getId())).get().extracting(Staff::getUsername).isEqualTo("third");
             assertThat(access.assigneesOf("T-1")).containsExactly("third");
@@ -993,7 +1052,7 @@ class StaffAccessUnitsContractTest {
 
             StaffPorts.whileUncommitted(database,
                 () -> access.assignments.assignSelf(server, "T-1", EMAIL),
-                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null));
+                () -> access.rename(server, EMAIL, "renamed"));
 
             assertThat(access.assigneesOf("T-1")).containsExactly("renamed");
         }
@@ -1007,7 +1066,7 @@ class StaffAccessUnitsContractTest {
             StaffPorts.insertTicket(database, "T-1");
 
             List<String> assigned = StaffPorts.whileUncommitted(database,
-                () -> access.profileService.updateProfile(server, EMAIL, "renamed", null, null),
+                () -> access.rename(server, EMAIL, "renamed"),
                 () -> access.assignments.assignSelf(server, "T-1", EMAIL));
 
             assertThat(assigned).containsExactly("renamed");
@@ -1294,6 +1353,7 @@ class StaffAccessUnitsContractTest {
         private final StaffService staffService;
         private final InvitationService invitationService;
         private final StaffProfileService profileService;
+        private final StaffRenameService renameService;
         private final TicketAssignmentService assignments;
         private final MinecraftStaffService minecraftStaffService;
         private final ImportedStaffAccounts importedAccounts;
@@ -1319,8 +1379,9 @@ class StaffAccessUnitsContractTest {
             staffService = new StaffService(ports.invitations(), ports.staff(), permissionService, roleAuthorization, effectiveRoles,
                 rankLocks, offboarding, generalSettings, assignedTickets, changes, auditor, database.unitOfWork(), database.clock());
             OwnerStaffRecords owners = new OwnerStaffRecords(ports.staff(), changes, database.clock());
-            profileService = new StaffProfileService(ports.staff(), owners, assignedTickets, changes, database.unitOfWork(),
-                database.clock());
+            profileService = new StaffProfileService(ports.staff(), owners, changes, database.unitOfWork(), database.clock());
+            renameService = new StaffRenameService(ports.staff(), owners, assignedTickets, permissionService, roleAuthorization,
+                rankLocks, changes, auditor, database.unitOfWork(), database.clock());
             assignments = new TicketAssignmentService(tickets, new AssigneeNames(ports.staff(), owners, database.clock()),
                 mock(TicketChangeAuthorizer.class), auditor, ticketPanels, database.unitOfWork(), database.clock());
             importedAccounts = new ImportedStaffAccounts(ports.staff(), owners, database.clock());
@@ -1336,6 +1397,10 @@ class StaffAccessUnitsContractTest {
             minecraftStaffService = new MinecraftStaffService(ports.staff(), players, mock(PunishmentRepository.class),
                 mock(PlayerService.class), permissionService, roleAuthorization, effectiveRoles, staffService, rankLocks,
                 minecraftAssignments, database.unitOfWork(), database.clock());
+        }
+
+        private Optional<StaffResponse> rename(Server server, String email, String name) {
+            return renameService.rename(server, email, name, OWNER);
         }
 
         private Staff admin() {

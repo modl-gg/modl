@@ -145,6 +145,11 @@ public class ConfigManager implements GuiConfigSource {
     @Value
     public static class StaffModeSettings {
         boolean vanishOnEnable;
+        boolean hideVanishedDeaths;
+
+        static StaffModeSettings from(ConfiguredSection section) {
+            return new StaffModeSettings(section.bool("vanish_on_enable"), section.bool("hide_vanished_deaths"));
+        }
     }
 
     @Value
@@ -240,7 +245,7 @@ public class ConfigManager implements GuiConfigSource {
                 new Staff2faConfig(enabled(source, "staff_2fa")),
                 new RealtimeConfig(enabled(source, "realtime")),
                 new PanelLoginConfig(ConfiguredSection.of(source, "panel_login").bool("allow_offline_mode")),
-                new StaffModeSettings(ConfiguredSection.of(source, "staff_mode").bool("vanish_on_enable")),
+                StaffModeSettings.from(ConfiguredSection.of(source, "staff_mode")),
                 loadPunishmentTypeItems(source));
     }
 

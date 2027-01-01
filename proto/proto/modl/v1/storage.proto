@@ -110,4 +110,5 @@ message MediaConfigResponse {
 
 message MediaSupportedTypes {
   repeated string types = 1;
+  map<string, string> endings = 2;
 }

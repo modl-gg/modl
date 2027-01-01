@@ -4,6 +4,7 @@ import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, 
 import { appealFormFieldSchema, appealFormSectionSchema, validEntries } from '@/features/form/form-definition.ts';
 import { CreateAppealRequestSchema } from '@proto/modl/v1/appeal_pb.ts';
 import { maxItemsOf } from '@/api/proto-bounds.ts';
+import { hasVisibleText } from '@/lib/visible-text.ts';
 import { CHECKED_VALUE, chosenValues, offeredChoices } from '@/features/form/form-field-editing.ts';
 import { joinedCheckboxValues, UNCHECKED_VALUE, visibleFormFields, visibleFormSections } from '@/features/form/form-visibility.ts';
 
@@ -75,7 +76,7 @@ export interface AppealValidationMessages {
 }
 
 function requiredText(minLength: number, error: string): AppealFieldSchema {
-  return z.string().refine((value) => value.trim().length >= minLength, { error });
+  return z.string().refine((value) => hasVisibleText(value) && value.trim().length >= minLength, { error });
 }
 
 function textSchema(field: AppealFormField, minLength: number, error: string): AppealFieldSchema {
@@ -182,8 +183,9 @@ function fileFieldAttachments(value: AppealFieldValue | undefined): JsonObject[]
 }
 
 function answerJson(value: AppealFieldValue | undefined): JsonValue | undefined {
-  if (value === undefined || value === '') return undefined;
-  if (typeof value === 'string' || typeof value === 'boolean') return value;
+  if (value === undefined) return undefined;
+  if (typeof value === 'string') return hasVisibleText(value) ? value : undefined;
+  if (typeof value === 'boolean') return value;
   const options = selectedOptions(value);
   return options.length > 0 ? options : undefined;
 }

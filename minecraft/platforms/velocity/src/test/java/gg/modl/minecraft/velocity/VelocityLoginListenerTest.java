@@ -9,6 +9,7 @@ import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginVerdict;
+import gg.modl.minecraft.core.login.VerdictDeadline;
 import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,6 +95,29 @@ class VelocityLoginListenerTest {
 
         assertTrue(run.isResumed());
         assertEquals(Optional.of(Component.text("Your bans could not be checked")), event.getResult().getReasonComponent());
+    }
+
+    @Test
+    void aCheckThatNeverAnswersDeniesTheLogin() throws InterruptedException {
+        when(entrance.refusalTextAfterFailure()).thenReturn(ChatText.literal("Your bans could not be checked"));
+        VelocityLoginListener impatient = new VelocityLoginListener(entrance, mock(Logger.class), new VerdictDeadline(50));
+        EventTaskRun run = EventTaskRun.of(impatient.onLogin(event));
+        assertFalse(event.getResult().isAllowed());
+
+        assertTrue(run.awaitResumed(10));
+
+        assertFalse(event.getResult().isAllowed());
+        assertEquals(Optional.of(Component.text("Your bans could not be checked")), event.getResult().getReasonComponent());
+    }
+
+    @Test
+    void aCheckThatRunsOutOfMemoryDeniesTheLogin() {
+        when(entrance.admit(any())).thenThrow(new OutOfMemoryError("simulated"));
+        when(entrance.refusalTextAfterFailure()).thenReturn(ChatText.literal("Your bans could not be checked"));
+
+        assertNull(listener.onLogin(event));
+
+        assertFalse(event.getResult().isAllowed());
     }
 
     @Test

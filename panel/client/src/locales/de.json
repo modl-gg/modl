@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "Anzeigename im Panel",
     "profileRejected": {
-      "displayNameInvalid": "Ein Anzeigename darf keine Steuer- oder unsichtbaren Zeichen enthalten.",
+      "displayNameInvalid": "Verwende im Namen nur Buchstaben, Zahlen, einzelne Leerzeichen und _ - . Links und Wörter, die lateinische mit kyrillischen oder griechischen Buchstaben mischen, sind nicht erlaubt.",
       "displayNameTaken": "Ein anderes Teammitglied verwendet diesen Anzeigenamen bereits.",
       "displayNameReserved": "Dieser Anzeigename ist reserviert. Wähle einen anderen.",
       "languageUnsupported": "Diese Sprache wird nicht unterstützt.",
@@ -426,7 +426,9 @@
       "deleteRole": "Rolle löschen",
       "searchPermissions": "Berechtigungen suchen",
       "turnAllOn": "Alle einschalten",
-      "turnAllOff": "Alle ausschalten"
+      "turnAllOff": "Alle ausschalten",
+      "notesPerMinute": "Notizen und Verwarnungen pro Minute für jedes Teammitglied",
+      "warningsOnJoin": "Wartende Verwarnungen, die beim Beitritt angezeigt werden"
     },
     "staff": {
       "invite": "Teammitglied einladen",
@@ -482,7 +484,8 @@
         "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn und kopiere ihn manuell.",
         "resetFactor": "Zwei-Faktor-Authentifizierung zurücksetzen",
         "resetFactorDesc": "Entfernt Authenticator, Wiederherstellungscodes und Passkeys dieser Person und meldet sie ab. Falls das Passwort bekannt sein könnte, setze es ebenfalls zurück."
-      }
+      },
+      "renameFailed": "Name konnte nicht geändert werden."
     },
     "tickets": {
       "descriptionOptional": "Beschreibung (optional)",
@@ -932,7 +935,6 @@
       "lastUsed": "Zuletzt genutzt",
       "modlVersion": "modl-Version"
     },
-    "displayNamePlaceholder": "Anzeigenamen eingeben",
     "emailCodePlaceholder": "Code eingeben",
     "verifyEmailCode": "Verifizieren",
     "punishmentTypeDialog": {
@@ -1877,11 +1879,6 @@
   },
   "ticket": {
     "backToTickets": "Zurück zu Tickets",
-    "shareLink": "Link teilen",
-    "shareLinkDesc": "Jeder mit diesem Link kann mitlesen und antworten. Sende ihn nur an den Spieler, der das Ticket eröffnet hat.",
-    "publicLinkLabel": "Spielerlink",
-    "copyLink": "Link kopieren",
-    "copyLinkFailed": "Der Link konnte nicht kopiert werden.",
     "aiApplied": "Die von der KI vorgeschlagene Strafe wurde angewendet.",
     "aiApplyFailed": "Der KI-Vorschlag konnte nicht angewendet werden.",
     "aiConfirmFailed": "Die automatische Strafe konnte nicht bestätigt werden.",
@@ -2222,6 +2219,7 @@
     "uploadMissing": "Die Datei ist nicht angekommen oder ihr Upload-Link ist abgelaufen. Lade sie erneut hoch.",
     "temporaryUploadLimit": "In letzter Zeit wurden zu viele Dateien hochgeladen. Versuche es in ein paar Stunden erneut.",
     "recordUploadLimit": "Dieses Ticket oder dieser Einspruch kann keine weiteren Dateien aufnehmen.",
+    "staffUploadLimit": "Du hast zu viele unfertige Uploads. Versuche es in einer Stunde erneut.",
     "storageFull": "Der Server hat keinen Platz mehr für Uploads.",
     "evidenceLimit": "Dieser Upload-Link hat sein Limit erreicht. Bitte um einen neuen Link.",
     "alreadySubmitted": "Dieses Ticket wurde bereits eingereicht.",
@@ -2233,7 +2231,9 @@
     "invitePending": "Für diese Adresse steht bereits eine Einladung aus.",
     "inviteNoneSent": "Es wurde keine Einladung gesendet.",
     "formChanged": "Dieses Formular wurde geändert. Prüfe \"{{label}}\" und sende es erneut ab.",
-    "visitorStorageFull": "Gerade können keine Dateien angehängt werden, weil der Platz dafür voll ist. Du kannst deine Nachricht trotzdem ohne Dateien senden."
+    "visitorStorageFull": "Gerade können keine Dateien angehängt werden, weil der Platz dafür voll ist. Du kannst deine Nachricht trotzdem ohne Dateien senden.",
+    "staffTextFull": "In diesem Ticket ist kein Platz mehr für weitere Teamantworten oder Notizen.",
+    "staffNoteLimit": "Du hast in einer Minute zu viele Notizen und Verwarnungen geschrieben. Warte kurz und versuche es dann erneut."
   },
   "search": {
     "searchPlayers": "Spieler suchen...",
@@ -3235,7 +3235,8 @@
     "staffApplicationSubject": "Team-Bewerbung von {{name}}",
     "defaultApplicantName": "Benutzer",
     "emailOptionalDesc": "Gib optional deine E-Mail-Adresse an, um Benachrichtigungen zu erhalten.",
-    "selectField": "{{label}} auswählen"
+    "selectField": "{{label}} auswählen",
+    "nameInvalid": "Verwende 1 bis 16 Buchstaben (A-Z), Zahlen oder Unterstriche."
   },
   "pageTitles": {
     "dashboard": "Dashboard",
@@ -3288,17 +3289,14 @@
   },
   "ticketClaim": {
     "runCommand": "Führe diesen Befehl im Spiel aus, um es mit deinem Minecraft-Konto zu verknüpfen:",
-    "staffTitle": "Nicht verknüpftes Konto",
     "copyCommand": "Befehl kopieren",
     "copyFailed": "Der Befehl konnte nicht kopiert werden.",
-    "openFromLink": "Öffne dieses Ticket über seinen Link, um den Befehl zu sehen, der es mit deinem Minecraft-Konto verknüpft.",
-    "staffCommandIntro": "Der Spieler kann es mit diesem Befehl im Spiel verknüpfen:"
+    "openFromLink": "Öffne dieses Ticket über seinen Link, um den Befehl zu sehen, der es mit deinem Minecraft-Konto verknüpft."
   },
   "ui": {
     "dismiss": "Schließen"
   },
   "markdown": {
-    "unknownTime": "Unbekannte Zeit",
     "enterContent": "Inhalt eingeben...",
     "editorLabel": "Markdown-Inhaltseditor",
     "helpExample": "**Fetter Text** und *kursiver Text*\n\n`Inline-Code` und Codeblöcke:\n```\nconsole.log(\"Hello World\");\n```\n\n> Das ist ein Zitat\n> Es kann mehrere Zeilen umfassen\n\n- Aufzählungen\n- werden unterstützt\n- mit mehreren Einträgen\n\n1. Nummerierte Listen\n2. werden ebenfalls unterstützt\n3. und automatisch nummeriert\n\n[Links](https://example.com) funktionieren auch.\n\n---\n\nHorizontale Linien trennen Inhalte.",

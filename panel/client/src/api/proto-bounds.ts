@@ -20,6 +20,12 @@ export function maxLengthOf(field: DescField): number {
   return maxLength;
 }
 
+export function patternOf(field: DescField): RegExp {
+  const rules = rulesOf(field);
+  if (rules.case !== 'string' || rules.value.pattern === '') throw missing(field, 'pattern');
+  return new RegExp(rules.value.pattern, 'u');
+}
+
 export function maxItemsOf(field: DescField): number {
   const rules = rulesOf(field);
   if (rules.case !== 'repeated' || rules.value.maxItems === 0n) throw missing(field, 'max_items');

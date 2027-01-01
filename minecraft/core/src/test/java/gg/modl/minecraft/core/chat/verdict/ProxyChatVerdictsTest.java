@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProxyChatVerdictsTest {
+    private static final String EMOJI = "\uD83D\uDE00";
+
     private final AtomicLong nanos = new AtomicLong();
     private final ProxyChatVerdicts verdicts = new ProxyChatVerdicts(nanos::get);
     private final UUID player = UUID.randomUUID();
@@ -66,6 +68,54 @@ class ProxyChatVerdictsTest {
         verdicts.deny(player, ProxyVerdictChannel.CHAT, longText);
 
         assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, longText.substring(0, 100)));
+    }
+
+    @Test
+    void anEmojiSplitByTheOldServerLimitStillMatches() {
+        String denied = repeated("A", 99) + EMOJI + repeated("B", 10);
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, denied);
+
+        assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, repeated("A", 98) + "?"));
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, repeated("A", 99) + "?"));
+    }
+
+    @Test
+    void textPaddedUpToTheOldServerLimitStillMatchesOnceItIsTrimmed() {
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "insult" + repeated(" ", 94) + "B");
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "insult"));
+
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, repeated(" ", 93) + "insult" + EMOJI);
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "insult?"));
+    }
+
+    @Test
+    void aCommandIsCutAfterTheSlashTheServerAdds() {
+        verdicts.deny(player, ProxyVerdictChannel.COMMAND, "me " + repeated("A", 95) + EMOJI + repeated("B", 15));
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.COMMAND, "/me " + repeated("A", 95) + "?"));
+
+        verdicts.deny(player, ProxyVerdictChannel.COMMAND, "me insult" + repeated(" ", 90) + "B");
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.COMMAND, "/me insult"));
+
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "/me insult" + repeated(" ", 90) + "B");
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.COMMAND, "/me insult"));
+    }
+
+    @Test
+    void aShortAllowedMessageNeverUsesUpTheDenialOfALongOne() {
+        String denied = repeated("A", 99) + EMOJI + repeated("B", 10);
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, denied);
+
+        assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "AAA"));
+        assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "?"));
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, denied));
+    }
+
+    @Test
+    void aShortDenialNeverCancelsALongAllowedMessage() {
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "AAA");
+
+        assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, repeated("A", 99) + "?"));
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "AAA"));
     }
 
     @Test
@@ -197,5 +247,9 @@ class ProxyChatVerdictsTest {
 
         assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "message 0"));
         assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "message " + ProxyChatVerdicts.MAX_PENDING_PER_CHANNEL));
+    }
+
+    private static String repeated(String text, int times) {
+        return String.join("", Collections.nCopies(times, text));
     }
 }

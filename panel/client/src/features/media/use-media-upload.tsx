@@ -18,13 +18,14 @@ import { PUBLIC_SETTINGS_QUERY_KEY } from '@/api/public-queries';
 import { queryClient } from '@/api/query-client';
 import { uploadObject, type UploadProgress } from '@/features/media/object-upload';
 import { createMediaTrustPolicy, type MediaTrustPolicy } from '@/features/media/evidence-utils';
+import type { UploadEndings } from '@/features/media/upload-endings';
 import { isPublicPage } from '@/app/routes/routes';
 import { readPublicRecordToken } from '@/features/ticket/public/public-record-access';
 import { PANEL_MEDIA_CONFIG_PATH, PUBLIC_MEDIA_CONFIG_PATH } from '@/api/settings-queries';
 
 export interface MediaUploadConfig {
   publicBaseUrl: string;
-  supportedTypes: Record<string, string[]>;
+  supportedEndings: Record<string, UploadEndings>;
   fileSizeLimits: Record<string, number>;
 }
 
@@ -38,18 +39,18 @@ const MEDIA_CONFIG_KEYS: Readonly<Record<MediaUploadType, string>> = {
 };
 
 export interface MediaUploadRules {
-  readonly allowedTypes: readonly string[];
+  readonly endings: UploadEndings;
   readonly sizeLimit: number;
 }
 
 export function mediaUploadRules(config: MediaUploadConfig, uploadType: MediaUploadType): MediaUploadRules | undefined {
   const configKey = MEDIA_CONFIG_KEYS[uploadType];
-  const allowedTypes = config.supportedTypes[configKey];
+  const endings = config.supportedEndings[configKey];
   const sizeLimit = config.fileSizeLimits[configKey];
-  if (allowedTypes === undefined || allowedTypes.length === 0 || sizeLimit === undefined || sizeLimit <= 0) {
+  if (endings === undefined || Object.keys(endings).length === 0 || sizeLimit === undefined || sizeLimit <= 0) {
     return undefined;
   }
-  return { allowedTypes, sizeLimit };
+  return { endings, sizeLimit };
 }
 
 type UploadMetadata = Readonly<Record<string, unknown>>;
@@ -60,8 +61,8 @@ const ACCESS_TOKEN_KEYS = ['accessToken', 'ticketToken'] as const;
 function toMediaUploadConfig(response: MediaConfigResponse): MediaUploadConfig {
   return {
     publicBaseUrl: response.publicBaseUrl,
-    supportedTypes: Object.fromEntries(
-      Object.entries(response.supportedTypes).map(([category, supported]) => [category, supported.types]),
+    supportedEndings: Object.fromEntries(
+      Object.entries(response.supportedTypes).map(([category, supported]) => [category, supported.endings]),
     ),
     fileSizeLimits: Object.fromEntries(
       Object.entries(response.fileSizeLimits).map(([category, limit]) => [category, toNum(limit)]),
@@ -69,8 +70,8 @@ function toMediaUploadConfig(response: MediaConfigResponse): MediaUploadConfig {
   };
 }
 
-export function useMediaUploadConfig() {
-  const path = isPublicPage() ? PUBLIC_MEDIA_CONFIG_PATH : PANEL_MEDIA_CONFIG_PATH;
+export function useMediaUploadConfig(forVisitors = isPublicPage()) {
+  const path = forVisitors ? PUBLIC_MEDIA_CONFIG_PATH : PANEL_MEDIA_CONFIG_PATH;
   return useQuery<MediaUploadConfig>({
     queryKey: [path],
     queryFn: async () => toMediaUploadConfig(await protoFetch(MediaConfigResponseSchema, path)),

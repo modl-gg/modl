@@ -20,20 +20,15 @@ public class StaffProfileService {
 
     private final StaffRepository staffRepository;
     private final OwnerStaffRecords ownerStaffRecords;
-    private final AssignedTickets assignedTickets;
     private final StaffChanges staffChanges;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public Optional<Staff> updateProfile(Server server, String email, @Nullable String newUsername,
-                                         @Nullable String newLanguage, @Nullable String newDateFormat) {
-        String username = newUsername == null ? null : StaffUsernames.normalized(newUsername);
+    public Optional<Staff> updateProfile(Server server, String email, @Nullable String newLanguage, @Nullable String newDateFormat) {
         requireSupported(newLanguage, newDateFormat);
-        boolean changeRequested = username != null || newLanguage != null || newDateFormat != null;
-        return unitOfWork.write(() -> (changeRequested
-                ? ownerStaffRecords.findOrCreate(server, email)
-                : staffRepository.findByEmail(email))
-            .flatMap(staff -> storeProfile(server, staff, username, newLanguage, newDateFormat)));
+        return unitOfWork.write(() -> newLanguage == null && newDateFormat == null
+            ? staffRepository.findByEmail(email)
+            : ownerStaffRecords.findOrCreate(server, email).flatMap(staff -> storeProfile(server, staff, newLanguage, newDateFormat)));
     }
 
     private static void requireSupported(@Nullable String language, @Nullable String dateFormat) {
@@ -45,45 +40,14 @@ public class StaffProfileService {
         }
     }
 
-    private Optional<Staff> storeProfile(Server server, Staff staff, @Nullable String newUsername, @Nullable String language,
-                                         @Nullable String dateFormat) {
-        String username = changedUsername(server, staff, newUsername);
-        if (username == null && language == null && dateFormat == null) {
-            return Optional.of(staff);
-        }
+    private Optional<Staff> storeProfile(Server server, Staff staff, @Nullable String language, @Nullable String dateFormat) {
         String staffId = staff.requireId();
-        if (username != null) {
-            assignedTickets.rename(server, staff, username);
-            Optional<Staff> locked = staffRepository.findByIdForUpdate(staffId);
-            if (locked.isEmpty()) {
-                return locked;
-            }
-            assignedTickets.requireRenamed(staff, locked.get(), username);
-        }
-        if (!staffRepository.updateProfile(staffId, username, language, dateFormat, clock.instant())) {
+        if (!staffRepository.updateProfile(staffId, language, dateFormat, clock.instant())) {
             return Optional.empty();
         }
         Optional<Staff> stored = staffRepository.findById(staffId);
-        stored.ifPresent(changed -> {
-            if (username != null) {
-                staffChanges.accessChanged(server, changed.getEmail());
-            } else {
-                staffChanges.profileChanged(server, changed.getEmail());
-            }
-        });
+        stored.ifPresent(changed -> staffChanges.profileChanged(server, changed.getEmail()));
         return stored;
-    }
-
-    @Nullable
-    private String changedUsername(Server server, Staff staff, @Nullable String newUsername) {
-        if (newUsername == null || newUsername.equals(staff.getUsername())) {
-            return null;
-        }
-        StaffUsernames.requireUnreserved(newUsername, UsernameHolder.of(server, staff.getEmail()));
-        if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {
-            throw StaffUsernames.taken();
-        }
-        return newUsername;
     }
 
     public boolean isStaffEmailInUse(Server server, String newEmail, String excludingCurrentEmail) {

@@ -53,7 +53,7 @@ public class StaffService {
 
     public StaffDirectory getStaffForPanel(Server server, RoleAuthorization.PerformerAuthority performer) {
         return unitOfWork.read(() -> {
-            StaffMemberActions actions = new StaffMemberActions(roleAuthorization.rightsOf(server, performer));
+            StaffMemberActions actions = new StaffMemberActions(roleAuthorization.rightsOf(server, performer), performer);
             return new StaffDirectory(loadListing(server).responses(actions::on, actions::on), actions.grantableRoles());
         });
     }
@@ -108,7 +108,7 @@ public class StaffService {
         return unitOfWork.write(() -> {
             Optional<Staff> created = chosenUsername == null
                 ? insertWithNeutralUsername(newStaff(server, email, StaffUsernames.NEUTRAL, roleId))
-                : insertWithChosenUsername(newStaff(server, email, StaffUsernames.normalized(chosenUsername), roleId));
+                : insertWithChosenUsername(server, newStaff(server, email, StaffUsernames.chosen(chosenUsername), roleId));
             created.ifPresent(staff -> staffChanges.accessChanged(server, email));
             return created;
         });
@@ -122,8 +122,9 @@ public class StaffService {
         };
     }
 
-    private Optional<Staff> insertWithChosenUsername(Staff staff) {
-        StaffUsernames.requireUnreserved(staff.getUsername(), UsernameHolder.STAFF);
+    private Optional<Staff> insertWithChosenUsername(Server server, Staff staff) {
+        StaffUsernames.requireAvailable(staff.getUsername(), UsernameHolder.STAFF, permissionService.getRolesByRank(server),
+            staffRepository.findAll().stream());
         return switch (staffRepository.insert(staff)) {
             case INSERTED -> Optional.of(staff);
             case EMAIL_TAKEN -> Optional.empty();

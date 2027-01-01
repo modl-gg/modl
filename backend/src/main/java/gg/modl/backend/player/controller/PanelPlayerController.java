@@ -8,6 +8,7 @@ import gg.modl.backend.punishment.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.punishment.dto.response.LinkedBanView;
+import gg.modl.backend.player.service.PlayerHistoryService;
 import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.punishment.service.PunishmentEvidenceService;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
@@ -33,6 +34,8 @@ import gg.modl.proto.modl.v1.PanelFindAndLinkAccountsResponse;
 import gg.modl.proto.modl.v1.PanelLinkedAccountsResponse;
 import gg.modl.proto.modl.v1.PanelLinkedBansResponse;
 import gg.modl.proto.modl.v1.PlayerDetailResponse;
+import gg.modl.proto.modl.v1.PlayerNotesPageResponse;
+import gg.modl.proto.modl.v1.PlayerPunishmentsPageResponse;
 import gg.modl.proto.modl.v1.PlayerReplaysResponse;
 import gg.modl.proto.modl.v1.PlayerSearchResultsResponse;
 import gg.modl.proto.modl.v1.PunishmentPreviewResponse;
@@ -63,6 +66,7 @@ public class PanelPlayerController {
     private static final SimpleResponse SUCCESS = SimpleResponse.newBuilder().setSuccess(true).build();
 
     private final PlayerService playerService;
+    private final PlayerHistoryService playerHistoryService;
     private final IssuerNameResolver issuerNameResolver;
     private final PunishmentQueryService punishmentQueryService;
     private final PunishmentLifecycleService punishmentLifecycleService;
@@ -88,6 +92,26 @@ public class PanelPlayerController {
         Server server = RequestUtil.getRequestServer(request);
         return ResponseEntity.ok(PanelPlayerProtoMapper.toPlayerDetail(
             playerService.getPlayerDetails(server, uuid)));
+    }
+
+    @GetMapping("/{uuid}/notes")
+    public ResponseEntity<PlayerNotesPageResponse> getNotes(
+        @PathVariable UUID uuid,
+        @RequestParam String cursor,
+        HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(PanelPlayerProtoMapper.toNotesPage(
+            playerHistoryService.notes(RequestUtil.getRequestServer(request), uuid, cursor)));
+    }
+
+    @GetMapping("/{uuid}/punishments")
+    public ResponseEntity<PlayerPunishmentsPageResponse> getPunishments(
+        @PathVariable UUID uuid,
+        @RequestParam String cursor,
+        HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(PanelPlayerProtoMapper.toPunishmentsPage(
+            playerHistoryService.punishments(RequestUtil.getRequestServer(request), uuid, cursor)));
     }
 
     @PostMapping("/{uuid}/notes")

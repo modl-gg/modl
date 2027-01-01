@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cNon è stato possibile verificare il tuo accesso con i ban di questo server. Contatta lo staff del server."
   shortening_needs_pardon: "&cPer far terminare prima una punizione servono i permessi per cambiarne la durata e per revocarla."
   punishment_ended: "&cQuesta punizione è già terminata. Applicane una nuova."
+  note_limit: "&cHai scritto troppe note e troppi avvertimenti in un minuto. Aspetta un momento, poi riprova."
 
 pardon:
   success_id: "&aPunizione &e#{id}&a revocata."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lHai ricevuto un avvertimento da {issuer}.\n&fMotivo: &7{reason}"
+  more_waiting: "&7Avvertimenti precedenti non mostrati: &f{count}"
   success: "&a&f{target}&a avvertito per: &7{reason}"
   staff_notification: "&7&o[{issuer}: ha avvertito {target} per {reason}&7&o]"
   error: "&cImpossibile creare l'avvertimento: {error}"

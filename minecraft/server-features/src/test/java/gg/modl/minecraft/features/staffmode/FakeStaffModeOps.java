@@ -23,6 +23,7 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     static final String SPAWN = "spawn";
 
     final Set<UUID> online = ConcurrentHashMap.newKeySet();
+    final Set<UUID> closing = new HashSet<>();
     final Set<UUID> dead = new HashSet<>();
     final Map<UUID, String> names = new HashMap<>();
     final Map<UUID, UUID> snapshots = new ConcurrentHashMap<>();
@@ -70,6 +71,11 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     @Override
     public boolean isOnline(UUID uuid) {
         return online.contains(uuid);
+    }
+
+    @Override
+    public boolean isConnected(UUID uuid) {
+        return online.contains(uuid) && !closing.contains(uuid);
     }
 
     @Override

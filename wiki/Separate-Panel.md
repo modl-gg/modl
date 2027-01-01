@@ -1,6 +1,6 @@
 # Separate Panel
 
-Run the panel with Docker or the jar, then point your servers at it. Settings are environment variables in `.env` ([Configuration](Configuration#environment-variables)).
+Run the panel with Docker or the jar, then point your servers at it. Big networks should run the panel separately, so it never shares memory with the proxy. Settings are environment variables in `.env` ([Configuration](Configuration#environment-variables)).
 
 ## Docker
 
@@ -21,6 +21,7 @@ Run the panel with Docker or the jar, then point your servers at it. Settings ar
 | User | uid 1001 |
 | Health check | `GET /actuator/health` |
 | Restart policy | `unless-stopped`; moving the database in the panel relies on it ([Database and Storage](Database-and-Storage#moving-in-the-panel)) |
+| Out of memory | modl stops and Docker starts it again |
 | Logs | 3 files of 10 MB |
 | Time zone | `TZ` in `.env`, default UTC; sets the nightly backup hour |
 | Memory | `MODL_MEMORY_LIMIT` in `.env`, such as `2g`, unset by default; Java takes up to 75% of it |
@@ -37,6 +38,8 @@ Build the image from source: clone the repository, then `docker compose -f docke
    java -jar modl-server-<version>.jar
    ```
 4. Open the `/setup` address it prints ([First Run](First-Run)). The code is also in `data/setup-code.txt`.
+
+If modl runs out of memory, it starts again by itself after 10 seconds, at most 3 times an hour.
 
 Data goes to `./data` (`MODL_DATA_DIR`). To run it under a service manager such as systemd, save the jar without its version as `/opt/modl/modl-server.jar`, put `.env` beside it, and create the user `modl` that owns the folder:
 

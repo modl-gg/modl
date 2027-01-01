@@ -97,6 +97,7 @@ public final class VelocityPlugin {
         CoreConfigBootstrap.updateRuntimeConfigs(folder, pluginLogger);
         Map<String, Object> configuration = RuntimeConfigSource.readOrEmpty(folder).root();
         boolean packetInterception = decidePacketInterception(configuration);
+        RateLimitedCommands.warnIfUnseen(server.getConfiguration(), pluginLogger);
         initSignedVelocity(packetInterception);
         if (packetInterception) menus = new CirrusVelocity(this, server).init();
 

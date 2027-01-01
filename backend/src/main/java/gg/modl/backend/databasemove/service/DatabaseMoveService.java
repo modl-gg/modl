@@ -76,7 +76,7 @@ public class DatabaseMoveService {
     private final OperatorNotice notice;
     private final Clock clock;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(DatabaseMoveService::workerThread);
-    private @Nullable DatabaseMove current;
+    private volatile @Nullable DatabaseMove current;
     private @Nullable MaintenanceLease lease;
     private @Nullable OpenedTarget handedOver;
     private boolean stopping;
@@ -100,6 +100,11 @@ public class DatabaseMoveService {
         this.realtime = realtime;
         this.notice = notice;
         this.clock = clock;
+    }
+
+    public boolean moving() {
+        DatabaseMove move = current;
+        return move != null && move.active();
     }
 
     public DatabaseSettingsView view() {
@@ -562,7 +567,7 @@ public class DatabaseMoveService {
     }
 
     private void requireNoActiveMove() {
-        if (current != null && current.active()) {
+        if (moving()) {
             throw new ConflictException("The database is already being moved", DatabaseMoveCodes.MOVE_RUNNING);
         }
     }

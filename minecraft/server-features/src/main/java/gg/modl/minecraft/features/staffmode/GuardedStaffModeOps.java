@@ -81,6 +81,11 @@ final class GuardedStaffModeOps implements StaffModeOps {
     }
 
     @Override
+    public boolean isConnected(UUID uuid) {
+        return delegate.isConnected(uuid);
+    }
+
+    @Override
     public boolean isOnline(UUID uuid) {
         return delegate.isOnline(uuid);
     }

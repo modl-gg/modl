@@ -71,6 +71,7 @@ final class PanelStaffProtoMapper {
     private static StaffMemberAction toStaffMemberAction(StaffResponse.Action action) {
         return switch (action) {
             case CHANGE_ROLE -> StaffMemberAction.STAFF_MEMBER_ACTION_CHANGE_ROLE;
+            case RENAME -> StaffMemberAction.STAFF_MEMBER_ACTION_RENAME;
             case REMOVE -> StaffMemberAction.STAFF_MEMBER_ACTION_REMOVE;
             case ASSIGN_MINECRAFT_PLAYER -> StaffMemberAction.STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_PLAYER;
             case RESEND_INVITATION -> StaffMemberAction.STAFF_MEMBER_ACTION_RESEND_INVITATION;

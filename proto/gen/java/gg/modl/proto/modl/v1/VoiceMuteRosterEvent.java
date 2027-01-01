@@ -31,6 +31,9 @@ private static final long serialVersionUID = 0L;
     sourceInstanceId_ = "";
     epoch_ = "";
     entries_ = java.util.Collections.emptyList();
+    chatEntries_ = java.util.Collections.emptyList();
+    mutedCommands_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -203,6 +206,84 @@ private static final long serialVersionUID = 0L;
     return entries_.get(index);
   }
 
+  public static final int CHAT_ENTRIES_FIELD_NUMBER = 8;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry> chatEntries_;
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry> getChatEntriesList() {
+    return chatEntries_;
+  }
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder> 
+      getChatEntriesOrBuilderList() {
+    return chatEntries_;
+  }
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public int getChatEntriesCount() {
+    return chatEntries_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ChatMuteEntry getChatEntries(int index) {
+    return chatEntries_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder getChatEntriesOrBuilder(
+      int index) {
+    return chatEntries_.get(index);
+  }
+
+  public static final int MUTED_COMMANDS_FIELD_NUMBER = 9;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.LazyStringArrayList mutedCommands_ =
+      com.google.protobuf.LazyStringArrayList.emptyList();
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the mutedCommands.
+   */
+  public com.google.protobuf.ProtocolStringList
+      getMutedCommandsList() {
+    return mutedCommands_;
+  }
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @return The count of mutedCommands.
+   */
+  public int getMutedCommandsCount() {
+    return mutedCommands_.size();
+  }
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The mutedCommands at the given index.
+   */
+  public java.lang.String getMutedCommands(int index) {
+    return mutedCommands_.get(index);
+  }
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the mutedCommands at the given index.
+   */
+  public com.google.protobuf.ByteString
+      getMutedCommandsBytes(int index) {
+    return mutedCommands_.getByteString(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -235,6 +316,12 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < entries_.size(); i++) {
       output.writeMessage(6, entries_.get(i));
     }
+    for (int i = 0; i < chatEntries_.size(); i++) {
+      output.writeMessage(8, chatEntries_.get(i));
+    }
+    for (int i = 0; i < mutedCommands_.size(); i++) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 9, mutedCommands_.getRaw(i));
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -266,6 +353,23 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+
+        {
+          final int count = chatEntries_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(chatEntries_.get(i));
+          }
+          size += 1 * count;
+        }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < mutedCommands_.size(); i++) {
+        dataSize += computeStringSizeNoTag(mutedCommands_.getRaw(i));
+      }
+      size += dataSize;
+      size += 1 * getMutedCommandsList().size();
+    }
     return size;
   }
   @java.lang.Override
@@ -302,6 +406,10 @@ private static final long serialVersionUID = 0L;
         != other.getPageCount()) return false;
     if (!getEntriesList()
         .equals(other.getEntriesList())) return false;
+    if (!getChatEntriesList()
+        .equals(other.getChatEntriesList())) return false;
+    if (!getMutedCommandsList()
+        .equals(other.getMutedCommandsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -327,6 +435,14 @@ private static final long serialVersionUID = 0L;
     if (getEntriesCount() > 0) {
       hash = (37 * hash) + ENTRIES_FIELD_NUMBER;
       hash = (53 * hash) + getEntriesList().hashCode();
+    }
+    if (getChatEntriesCount() > 0) {
+      hash = (37 * hash) + CHAT_ENTRIES_FIELD_NUMBER;
+      hash = (53 * hash) + getChatEntriesList().hashCode();
+    }
+    if (getMutedCommandsCount() > 0) {
+      hash = (37 * hash) + MUTED_COMMANDS_FIELD_NUMBER;
+      hash = (53 * hash) + getMutedCommandsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -471,6 +587,15 @@ private static final long serialVersionUID = 0L;
         entriesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
+      if (chatEntriesBuilder_ == null) {
+        chatEntries_ = java.util.Collections.emptyList();
+      } else {
+        chatEntries_ = null;
+        chatEntriesBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000040);
+      mutedCommands_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
       return this;
     }
 
@@ -513,6 +638,15 @@ private static final long serialVersionUID = 0L;
       } else {
         result.entries_ = entriesBuilder_.build();
       }
+      if (chatEntriesBuilder_ == null) {
+        if (((bitField0_ & 0x00000040) != 0)) {
+          chatEntries_ = java.util.Collections.unmodifiableList(chatEntries_);
+          bitField0_ = (bitField0_ & ~0x00000040);
+        }
+        result.chatEntries_ = chatEntries_;
+      } else {
+        result.chatEntries_ = chatEntriesBuilder_.build();
+      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.VoiceMuteRosterEvent result) {
@@ -531,6 +665,10 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.pageCount_ = pageCount_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        mutedCommands_.makeImmutable();
+        result.mutedCommands_ = mutedCommands_;
       }
     }
 
@@ -590,6 +728,42 @@ private static final long serialVersionUID = 0L;
             entriesBuilder_.addAllMessages(other.entries_);
           }
         }
+      }
+      if (chatEntriesBuilder_ == null) {
+        if (!other.chatEntries_.isEmpty()) {
+          if (chatEntries_.isEmpty()) {
+            chatEntries_ = other.chatEntries_;
+            bitField0_ = (bitField0_ & ~0x00000040);
+          } else {
+            ensureChatEntriesIsMutable();
+            chatEntries_.addAll(other.chatEntries_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.chatEntries_.isEmpty()) {
+          if (chatEntriesBuilder_.isEmpty()) {
+            chatEntriesBuilder_.dispose();
+            chatEntriesBuilder_ = null;
+            chatEntries_ = other.chatEntries_;
+            bitField0_ = (bitField0_ & ~0x00000040);
+            chatEntriesBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetChatEntriesFieldBuilder() : null;
+          } else {
+            chatEntriesBuilder_.addAllMessages(other.chatEntries_);
+          }
+        }
+      }
+      if (!other.mutedCommands_.isEmpty()) {
+        if (mutedCommands_.isEmpty()) {
+          mutedCommands_ = other.mutedCommands_;
+          bitField0_ |= 0x00000080;
+        } else {
+          ensureMutedCommandsIsMutable();
+          mutedCommands_.addAll(other.mutedCommands_);
+        }
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -653,6 +827,24 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
+            case 66: {
+              gg.modl.proto.modl.v1.ChatMuteEntry m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.ChatMuteEntry.parser(),
+                      extensionRegistry);
+              if (chatEntriesBuilder_ == null) {
+                ensureChatEntriesIsMutable();
+                chatEntries_.add(m);
+              } else {
+                chatEntriesBuilder_.addMessage(m);
+              }
+              break;
+            } // case 66
+            case 74: {
+              ensureMutedCommandsIsMutable();
+              mutedCommands_.add(input.readStringRequireUtf8());
+              break;
+            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1142,6 +1334,351 @@ private static final long serialVersionUID = 0L;
         entries_ = null;
       }
       return entriesBuilder_;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry> chatEntries_ =
+      java.util.Collections.emptyList();
+    private void ensureChatEntriesIsMutable() {
+      if (!((bitField0_ & 0x00000040) != 0)) {
+        chatEntries_ = new java.util.ArrayList<gg.modl.proto.modl.v1.ChatMuteEntry>(chatEntries_);
+        bitField0_ |= 0x00000040;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.ChatMuteEntry, gg.modl.proto.modl.v1.ChatMuteEntry.Builder, gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder> chatEntriesBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry> getChatEntriesList() {
+      if (chatEntriesBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(chatEntries_);
+      } else {
+        return chatEntriesBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public int getChatEntriesCount() {
+      if (chatEntriesBuilder_ == null) {
+        return chatEntries_.size();
+      } else {
+        return chatEntriesBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.ChatMuteEntry getChatEntries(int index) {
+      if (chatEntriesBuilder_ == null) {
+        return chatEntries_.get(index);
+      } else {
+        return chatEntriesBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder setChatEntries(
+        int index, gg.modl.proto.modl.v1.ChatMuteEntry value) {
+      if (chatEntriesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureChatEntriesIsMutable();
+        chatEntries_.set(index, value);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder setChatEntries(
+        int index, gg.modl.proto.modl.v1.ChatMuteEntry.Builder builderForValue) {
+      if (chatEntriesBuilder_ == null) {
+        ensureChatEntriesIsMutable();
+        chatEntries_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        chatEntriesBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder addChatEntries(gg.modl.proto.modl.v1.ChatMuteEntry value) {
+      if (chatEntriesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureChatEntriesIsMutable();
+        chatEntries_.add(value);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder addChatEntries(
+        int index, gg.modl.proto.modl.v1.ChatMuteEntry value) {
+      if (chatEntriesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureChatEntriesIsMutable();
+        chatEntries_.add(index, value);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder addChatEntries(
+        gg.modl.proto.modl.v1.ChatMuteEntry.Builder builderForValue) {
+      if (chatEntriesBuilder_ == null) {
+        ensureChatEntriesIsMutable();
+        chatEntries_.add(builderForValue.build());
+        onChanged();
+      } else {
+        chatEntriesBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder addChatEntries(
+        int index, gg.modl.proto.modl.v1.ChatMuteEntry.Builder builderForValue) {
+      if (chatEntriesBuilder_ == null) {
+        ensureChatEntriesIsMutable();
+        chatEntries_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        chatEntriesBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder addAllChatEntries(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.ChatMuteEntry> values) {
+      if (chatEntriesBuilder_ == null) {
+        ensureChatEntriesIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, chatEntries_);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder clearChatEntries() {
+      if (chatEntriesBuilder_ == null) {
+        chatEntries_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000040);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder removeChatEntries(int index) {
+      if (chatEntriesBuilder_ == null) {
+        ensureChatEntriesIsMutable();
+        chatEntries_.remove(index);
+        onChanged();
+      } else {
+        chatEntriesBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.ChatMuteEntry.Builder getChatEntriesBuilder(
+        int index) {
+      return internalGetChatEntriesFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder getChatEntriesOrBuilder(
+        int index) {
+      if (chatEntriesBuilder_ == null) {
+        return chatEntries_.get(index);  } else {
+        return chatEntriesBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder> 
+         getChatEntriesOrBuilderList() {
+      if (chatEntriesBuilder_ != null) {
+        return chatEntriesBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(chatEntries_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.ChatMuteEntry.Builder addChatEntriesBuilder() {
+      return internalGetChatEntriesFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.ChatMuteEntry.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.ChatMuteEntry.Builder addChatEntriesBuilder(
+        int index) {
+      return internalGetChatEntriesFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.ChatMuteEntry.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry.Builder> 
+         getChatEntriesBuilderList() {
+      return internalGetChatEntriesFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.ChatMuteEntry, gg.modl.proto.modl.v1.ChatMuteEntry.Builder, gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder> 
+        internalGetChatEntriesFieldBuilder() {
+      if (chatEntriesBuilder_ == null) {
+        chatEntriesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.ChatMuteEntry, gg.modl.proto.modl.v1.ChatMuteEntry.Builder, gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder>(
+                chatEntries_,
+                ((bitField0_ & 0x00000040) != 0),
+                getParentForChildren(),
+                isClean());
+        chatEntries_ = null;
+      }
+      return chatEntriesBuilder_;
+    }
+
+    private com.google.protobuf.LazyStringArrayList mutedCommands_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    private void ensureMutedCommandsIsMutable() {
+      if (!mutedCommands_.isModifiable()) {
+        mutedCommands_ = new com.google.protobuf.LazyStringArrayList(mutedCommands_);
+      }
+      bitField0_ |= 0x00000080;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the mutedCommands.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getMutedCommandsList() {
+      mutedCommands_.makeImmutable();
+      return mutedCommands_;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @return The count of mutedCommands.
+     */
+    public int getMutedCommandsCount() {
+      return mutedCommands_.size();
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The mutedCommands at the given index.
+     */
+    public java.lang.String getMutedCommands(int index) {
+      return mutedCommands_.get(index);
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the mutedCommands at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getMutedCommandsBytes(int index) {
+      return mutedCommands_.getByteString(index);
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param index The index to set the value at.
+     * @param value The mutedCommands to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMutedCommands(
+        int index, java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureMutedCommandsIsMutable();
+      mutedCommands_.set(index, value);
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param value The mutedCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addMutedCommands(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureMutedCommandsIsMutable();
+      mutedCommands_.add(value);
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param values The mutedCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllMutedCommands(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureMutedCommandsIsMutable();
+      com.google.protobuf.AbstractMessageLite.Builder.addAll(
+          values, mutedCommands_);
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMutedCommands() {
+      mutedCommands_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000080);;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes of the mutedCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addMutedCommandsBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      ensureMutedCommandsIsMutable();
+      mutedCommands_.add(value);
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.VoiceMuteRosterEvent)

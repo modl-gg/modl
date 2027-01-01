@@ -11,6 +11,7 @@ import {
 } from '@/features/form/form-visibility.ts';
 import { ticketCategoryOfName, type TicketCategory } from '../ticket-categories.ts';
 import type { TicketAttachmentInput } from '../messages/ticket-attachments.ts';
+import { hasVisibleText } from '@/lib/visible-text.ts';
 import { isValidEmail, normalizeEmail } from './email-validation.ts';
 import { isEmailAuthSelected, type TicketEmailPolicy } from './ticket-email-policy.ts';
 
@@ -80,7 +81,7 @@ function ticketAnswer(field: TicketFormField, formData: TicketFormData): string 
 
 function isAnswered(field: TicketFormField, formData: TicketFormData): boolean {
   const answer = ticketAnswer(field, formData);
-  return field.type === 'checkbox' ? answer === CHECKED_VALUE : answer.trim() !== '';
+  return field.type === 'checkbox' ? answer === CHECKED_VALUE : hasVisibleText(answer);
 }
 
 export function visibleTicketSections(
@@ -120,7 +121,7 @@ export function ticketFormSubmission(
   const values: Record<string, string> = {};
   for (const field of drawnFields(form, visibleSections)) {
     const value = ticketAnswer(field, formData);
-    if (field.type === 'description' || field.type === 'file_upload' || value.trim() === '') continue;
+    if (field.type === 'description' || field.type === 'file_upload' || !hasVisibleText(value)) continue;
     values[field.id] = value;
   }
   return values;

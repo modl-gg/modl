@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
@@ -38,9 +39,11 @@ final class LauncherFixture {
     final UpdateFiles files;
     final Path baseJar;
     final List<String> launched = new ArrayList<>();
+    final List<List<String>> arguments = new ArrayList<>();
     private final TestReleases signer = TestReleases.create();
     private final TestReleases recovery = TestReleases.create();
     private final ByteArrayOutputStream console = new ByteArrayOutputStream();
+    final List<Duration> pauses = new ArrayList<>();
     private final Deque<Child> children = new ArrayDeque<>();
     private boolean stopping;
 
@@ -104,6 +107,7 @@ final class LauncherFixture {
             public ChildExit run(List<String> command, @Nullable AttemptDeadline deadline) throws IOException {
                 Path jar = Path.of(command.get(0));
                 launched.add(jar.equals(baseJar) ? BASE.toString() : versionOf(jar));
+                arguments.add(command.subList(1, command.size()));
                 Child child = children.poll();
                 if (child == null) {
                     throw new IllegalStateException("The supervisor started a child nobody expected: " + launched);
@@ -117,7 +121,8 @@ final class LauncherFixture {
             }
         };
         return new UpdateLauncher(files, BASE, ReleaseTrust.of(TestReleases.keys(signer, recovery), files), baseJar, runner,
-            jar -> List.of(jar.toString()), new PrintStream(console, true, StandardCharsets.UTF_8), Clock.fixed(NOW, ZoneOffset.UTC));
+            jar -> List.of(jar.toString()), new PrintStream(console, true, StandardCharsets.UTF_8), Clock.fixed(NOW, ZoneOffset.UTC),
+            pauses::add);
     }
 
     private static String versionOf(Path jar) throws IOException {

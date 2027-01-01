@@ -81,11 +81,18 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public boolean updateProfile(String staffId, @Nullable String username, @Nullable String language, @Nullable String dateFormat,
-                                 Instant updatedAt) {
+    public boolean rename(String staffId, String username, Instant updatedAt) {
         return unitOfWork.write(() -> dsl.update(STAFF)
-            .set(STAFF.USERNAME, valueOrUnchanged(STAFF.USERNAME, username))
-            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, StaffNameKey.ofNullable(username)))
+            .set(STAFF.USERNAME, TextLimits.require(STAFF.USERNAME, username))
+            .set(STAFF.USERNAME_LOWER, TextLimits.require(STAFF.USERNAME_LOWER, StaffNameKey.of(username)))
+            .set(STAFF.UPDATED_AT, updatedAt)
+            .where(matches(STAFF.ID, staffId))
+            .execute() == 1);
+    }
+
+    @Override
+    public boolean updateProfile(String staffId, @Nullable String language, @Nullable String dateFormat, Instant updatedAt) {
+        return unitOfWork.write(() -> dsl.update(STAFF)
             .set(STAFF.LANGUAGE, valueOrUnchanged(STAFF.LANGUAGE, language))
             .set(STAFF.DATE_FORMAT, valueOrUnchanged(STAFF.DATE_FORMAT, dateFormat))
             .set(STAFF.UPDATED_AT, updatedAt)
@@ -185,11 +192,6 @@ public class JooqStaffRepository implements StaffRepository {
     @Override
     public boolean existsByUsername(String username) {
         return dsl.fetchExists(STAFF, matchesUsername(username));
-    }
-
-    @Override
-    public boolean existsByUsernameExcludingId(String username, String excludedStaffId) {
-        return dsl.fetchExists(STAFF, matchesUsername(username).and(differsFrom(STAFF.ID, excludedStaffId)));
     }
 
     @Override
@@ -349,6 +351,16 @@ public class JooqStaffRepository implements StaffRepository {
                 .where(matchesSubscription(staffId, ticketId))
                 .execute() == 1)
             .orElse(false));
+    }
+
+    @Override
+    public Optional<Instant> findLastRead(String staffEmail, String ticketId) {
+        return dsl.select(STAFF_TICKET_SUBSCRIPTIONS.LAST_READ_AT)
+            .from(STAFF_TICKET_SUBSCRIPTIONS)
+            .join(STAFF).on(STAFF.ID.eq(STAFF_TICKET_SUBSCRIPTIONS.STAFF_ID))
+            .where(matchesEmail(staffEmail))
+            .and(matches(STAFF_TICKET_SUBSCRIPTIONS.TICKET_ID, ticketId))
+            .fetchOptional(STAFF_TICKET_SUBSCRIPTIONS.LAST_READ_AT);
     }
 
     @Override

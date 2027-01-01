@@ -58,6 +58,7 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record3;
 import org.jooq.SortField;
+import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
@@ -308,12 +309,12 @@ public class JooqTicketRepository implements TicketRepository {
     public List<ReplyStamp> findReplyStamps(Collection<String> ticketIds, Instant after) {
         return unitOfWork.read(() -> InClauseChunks.collect(ticketKeys(ticketIds), chunk -> dsl
                 .select(TICKET_REPLIES.TICKET_ID, TICKET_REPLIES.SEQ, TICKET_REPLIES.CREATED_AT, TICKET_REPLIES.IS_STAFF,
-                    TICKET_REPLIES.AUTHOR_NAME)
+                    TICKET_REPLIES.AUTHOR_NAME, TICKET_REPLIES.AUTHOR_ID)
                 .from(TICKET_REPLIES)
                 .where(TICKET_REPLIES.TICKET_ID.in(chunk))
                 .and(TICKET_REPLIES.CREATED_AT.gt(after))
                 .orderBy(TICKET_REPLIES.TICKET_ID, TICKET_REPLIES.SEQ)
-                .fetch(row -> new ReplyStamp(row.value1(), row.value2(), row.value3(), row.value4(), row.value5()))));
+                .fetch(row -> new ReplyStamp(row.value1(), row.value2(), row.value3(), row.value4(), row.value5(), row.value6()))));
     }
 
     @Override
@@ -323,8 +324,8 @@ public class JooqTicketRepository implements TicketRepository {
                 .and(TICKET_REPLIES.SEQ.eq(entry.getValue())))
             .toList();
         Map<String, TicketReply> found = new LinkedHashMap<>();
-        unitOfWork.read(() -> InClauseChunks.collect(keys, chunk -> dsl.selectFrom(TICKET_REPLIES).where(DSL.or(chunk)).fetch()))
-            .forEach(row -> found.put(row.getTicketId(), rows.reply(row)));
+        unitOfWork.read(() -> namedReplies(InClauseChunks.collect(keys,
+            chunk -> dsl.selectFrom(TICKET_REPLIES).where(DSL.or(chunk)).fetch()))).forEach(found::put);
         return found;
     }
 
@@ -594,10 +595,18 @@ public class JooqTicketRepository implements TicketRepository {
 
     @Override
     public Map<String, TicketReply> firstReplies(Collection<String> ticketIds) {
-        Map<String, TicketReply> first = new LinkedHashMap<>();
-        edgeReplies(ticketKeys(ticketIds), seq -> DSL.min(seq))
-            .forEach(row -> first.put(row.getTicketId(), rows.reply(row)));
-        return first;
+        return namedReplies(edgeReplies(ticketKeys(ticketIds), seq -> DSL.min(seq)));
+    }
+
+    private Map<String, TicketReply> namedReplies(List<TicketRepliesRecord> found) {
+        StaffNames staffNames = staffNames(found.stream().map(TicketRepliesRecord::getAuthorId));
+        Map<String, TicketReply> named = new LinkedHashMap<>();
+        found.forEach(row -> named.put(row.getTicketId(), rows.reply(row, staffNames)));
+        return named;
+    }
+
+    private StaffNames staffNames(Stream<@Nullable String> staffIds) {
+        return StaffNames.read(dsl, staffIds);
     }
 
     @Override
@@ -606,23 +615,35 @@ public class JooqTicketRepository implements TicketRepository {
             return Optional.empty();
         }
         childRows.lockRow(TICKETS, TICKETS.ID, id);
-        Field<Integer> playerCharacters = DSL.coalesce(DSL.sum(DSL.coalesce(DSL.charLength(TICKET_REPLIES.CONTENT), 0)
-            .plus(DSL.coalesce(DSL.charLength(TICKET_REPLIES.ATTACHMENTS_JSON), 0))), DSL.inline(0)).cast(Integer.class);
-        return dsl.select(TICKETS.REPLY_COUNT, TICKETS.IS_LOCKED)
+        return dsl.select(TICKETS.REPLY_COUNT, TICKETS.STATUS, TICKETS.IS_LOCKED)
             .from(TICKETS)
             .where(ColumnLookups.matches(TICKETS.ID, id))
             .fetchOptional()
-            .map(header -> new ThreadSize(header.value1(), header.value2(), dsl.select(playerCharacters)
-                .from(TICKET_REPLIES)
-                .where(TICKET_REPLIES.TICKET_ID.eq(id))
-                .and(TICKET_REPLIES.IS_STAFF.eq(false))
-                .fetchSingle()
-                .value1()));
+            .map(header -> new ThreadSize(header.value1(), TicketStatus.fromStored(header.value2()), header.value3(),
+                replyCharacters(id, false),
+                replyCharacters(id, true) + characters(TICKET_NOTES, TICKET_NOTES.BODY, TICKET_NOTES.ATTACHMENTS_JSON,
+                    TICKET_NOTES.TICKET_ID.eq(id))));
+    }
+
+    private int replyCharacters(String ticketId, boolean staff) {
+        return characters(TICKET_REPLIES, TICKET_REPLIES.CONTENT, TICKET_REPLIES.ATTACHMENTS_JSON,
+            TICKET_REPLIES.TICKET_ID.eq(ticketId).and(TICKET_REPLIES.IS_STAFF.eq(staff)));
+    }
+
+    private int characters(Table<?> table, Field<String> text, Field<String> attachments, Condition counted) {
+        Field<Integer> total = DSL.coalesce(DSL.sum(DSL.coalesce(DSL.charLength(text), 0)
+            .plus(DSL.coalesce(DSL.charLength(attachments), 0))), DSL.inline(0)).cast(Integer.class);
+        return dsl.select(total).from(table).where(counted).fetchSingle().value1();
     }
 
     @Override
     public int storedCharacters(TicketReply reply) {
         return rows.storedCharacters(reply);
+    }
+
+    @Override
+    public int storedCharacters(TicketNote note) {
+        return rows.storedCharacters(note);
     }
 
     private List<TicketsRecord> involving(List<Field<?>> fields, String playerUuid, Condition filter, int limit) {
@@ -669,12 +690,15 @@ public class JooqTicketRepository implements TicketRepository {
             .orderBy(TICKET_NOTES.TICKET_ID, TICKET_NOTES.SEQ)
             .fetch());
         Map<String, List<TicketNotesRecord>> notes = noteRows.stream().collect(groupingBy(TicketNotesRecord::getTicketId));
+        StaffNames staffNames = staffNames(Stream.concat(replyRows.stream().map(TicketRepliesRecord::getAuthorId),
+            noteRows.stream().map(TicketNotesRecord::getIssuerId)));
         return found.stream()
             .map(row -> rows.ticket(row,
                 tags.getOrDefault(row.getId(), List.of()),
                 assignees.getOrDefault(row.getId(), List.of()),
                 replies.getOrDefault(row.getId(), List.of()),
-                notes.getOrDefault(row.getId(), List.of())))
+                notes.getOrDefault(row.getId(), List.of()),
+                staffNames))
             .toList();
     }
 
@@ -690,7 +714,8 @@ public class JooqTicketRepository implements TicketRepository {
                 tags.getOrDefault(row.getId(), List.of()),
                 assignees.getOrDefault(row.getId(), List.of()),
                 List.of(),
-                List.of()))
+                List.of(),
+                StaffNames.NONE))
             .toList();
     }
 
@@ -729,11 +754,13 @@ public class JooqTicketRepository implements TicketRepository {
         List<String> ids = found.stream().map(TicketsRecord::getId).toList();
         Map<String, List<String>> tags = tags(ids);
         Map<String, List<String>> assignees = assignees(ids);
+        StaffNames staffNames = staffNames(lastReplies.values().stream().map(TicketRepliesRecord::getAuthorId));
         return found.stream()
             .map(row -> rows.summary(row,
                 tags.getOrDefault(row.getId(), List.of()),
                 assignees.getOrDefault(row.getId(), List.of()),
-                lastReplies.get(row.getId())))
+                lastReplies.get(row.getId()),
+                staffNames))
             .toList();
     }
 

@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class LauncherProtocol {
     public static final int FORMAT = 1;
+    public static final String RAN_OUT_OF_MEMORY = "modl.ran-out-of-memory";
     public static final String ENVIRONMENT = "MODL_LAUNCHER";
     public static final int RESTART_FOR_UPDATE_EXIT_CODE = 75;
     public static final int RESTART_EXIT_CODE = 76;

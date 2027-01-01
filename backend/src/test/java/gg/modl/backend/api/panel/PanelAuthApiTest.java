@@ -62,14 +62,8 @@ class PanelAuthApiTest {
 
     @Test
     void updateProfile() throws Exception {
-        // Get current profile first
-        var meResponse = api.panelGet("/v1/panel/auth/me");
-        var me = JsonHelper.parseObject(meResponse.body());
-        String currentUsername = me.has("username") ? me.get("username").getAsString() : "test";
-
-        // Update with same values (idempotent)
         var response = api.panelPatch("/v1/panel/auth/profile", Map.of(
-            "username", currentUsername
+            "language", "en"
         ));
         JsonHelper.assertStatus(response, 200);
     }

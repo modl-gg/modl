@@ -11,6 +11,8 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.TestDialects;
 import java.lang.ref.WeakReference;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
@@ -54,6 +56,23 @@ class EmbeddedReloadTest {
         WeakReference<ClassLoader> loader = kernel.abandon();
         Duration collected = awaitCollected(loader);
         System.out.println("MEASURE old loader collected after " + collected.toMillis() + " ms");
+    }
+
+    @Test
+    void aWebServerThreadThatReleasesTheDriversLeavesNoMysqlThreadBehind() throws Exception {
+        awaitCollected(loaderReleasedByAWebServerThread());
+    }
+
+    private static WeakReference<ClassLoader> loaderReleasedByAWebServerThread() throws Exception {
+        URLClassLoader loader = IsolatedLoaders.create();
+        ClassLoader webApplication = new URLClassLoader(new URL[0], loader);
+        IsolatedLoaders.call(webApplication, () -> {
+            Class.forName("com.mysql.cj.jdbc.Driver", true, loader);
+            return Class.forName(JdbcDrivers.class.getName(), true, loader).getMethod("releaseLoadedBy", ClassLoader.class)
+                .invoke(null, loader);
+        });
+        loader.close();
+        return new WeakReference<>(loader);
     }
 
     @Test

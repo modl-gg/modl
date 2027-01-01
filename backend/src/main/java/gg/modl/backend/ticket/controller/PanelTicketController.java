@@ -6,11 +6,13 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
@@ -18,11 +20,12 @@ import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.assignment.TicketAssignmentService;
 import gg.modl.backend.ticket.media.TicketMediaQuery;
-import gg.modl.backend.ticket.service.TicketNoteVisibility;
+import gg.modl.backend.ticket.service.TicketNoteRateLimit;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.assignment.TicketSubscriptionService;
+import gg.modl.backend.ticket.service.TicketVisibility;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
 import gg.modl.proto.modl.v1.AssignableStaffResponse;
@@ -70,7 +73,9 @@ public class PanelTicketController {
     private final TicketSubscriptionService subscriptionService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final IssuerNameResolver issuerNameResolver;
-    private final TicketNoteVisibility noteVisibility;
+    private final TicketVisibility visibility;
+    private final TicketNoteRateLimit noteRateLimit;
+    private final ClientIpResolver clientIpResolver;
     private final AITicketAnalysisService aiTicketAnalysisService;
     private final ReportTranscriptionTrigger reportTranscription;
     private final TicketMediaQuery ticketMedia;
@@ -116,8 +121,10 @@ public class PanelTicketController {
     }
 
     @GetMapping("/media")
-    public TicketsMediaResponse ticketsMedia(@RequestParam(name = "ids", defaultValue = "") List<String> ids) {
-        return PanelTicketProtoMapper.toTicketsMedia(ticketMedia.of(ids));
+    public TicketsMediaResponse ticketsMedia(@RequestParam(name = "ids", defaultValue = "") List<String> ids,
+                                             HttpServletRequest request) {
+        return PanelTicketProtoMapper.toTicketsMedia(visibility.mediaVisibleTo(
+            RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), ticketMedia.of(ids)));
     }
 
     @GetMapping("/{id}")
@@ -135,7 +142,7 @@ public class PanelTicketController {
         }
         reportTranscription.reportOpened(server, staffEmail, stored, ticket.media());
 
-        return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
+        return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(visibility.visibleTo(server, staffEmail, ticket)));
     }
 
     @PatchMapping("/{id}")
@@ -149,10 +156,13 @@ public class PanelTicketController {
         String staffEmail = RequestUtil.requireSessionEmail(request);
 
         UpdateTicketRequest command = PanelTicketProtoMapper.fromUpdateTicketRequest(
-            updateRequest, sessionStaffName(server, request));
+            updateRequest, sessionAuthor(server, request));
+        if (command.newNote() != null) {
+            noteRateLimit.takeOne(staffEmail, clientIpResolver.resolveNetwork(request));
+        }
         TicketResponse ticket = ticketService.updateTicket(server, id, command, staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticket.id());
-        return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
+        return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(visibility.visibleTo(server, staffEmail, ticket)));
     }
 
     @PostMapping("/{id}/notes")
@@ -167,7 +177,7 @@ public class PanelTicketController {
 
         gg.modl.backend.ticket.data.TicketNote note =
             ticketReplyService.addNote(server, id,
-                PanelTicketProtoMapper.fromAddNoteRequest(noteRequest), sessionStaffName(server, request), staffEmail);
+                PanelTicketProtoMapper.fromAddNoteRequest(noteRequest), sessionAuthor(server, request), staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.status(HttpStatus.CREATED).body(PanelTicketProtoMapper.toTicketNoteResponse(note));
     }
@@ -182,8 +192,8 @@ public class PanelTicketController {
         String staffEmail = RequestUtil.requireSessionEmail(request);
 
         gg.modl.backend.ticket.dto.request.AddReplyRequest command =
-            PanelTicketProtoMapper.fromAddReplyRequest(replyRequest, sessionStaffName(server, request));
-        TicketReply reply = ticketReplyService.addReply(server, id, command, staffEmail);
+            PanelTicketProtoMapper.fromAddReplyRequest(replyRequest, sessionAuthor(server, request));
+        TicketReply reply = ticketService.reply(server, id, command, staffEmail);
         subscriptionService.ensureSubscription(server, id, staffEmail);
 
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
@@ -269,7 +279,7 @@ public class PanelTicketController {
         return ResponseEntity.ok(AISuggestionActionResponse.getDefaultInstance());
     }
 
-    private String sessionStaffName(Server server, HttpServletRequest request) {
-        return issuerNameResolver.panelIssuer(server, RequestUtil.requireSessionEmail(request)).name();
+    private TicketAuthor sessionAuthor(Server server, HttpServletRequest request) {
+        return TicketAuthor.of(issuerNameResolver.panelIssuer(server, RequestUtil.requireSessionEmail(request)));
     }
 }

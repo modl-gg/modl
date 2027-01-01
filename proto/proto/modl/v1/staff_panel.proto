@@ -11,6 +11,13 @@ message UpdateStaffRoleRequest {
   }];
 }
 
+message RenameStaffRequest {
+  string username = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+}
+
 message InviteStaffRequest {
   optional string email = 1 [(buf.validate.field).string.max_len = 254];
   repeated string emails = 2 [(buf.validate.field).repeated = {
@@ -78,6 +85,7 @@ enum StaffMemberAction {
   STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_PLAYER = 3;
   STAFF_MEMBER_ACTION_RESEND_INVITATION = 4;
   STAFF_MEMBER_ACTION_CANCEL_INVITATION = 5;
+  STAFF_MEMBER_ACTION_RENAME = 6;
 }
 
 message StaffResponse {

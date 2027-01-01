@@ -34,7 +34,6 @@ public record TicketResponse(
     boolean hidden,
     @Nullable String replayUrl,
     List<String> assignedTo,
-    @Nullable String publicUrl,
     List<TicketMediaView> media,
     boolean automod,
     boolean automated
@@ -42,8 +41,14 @@ public record TicketResponse(
     public TicketResponse withoutNotes() {
         return new TicketResponse(id, type, category, subject, status, appealWorkflowStatus, creatorName, creatorUuid,
             reportedBy, reportedPlayer, reportedPlayerUuid, date, locked, messages, List.of(), tags, formData, data,
-            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, publicUrl, media, automod,
+            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, media, automod,
             automated);
+    }
+
+    public TicketResponse withMedia(List<TicketMediaView> visible) {
+        return new TicketResponse(id, type, category, subject, status, appealWorkflowStatus, creatorName, creatorUuid,
+            reportedBy, reportedPlayer, reportedPlayerUuid, date, locked, messages, notes, tags, formData, data,
+            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, visible, automod, automated);
     }
 
     public boolean creatorLinked() {

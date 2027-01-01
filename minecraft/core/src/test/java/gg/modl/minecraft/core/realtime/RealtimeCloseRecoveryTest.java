@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealtimeCloseRecoveryTest {
     private static final long RECONNECT_WAIT_SECONDS = 45;
+    private static final long PROMPT_RECONNECT_SECONDS = 10;
     private static final long HANDSHAKE_TIMEOUT_MILLIS = RealtimeTimings.STANDARD.getHandshakeTimeoutMillis();
     private static final long INITIAL_RECONNECT_DELAY_MILLIS = 50;
     private static final long LONGEST_FIRST_RECONNECT_MILLIS = 2 * INITIAL_RECONNECT_DELAY_MILLIS;
@@ -165,6 +166,61 @@ class RealtimeCloseRecoveryTest {
     }
 
     @Test
+    void aRestartedPanelAtTheSameAddressIsReachedAtOnceInsteadOfAfterTheBackoff() throws Exception {
+        RecordingListener listener = new RecordingListener(2);
+        start(RealtimeCloseCode.REALTIME_CLOSE_CODE_SESSION_REPLACED, null, Closes.FIRST_CONNECTION, listener);
+        assertTrue(listener.replaced.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the long wait did not begin");
+
+        connections.restartedAt(connections.endpoint());
+
+        assertTrue(listener.connections.await(PROMPT_RECONNECT_SECONDS, TimeUnit.SECONDS), "the plugin kept waiting");
+        assertEquals(2, backend.hellos.get());
+    }
+
+    @Test
+    void aRestartedPanelReportsNoSecondLossWhenTheConnectionWasAlreadyClosed() throws Exception {
+        RecordingListener listener = new RecordingListener(2);
+        start(RealtimeCloseCode.REALTIME_CLOSE_CODE_SESSION_REPLACED, null, Closes.FIRST_CONNECTION, listener);
+        assertTrue(listener.disconnected.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the loss was not reported");
+
+        connections.restartedAt(connections.endpoint());
+
+        assertTrue(listener.connections.await(PROMPT_RECONNECT_SECONDS, TimeUnit.SECONDS), "the plugin kept waiting");
+        assertEquals(1, listener.losses.get());
+    }
+
+    @Test
+    void aRestartedPanelAtAnotherAddressReplacesAConnectionThatIsStillOpen() throws Exception {
+        RecordingListener listener = new RecordingListener(1);
+        start(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED, null, Closes.NO_CONNECTION, listener);
+        assertTrue(listener.connections.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the plugin never connected");
+        ClosingBackend moved = startBackend(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED, null, Closes.NO_CONNECTION);
+        try {
+            connections.restartedAt(endpointOf(moved));
+
+            assertTrue(backend.closed.await(PROMPT_RECONNECT_SECONDS, TimeUnit.SECONDS), "the old connection stayed open");
+            assertTrue(moved.greeted.await(PROMPT_RECONNECT_SECONDS, TimeUnit.SECONDS), "the plugin stayed at the old address");
+            assertEquals(1, backend.hellos.get());
+            assertEquals(1, listener.losses.get());
+        } finally {
+            connection.stop();
+            moved.stop(1000);
+        }
+    }
+
+    @Test
+    void aStoppedConnectionStaysClosedWhenThePanelRestarts() throws Exception {
+        RecordingListener listener = new RecordingListener(1);
+        start(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED, null, Closes.NO_CONNECTION, listener);
+        assertTrue(listener.connections.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the plugin never connected");
+
+        connection.stop();
+        connections.restartedAt(connections.endpoint());
+
+        assertNoFurtherConnection();
+    }
+
+    @Test
     void aVersionMismatchCloseReachesTheLifecycleAndTheHandshakeNamesThePlugin() throws Exception {
         List<VersionMismatchFailure> reported = new CopyOnWriteArrayList<>();
         CountDownLatch mismatch = new CountDownLatch(1);
@@ -203,22 +259,33 @@ class RealtimeCloseRecoveryTest {
 
     private void start(RealtimeCloseCode closeCode, RealtimeEnvelope errorBeforeClose, Closes closes, RecordingListener listener)
             throws InterruptedException {
-        backend = new ClosingBackend(closeCode, errorBeforeClose, closes);
-        backend.setReuseAddr(true);
-        backend.start();
-        assertTrue(backend.started.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS));
-        BackendEndpoint endpoint = BackendEndpoint.of("http://127.0.0.1:" + backend.getPort(), "key");
-        connections = TestConnections.reportingTo(endpoint, mismatches);
+        backend = startBackend(closeCode, errorBeforeClose, closes);
+        connections = TestConnections.reportingTo(endpointOf(backend), mismatches);
         connections.onKeyRejected(keyRejected::countDown);
         connection = new RealtimeConnection(connections, 1,
                 Collections.singleton(Topic.TOPIC_MINECRAFT_PUNISHMENTS), () -> "Server 1", null,
                 ServerRole.SERVER_ROLE_CORE, logger, false,
                 new RealtimeTimings(HANDSHAKE_TIMEOUT_MILLIS, INITIAL_RECONNECT_DELAY_MILLIS));
         connection.addListener(listener);
+        connections.onBackendRestarted(connection::reconnectNow);
         connection.start();
     }
 
+    private static ClosingBackend startBackend(RealtimeCloseCode closeCode, RealtimeEnvelope errorBeforeClose, Closes closes)
+            throws InterruptedException {
+        ClosingBackend started = new ClosingBackend(closeCode, errorBeforeClose, closes);
+        started.setReuseAddr(true);
+        started.start();
+        assertTrue(started.started.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS));
+        return started;
+    }
+
+    private static BackendEndpoint endpointOf(ClosingBackend backend) {
+        return BackendEndpoint.of("http://127.0.0.1:" + backend.getPort(), "key");
+    }
+
     private enum Closes {
+        NO_CONNECTION,
         FIRST_CONNECTION,
         EVERY_CONNECTION
     }
@@ -228,6 +295,8 @@ class RealtimeCloseRecoveryTest {
         private final RealtimeEnvelope errorBeforeClose;
         private final Closes closes;
         private final CountDownLatch started = new CountDownLatch(1);
+        private final CountDownLatch greeted = new CountDownLatch(1);
+        private final CountDownLatch closed = new CountDownLatch(1);
         private final AtomicInteger hellos = new AtomicInteger();
         private final AtomicReference<String> handshakePluginVersion = new AtomicReference<>();
         private final AtomicReference<String> handshakeApiKey = new AtomicReference<>();
@@ -247,6 +316,7 @@ class RealtimeCloseRecoveryTest {
 
         @Override
         public void onClose(WebSocket socket, int code, String reason, boolean remote) {
+            closed.countDown();
         }
 
         @Override
@@ -266,7 +336,8 @@ class RealtimeCloseRecoveryTest {
             socket.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
                     .setServerHello(ServerHello.newBuilder().setProtocolVersion(1).setConnectionId("c" + hello))
                     .build().toByteArray());
-            if (closes == Closes.FIRST_CONNECTION && hello != 1) return;
+            greeted.countDown();
+            if (closes == Closes.NO_CONNECTION || (closes == Closes.FIRST_CONNECTION && hello != 1)) return;
             if (errorBeforeClose != null) socket.send(errorBeforeClose.toByteArray());
             socket.close(closeCode.getNumber(), closeCode.name());
         }
@@ -285,6 +356,8 @@ class RealtimeCloseRecoveryTest {
         private final CountDownLatch connections;
         private final CountDownLatch terminated = new CountDownLatch(1);
         private final CountDownLatch replaced = new CountDownLatch(1);
+        private final CountDownLatch disconnected = new CountDownLatch(1);
+        private final AtomicInteger losses = new AtomicInteger();
         private final List<Boolean> connects = new CopyOnWriteArrayList<>();
         private final List<TerminationReason> terminations = new CopyOnWriteArrayList<>();
 
@@ -300,6 +373,8 @@ class RealtimeCloseRecoveryTest {
 
         @Override
         public void onDisconnected() {
+            losses.incrementAndGet();
+            disconnected.countDown();
         }
 
         @Override

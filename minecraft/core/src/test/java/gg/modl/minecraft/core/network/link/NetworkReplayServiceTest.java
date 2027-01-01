@@ -29,6 +29,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -40,10 +41,11 @@ class NetworkReplayServiceTest {
     private final FakePlatform platform = new FakePlatform().onServer(target, "lobby");
     private final NetworkRoster roster = new NetworkRoster();
     private final List<RealtimeEnvelope> sent = new ArrayList<>();
+    private final AtomicLong now = new AtomicLong();
     private boolean replaysEnabled = true;
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final NetworkReplayService replays = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-            () -> replaysEnabled, scheduler, new RecordingPluginLogger());
+            () -> replaysEnabled, scheduler, now::get, new RecordingPluginLogger());
 
     @AfterEach
     void stop() {
@@ -70,7 +72,7 @@ class NetworkReplayServiceTest {
         timeouts.setRemoveOnCancelPolicy(true);
         try {
             NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                    () -> true, timeouts, new RecordingPluginLogger());
+                    () -> true, timeouts, now::get, new RecordingPluginLogger());
             roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
             assertFalse(service.captureReplayResult(target, "Steve").isDone());
             assertEquals(1, timeouts.getQueue().size());
@@ -168,7 +170,7 @@ class NetworkReplayServiceTest {
         ScheduledThreadPoolExecutor timeouts = new ScheduledThreadPoolExecutor(1);
         try {
             NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                    () -> true, timeouts, new RecordingPluginLogger());
+                    () -> true, timeouts, now::get, new RecordingPluginLogger());
             roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
             assertFalse(service.startRecording(target, "Steve").isDone());
@@ -189,7 +191,7 @@ class NetworkReplayServiceTest {
         ScheduledExecutorService stopped = Executors.newSingleThreadScheduledExecutor();
         stopped.shutdownNow();
         NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                () -> true, stopped, new RecordingPluginLogger());
+                () -> true, stopped, now::get, new RecordingPluginLogger());
         roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
         assertEquals(ReplayCaptureStatus.NO_SERVER_CONNECTED, service.captureReplayResult(target, "Steve").join().getStatus());
@@ -203,7 +205,6 @@ class NetworkReplayServiceTest {
         roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
         CompletableFuture<Boolean> recorded = replays.offersCapture(target, "Steve");
-        CompletableFuture<Boolean> notRecorded = replays.offersCapture(target, "Steve");
         assertFalse(recorded.isDone());
         ReplayCaptureRequest asked = sent.get(0).getReplayCaptureRequest();
         assertEquals(ReplayRequestAction.REPLAY_REQUEST_ACTION_RECORDING_STATUS, asked.getAction());
@@ -211,11 +212,31 @@ class NetworkReplayServiceTest {
         replays.onResult(result(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK).toBuilder().setRequestId(asked.getRequestId())
                 .setRecording(ReplayRecordingState.newBuilder()
                         .setOrigin(ReplayRecordingOrigin.REPLAY_RECORDING_ORIGIN_AUTO_RECORD).setRecordingMs(1500)).build());
+        now.addAndGet(CaptureOffers.KEEP_MS);
+        CompletableFuture<Boolean> notRecorded = replays.offersCapture(target, "Steve");
         replays.onResult(result(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_ACTIVE_RECORDING).toBuilder()
                 .setRequestId(sent.get(1).getReplayCaptureRequest().getRequestId()).build());
 
         assertTrue(recorded.join());
         assertFalse(notRecorded.join());
+    }
+
+    @Test
+    void askingAgainSoonSharesTheAnswerUntilThePlayerSwitchesServers() {
+        roster.replace(NetworkStatWipeExecutorTest.roster("lobby", "survival"));
+        CompletableFuture<Boolean> first = replays.offersCapture(target, "Steve");
+        CompletableFuture<Boolean> second = replays.offersCapture(target, "Steve");
+        replays.onResult(result(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_ACTIVE_RECORDING).toBuilder()
+                .setRequestId(sent.get(0).getReplayCaptureRequest().getRequestId()).build());
+
+        assertFalse(first.join());
+        assertFalse(second.join());
+        assertFalse(replays.offersCapture(target, "Steve").join());
+        assertEquals(1, sent.size());
+
+        platform.onServer(target, "survival");
+        assertFalse(replays.offersCapture(target, "Steve").isDone());
+        assertEquals(2, sent.size());
     }
 
     @Test
@@ -233,7 +254,7 @@ class NetworkReplayServiceTest {
     void aReplayIsNotOfferedWhenTheMemberDoesNotAnswerInTime() {
         ManualScheduledExecutor timeouts = new ManualScheduledExecutor();
         NetworkReplayService service = new NetworkReplayService(platform, roster, envelope -> sent.add(envelope),
-                () -> true, timeouts, new RecordingPluginLogger());
+                () -> true, timeouts, now::get, new RecordingPluginLogger());
         roster.replace(NetworkStatWipeExecutorTest.roster("lobby"));
 
         CompletableFuture<Boolean> offer = service.offersCapture(target, "Steve");

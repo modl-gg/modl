@@ -81,16 +81,6 @@ class TicketResponseAssemblerTest {
     }
 
     @Test
-    void onlyATicketAPlayerCanOpenCarriesAPublicLink() {
-        Ticket ticket = Ticket.builder().id("CHAT-1").type(TicketCategory.CHAT).status(TicketStatus.OPEN).created(NOW).build();
-        TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
-        when(publicLinks.of(ticket)).thenReturn("https://panel.example.com/ticket/CHAT-1");
-
-        assertThat(publicUrlOf(ticket, publicLinks, Set.of())).isEqualTo("https://panel.example.com/ticket/CHAT-1");
-        assertThat(publicUrlOf(ticket, publicLinks, Set.of("CHAT-1"))).isNull();
-    }
-
-    @Test
     void automodTicketsAndTicketsAServerFiledWithoutAPlayerAreAutomated() {
         TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
         Ticket website = Ticket.builder().id("PLAYER-1").type(TicketCategory.PLAYER).status(TicketStatus.OPEN).created(NOW).build();
@@ -122,10 +112,6 @@ class TicketResponseAssemblerTest {
 
     private static List<String> avatarsOf(Ticket ticket) {
         return responseOf(ticket, mock(TicketPublicLinks.class), Set.of()).messages().stream().map(TicketReply::getAvatar).toList();
-    }
-
-    private static String publicUrlOf(Ticket ticket, TicketPublicLinks publicLinks, Set<String> automodTickets) {
-        return responseOf(ticket, publicLinks, automodTickets).publicUrl();
     }
 
     private static TicketResponse responseOf(Ticket ticket, TicketPublicLinks publicLinks, Set<String> automodTickets) {

@@ -2,6 +2,7 @@ package gg.modl.backend.auth.controller;
 
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
@@ -53,9 +54,11 @@ public class PanelProfileController {
 
         AuthSessionData session = RequestUtil.requireSession(request);
         Server server = RequestUtil.getRequestServer(request);
+        if (requestData.hasUsername()) {
+            throw new ForbiddenException("Names are changed in the staff settings");
+        }
 
         Optional<Staff> updated = staffProfileService.updateProfile(server, session.getEmail(),
-            requestData.hasUsername() ? requestData.getUsername() : null,
             requestData.hasLanguage() ? requestData.getLanguage() : null,
             requestData.hasDateFormat() ? requestData.getDateFormat() : null);
 

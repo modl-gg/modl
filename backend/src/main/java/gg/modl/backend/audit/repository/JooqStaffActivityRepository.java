@@ -70,13 +70,17 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
     }
 
     @Override
-    public Map<String, Long> countTicketResponsesByStaff(Instant startDate) {
-        return unitOfWork.report(() -> GroupedCounts.byKey(dsl, TICKET_REPLIES, TICKET_REPLIES.AUTHOR_NAME_LOWER,
-            staffRepliesSince(startDate).and(TICKET_REPLIES.AUTHOR_NAME_LOWER.isNotNull())));
+    public TicketResponseCounts countTicketResponsesByStaff(Instant startDate) {
+        return unitOfWork.report(() -> new TicketResponseCounts(
+            GroupedCounts.byKey(dsl, TICKET_REPLIES, TICKET_REPLIES.AUTHOR_ID,
+                staffRepliesSince(startDate).and(TICKET_REPLIES.AUTHOR_ID.isNotNull())),
+            GroupedCounts.byKey(dsl, TICKET_REPLIES, TICKET_REPLIES.AUTHOR_NAME_LOWER,
+                staffRepliesSince(startDate).and(TICKET_REPLIES.AUTHOR_ID.isNull())
+                    .and(TICKET_REPLIES.AUTHOR_NAME_LOWER.isNotNull()))));
     }
 
     @Override
-    public int averageResponseMinutesOf(String username, Instant startDate) {
+    public int averageResponseMinutesOf(String username, @Nullable String staffId, Instant startDate) {
         TicketReplies recent = TICKET_REPLIES.as("recent");
         Field<Long> waited = DSL.min(TICKET_REPLIES.CREATED_AT).coerce(Long.class)
             .minus(TICKETS.CREATED_AT.coerce(Long.class))
@@ -84,10 +88,10 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
         Table<?> firstAnswers = DSL.select(waited)
             .from(TICKET_REPLIES)
             .join(TICKETS).on(TICKETS.ID.eq(TICKET_REPLIES.TICKET_ID))
-            .where(repliesOf(TICKET_REPLIES, username))
+            .where(repliesOf(TICKET_REPLIES, username, staffId))
             .and(TICKET_REPLIES.TICKET_ID.in(DSL.select(recent.TICKET_ID)
                 .from(recent)
-                .where(repliesOf(recent, username))
+                .where(repliesOf(recent, username, staffId))
                 .and(recent.CREATED_AT.ge(startDate))))
             .groupBy(TICKET_REPLIES.TICKET_ID, TICKETS.CREATED_AT)
             .having(DSL.min(TICKET_REPLIES.CREATED_AT).ge(startDate))
@@ -115,19 +119,19 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
     }
 
     @Override
-    public List<StaffTicketDetail> findTicketDetails(String username, Instant startDate) {
+    public List<StaffTicketDetail> findTicketDetails(String username, @Nullable String staffId, Instant startDate) {
         TicketReplies earliest = TICKET_REPLIES.as("earliest");
         Field<Instant> firstReply = DSL.field(DSL.select(DSL.min(earliest.CREATED_AT))
             .from(earliest)
             .where(earliest.TICKET_ID.eq(TICKETS.ID))
-            .and(repliesOf(earliest, username)));
+            .and(repliesOf(earliest, username, staffId)));
         Field<Instant> lastReply = DSL.max(TICKET_REPLIES.CREATED_AT);
         return unitOfWork.report(() -> dsl
             .select(TICKETS.ID, TICKETS.SUBJECT, TICKETS.TYPE, TICKETS.STATUS, TICKETS.CREATED_AT,
                 firstReply, lastReply)
             .from(TICKET_REPLIES)
             .join(TICKETS).on(TICKETS.ID.eq(TICKET_REPLIES.TICKET_ID))
-            .where(repliedBy(username, startDate))
+            .where(repliedBy(username, staffId, startDate))
             .groupBy(TICKETS.ID, TICKETS.SUBJECT, TICKETS.TYPE, TICKETS.STATUS, TICKETS.CREATED_AT)
             .orderBy(lastReply.desc(), TICKETS.ID.desc())
             .limit(DETAIL_LIMIT)
@@ -142,8 +146,8 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
     }
 
     @Override
-    public Map<Instant, Long> countTicketResponsesByDay(String username, Instant startDate) {
-        Condition replies = repliedBy(username, startDate);
+    public Map<Instant, Long> countTicketResponsesByDay(String username, @Nullable String staffId, Instant startDate) {
+        Condition replies = repliedBy(username, staffId, startDate);
         return unitOfWork.report(() -> byBucketStart(
             GroupedCounts.byDay(dsl, TICKET_REPLIES, TICKET_REPLIES.CREATED_AT, replies)));
     }
@@ -175,12 +179,15 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
         return PUNISHMENTS.ISSUED_AT.ge(startDate).and(IssuerConditions.issuedByStaff(usernames, staffId));
     }
 
-    private static Condition repliedBy(String username, Instant startDate) {
-        return repliesOf(TICKET_REPLIES, username).and(TICKET_REPLIES.CREATED_AT.ge(startDate));
+    private static Condition repliedBy(String username, @Nullable String staffId, Instant startDate) {
+        return repliesOf(TICKET_REPLIES, username, staffId).and(TICKET_REPLIES.CREATED_AT.ge(startDate));
     }
 
-    private static Condition repliesOf(TicketReplies replies, String username) {
-        return staffReplies(replies).and(ColumnLookups.matches(replies.AUTHOR_NAME_LOWER, StaffNameKey.of(username)));
+    private static Condition repliesOf(TicketReplies replies, String username, @Nullable String staffId) {
+        Condition byName = ColumnLookups.matches(replies.AUTHOR_NAME_LOWER, StaffNameKey.of(username));
+        return staffReplies(replies).and(staffId == null
+            ? byName
+            : ColumnLookups.matches(replies.AUTHOR_ID, staffId).or(replies.AUTHOR_ID.isNull().and(byName)));
     }
 
     private static Condition staffRepliesSince(Instant startDate) {

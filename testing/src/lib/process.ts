@@ -15,6 +15,7 @@ export interface RunOptions {
   input?: string;
   cwd?: string;
   env?: Readonly<Record<string, string>>;
+  onOutput?: () => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -43,7 +44,10 @@ export async function runProcess(command: string, args: string[], options: RunOp
       timedOut = true;
       child.kill("SIGKILL");
     }, timeoutMs);
-    child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
+    child.stdout.on("data", (chunk: Buffer) => {
+      stdout.push(chunk);
+      options.onOutput?.();
+    });
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.once("error", (error) => {
       clearTimeout(timer);

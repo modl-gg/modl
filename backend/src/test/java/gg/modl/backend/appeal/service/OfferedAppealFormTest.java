@@ -19,7 +19,7 @@ class OfferedAppealFormTest {
     void appealFormsAreCheckedLikeThePage() throws IOException {
         for (AppealExample example : FormExamples.load().appeals()) {
             requireOutcome(example.name(), example.accepted(), example.refused(),
-                () -> FormExamples.intake(example.visitorStorageFull()).accept(OfferedAppealForm.of(example.form()), example.answers(), example.attachments()));
+                () -> FormExamples.intake(example.visitorStorageFull()).accept(OfferedAppealForm.of(example.form()), example.answers(), example.attachments(), FormExamples.OPENING));
         }
     }
 
@@ -27,10 +27,10 @@ class OfferedAppealFormTest {
     void aTypeWithoutAnAppealFormAsksForAReason() {
         for (AppealForm form : new AppealForm[]{null, new AppealForm()}) {
             requireOutcome("too short", null, List.of("reason"),
-                () -> intake.accept(OfferedAppealForm.of(form), Map.of("reason", "Sorry"), List.of()));
+                () -> intake.accept(OfferedAppealForm.of(form), Map.of("reason", "Sorry"), List.of(), FormExamples.OPENING));
             requireOutcome("long enough", Map.of("reason", "I am sorry"), null,
-                () -> intake.accept(OfferedAppealForm.of(form), Map.of("reason", "I am sorry"), List.of()));
-            assertThat(intake.accept(OfferedAppealForm.of(form), Map.of("reason", "I am sorry"), List.of()).message())
+                () -> intake.accept(OfferedAppealForm.of(form), Map.of("reason", "I am sorry"), List.of(), FormExamples.OPENING));
+            assertThat(intake.accept(OfferedAppealForm.of(form), Map.of("reason", "I am sorry"), List.of(), FormExamples.OPENING).message())
                 .isEqualTo("**Appeal reason:** I am sorry");
         }
     }

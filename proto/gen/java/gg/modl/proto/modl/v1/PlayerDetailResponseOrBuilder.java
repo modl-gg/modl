@@ -218,4 +218,40 @@ public interface PlayerDetailResponseOrBuilder extends
    * @return The playtimeHours.
    */
   double getPlaytimeHours();
+
+  /**
+   * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+   * @return The nextNotesCursor.
+   */
+  java.lang.String getNextNotesCursor();
+  /**
+   * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+   * @return The bytes for nextNotesCursor.
+   */
+  com.google.protobuf.ByteString
+      getNextNotesCursorBytes();
+
+  /**
+   * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+   * @return The nextPunishmentsCursor.
+   */
+  java.lang.String getNextPunishmentsCursor();
+  /**
+   * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+   * @return The bytes for nextPunishmentsCursor.
+   */
+  com.google.protobuf.ByteString
+      getNextPunishmentsCursorBytes();
+
+  /**
+   * <code>int32 punishment_count = 17 [json_name = "punishmentCount"];</code>
+   * @return The punishmentCount.
+   */
+  int getPunishmentCount();
+
+  /**
+   * <code>int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];</code>
+   * @return The currentPunishmentCount.
+   */
+  int getCurrentPunishmentCount();
 }

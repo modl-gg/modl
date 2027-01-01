@@ -856,7 +856,7 @@ class PluginLifecycleTest {
         assertEquals(CoreState.STARTING, lifecycle.availability().state());
         assertFalse(loginVerdict().isAdmitted());
 
-        source.availability.restarted();
+        source.availability.restarted(endpoint());
         assertEquals(CoreState.RUNNING, lifecycle.availability().state());
         assertTrue(loginVerdict().isAdmitted());
         assertTrue(logger.infos().contains("The built-in panel restarted. Players can join again."), logger.infos().toString());
@@ -880,11 +880,52 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         source.availability.restarting();
-        source.availability.restarted();
+        source.availability.restarted(endpoint());
         starting.complete(endpoint());
         awaitCoreStart(bootstrap);
 
         assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+    }
+
+    @Test
+    void aPanelThatComesBackAfterAFailedRestartStartsACoreThatNeverConnected() throws Exception {
+        failuresBeforeSuccess.set(Integer.MAX_VALUE);
+        FakeSource source = new FakeSource(CompletableFuture.completedFuture(endpoint()));
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(() -> source);
+        lifecycle.enable(REQUEST, bootstrap);
+
+        source.availability.restarting();
+        source.availability.restartFailed(StartupFailure.of("The built-in panel did not start again (boom).", "Restart the server."));
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+
+        failuresBeforeSuccess.set(0);
+        source.availability.restarting();
+        source.availability.restarted(endpoint());
+        awaitCoreStart(bootstrap);
+
+        awaitState(CoreState.RUNNING);
+        assertTrue(loginVerdict().isAdmitted());
+    }
+
+    @Test
+    void aPanelThatComesBackAfterAFailedRestartIsStillHeardWhenItRefusesThePlugin() throws Exception {
+        FakeSource source = new FakeSource(CompletableFuture.completedFuture(endpoint()));
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(() -> source);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+        source.availability.restarting();
+        source.availability.restartFailed(StartupFailure.of("The built-in panel did not start again (boom).", "Restart the server."));
+        source.availability.restarting();
+        source.availability.restarted(endpoint());
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        connections.report(connections.mismatchWith("9.0.0"));
+
+        assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
     }
 
     private LoginVerdict loginVerdict() {

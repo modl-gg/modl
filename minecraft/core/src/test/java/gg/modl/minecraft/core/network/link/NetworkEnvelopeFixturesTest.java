@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
 import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.core.network.Freeze;
 import gg.modl.minecraft.core.network.MemberAction;
@@ -103,7 +104,7 @@ class NetworkEnvelopeFixturesTest {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         try {
             assertFalse(new NetworkReplayService(new FakePlatform().onServer(target, MEMBER_NAME), sharedRoster(), sent::add,
-                    () -> true, scheduler, new RecordingPluginLogger()).captureReplayResult(target, "Steve").isDone());
+                    () -> true, scheduler, () -> 0, new RecordingPluginLogger()).captureReplayResult(target, "Steve").isDone());
         } finally {
             scheduler.shutdownNow();
         }
@@ -132,7 +133,7 @@ class NetworkEnvelopeFixturesTest {
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         try {
             assertFalse(new NetworkReplayService(new FakePlatform().onServer(target, MEMBER_NAME), sharedRoster(), sent::add,
-                    () -> true, scheduler, new RecordingPluginLogger()).startRecording(target, "Steve").isDone());
+                    () -> true, scheduler, () -> 0, new RecordingPluginLogger()).startRecording(target, "Steve").isDone());
         } finally {
             scheduler.shutdownNow();
         }
@@ -177,7 +178,7 @@ class NetworkEnvelopeFixturesTest {
     void aCoreSendsItsVoiceMutesAsTheSharedRosterBytes() {
         VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
         roster.mute(staff, VoiceMuteRoster.PERMANENT);
-        new VoiceRosterPublisher(roster, sent::add, () -> true, System::currentTimeMillis, new RecordingPluginLogger()).connected();
+        new VoiceRosterPublisher(roster, new ChatMuteRoster(), sent::add, () -> true, System::currentTimeMillis, new RecordingPluginLogger()).connected();
 
         assertEquals(1, sent.size());
         VoiceMuteRosterEvent published = sent.get(0).getVoiceMuteRoster().toBuilder().setEpoch(NetworkEnvelopeFixtures.VOICE_EPOCH).build();

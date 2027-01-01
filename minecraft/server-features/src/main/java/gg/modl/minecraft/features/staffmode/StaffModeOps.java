@@ -13,6 +13,8 @@ import java.util.concurrent.CompletableFuture;
 public interface StaffModeOps {
     boolean isOnline(UUID uuid);
 
+    boolean isConnected(UUID uuid);
+
     @Nullable String playerName(UUID uuid);
 
     Set<UUID> onlinePlayerUuids();

@@ -11,6 +11,7 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
+import gg.modl.backend.database.Keyset;
 import gg.modl.backend.database.expiry.ExpiringRows;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerNotesRecord;
@@ -47,6 +48,7 @@ import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record2;
+import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
 final class PlayerReader {
@@ -105,6 +107,20 @@ final class PlayerReader {
                 .orderBy(PLAYER_NOTES.PLAYER_ID, PLAYER_NOTES.SEQ)
                 .fetch(),
             PlayerNotesRecord::getPlayerId, PlayerReader::toNote);
+    }
+
+    PlayerNotePage newestNotes(String playerId, @Nullable PlayerNoteCursor after, int limit) {
+        List<PlayerNotesRecord> found = dsl.selectFrom(PLAYER_NOTES)
+            .where(PLAYER_NOTES.PLAYER_ID.eq(playerId))
+            .and(after == null ? DSL.noCondition()
+                : Keyset.before(PLAYER_NOTES.CREATED_AT, after.date(), PLAYER_NOTES.SEQ, after.sequence()))
+            .orderBy(PLAYER_NOTES.CREATED_AT.desc(), PLAYER_NOTES.SEQ.desc())
+            .limit(limit + 1)
+            .fetch();
+        List<PlayerNotesRecord> shown = found.size() > limit ? found.subList(0, limit) : found;
+        PlayerNoteCursor next = found.size() > limit
+            ? new PlayerNoteCursor(shown.getLast().getCreatedAt(), shown.getLast().getSeq()) : null;
+        return new PlayerNotePage(shown.stream().map(PlayerReader::toNote).toList(), next);
     }
 
     private Map<String, List<IPEntry>> addresses(List<String> playerIds) {

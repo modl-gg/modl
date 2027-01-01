@@ -25,7 +25,7 @@ class PlayerNotificationProtoMapperTest {
     void thePluginKnowsExactlyTheNotificationTypesTheBackendSends() {
         List<String> names = Arrays.stream(PlayerNotificationType.values()).map(Enum::name).collect(Collectors.toList());
 
-        assertEquals(Arrays.asList("NOTICE", "PLAYER_WARNING", "TICKET_REPLY", "TICKET_CLOSED"), names);
+        assertEquals(Arrays.asList("NOTICE", "PLAYER_WARNING", "MORE_WARNINGS", "TICKET_REPLY", "TICKET_CLOSED"), names);
     }
 
     @Test
@@ -35,6 +35,15 @@ class PlayerNotificationProtoMapperTest {
         assertNotNull(notification.getWarning());
         assertEquals(sample("issuer"), notification.getWarning().getIssuer());
         assertEquals(sample("reason"), notification.getWarning().getReason());
+    }
+
+    @Test
+    void theCountOfWarningsNotShownIsReadFromTheFieldTheBackendSends() {
+        Map<String, Object> data = new HashMap<>();
+        NoticeFields.playerNotification("MORE_WARNINGS").forEach(field -> data.put(field, 3));
+
+        assertEquals(3, map("MORE_WARNINGS", data).getMoreWarnings());
+        assertNull(map("MORE_WARNINGS", null).getMoreWarnings());
     }
 
     @Test
@@ -53,7 +62,7 @@ class PlayerNotificationProtoMapperTest {
 
     @Test
     void theFixtureDescribesEveryNotificationTypeWithFields() {
-        assertEquals(Arrays.asList("PLAYER_WARNING", "TICKET_REPLY", "TICKET_CLOSED"),
+        assertEquals(Arrays.asList("PLAYER_WARNING", "MORE_WARNINGS", "TICKET_REPLY", "TICKET_CLOSED"),
                 new ArrayList<>(NoticeFields.playerNotifications().keySet()));
     }
 

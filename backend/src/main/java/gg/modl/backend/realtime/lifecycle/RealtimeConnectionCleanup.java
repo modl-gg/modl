@@ -3,8 +3,10 @@ package gg.modl.backend.realtime.lifecycle;
 import gg.modl.backend.realtime.metrics.RealtimeMetrics;
 import gg.modl.backend.realtime.rate.PluginInboundBudget;
 import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
+import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.transport.RealtimeUnauthenticatedSlot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -17,10 +19,12 @@ public class RealtimeConnectionCleanup {
     private final RealtimeConnectionRegistry connectionRegistry;
     private final RealtimeMessageRateLimiter rateLimiter;
     private final PluginInboundBudget pluginBudget;
+    private final RealtimeUnauthenticatedConnectionLimiter connectionLimiter;
     private final RealtimeMetrics metrics;
     private final ApplicationEventPublisher events;
 
     public void unregister(WebSocketSession session, CloseStatus status) {
+        RealtimeUnauthenticatedSlot.release(session.getAttributes(), connectionLimiter);
         connectionRegistry.markTerminal(session);
         connectionRegistry.unregister(session).ifPresent(state -> {
             forget(state);

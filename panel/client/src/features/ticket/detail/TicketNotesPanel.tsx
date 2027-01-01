@@ -7,8 +7,9 @@ import { IconAction } from '@/components/ui/IconAction';
 import { Section } from '@/components/ui/Section';
 import { Textarea } from '@/components/ui/Textarea';
 import MarkdownHelp from '@/features/markdown/MarkdownHelp';
-import { PlayerMarkdown } from '@/features/markdown/PlayerMarkdown';
+import MarkdownRenderer from '@/features/markdown/MarkdownRenderer';
 import { keyByContent } from '@/lib/stable-keys';
+import { hasVisibleText } from '@/lib/visible-text';
 import MediaUpload from '@/features/media/MediaUpload';
 import { useAuth } from '@/app/session/use-auth';
 import { toastFailure } from '@/api/failure-toast';
@@ -36,7 +37,7 @@ export interface NoteDraft {
 const EMPTY_NOTE_DRAFT: NoteDraft = { text: '', attachments: [] };
 
 function noteTextOf(text: string, attachments: readonly NoteAttachment[]): string {
-  return text.trim() || attachments.map((attachment) => attachment.fileName).join(', ').slice(0, NOTE_TEXT_MAX_LENGTH);
+  return hasVisibleText(text) ? text.trim() : attachments.map((attachment) => attachment.fileName).join(', ').slice(0, NOTE_TEXT_MAX_LENGTH);
 }
 
 function NoteItem({ note }: { note: PanelTicketNote }) {
@@ -49,7 +50,7 @@ function NoteItem({ note }: { note: PanelTicketNote }) {
           <span className="text-xs text-muted-foreground shrink-0">{formatDate(new Date(note.date).toISOString())}</span>
         )}
       </div>
-      <PlayerMarkdown content={note.text} className="text-sm leading-relaxed" />
+      <MarkdownRenderer content={note.text} className="text-sm leading-relaxed" />
       <TicketAttachmentList attachments={note.attachments} />
     </li>
   );

@@ -5,6 +5,7 @@ import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
@@ -15,7 +16,6 @@ import gg.modl.backend.ticket.repository.TicketSortOption;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -30,6 +30,8 @@ public class TicketSearchService {
                                                   @Nullable String author, @Nullable List<String> labels,
                                                   @Nullable List<String> assignees, @Nullable List<String> media,
                                                   boolean automodOnly, String sort) {
+        TicketInputLimits.requireSearch("search", search);
+        TicketInputLimits.requireSearch("author", author);
         TicketSearchPage searchPage = ticketRepository.search(
             filter(search, status, types, author, labels, assignees, media, automodOnly), TicketSortOption.from(sort), page, limit);
 
@@ -56,16 +58,18 @@ public class TicketSearchService {
                                              @Nullable String author, @Nullable List<String> labels,
                                              @Nullable List<String> assignees, @Nullable List<String> media,
                                              boolean automodOnly) {
-        return new TicketSearchFilter(search, status, Objects.requireNonNullElse(types, List.of()), author,
-            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()), mediaKinds(media),
-            automodOnly);
+        return new TicketSearchFilter(search, status, distinct("type", types), author, distinct("labels", labels),
+            distinct("assignee", assignees), mediaKinds(media), automodOnly);
+    }
+
+    private static List<String> distinct(String filter, @Nullable List<String> values) {
+        List<String> distinct = values == null ? List.of() : values.stream().distinct().toList();
+        TicketInputLimits.requireFilterValues(filter, distinct);
+        return distinct;
     }
 
     private static List<MediaKind> mediaKinds(@Nullable List<String> media) {
-        if (media == null) {
-            return List.of();
-        }
-        return media.stream()
+        return distinct("media", media).stream()
             .map(value -> MediaKind.fromId(value.strip().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new ValidationException("Unknown media filter")))
             .distinct()

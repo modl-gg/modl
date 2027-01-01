@@ -364,6 +364,7 @@ public class NetworkHub {
             voiceRoster.acceptRoster(core, page);
             return true;
         });
+        voiceRoster.publishIfChanged();
     }
 
     private void acceptStatWipes(NetworkSession core, StatWipePushEvent event) {

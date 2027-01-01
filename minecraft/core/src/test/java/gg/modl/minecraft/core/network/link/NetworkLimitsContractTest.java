@@ -26,9 +26,13 @@ class NetworkLimitsContractTest {
     void voiceRosterPagesFillExactlyWhatTheWireAllows() {
         Descriptor event = VoiceMuteRosterEvent.getDescriptor();
 
-        assertEquals(VoiceRosterPublisher.PAGE_SIZE, rules(event, "entries").getRepeated().getMaxItems());
-        assertEquals(VoiceRosterPublisher.MAX_PAGES, rules(event, "page").getUint32().getLt());
-        assertEquals(VoiceRosterPublisher.MAX_PAGES, rules(event, "page_count").getUint32().getLte());
+        assertEquals(MuteRosterPages.PAGE_SIZE, rules(event, "entries").getRepeated().getMaxItems());
+        assertEquals(MuteRosterPages.PAGE_SIZE, rules(event, "chat_entries").getRepeated().getMaxItems());
+        assertEquals(MuteRosterPages.MAX_MUTED_COMMANDS, rules(event, "muted_commands").getRepeated().getMaxItems());
+        assertEquals(MuteRosterPages.MAX_COMMAND_LENGTH,
+                rules(event, "muted_commands").getRepeated().getItems().getString().getMaxLen());
+        assertEquals(MuteRosterPages.MAX_PAGES, rules(event, "page").getUint32().getLt());
+        assertEquals(MuteRosterPages.MAX_PAGES, rules(event, "page_count").getUint32().getLte());
     }
 
     @Test

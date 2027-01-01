@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/Badge';
-import { PlayerMarkdown } from '@/features/markdown/PlayerMarkdown';
+import MarkdownRenderer from '@/features/markdown/MarkdownRenderer';
 import { keyByContent } from '@/lib/stable-keys';
 import type { StaffMember } from '@/features/settings/staff/members/staff';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,7 @@ interface TicketMessageGroupProps extends MessageContext {
 function MessageBodyView({ message }: { message: TicketMessageView }) {
   return (
     <div className={cn('text-sm', message.isPending && 'opacity-50')}>
-      {message.content !== '' && <PlayerMarkdown content={message.content} />}
+      {message.content !== '' && <MarkdownRenderer content={message.content} />}
       <TicketAttachmentList attachments={message.attachments} />
     </div>
   );

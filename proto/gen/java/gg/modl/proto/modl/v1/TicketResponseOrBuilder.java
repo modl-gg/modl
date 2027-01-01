@@ -346,18 +346,6 @@ public interface TicketResponseOrBuilder extends
       getAssignedToBytes(int index);
 
   /**
-   * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-   * @return The publicUrl.
-   */
-  java.lang.String getPublicUrl();
-  /**
-   * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-   * @return The bytes for publicUrl.
-   */
-  com.google.protobuf.ByteString
-      getPublicUrlBytes();
-
-  /**
    * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.TicketMedia> 

@@ -88,7 +88,19 @@ In Settings > System > Storage > Database the owner picks SQLite, MySQL, MariaDB
 
 ## Uploads
 
-Local by default, in `storage/`. Settings > System > Storage shows the space used by replays, voice clips, evidence, ticket and appeal files, article media, icons, and other files (refreshed every minute) against the total limit or, on local storage, the free disk. Limits are set there too (or `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_MAX_VISITOR_GB`): 100 MB per file, no total limit, and 10 GB for all files from visitors by default; set a total limit on hosts with a disk quota. Articles take at most 50 MB per file, icons and replays 10 MB, voice clips 8 MB. Files from visitors (tickets, appeals) are limited to 64 MB per file and 64 MB per network every 6 hours (neighboring IPv6 networks also share a wider limit), and to 512 MB for all visitors together in that time, and a visitor can add at most 25 files to a ticket or appeal after sending it. When the space for files from visitors is full, the total limit is reached, or the disk is low, they can still write, but not attach files, and required file fields become optional; staff uploads, evidence, replays, and voice clips are not affected. An evidence upload link grants 20 uploads per 30 minutes. Writes stop when the disk would drop below 1 GB or 5% free.
+Local by default, in `storage/`. Settings > System > Storage shows the space used by replays, voice clips, evidence, ticket and appeal files, article media, icons, and other files (refreshed every minute) against the total limit or, on local storage, the free disk. Limits are set there too (or `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_MAX_VISITOR_GB`): 100 MB per file, no total limit, and 10 GB for all files from visitors by default; set a total limit on hosts with a disk quota. Articles take at most 50 MB per file, icons and replays 10 MB, voice clips 8 MB. Files from visitors (tickets, appeals) are limited to 64 MB per file and 64 MB per network every 6 hours (neighboring IPv6 networks also share a wider limit), and to 512 MB for all visitors together in that time, and a visitor can add at most 25 files to a ticket or appeal after sending it. When the space for files from visitors is full, the total limit is reached, or the disk is low, they can still write, but not attach files, and required file fields become optional; staff uploads, evidence, replays, and voice clips are not affected. An evidence upload link grants 20 uploads per 30 minutes, and a staff member can have at most 25 unfinished uploads, together up to 5 times the file limit. Writes stop when the disk would drop below 1 GB or 5% free.
+
+Tickets, appeals, and evidence take these file types:
+
+| Files | Endings |
+|---|---|
+| Images | `.png`, `.jpg`, `.jpeg`, `.jfif`, `.gif`, `.apng`, `.webp` |
+| Videos | `.mp4`, `.webm`, `.mov`, `.mkv` |
+| Audio | `.mp3`, `.ogg`, `.wav`, `.m4a` |
+| Documents and text | `.pdf`, `.txt`, `.log`, `.md`, `.json`, `.yml`, `.yaml` |
+| Archives | `.zip` |
+
+Articles take the images, `.txt`, `.log`, and `.md`. Visitors can only attach files they uploaded to that ticket or appeal; links belong in the message.
 
 ### S3-compatible storage
 

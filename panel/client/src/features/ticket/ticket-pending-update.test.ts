@@ -39,8 +39,6 @@ const TICKET: PanelTicket = {
   aiAnalysis: null,
   replayUrl: '',
   media: [],
-  publicUrl: '',
-  publicAccessKey: null,
   appealPunishmentId: undefined,
   appealPlayerUuid: undefined,
   automod: false,

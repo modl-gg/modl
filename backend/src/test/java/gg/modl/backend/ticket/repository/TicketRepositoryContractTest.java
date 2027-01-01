@@ -23,6 +23,7 @@ import gg.modl.backend.database.failure.ValueTooLongException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.staff.repository.StaffPorts;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
@@ -757,7 +758,7 @@ class TicketRepositoryContractTest {
 
             List<ReplyStamp> stamps = harness.tickets().findReplyStamps(List.of("A-1", "A-2", "A-404", "x".repeat(600)), NOW);
 
-            assertEquals(List.of(new ReplyStamp("A-1", 2, LATER, true, "Mod"), new ReplyStamp("A-2", 1, LATER, false, "Player")),
+            assertEquals(List.of(new ReplyStamp("A-1", 2, LATER, true, "Mod", null), new ReplyStamp("A-2", 1, LATER, false, "Player", null)),
                 stamps);
             Map<String, TicketReply> replies = harness.tickets().findReplies(Map.of("A-1", 2, "A-2", 1, "A-404", 1));
             assertEquals(Set.of("A-1", "A-2"), replies.keySet());
@@ -781,6 +782,50 @@ class TicketRepositoryContractTest {
             assertTrue(harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("x".repeat(600))).isEmpty());
             assertTrue(harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("A-404")).isEmpty());
         }
+    }
+
+    @SqlContractTest
+    void staffTextCountsStaffRepliesAndNotesApartFromThePlayers(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            TicketReply staffReply = reply("r1").staff(true).type("staff").content("from staff").build();
+            TicketNote note = TicketNote.builder().text("internal").issuerName("Mod").date(NOW).build();
+            harness.insert(ticket("A-1").replies(List.of(staffReply, reply("r2").build())).notes(List.of(note)));
+
+            ThreadSize thread = harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("A-1").orElseThrow());
+
+            assertEquals(harness.tickets().storedCharacters(staffReply) + harness.tickets().storedCharacters(note), thread.staffCharacters());
+            assertEquals(harness.tickets().storedCharacters(reply("r2").build()), thread.playerCharacters());
+        }
+    }
+
+    @SqlContractTest
+    void staffAreShownAndFoundUnderTheirCurrentNameAndUnderTheStoredOneOnceTheyAreGone(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            StaffRepository staff = StaffPorts.on(harness.database()).staff();
+            staff.insert(StaffPorts.member("staff-1", "amy@example.com", "Amy"));
+            harness.insert(
+                ticket("A-1").replies(List.of(reply("r1").staff(true).type("staff").name("Amy").authorId("staff-1").build()))
+                    .notes(List.of(TicketNote.builder().text("internal").issuerName("Amy").issuerId("staff-1").date(NOW).build())),
+                ticket("A-2").replies(List.of(reply("r2").staff(true).type("staff").name("Nova").build())));
+
+            staff.rename("staff-1", "Nova", LATER);
+            assertEquals("Nova", harness.stored("A-1").getReplies().getFirst().getName());
+            assertEquals("Nova", harness.stored("A-1").getNotes().getFirst().getIssuerName());
+            assertEquals("Nova", harness.tickets().findSummaries(List.of("A-1")).getFirst().getLastReply().getName());
+            assertEquals(Set.of("A-1", "A-2"), writtenBy(harness, "Nova"));
+            assertEquals(Set.of(), writtenBy(harness, "Amy"));
+
+            staff.deleteById("staff-1");
+            assertEquals("Amy", harness.stored("A-1").getReplies().getFirst().getName());
+            assertEquals("Amy", harness.stored("A-1").getNotes().getFirst().getIssuerName());
+            assertEquals(Set.of("A-1"), writtenBy(harness, "Amy"));
+        }
+    }
+
+    private static Set<String> writtenBy(TicketHarness harness, String author) {
+        return harness.tickets()
+            .search(new TicketSearchFilter(author, null, List.of(), null, List.of(), List.of()), TicketSortOption.NEWEST, 1, 10)
+            .tickets().stream().map(TicketSummary::getId).collect(Collectors.toSet());
     }
 
     @SqlContractTest

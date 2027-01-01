@@ -1,8 +1,6 @@
-import { useMemo, type ComponentProps, type JSX } from 'react';
+import { type ComponentProps, type JSX } from 'react';
 import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
-import { useTranslation } from 'react-i18next';
 import { cn, safeExternalHref } from '@/lib/utils';
-import { processMarkdownContent } from '@/features/markdown/ticket-markdown';
 import { ExternalLink } from './ExternalLink';
 import { linkAddresses } from './link-addresses';
 import { plainText } from './plain-text';
@@ -10,16 +8,13 @@ import { AttachmentTile } from '@/features/attachment/AttachmentTile';
 import { useAttachmentViewer } from '@/features/attachment/use-attachment-viewer';
 import { useMediaTrustPolicy } from '@/features/media/use-media-upload';
 import { isTrustedMediaUrl } from '@/features/media/evidence-utils';
-import { formatDateWithTime } from '@/lib/time/date-utils';
-import { useDateFormat } from '@/lib/time/use-date-format';
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-  playerStrong?: NonNullable<Components['strong']>;
 }
 
-export type MarkdownElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps;
+type MarkdownElementProps<Tag extends keyof JSX.IntrinsicElements> = ComponentProps<Tag> & ExtraProps;
 
 function MarkdownAttachment({ url, name }: { url: string; name: string }) {
   const { targets, open, dialog } = useAttachmentViewer([{ url, name }]);
@@ -108,21 +103,7 @@ const markdownComponents: Components = {
   ol: MarkdownOrderedList,
 };
 
-const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRendererProps) => {
-  const { t } = useTranslation();
-  const unknownTimeLabel = t('markdown.unknownTime');
-  const markPlayers = playerStrong !== undefined;
-
-  const dateFormat = useDateFormat();
-
-  const processedContent = useMemo(
-    () => processMarkdownContent(content, markPlayers, {
-      unknown: unknownTimeLabel,
-      format: (date) => formatDateWithTime(date, dateFormat),
-    }),
-    [content, markPlayers, unknownTimeLabel, dateFormat]
-  );
-
+const MarkdownRenderer = ({ content, className }: MarkdownRendererProps) => {
   if (content === '') {
     return <div className={className}></div>;
   }
@@ -137,12 +118,8 @@ const MarkdownRenderer = ({ content, className, playerStrong }: MarkdownRenderer
       "prose-hr:border-border",
       className
     )}>
-      <ReactMarkdown
-        skipHtml
-        remarkPlugins={[linkAddresses]}
-        components={playerStrong === undefined ? markdownComponents : { ...markdownComponents, strong: playerStrong }}
-      >
-        {processedContent}
+      <ReactMarkdown skipHtml remarkPlugins={[linkAddresses]} components={markdownComponents}>
+        {content}
       </ReactMarkdown>
     </div>
   );

@@ -1,6 +1,7 @@
 package gg.modl.backend.storage.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -98,6 +99,16 @@ class ObjectStorageControllerTest {
             .perform(get(StoredObjectRoute.of(IMAGE_KEY)))
             .andExpect(status().isOk())
             .andExpect(header().string("Content-Type", "image/png"));
+    }
+
+    @Test
+    void anImageIsShownUnlessItIsDownloaded() throws Exception {
+        storage.write(IMAGE_KEY, new ByteArrayInputStream("png".getBytes(StandardCharsets.UTF_8)), 3, "image/png");
+
+        mockMvc.perform(get(StoredObjectRoute.of(IMAGE_KEY)))
+            .andExpect(header().string("Content-Disposition", startsWith("inline")));
+        mockMvc.perform(get(StoredObjectRoute.of(IMAGE_KEY)).param("download", "true"))
+            .andExpect(header().string("Content-Disposition", startsWith("attachment")));
     }
 
     @Test

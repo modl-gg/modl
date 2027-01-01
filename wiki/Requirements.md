@@ -23,6 +23,7 @@ Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Fab
 |---|---|
 | Java 21 or newer | Every server or proxy that runs the panel (`embedded`), and for `modl-server.jar`. Servers in `remote` or `behind-proxy` run on the Java their Minecraft version needs (8 or newer). |
 | At least 2 GB of heap (`-Xmx2G`) | Every server or proxy that runs the panel. modl warns at start when it has less. |
+| 2 GB of memory on top of the heap | Every server or proxy that runs the panel in a container, such as Docker or a game host: with `-Xmx2G`, give the container at least 4 GB. |
 | [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies and Fabric servers, where it enables in-game menus. NeoForge and Forge have no PacketEvents build, so modl answers with text there. |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | Required on Fabric servers. |
 | Simple Voice Chat 2.6 or newer, or Plasmo Voice 2.1 or newer | Only for voice mutes and voice evidence ([Voice Chat](Voice-Chat)). |
@@ -42,7 +43,7 @@ Tests run on Linux. Windows hosts are not tested.
 | 7844 UDP or TCP, outbound | the panel to Cloudflare | Only with the [built-in Cloudflare Tunnel](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel). |
 | Your Minecraft port | players to the server or proxy | Unchanged. |
 
-No other inbound port is needed; backend servers of a network use the same HTTP port.
+No other inbound port is needed; backend servers of a network use the same HTTP port. The built-in panel also takes a free port on `127.0.0.1` for the plugin beside it. Nothing outside the machine can reach that port, so there is nothing to open or allocate.
 
 Outbound HTTPS from your servers:
 

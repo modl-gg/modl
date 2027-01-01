@@ -20,6 +20,14 @@ export function playerReplaysQueryKey(uuid: string) {
   return [PANEL_PLAYERS_PATH, uuid, 'replays'] as const;
 }
 
+export function laterNotesKey(uuid: string): [string, string, string] {
+  return [PANEL_PLAYERS_PATH, uuid, 'notes'];
+}
+
+export function laterPunishmentsKey(uuid: string): [string, string, string] {
+  return [PANEL_PLAYERS_PATH, uuid, 'punishments'];
+}
+
 export function punishmentPreviewQueryKey(uuid: string | undefined, typeOrdinal: number | undefined, offenseLevel: string | null) {
   return [PANEL_PLAYERS_PATH, uuid, 'punishment-preview', typeOrdinal, offenseLevel] as const;
 }

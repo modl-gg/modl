@@ -12,10 +12,16 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.notification.PlayerNotification;
 import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.PlayerNotificationType;
+import gg.modl.backend.player.notification.PlayerNotificationView;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.player.service.PlayerPresence;
+import gg.modl.backend.player.settings.StaffNoteSettings;
+import gg.modl.backend.player.settings.StaffNoteSettingsService;
 import gg.modl.backend.player.sync.MinecraftSyncService.OnlinePlayerInput;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
@@ -60,6 +66,7 @@ class MinecraftSyncServiceTest {
     private final PublicUrls publicUrls = mock(PublicUrls.class);
     private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
     private final PunishmentTypesFixture types = new PunishmentTypesFixture();
+    private final StaffNoteSettingsService staffNoteSettings = mock(StaffNoteSettingsService.class);
     private MinecraftSyncService service;
 
     @BeforeEach
@@ -77,7 +84,7 @@ class MinecraftSyncServiceTest {
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
             publicUrls,
-            new PlayerNotificationLinks(publicUrls),
+            new WaitingNotifications(players, new PlayerNotificationLinks(publicUrls), staffNoteSettings),
             new PlayerPresence(unitOfWork, players, realtime), TestMuteChannelRules.enforcing(new PlayerStatusCalculator(types.types(), types.thresholds(), clock))
         );
     }
@@ -105,6 +112,26 @@ class MinecraftSyncServiceTest {
         ArgumentCaptor<Collection<String>> uuids = ArgumentCaptor.forClass(Collection.class);
         verify(players).findByMinecraftUuids(uuids.capture());
         assertThat(uuids.getValue()).containsExactly("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    }
+
+    @Test
+    void aSyncShowsTheNewestWaitingWarningsAndCountsTheRestUnderTheSameIdEveryTime() {
+        UUID uuid = UUID.randomUUID();
+        when(staffNoteSettings.get(server)).thenReturn(StaffNoteSettings.defaults());
+        when(players.findByMinecraftUuids(any())).thenReturn(List.of(Player.builder().id("player-id").minecraftUuid(uuid).build()));
+        when(players.findNotifications(any())).thenReturn(Map.of("player-id", IntStream.rangeClosed(1, 8)
+            .mapToObj(index -> new PlayerNotification("w-" + index, PlayerNotificationType.PLAYER_WARNING.name(), "spam", Map.of(),
+                NOW.plusSeconds(index))).toList()));
+        List<OnlinePlayerInput> online = List.of(new OnlinePlayerInput(uuid.toString(), "Steve", null));
+
+        List<PlayerNotificationView> shown = service.sync(server, null, online, "lobby").data().playerNotifications();
+        List<PlayerNotificationView> shownAgain = service.sync(server, null, online, "lobby").data().playerNotifications();
+
+        assertThat(shown).extracting(PlayerNotificationView::id).startsWith("w-4", "w-5", "w-6", "w-7", "w-8").hasSize(6);
+        assertThat(shown).extracting(PlayerNotificationView::targetPlayerUuid).containsOnly(uuid.toString());
+        assertThat(shown.getLast().data()).isEqualTo(Map.of(WaitingNotifications.COUNT, 3));
+        assertThat(shownAgain).isEqualTo(shown);
+        verify(players, never()).acknowledgeNotifications(any(), any());
     }
 
     @Test

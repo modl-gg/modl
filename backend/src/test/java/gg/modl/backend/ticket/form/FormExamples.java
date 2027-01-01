@@ -13,7 +13,9 @@ import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.content.TicketContentService;
+import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.media.TicketUploads;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import gg.modl.backend.ticket.settings.TicketFormSettings.FormField;
 import gg.modl.backend.ticket.settings.TicketFormSettings.TicketForm;
 import java.io.IOException;
@@ -28,6 +30,7 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 public record FormExamples(List<TicketExample> tickets, List<AppealExample> appeals, EmailExamples emails) {
+    public static final VisitorUploadFolders OPENING = VisitorUploadFolders.forOpening(TicketCategory.SUPPORT);
     private static final String GOLDEN = "/golden/form-answers.json";
 
     public static FormExamples load() throws IOException {

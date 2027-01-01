@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cNo se pudo comprobar tu inicio de sesión con los baneos de este servidor. Contacta con el equipo del servidor."
   shortening_needs_pardon: "&cHacer que una sanción termine antes requiere los permisos para cambiar su duración y para perdonarla."
   punishment_ended: "&cEsta sanción ya terminó. Aplica una nueva en su lugar."
+  note_limit: "&cHas escrito demasiadas notas y advertencias en un minuto. Espera un momento y vuelve a intentarlo."
 
 pardon:
   success_id: "&aSanción &e#{id}&a perdonada."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lHas recibido una advertencia de {issuer}.\n&fRazón: &7{reason}"
+  more_waiting: "&7Advertencias anteriores que no se muestran: &f{count}"
   success: "&aAdvertencia enviada a &f{target}&a por: &7{reason}"
   staff_notification: "&7&o[{issuer}: advirtió a {target} por {reason}&7&o]"
   error: "&cError al crear la advertencia: {error}"

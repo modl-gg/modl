@@ -26,7 +26,6 @@ import jakarta.websocket.Session;
 import java.nio.ByteBuffer;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +42,7 @@ import org.springframework.web.socket.handler.BinaryWebSocketHandler;
 @Component
 @RequiredArgsConstructor
 public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
+    private static final String GAVE_WAY_REASON = "gave_way_before_sign_in";
     private static final String DISABLED_MESSAGE = "Realtime WebSocket is disabled";
     private static final String RATE_LIMITED_MESSAGE = "Realtime client message rate limit exceeded";
     private static final String FRAME_TOO_LARGE_MESSAGE = "Realtime frame is too large";
@@ -68,6 +68,8 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
         RealtimeConnectionState state = connectionRegistry.register(session);
         session.getAttributes().put(RealtimeSessionAttributes.CONNECTION_ID, state.getConnectionId());
         metrics.recordConnect();
+        RealtimeUnauthenticatedSlot.opened(session.getAttributes(), connectionLimiter,
+            () -> sessionOperations.closeOverloaded(session, state, GAVE_WAY_REASON));
 
         if (!properties.isEnabled()) {
             metrics.recordReject(state, RealtimeRejectReason.DISABLED);
@@ -157,7 +159,6 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        releaseUnauthenticatedSlot(session);
         connectionCleanup.unregister(session, status);
     }
 
@@ -192,15 +193,25 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
         if (principal.isMinecraft() && !admittedToNetwork(session, state, principal)) {
             return;
         }
+        if (!principal.isMinecraft() && hasTooManyConnections(principal)) {
+            metrics.recordReject(state, RealtimeRejectReason.ACCOUNT_FULL);
+            closeWithError(session, state, ErrorCode.ERROR_CODE_RATE_LIMITED, "This account has too many open realtime connections",
+                RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED);
+            return;
+        }
 
         state.authenticate(principal);
-        releaseUnauthenticatedSlot(session);
+        RealtimeUnauthenticatedSlot.release(session.getAttributes(), connectionLimiter);
         subscribe(state, hello.getSupportedTopicsList(), "handshake");
 
         sessionOperations.deliver(session, state, codec.serverHello(state.getConnectionId(), state.getSubscriptions()));
         if (principal.isMinecraft()) {
             networkHub.welcome(state);
         }
+    }
+
+    private boolean hasTooManyConnections(RealtimePrincipal principal) {
+        return connectionRegistry.countOf(principal) >= properties.getMaxConnectionsPerAccount();
     }
 
     private boolean admittedToNetwork(WebSocketSession session, RealtimeConnectionState state, RealtimePrincipal principal) {
@@ -265,16 +276,6 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
     @Nullable
     private static HttpOrigin requestOrigin(WebSocketSession session) {
         return session.getAttributes().get(RealtimeSessionAttributes.REQUEST_ORIGIN) instanceof HttpOrigin origin ? origin : null;
-    }
-
-    private void releaseUnauthenticatedSlot(WebSocketSession session) {
-        Map<String, Object> attributes = session.getAttributes();
-        if (attributes == null) {
-            return;
-        }
-        if (attributes.get(RealtimeSessionAttributes.UNAUTHENTICATED_SLOT) instanceof RealtimeUnauthenticatedSlot slot) {
-            slot.releaseOnce(connectionLimiter);
-        }
     }
 
     private @Nullable RealtimeConnectionState stateForIncomingFrame(WebSocketSession session) {

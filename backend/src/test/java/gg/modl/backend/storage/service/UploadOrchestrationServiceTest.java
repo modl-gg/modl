@@ -52,6 +52,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UploadOrchestrationServiceTest {
     private static final String KEY = "modl_instance/evidence/PUN-1/file.png";
+    private static final String STAFF = "staff@example.com";
     private static final Instant EXPIRES_AT = Instant.parse("2030-01-01T00:00:00Z");
 
     @Mock
@@ -87,7 +88,7 @@ class UploadOrchestrationServiceTest {
         assertEquals("PUT", upload.method());
         assertEquals(EXPIRES_AT, upload.expiresAt());
         assertTrue(upload.key().startsWith("modl_instance/evidence/PUN-1/"));
-        verify(storageLimitPolicy).reserve(upload.key(), 42L, EXPIRES_AT);
+        verify(storageLimitPolicy).reserveForStaff(upload.key(), 42L, EXPIRES_AT, STAFF);
     }
 
     @Test
@@ -105,7 +106,7 @@ class UploadOrchestrationServiceTest {
     @Test
     void presignReportsAFullStorageWithoutReturningATarget() {
         allowMetadata("evidence");
-        doThrow(new StorageLimitExceededException("full")).when(storageLimitPolicy).reserve(anyString(), eq(42L), eq(EXPIRES_AT));
+        doThrow(new StorageLimitExceededException("full")).when(storageLimitPolicy).reserveForStaff(anyString(), eq(42L), eq(EXPIRES_AT), eq(STAFF));
 
         StorageLimitExceededException refused = assertThrows(StorageLimitExceededException.class,
             () -> uploadOrchestrationService.presign(request()));
@@ -123,7 +124,7 @@ class UploadOrchestrationServiceTest {
         assertThrows(IllegalStateException.class, () -> uploadOrchestrationService.presign(request()));
 
         ArgumentCaptor<String> reserved = ArgumentCaptor.forClass(String.class);
-        verify(storageLimitPolicy).reserve(reserved.capture(), eq(42L), eq(EXPIRES_AT));
+        verify(storageLimitPolicy).reserveForStaff(reserved.capture(), eq(42L), eq(EXPIRES_AT), eq(STAFF));
         verify(storageLimitPolicy).cancel(reserved.getValue());
     }
 
@@ -135,11 +136,11 @@ class UploadOrchestrationServiceTest {
 
         TemporaryUploadLimitExceededException refused = assertThrows(TemporaryUploadLimitExceededException.class,
             () -> uploadOrchestrationService.presign(
-                new UploadOrchestrationService.UploadPresignRequest("ticket", "file.png", "image/png", 42L, "SUPPORT-1", "203.0.113.7")));
+                new UploadOrchestrationService.UploadPresignRequest("ticket", "file.png", "image/png", 42L, "SUPPORT-1", new Uploader.Visitor("203.0.113.7"))));
 
         assertEquals(TemporaryUploadLimitExceededException.CODE, refused.getMachineCode());
         verify(objectStorage, never()).presignUpload(anyString(), anyString(), anyLong());
-        verify(storageLimitPolicy, never()).reserve(anyString(), anyLong(), any());
+        verify(storageLimitPolicy, never()).reserveForStaff(anyString(), anyLong(), any(), anyString());
         ArgumentCaptor<PublicUpload> upload = ArgumentCaptor.forClass(PublicUpload.class);
         verify(storageLimitPolicy).reservePublic(anyString(), eq(42L), eq(EXPIRES_AT), upload.capture());
         assertEquals("203.0.113.7", upload.getValue().clientNetwork());
@@ -152,7 +153,7 @@ class UploadOrchestrationServiceTest {
         UploadOrchestrationService service = new UploadOrchestrationService(new MediaValidationService(storageLimitPolicy),
             objectStorage, storageMetadataService, storageLimitPolicy);
         UploadOrchestrationService.UploadPresignRequest request = new UploadOrchestrationService.UploadPresignRequest(
-            "ticket", "clip.png", "image/png", 65L * 1024 * 1024, "SUPPORT-1", "203.0.113.7");
+            "ticket", "clip.png", "image/png", 65L * 1024 * 1024, "SUPPORT-1", new Uploader.Visitor("203.0.113.7"));
 
         ValidationException refused = assertThrows(ValidationException.class, () -> service.presign(request));
 
@@ -232,6 +233,6 @@ class UploadOrchestrationServiceTest {
     }
 
     private static UploadOrchestrationService.UploadPresignRequest request() {
-        return new UploadOrchestrationService.UploadPresignRequest("evidence", "file.png", "image/png", 42L, "PUN-1", null);
+        return new UploadOrchestrationService.UploadPresignRequest("evidence", "file.png", "image/png", 42L, "PUN-1", new Uploader.Staff(STAFF));
     }
 }

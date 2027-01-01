@@ -41,6 +41,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.proto.modl.v1.SyncAppealCode;
@@ -445,7 +446,7 @@ class AppealCodeServiceTest {
     }
 
     private void close(TicketHarness harness, String appealId) {
-        harness.transitions().applyOutcomeForPunishment(server, appealId, PUNISHMENT, AppealWorkflowStatus.REJECTED, "Mod", null);
+        harness.transitions().applyOutcomeForPunishment(server, appealId, PUNISHMENT, AppealWorkflowStatus.REJECTED, new TicketAuthor("Mod", null), null);
     }
 
     private static void assertRefused(String machineCode, ThrowingCallable attempt) {

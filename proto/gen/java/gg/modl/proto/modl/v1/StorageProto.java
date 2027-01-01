@@ -96,6 +96,11 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_MediaSupportedTypes_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -161,11 +166,15 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
       "tedTypesR\005value:\0028\001\032A\n\023FileSizeLimitsEnt" +
       "ry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\003R\005val" +
       "ue:\0028\001J\004\010\001\020\002J\004\010\004\020\005J\004\010\005\020\006R\024backblaze_conf" +
-      "iguredR\ncdn_domainR\022storage_configured\"+" +
-      "\n\023MediaSupportedTypes\022\024\n\005types\030\001 \003(\tR\005ty" +
-      "pesBb\n\025gg.modl.proto.modl.v1B\014StoragePro" +
-      "toP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1" +
-      "\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "iguredR\ncdn_domainR\022storage_configured\"\254" +
+      "\001\n\023MediaSupportedTypes\022\024\n\005types\030\001 \003(\tR\005t" +
+      "ypes\022C\n\007endings\030\002 \003(\0132).modl.v1.MediaSup" +
+      "portedTypes.EndingsEntryR\007endings\032:\n\014End" +
+      "ingsEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001" +
+      "(\tR\005value:\0028\001Bb\n\025gg.modl.proto.modl.v1B\014" +
+      "StorageProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1" +
+      "\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto" +
+      "3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -256,7 +265,13 @@ public final class StorageProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_MediaSupportedTypes_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MediaSupportedTypes_descriptor,
-        new java.lang.String[] { "Types", });
+        new java.lang.String[] { "Types", "Endings", });
+    internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_descriptor =
+      internal_static_modl_v1_MediaSupportedTypes_descriptor.getNestedType(0);
+    internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_MediaSupportedTypes_EndingsEntry_descriptor,
+        new java.lang.String[] { "Key", "Value", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.protobuf.TimestampProto.getDescriptor();
     com.buf.validate.ValidateProto.getDescriptor();

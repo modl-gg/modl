@@ -99,7 +99,7 @@ public class PublicImageUploader {
             throw new ValidationException("File too large. Maximum size is " + ByteFormatUtil.formatCompact(maxBytes) + ".");
         }
         return detectedFormat(file)
-            .filter(format -> category.allows(format.contentType()))
+            .filter(format -> category.allowsContentType(format.contentType()))
             .orElseThrow(() -> new ValidationException("Invalid file type. Allowed: PNG, JPEG, GIF, WebP"));
     }
 

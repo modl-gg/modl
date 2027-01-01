@@ -14,6 +14,7 @@ import gg.modl.backend.ticket.access.PublicVerificationProtoMapper;
 import gg.modl.backend.ticket.access.VerificationCodeSent;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketService;
@@ -60,9 +61,9 @@ public class PublicTicketController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
 
-        TicketResponse ticket = ticketService.createTicket(server, PublicTicketProtoMapper.fromPublicCreateTicketRequest(createRequest));
+        OpenedTicket opened = ticketService.createTicket(server, PublicTicketProtoMapper.fromPublicCreateTicketRequest(createRequest));
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(PublicTicketProtoMapper.toCreateTicketResponse(ticket, "Ticket created successfully"));
+            .body(PublicTicketProtoMapper.toCreateTicketResponse(opened, "Ticket created successfully"));
     }
 
     @GetMapping("/{id}")

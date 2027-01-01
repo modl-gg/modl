@@ -28,12 +28,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class PlayerNameRuleContractTest {
     private static final Pattern NAME = Pattern.compile(RegExpConstants.MINECRAFT_USERNAME);
-    private static final int MAX_PLAYER_NAME_LENGTH = 16;
     private static final List<FileDescriptor> SCANNED_FILES = List.of(PlayerProto.getDescriptor(), PlayerPanelProto.getDescriptor(),
         TicketProto.getDescriptor(), TicketPanelProto.getDescriptor(), RealtimeProto.getDescriptor(), PunishmentProto.getDescriptor(),
         PunishmentPanelProto.getDescriptor());
     private static final Set<String> NON_PLAYER_NAME_FIELDS = Set.of("server_name", "member_name", "issuer_name", "file_name");
-    private static final Set<String> BOUNDED_NAMES_WITHOUT_THE_RULE = Set.of("CreateTicketRequest.creator_name");
+    private static final Set<String> TYPED_ON_THE_WEB = Set.of("CreateTicketRequest.creator_name");
 
     @Test
     void everyPlayerNameFieldAClientSendsUsesTheOneSharedRule() {
@@ -50,19 +49,19 @@ class PlayerNameRuleContractTest {
             "CreateTicketRequest.reported_player_name",
             "ReplayCaptureRequest.target_name");
         nameFields.forEach((field, rules) -> {
-            if (!BOUNDED_NAMES_WITHOUT_THE_RULE.contains(field)) {
+            if (!TYPED_ON_THE_WEB.contains(field)) {
                 assertThat(rules.getString().getPattern()).as(field).isEqualTo(RegExpConstants.MINECRAFT_USERNAME);
             }
         });
     }
 
     @Test
-    void nameFieldsOutsideTheRuleAreBoundedToTheLongestPlayerName() {
+    void namesTypedOnTheWebUseTheStricterRule() {
         Map<String, FieldRules> nameFields = playerNameFields(requestMessages());
 
-        assertThat(nameFields.keySet()).containsAll(BOUNDED_NAMES_WITHOUT_THE_RULE);
-        for (String field : BOUNDED_NAMES_WITHOUT_THE_RULE) {
-            assertThat(nameFields.get(field).getString().getMaxLen()).as(field).isEqualTo(MAX_PLAYER_NAME_LENGTH);
+        assertThat(nameFields.keySet()).containsAll(TYPED_ON_THE_WEB);
+        for (String field : TYPED_ON_THE_WEB) {
+            assertThat(nameFields.get(field).getString().getPattern()).as(field).isEqualTo(RegExpConstants.TYPED_PLAYER_NAME);
         }
     }
 
@@ -75,7 +74,7 @@ class PlayerNameRuleContractTest {
 
         playerNameFields(allMessages).forEach((field, rules) -> {
             String pattern = rules.getString().getPattern();
-            if (!pattern.isEmpty()) {
+            if (!pattern.isEmpty() && !TYPED_ON_THE_WEB.contains(field)) {
                 assertThat(pattern).as(field).isEqualTo(RegExpConstants.MINECRAFT_USERNAME);
             }
         });

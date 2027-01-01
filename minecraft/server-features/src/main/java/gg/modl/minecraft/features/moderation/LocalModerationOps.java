@@ -29,6 +29,8 @@ public interface LocalModerationOps {
 
     void expectVanishedOnArrival(Set<UUID> players);
 
+    void hideVanishedDeaths(boolean hidden);
+
     @Nullable UUID targetOf(UUID staff);
 
     boolean isTargeted(UUID player);

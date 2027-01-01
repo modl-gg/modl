@@ -24,6 +24,7 @@ import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.RecordUploadLimitExceededException;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.TemporaryUploadLimitExceededException;
+import gg.modl.backend.storage.UploadFormat;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.service.MediaAccessService;
@@ -73,13 +74,15 @@ class PublicMediaControllerTest {
 
     @Test
     void theConfigNamesTheTypesAndTheLimitsOfAnonymousFiles() throws Exception {
-        when(validation.supportedTypes()).thenReturn(Map.of("tickets", List.of("image/png", "video/mp4")));
+        when(validation.supportedFormats()).thenReturn(Map.of("tickets", List.of(UploadFormat.JPEG, UploadFormat.MP4)));
         when(validation.publicSizeLimits()).thenReturn(Map.of("tickets", 64L * 1024 * 1024));
 
         mockMvc.perform(get(RESTMappingV1.PUBLIC_MEDIA + "/config"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.supportedTypes.tickets.types[0]").value("image/png"))
+            .andExpect(jsonPath("$.supportedTypes.tickets.types[0]").value("image/jpeg"))
             .andExpect(jsonPath("$.supportedTypes.tickets.types[1]").value("video/mp4"))
+            .andExpect(jsonPath("$.supportedTypes.tickets.endings.jpg").value("image/jpeg"))
+            .andExpect(jsonPath("$.supportedTypes.tickets.endings.mp4").value("video/mp4"))
             .andExpect(jsonPath("$.fileSizeLimits.tickets").value(String.valueOf(64L * 1024 * 1024)));
     }
 

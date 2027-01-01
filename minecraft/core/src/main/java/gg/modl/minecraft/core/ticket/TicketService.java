@@ -36,6 +36,8 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 @RequiredArgsConstructor
 public class TicketService {
     private static final long COOLDOWN_MS = 60_000;
+    private static final String LOOKUP_COOLDOWN_KEY = "ticket:lookup";
+    private static final long LOOKUP_COOLDOWN_MS = 3_000;
 
     private final PlayerCooldowns cooldowns;
     private final HttpClientHolder httpClientHolder;
@@ -45,6 +47,14 @@ public class TicketService {
     public boolean checkCooldown(CommandActor actor, TicketKind kind) {
         if (remainingMs(actor.uniqueId(), kind) == 0) return false;
         replyCooldown(actor.uniqueId(), text -> ChatTextActor.reply(actor, text), kind);
+        return true;
+    }
+
+    public boolean lookupsTooFast(CommandActor actor) {
+        UUID player = actor.uniqueId();
+        if (cooldowns.tryAcquire(player, LOOKUP_COOLDOWN_KEY, LOOKUP_COOLDOWN_MS) != null) return false;
+        long remainingMs = cooldowns.remainingMs(player, LOOKUP_COOLDOWN_KEY, LOOKUP_COOLDOWN_MS);
+        replyCooldown(text -> ChatTextActor.reply(actor, text), remainingMs);
         return true;
     }
 
@@ -102,7 +112,11 @@ public class TicketService {
     }
 
     private void replyCooldown(UUID player, Consumer<ChatText> reply, TicketKind kind) {
-        long remainingSeconds = Math.max(1, (remainingMs(player, kind) + 999) / 1000);
+        replyCooldown(reply, remainingMs(player, kind));
+    }
+
+    private void replyCooldown(Consumer<ChatText> reply, long remainingMs) {
+        long remainingSeconds = Math.max(1, (remainingMs + 999) / 1000);
         reply.accept(localeManager.text("messages.ticket_cooldown",
                 mapOf("seconds", String.valueOf(remainingSeconds))));
     }

@@ -6,6 +6,7 @@ import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.service.ReportCloser;
 import java.time.Clock;
 import java.time.Duration;
@@ -48,7 +49,7 @@ public class AutomodTicketCloser {
         for (String ticketId : idle) {
             unitOfWork.write(() -> {
                 closer.closeForAction(instanceContext.instance(), ticketId,
-                    TicketMessages.systemReply(AiAnalysisWriter.AI_MODERATOR, CLOSE_REPLY, "Close", now));
+                    TicketMessages.systemReply(TicketAuthor.automated(AiAnalysisWriter.AI_MODERATOR), CLOSE_REPLY, "Close", now));
                 episodes.markUnreviewedWithoutAction(ticketId, now);
                 return null;
             });

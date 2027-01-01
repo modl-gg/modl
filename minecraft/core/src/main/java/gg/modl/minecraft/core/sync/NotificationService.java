@@ -32,12 +32,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 class NotificationService {
@@ -118,7 +118,18 @@ class NotificationService {
                 .onClick(targetable ? TextClick.runCommand("/" + targetCommand + " " + reportedPlayer) : TextClick.openUrl(ticketUrl));
     }
 
-    void processPlayerNotification(SyncResponse.PlayerNotification notification) {
+    void processPlayerNotifications(List<SyncResponse.PlayerNotification> notifications) {
+        Map<UUID, List<String>> delivered = new LinkedHashMap<>();
+        for (SyncResponse.PlayerNotification notification : notifications) {
+            UUID playerUuid = deliverToTarget(notification);
+            if (playerUuid != null) {
+                delivered.computeIfAbsent(playerUuid, player -> new ArrayList<>()).add(notification.getId());
+            }
+        }
+        delivered.forEach(this::acknowledgeNotifications);
+    }
+
+    private @Nullable UUID deliverToTarget(SyncResponse.PlayerNotification notification) {
         try {
             if (debugMode)
                 logger.info("Processing notification " + notification.getId() + " (type: " + notification.getType() + "): " + notification.getMessage());
@@ -126,24 +137,23 @@ class NotificationService {
             String targetPlayerUuid = notification.getTargetPlayerUuid();
             if (targetPlayerUuid == null || targetPlayerUuid.isEmpty()) {
                 if (debugMode) logger.info("Dropped player notification " + notification.getId() + " with empty target");
-                return;
+                return null;
             }
 
             UUID playerUuid = Uuids.parse(targetPlayerUuid);
             if (playerUuid == null) {
                 logger.warning("Invalid UUID format in notification: " + targetPlayerUuid);
-                return;
+                return null;
             }
 
-            if (deliverNotificationToPlayerAndCheck(playerUuid, notification)) {
-                acknowledgeNotification(playerUuid, notification.getId());
-            }
+            return deliverIfOnline(playerUuid, notification) ? playerUuid : null;
         } catch (Exception e) {
             logger.severe("Error processing player notification: " + e.getMessage());
+            return null;
         }
     }
 
-    private boolean deliverNotificationToPlayerAndCheck(UUID playerUuid, SyncResponse.PlayerNotification notification) {
+    private boolean deliverIfOnline(UUID playerUuid, SyncResponse.PlayerNotification notification) {
         AbstractPlayer player = platform.getAbstractPlayer(playerUuid);
         if (player == null || !player.isOnline()) {
             if (debugMode) logger.info("Player " + playerUuid + " is offline, notification " + notification.getId() + " deferred");
@@ -169,6 +179,8 @@ class NotificationService {
         switch (notification.getType()) {
             case PLAYER_WARNING:
                 return warningText(notification);
+            case MORE_WARNINGS:
+                return moreWarningsText(notification);
             case TICKET_REPLY:
             case TICKET_CLOSED:
                 return ticketText(notification);
@@ -182,6 +194,12 @@ class NotificationService {
         WarningNotice warning = notification.getWarning();
         if (warning == null) return noticeText(notification);
         return localeManager.text("warn.player_message", mapOf("issuer", warning.getIssuer(), "reason", warning.getReason()));
+    }
+
+    private ChatText moreWarningsText(SyncResponse.PlayerNotification notification) {
+        Integer count = notification.getMoreWarnings();
+        if (count == null) return noticeText(notification);
+        return localeManager.text("warn.more_waiting", mapOf("count", String.valueOf(count)));
     }
 
     private ChatText ticketText(SyncResponse.PlayerNotification notification) {
@@ -287,10 +305,6 @@ class NotificationService {
         } catch (Exception e) {
             logger.severe("Error finalizing pending notification delivery: " + e.getMessage());
         }
-    }
-
-    private void acknowledgeNotification(UUID playerUuid, String notificationId) {
-        acknowledgeNotifications(playerUuid, listOf(notificationId));
     }
 
     private void acknowledgeNotifications(UUID playerUuid, List<String> notificationIds) {

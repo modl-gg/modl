@@ -90,7 +90,7 @@ public final class BackendServices {
             logger.info("  API URL: " + httpManager.getApiUrl());
         }
 
-        BackendLinkWatch linkWatch = new BackendLinkWatch(logger, session.getConnections().baseUrl(),
+        BackendLinkWatch linkWatch = new BackendLinkWatch(logger, session.getConnections()::baseUrl,
                 () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         this.syncService = new SyncService(SyncServiceContext.builder()
                 .platform(platform)
@@ -134,6 +134,8 @@ public final class BackendServices {
         if (realtimeConnection != null) {
             teardown.push("stop resuming realtime with a renewed API key",
                     httpManager.getConnections().onKeyAccepted(realtimeConnection::resumeWithNewKey));
+            teardown.push("stop reconnecting realtime when the panel restarts",
+                    httpManager.getConnections().onBackendRestarted(realtimeConnection::reconnectNow));
         }
         teardown.push("stop treating version refusals as answers",
                 session.getConnections().onVersionRefused(linkWatch::refused));
@@ -147,6 +149,7 @@ public final class BackendServices {
                         .platform(platform)
                         .featureSettings(featureSettings)
                         .voiceMutes(core.getVoiceMuteRoster())
+                        .chatMutes(core.getChatMuteRoster())
                         .voiceEvidence(featureSettings::voiceEvidenceEnabled)
                         .voiceWindowMillis(featureSettings::voiceWindowMillis)
                         .replaysEnabled(featureSettings::replaysEnabled)

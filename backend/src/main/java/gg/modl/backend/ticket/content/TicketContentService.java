@@ -1,15 +1,21 @@
 package gg.modl.backend.ticket.content;
 
 import gg.modl.backend.email.EmailAddressUtil;
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.storage.UploadFormat;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -17,6 +23,12 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class TicketContentService {
+    public static final String NOT_UPLOADED_CODE = "ATTACHMENT_NOT_UPLOADED";
+    private static final String NOT_UPLOADED_MESSAGE = "Files must be uploaded here; links cannot be attached as files";
+    private static final String UNKNOWN_FILE_TYPE = "application/octet-stream";
+    private static final String FILE_NAME = "fileName";
+    private static final String FILE_TYPE = "fileType";
+
     private final StoredObjectUrlResolver urlResolver;
 
     public String buildTicketContent(@Nullable String description, String formMessage) {
@@ -83,8 +95,8 @@ public class TicketContentService {
                     continue;
                 }
                 normalizedMap.put("url", url);
-                normalizedMap.putIfAbsent("fileName", extractFileName(url));
-                normalizedMap.putIfAbsent("fileType", inferFileType(url));
+                normalizedMap.putIfAbsent(FILE_NAME, extractFileName(url));
+                normalizedMap.putIfAbsent(FILE_TYPE, inferFileType(url));
                 normalizedMap.putIfAbsent("fileSize", 0);
                 normalized.add(normalizedMap);
                 continue;
@@ -96,12 +108,44 @@ public class TicketContentService {
         return dedupeAttachments(normalized);
     }
 
-    public List<Object> filesIn(@Nullable Object answer) {
-        return switch (answer) {
-            case String url -> normalizeAttachments(List.of(url));
-            case Collection<?> files -> normalizeAttachments(new ArrayList<>(files)).stream().filter(Map.class::isInstance).toList();
+    public List<Object> visitorAttachments(@Nullable List<Object> attachments, VisitorUploadFolders folders) {
+        if (attachments == null || attachments.isEmpty()) {
+            return new ArrayList<>();
+        }
+        attachments.forEach(attachment -> visitorKey(attachment, folders));
+        return normalizeAttachments(attachments).stream()
+            .map(attachment -> namedAsStored(attachment, visitorKey(attachment, folders)))
+            .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    public List<Object> visitorFilesIn(@Nullable Object answer, VisitorUploadFolders folders) {
+        List<Object> given = switch (answer) {
+            case String url -> List.of(url);
+            case Collection<?> files -> new ArrayList<>(files);
             case null, default -> List.of();
         };
+        boolean hasFile = given.stream().map(AttachmentUrls::of).filter(Objects::nonNull).anyMatch(this::isAttachableUrl);
+        return hasFile ? visitorAttachments(given, folders) : List.of();
+    }
+
+    private String visitorKey(@Nullable Object attachment, VisitorUploadFolders folders) {
+        return Optional.ofNullable(AttachmentUrls.of(attachment)).flatMap(urlResolver::keyOf).filter(folders::contain)
+            .orElseThrow(() -> new ValidationException(NOT_UPLOADED_MESSAGE, NOT_UPLOADED_CODE));
+    }
+
+    private static Object namedAsStored(Object attachment, String key) {
+        Map<String, Object> file = new LinkedHashMap<>();
+        if (attachment instanceof Map<?, ?> details) {
+            details.forEach((name, value) -> file.put(name.toString(), value));
+        }
+        String storedName = StorageKeyUtils.originalFileName(key);
+        Optional<UploadFormat> format = UploadFormat.ofFileName(storedName);
+        boolean sameFormat = file.get(FILE_NAME) instanceof String claimed && UploadFormat.ofFileName(claimed).equals(format);
+        if (!sameFormat) {
+            file.put(FILE_NAME, storedName);
+        }
+        file.put(FILE_TYPE, format.map(UploadFormat::contentType).orElse(UNKNOWN_FILE_TYPE));
+        return file;
     }
 
     public List<Object> openingAttachments(List<Object> attachments) {
@@ -154,8 +198,8 @@ public class TicketContentService {
     private Map<String, Object> createAttachmentFromUrl(String url) {
         Map<String, Object> attachment = new LinkedHashMap<>();
         attachment.put("url", url);
-        attachment.put("fileName", extractFileName(url));
-        attachment.put("fileType", inferFileType(url));
+        attachment.put(FILE_NAME, extractFileName(url));
+        attachment.put(FILE_TYPE, inferFileType(url));
         attachment.put("fileSize", 0);
         return attachment;
     }
@@ -174,24 +218,6 @@ public class TicketContentService {
     }
 
     private String inferFileType(String url) {
-        String fileName = extractFileName(url).toLowerCase(Locale.ROOT);
-        int dotIndex = fileName.lastIndexOf('.');
-        if (dotIndex < 0 || dotIndex == fileName.length() - 1) {
-            return "application/octet-stream";
-        }
-
-        String extension = fileName.substring(dotIndex + 1);
-        return switch (extension) {
-            case "jpg", "jpeg" -> "image/jpeg";
-            case "png" -> "image/png";
-            case "gif" -> "image/gif";
-            case "webp" -> "image/webp";
-            case "mp4" -> "video/mp4";
-            case "webm" -> "video/webm";
-            case "mov" -> "video/quicktime";
-            case "mkv" -> "video/x-matroska";
-            case "pdf" -> "application/pdf";
-            default -> "application/octet-stream";
-        };
+        return UploadFormat.ofFileName(extractFileName(url)).map(UploadFormat::contentType).orElse(UNKNOWN_FILE_TYPE);
     }
 }

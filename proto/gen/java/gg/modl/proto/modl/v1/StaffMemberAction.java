@@ -35,6 +35,10 @@ public enum StaffMemberAction
    * <code>STAFF_MEMBER_ACTION_CANCEL_INVITATION = 5;</code>
    */
   STAFF_MEMBER_ACTION_CANCEL_INVITATION(5),
+  /**
+   * <code>STAFF_MEMBER_ACTION_RENAME = 6;</code>
+   */
+  STAFF_MEMBER_ACTION_RENAME(6),
   UNRECOGNIZED(-1),
   ;
 
@@ -71,6 +75,10 @@ public enum StaffMemberAction
    * <code>STAFF_MEMBER_ACTION_CANCEL_INVITATION = 5;</code>
    */
   public static final int STAFF_MEMBER_ACTION_CANCEL_INVITATION_VALUE = 5;
+  /**
+   * <code>STAFF_MEMBER_ACTION_RENAME = 6;</code>
+   */
+  public static final int STAFF_MEMBER_ACTION_RENAME_VALUE = 6;
 
 
   public final int getNumber() {
@@ -103,6 +111,7 @@ public enum StaffMemberAction
       case 3: return STAFF_MEMBER_ACTION_ASSIGN_MINECRAFT_PLAYER;
       case 4: return STAFF_MEMBER_ACTION_RESEND_INVITATION;
       case 5: return STAFF_MEMBER_ACTION_CANCEL_INVITATION;
+      case 6: return STAFF_MEMBER_ACTION_RENAME;
       default: return null;
     }
   }

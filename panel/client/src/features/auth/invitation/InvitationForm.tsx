@@ -13,7 +13,7 @@ import { useAuthFailureMessage } from '@/features/auth/use-auth-failure-message'
 import { useNewPassword } from '@/features/auth/password/use-new-password';
 import { profileRejectionKey } from '@/features/auth/auth-errors';
 import { optionalField } from '@/lib/defined-fields';
-import { DISPLAY_NAME_MAX_LENGTH, isValidDisplayName } from '@/features/auth/display-name';
+import { DISPLAY_NAME_MAX_LENGTH, isValidDisplayName, storedDisplayName } from '@/features/auth/display-name';
 import { apiErrorCode } from '@/api/http-error';
 import { PANEL_HOME_PATH, PANEL_SIGN_IN_PATH } from '@/lib/navigation/return-path';
 import { invitationFormRefusalOf } from './invitation-refusal';
@@ -37,7 +37,9 @@ export function InvitationForm({ token, email, method, acceptance, onSignInRules
   const choosesPassword = method === 'password';
 
   const failureCode = apiErrorCode(acceptance.error);
-  const nameRejectionKey = profileRejectionKey(failureCode);
+  const nameRefused = displayName.trim() !== '' && !isValidDisplayName(displayName);
+  const serverRejectionKey = profileRejectionKey(failureCode);
+  const nameRejectionKey = nameRefused ? 'settings.profileRejected.displayNameInvalid' : serverRejectionKey;
   const refusal = invitationFormRefusalOf(failureCode) === 'password-missing'
     ? t('auth.passwordNeeded')
     : failureMessage(acceptance.error);
@@ -45,7 +47,7 @@ export function InvitationForm({ token, email, method, acceptance, onSignInRules
   const join = () => {
     acceptance.mutate({
       token,
-      username: displayName.trim(),
+      username: storedDisplayName(displayName),
       ...optionalField('password', choosesPassword ? newPassword.password : undefined),
     }, {
       onSuccess: (response) => {
@@ -89,7 +91,7 @@ export function InvitationForm({ token, email, method, acceptance, onSignInRules
         )}
       </div>
       {choosesPassword && <NewPasswordFields control={newPassword.fields} account={email} />}
-      {acceptance.isError && nameRejectionKey === null && <Notice variant="error" announce>{refusal}</Notice>}
+      {acceptance.isError && serverRejectionKey === null && <Notice variant="error" announce>{refusal}</Notice>}
       <Button
         type="submit"
         className="w-full"

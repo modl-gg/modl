@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/app/session/use-auth';
 import { useUpdateTicket, type PanelTicket } from '@/features/ticket/tickets';
+import { hasVisibleText } from '@/lib/visible-text';
 import { randomId } from '@/lib/random-id';
 import { toastFailure } from '@/api/failure-toast';
 import { refusalText } from '@/api/refusal-messages';
@@ -39,7 +40,7 @@ export function useTicketReopen(ticket: PanelTicket): TicketReopen {
         status: 'Open',
         newReply: {
           id,
-          content: text || t('ticket.reopen.defaultMessage'),
+          content: hasVisibleText(text) ? text : t('ticket.reopen.defaultMessage'),
           action: REOPEN_ACTION,
         },
       },

@@ -20,6 +20,7 @@ import gg.modl.proto.modl.v1.Topic;
 import gg.modl.update.version.ReleaseVersion;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import org.java_websocket.framing.CloseFrame;
 import org.java_websocket.handshake.ServerHandshake;
 import org.jspecify.annotations.Nullable;
@@ -82,7 +83,7 @@ public final class RealtimeConnection {
     private @Nullable Runnable handshakeDeadlineCancel;
     private boolean connectedOnce;
     private int reconnectAttempt;
-    private boolean reconnectScheduled;
+    private @Nullable Runnable reconnectCancel;
     private boolean resumableWithNewKey;
     private @Nullable Long reconnectDelayOverrideMs;
     private volatile long lastInboundFrameMillis;
@@ -194,7 +195,7 @@ public final class RealtimeConnection {
         synchronized (stateLock) {
             if (state == State.TERMINAL) return;
             state = State.CONNECTING;
-            reconnectScheduled = false;
+            reconnectCancel = null;
         }
 
         try {
@@ -401,6 +402,25 @@ public final class RealtimeConnection {
         }
     }
 
+    public void reconnectNow() {
+        try {
+            executor.execute(this::reconnectWithoutWaiting);
+        } catch (RejectedExecutionException stopped) {
+            logger.debug("[Realtime] A stopped connection does not reconnect");
+        }
+    }
+
+    private void reconnectWithoutWaiting() {
+        synchronized (stateLock) {
+            if (!started || state == State.TERMINAL) return;
+            reconnectAttempt = 0;
+            reconnectDelayOverrideMs = null;
+            cancelReconnectLocked();
+        }
+        teardown();
+        connectOnce();
+    }
+
     private void handleError(WebSocketClient source, Exception exception) {
         synchronized (stateLock) {
             if (source != client || state == State.TERMINAL) return;
@@ -439,6 +459,7 @@ public final class RealtimeConnection {
             open = detachClientLocked();
             state = State.DISCONNECTED;
         }
+        if (open == null) return;
         safeClose(open);
         notifyListeners(ConnectionListener::onDisconnected);
     }
@@ -477,6 +498,14 @@ public final class RealtimeConnection {
         }
     }
 
+    private void cancelReconnectLocked() {
+        Runnable cancel = reconnectCancel;
+        if (cancel != null) {
+            cancel.run();
+            reconnectCancel = null;
+        }
+    }
+
     private static void safeClose(@Nullable WebSocketClient target) {
         if (target == null) return;
         try {
@@ -493,19 +522,13 @@ public final class RealtimeConnection {
     }
 
     private void scheduleReconnect() {
-        long delayMs;
         synchronized (stateLock) {
-            if (state == State.TERMINAL || reconnectScheduled) return;
-            reconnectScheduled = true;
-            delayMs = nextReconnectDelayLocked();
-        }
-        try {
-            Scheduling.after(executor, this::connectOnce, delayMs, TimeUnit.MILLISECONDS, logger);
-        } catch (RejectedExecutionException e) {
-            synchronized (stateLock) {
-                reconnectScheduled = false;
+            if (state == State.TERMINAL || reconnectCancel != null) return;
+            try {
+                reconnectCancel = Scheduling.after(executor, this::connectOnce, nextReconnectDelayLocked(), TimeUnit.MILLISECONDS, logger);
+            } catch (RejectedExecutionException e) {
+                if (debugMode) logger.warning("[Realtime] Reconnect rejected: " + e.getMessage());
             }
-            if (debugMode) logger.warning("[Realtime] Reconnect rejected: " + e.getMessage());
         }
     }
 
@@ -612,6 +635,8 @@ public final class RealtimeConnection {
         try {
             target.send(envelope.toByteArray());
             return true;
+        } catch (WebsocketNotConnectedException closed) {
+            return false;
         } catch (Exception e) {
             logger.warning("[Realtime] Failed to send WebSocket frame: " + e.getMessage());
             return false;

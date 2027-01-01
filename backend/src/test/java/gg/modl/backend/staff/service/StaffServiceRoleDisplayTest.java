@@ -76,22 +76,23 @@ class StaffServiceRoleDisplayTest {
     }
 
     @Test
-    void theOwnerMayDoEverythingExceptChangeTheirOwnAccount() {
+    void theOwnerMayDoEverythingAndOnlyRenameTheirOwnAccount() {
         when(staffRepository.findAll()).thenReturn(List.of(member("mod@example.com", "moderator")));
         when(invitationRepository.findActive(any(Instant.class))).thenReturn(List.of(invitation("admin")));
 
         StaffDirectory directory = directoryFor(RoleAuthorization.PerformerAuthority.owner(ADMIN_EMAIL));
 
         assertEquals(List.of("Admin", "Moderator"), directory.grantableRoles().stream().map(StaffRole::getName).toList());
-        assertEquals(List.of(StaffResponse.Action.ASSIGN_MINECRAFT_PLAYER), actionsOn(directory, ADMIN_EMAIL));
-        assertEquals(Set.of(StaffResponse.Action.CHANGE_ROLE, StaffResponse.Action.REMOVE, StaffResponse.Action.ASSIGN_MINECRAFT_PLAYER),
+        assertEquals(List.of(StaffResponse.Action.RENAME, StaffResponse.Action.ASSIGN_MINECRAFT_PLAYER), actionsOn(directory, ADMIN_EMAIL));
+        assertEquals(Set.of(StaffResponse.Action.CHANGE_ROLE, StaffResponse.Action.REMOVE, StaffResponse.Action.RENAME,
+                StaffResponse.Action.ASSIGN_MINECRAFT_PLAYER),
             Set.copyOf(actionsOn(directory, "mod@example.com")));
         assertEquals(Set.of(StaffResponse.Action.RESEND_INVITATION, StaffResponse.Action.CANCEL_INVITATION),
             Set.copyOf(actionsOn(directory, INVITED_EMAIL)));
     }
 
     @Test
-    void aMemberManagerSeesNoActionOnStaffAndInvitationsAtOrAboveTheirRank() {
+    void aMemberManagerMayOnlyRenameThemselvesAmongStaffAtOrAboveTheirRank() {
         when(staffRepository.findAll()).thenReturn(List.of(member("mod@example.com", "moderator"), member("admin@example.com", "admin")));
         when(invitationRepository.findActive(any(Instant.class))).thenReturn(List.of(invitation("moderator")));
 
@@ -99,9 +100,10 @@ class StaffServiceRoleDisplayTest {
             new RoleAuthorization.PerformerAuthority("mod@example.com", "moderator", false, true));
 
         assertEquals(List.of(), directory.grantableRoles());
-        for (String email : List.of(ADMIN_EMAIL, "mod@example.com", "admin@example.com", INVITED_EMAIL)) {
+        for (String email : List.of(ADMIN_EMAIL, "admin@example.com", INVITED_EMAIL)) {
             assertEquals(List.of(), actionsOn(directory, email), email);
         }
+        assertEquals(List.of(StaffResponse.Action.RENAME), actionsOn(directory, "mod@example.com"));
     }
 
     private List<StaffResponse> listed() {

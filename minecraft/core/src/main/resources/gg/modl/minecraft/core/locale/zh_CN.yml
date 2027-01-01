@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&c无法根据本服务器的封禁记录检查你的登录。请联系服务器管理员。"
   shortening_needs_pardon: "&c让处罚提前结束需要同时拥有修改时长和撤销处罚的权限。"
   punishment_ended: "&c此处罚已结束。请改为执行新的处罚。"
+  note_limit: "&c你在一分钟内写的备注和警告太多了。请稍等片刻再试。"
 
 pardon:
   success_id: "&a已撤销处罚 &e#{id}&a。"
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&l你收到了来自 {issuer} 的警告。\n&f原因: &7{reason}"
+  more_waiting: "&7未显示的较早警告: &f{count}"
   success: "&a已警告 &f{target}&a，原因: &7{reason}"
   staff_notification: "&7&o[{issuer}: 警告了 {target}，原因 {reason}&7&o]"
   error: "&c创建警告失败: {error}"

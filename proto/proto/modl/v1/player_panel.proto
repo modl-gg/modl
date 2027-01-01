@@ -29,6 +29,20 @@ message PlayerDetailResponse {
   optional IPEntry latest_ip_data = 12 [json_name = "latestIPData"];
   optional string last_server = 13 [json_name = "lastServer"];
   double playtime_hours = 14 [json_name = "playtimeHours"];
+  string next_notes_cursor = 15 [json_name = "nextNotesCursor"];
+  string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];
+  int32 punishment_count = 17 [json_name = "punishmentCount"];
+  int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];
+}
+
+message PlayerNotesPageResponse {
+  repeated BackendNoteEntry notes = 1;
+  string next_cursor = 2 [json_name = "nextCursor"];
+}
+
+message PlayerPunishmentsPageResponse {
+  repeated PunishmentResponse punishments = 1;
+  string next_cursor = 2 [json_name = "nextCursor"];
 }
 
 message PlayerSearchResult {

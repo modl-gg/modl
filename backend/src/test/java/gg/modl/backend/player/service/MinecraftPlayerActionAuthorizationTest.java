@@ -17,6 +17,7 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.sync.SyncProtoFactory;
@@ -70,10 +71,12 @@ class MinecraftPlayerActionAuthorizationTest {
         new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
         mock(MinecraftPunishmentViews.class),
         playerNotes,
+        StaffNotes.rules(new MutableClock(Instant.parse("2026-01-01T00:00:00Z"))),
         new PlayerWarnings(playerRepository, playerNotes, new ImmediateUnitOfWork(), mock(IssuerNameResolver.class),
             mock(RealtimeEventPublisher.class), new SyncProtoFactory(), new PlayerNotificationLinks(mock(PublicUrls.class)),
             new MutableClock(Instant.parse("2026-01-01T00:00:00Z"))),
-        new PlayerPresence(new ImmediateUnitOfWork(), playerRepository, mock(RealtimeEventPublisher.class)));
+        new PlayerPresence(new ImmediateUnitOfWork(), playerRepository, mock(RealtimeEventPublisher.class)),
+        mock(WaitingNotifications.class));
 
     @ParameterizedTest
     @EnumSource(PlayerNoteKind.class)

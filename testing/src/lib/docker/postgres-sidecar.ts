@@ -81,6 +81,18 @@ export class PostgresSidecar {
     await removeSidecar(postgresContainer(project));
   }
 
+  async freeze(): Promise<void> {
+    await runDocker(["pause", this.container], { timeoutMs: 30_000 });
+  }
+
+  async thaw(): Promise<void> {
+    await runDocker(["unpause", this.container], { timeoutMs: 30_000, allowFailure: true });
+  }
+
+  async slowDown(cpus: number): Promise<void> {
+    await runDocker(["update", "--cpus", String(cpus), this.container], { timeoutMs: 30_000 });
+  }
+
   async modlTables(): Promise<number> {
     const result = await runDocker(
       ["exec", this.container, "psql", "-U", "postgres", "-d", DATABASE, "-tAc", `SELECT count(*) FROM pg_tables WHERE schemaname = '${ROLE}' AND tablename LIKE 'modl\\_%'`],

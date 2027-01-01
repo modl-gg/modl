@@ -49,6 +49,11 @@ public class DataSourceConfiguration {
     }
 
     @Bean
+    DatabaseEviction databaseEviction(InstanceLock instanceLock, RunningStatements running, ConnectionTracker tracker) {
+        return new DatabaseEviction(instanceLock, running, tracker);
+    }
+
+    @Bean
     DatabaseConnections databaseConnections(InstanceLock instanceLock, SqlDatabaseProperties database,
                                             DataDirectoryProperties dataDirectory, ConnectionTracker tracker,
                                             OperatorNotice notice) {

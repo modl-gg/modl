@@ -59,13 +59,13 @@ public final class PluginLifecycle {
         }
 
         @Override
-        public void restarted() {
-            onBackendRestarted();
+        public void restarted(BackendEndpoint endpoint) {
+            onBackendRestarted(endpoint);
         }
 
         @Override
         public void restartFailed(StartupFailure failure) {
-            failClosed(failure);
+            onBackendRestartFailed(failure);
         }
     };
     private volatile CoreState state = CoreState.STARTING;
@@ -76,9 +76,12 @@ public final class PluginLifecycle {
     private @Nullable StartupFailure loadFailure;
     private @Nullable BackendSource source;
     private @Nullable CoreBootstrap bootstrap;
+    private @Nullable BackendConnections connections;
+    private @Nullable BackendEndpoint restartedAt;
     private @Nullable BackendConnector connector;
     private @Nullable StartupRequest startupRequest;
     private boolean corePrepared;
+    private boolean startsWithTheNextPanel;
     private @Nullable StartupFailureAnnouncer failureAnnouncer;
     private boolean stopped;
     private @Nullable VersionMismatchFailure shownMismatch;
@@ -284,15 +287,19 @@ public final class PluginLifecycle {
         try {
             Optional<BackendEndpoint> available = availableEndpoint(endpoint);
             if (!available.isPresent()) return;
-            BackendConnections connections = new BackendConnections(available.get(), identity, mismatches,
-                    selfUpdate);
-            BackendConnector started = startupConnector(configuredKeyCall(connecting, connections, request), connections,
-                    connecting);
-            connector = started;
-            started.connect();
+            BackendEndpoint moved = restartedAt;
+            connect(request, connecting, moved != null ? moved : available.get());
         } catch (RuntimeException | LinkageError failure) {
             failToStart(failure);
         }
+    }
+
+    private void connect(StartupRequest request, BackendSource connecting, BackendEndpoint endpoint) {
+        BackendConnections opened = new BackendConnections(endpoint, identity, mismatches, selfUpdate);
+        connections = opened;
+        BackendConnector started = startupConnector(configuredKeyCall(connecting, opened, request), opened, connecting);
+        connector = started;
+        started.connect();
     }
 
     private Optional<BackendEndpoint> availableEndpoint(CompletableFuture<BackendEndpoint> endpoint) {
@@ -350,6 +357,11 @@ public final class PluginLifecycle {
         allowLogins();
         shownMismatch = null;
         runningSession = session;
+        listenForRefusals(session);
+        selfUpdate.connected();
+    }
+
+    private void listenForRefusals(BackendSession session) {
         stopListeningForRefusals.run();
         Runnable stopListeningForMismatches = mismatches.listen(this::onRefused);
         Runnable stopListeningForRejectedKeys = session.getConnections().onKeyRejected(this::onKeyRejectedWhileRunning);
@@ -357,7 +369,6 @@ public final class PluginLifecycle {
             stopListeningForMismatches.run();
             stopListeningForRejectedKeys.run();
         };
-        selfUpdate.connected();
     }
 
     private boolean awaitingFirstStart() {
@@ -412,14 +423,36 @@ public final class PluginLifecycle {
         denyLogins(CoreState.STARTING.refusalMessageKey(), Collections.<String, String>emptyMap());
     }
 
-    private synchronized void onBackendRestarted() {
+    private synchronized void onBackendRestarted(BackendEndpoint endpoint) {
+        restartedAt = endpoint;
+        BackendConnections opened = connections;
+        if (opened != null) opened.restartedAt(endpoint);
         BackendSession session = runningSession;
+        if (session == null) startWith(endpoint);
         if (stopped || session == null || state != CoreState.STARTING) return;
         state = CoreState.RUNNING;
+        listenForRefusals(session);
         stopFailureAnnouncer();
         allowLogins();
         logger.info("The built-in panel restarted. Players can join again.");
         session.getConnections().reportKeyAccepted();
+    }
+
+    private void startWith(BackendEndpoint endpoint) {
+        StartupRequest request = startupRequest;
+        BackendSource connecting = source;
+        if (stopped || !startsWithTheNextPanel || request == null || connecting == null) return;
+        startsWithTheNextPanel = false;
+        state = CoreState.STARTING;
+        shownMismatch = null;
+        stopFailureAnnouncer();
+        denyLogins(state.refusalMessageKey(), Collections.<String, String>emptyMap());
+        connect(request, connecting, endpoint);
+    }
+
+    private synchronized void onBackendRestartFailed(StartupFailure failure) {
+        if (awaitingFirstStart()) startsWithTheNextPanel = true;
+        failClosed(failure);
     }
 
     private synchronized void onKeyRejectedWhileRunning() {

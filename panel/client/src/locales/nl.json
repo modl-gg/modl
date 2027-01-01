@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "Weergavenaam in panel",
     "profileRejected": {
-      "displayNameInvalid": "Een weergavenaam mag geen besturings- of onzichtbare tekens bevatten.",
+      "displayNameInvalid": "Gebruik in een naam alleen letters, cijfers, enkele spaties en _ - . Links en woorden die Latijnse letters met Cyrillische of Griekse letters mengen, zijn niet toegestaan.",
       "displayNameTaken": "Een ander staflid gebruikt deze weergavenaam al.",
       "displayNameReserved": "Deze weergavenaam is gereserveerd. Kies een andere.",
       "languageUnsupported": "Deze taal wordt niet ondersteund.",
@@ -426,7 +426,9 @@
       "deleteRole": "Rol verwijderen",
       "searchPermissions": "Rechten zoeken",
       "turnAllOn": "Alles inschakelen",
-      "turnAllOff": "Alles uitschakelen"
+      "turnAllOff": "Alles uitschakelen",
+      "notesPerMinute": "Notities en waarschuwingen per minuut voor elk staflid",
+      "warningsOnJoin": "Wachtende waarschuwingen die worden getoond als een speler joint"
     },
     "staff": {
       "invite": "Staf uitnodigen",
@@ -482,7 +484,8 @@
         "copyFailed": "De link kon niet worden gekopieerd. Selecteer en kopieer hem handmatig.",
         "resetFactor": "Tweestapsverificatie resetten",
         "resetFactorDesc": "Verwijdert de authenticator, herstelcodes en passkeys van deze persoon en logt die uit. Reset ook het wachtwoord als dat bekend kan zijn."
-      }
+      },
+      "renameFailed": "Kan de naam niet wijzigen."
     },
     "tickets": {
       "descriptionOptional": "Beschrijving (optioneel)",
@@ -932,7 +935,6 @@
       "lastUsed": "Laatst gebruikt",
       "modlVersion": "modl-versie"
     },
-    "displayNamePlaceholder": "Voer een weergavenaam in",
     "emailCodePlaceholder": "Voer de code in",
     "verifyEmailCode": "Verifiëren",
     "punishmentTypeDialog": {
@@ -1877,11 +1879,6 @@
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",
-    "shareLink": "Link delen",
-    "shareLinkDesc": "Iedereen met deze link kan meelezen en antwoorden. Stuur hem alleen naar de speler die het ticket heeft geopend.",
-    "publicLinkLabel": "Spelerslink",
-    "copyLink": "Link kopiëren",
-    "copyLinkFailed": "Kan de link niet kopiëren.",
     "aiApplied": "De door de AI voorgestelde straf is toegepast.",
     "aiApplyFailed": "Het AI-voorstel kon niet worden toegepast.",
     "aiConfirmFailed": "De automatische straf kon niet worden bevestigd.",
@@ -2222,6 +2219,7 @@
     "uploadMissing": "Het bestand is niet aangekomen of de uploadlink is verlopen. Upload het opnieuw.",
     "temporaryUploadLimit": "Er zijn de laatste tijd te veel bestanden geüpload. Probeer het over een paar uur opnieuw.",
     "recordUploadLimit": "Dit ticket of beroep kan geen bestanden meer bevatten.",
+    "staffUploadLimit": "Je hebt te veel onvoltooide uploads. Probeer het over een uur opnieuw.",
     "storageFull": "De server heeft geen ruimte meer voor uploads.",
     "evidenceLimit": "Deze uploadlink heeft zijn limiet bereikt. Vraag om een nieuwe link.",
     "alreadySubmitted": "Dit ticket is al ingediend.",
@@ -2233,7 +2231,9 @@
     "invitePending": "Voor dit adres staat al een uitnodiging open.",
     "inviteNoneSent": "Er is geen uitnodiging verstuurd.",
     "formChanged": "Dit formulier is gewijzigd. Controleer \"{{label}}\" en verstuur het opnieuw.",
-    "visitorStorageFull": "Er kunnen nu geen bestanden worden toegevoegd, omdat de ruimte ervoor vol is. Je kunt je bericht wel zonder bestanden versturen."
+    "visitorStorageFull": "Er kunnen nu geen bestanden worden toegevoegd, omdat de ruimte ervoor vol is. Je kunt je bericht wel zonder bestanden versturen.",
+    "staffTextFull": "Dit ticket heeft geen ruimte meer voor stafreacties of notities.",
+    "staffNoteLimit": "Je hebt te veel notities en waarschuwingen in één minuut geschreven. Wacht even en probeer het dan opnieuw."
   },
   "search": {
     "searchPlayers": "Spelers zoeken...",
@@ -3235,7 +3235,8 @@
     "staffApplicationSubject": "Stafsollicitatie van {{name}}",
     "defaultApplicantName": "Gebruiker",
     "emailOptionalDesc": "Vul optioneel je e-mailadres in om meldingen te ontvangen.",
-    "selectField": "{{label}} selecteren"
+    "selectField": "{{label}} selecteren",
+    "nameInvalid": "Gebruik 1 tot 16 letters (A-Z), cijfers of underscores."
   },
   "pageTitles": {
     "dashboard": "Dashboard",
@@ -3288,17 +3289,14 @@
   },
   "ticketClaim": {
     "runCommand": "Voer dit commando in de game uit om het aan je Minecraft-account te koppelen:",
-    "staffTitle": "Niet-gekoppeld account",
     "copyCommand": "Commando kopiëren",
     "copyFailed": "Het commando kon niet worden gekopieerd.",
-    "openFromLink": "Open dit ticket via de link om het commando te zien dat het aan je Minecraft-account koppelt.",
-    "staffCommandIntro": "De speler kan het koppelen door dit commando in de game uit te voeren:"
+    "openFromLink": "Open dit ticket via de link om het commando te zien dat het aan je Minecraft-account koppelt."
   },
   "ui": {
     "dismiss": "Sluiten"
   },
   "markdown": {
-    "unknownTime": "Onbekende tijd",
     "enterContent": "Voer inhoud in...",
     "editorLabel": "Markdown-inhoudseditor",
     "helpExample": "**Vetgedrukte tekst** en *cursieve tekst*\n\n`inline code` en codeblokken:\n```\nconsole.log(\"Hello World\");\n```\n\n> Dit is een citaat\n> Het kan meerdere regels beslaan\n\n- Lijsten met opsommingstekens\n- worden ondersteund\n- met meerdere items\n\n1. Genummerde lijsten\n2. worden ook ondersteund\n3. en automatisch genummerd\n\n[Links](https://example.com) werken ook.\n\n---\n\nHorizontale lijnen scheiden inhoud.",

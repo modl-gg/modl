@@ -6,6 +6,7 @@ import gg.modl.minecraft.features.config.ServerFeaturesManagedConfigs;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.link.CoreLink;
+import gg.modl.minecraft.features.mute.MutedCommandGuard;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.moderation.ModerationReconciler;
 import gg.modl.minecraft.features.replay.MemberReplayCapture;
@@ -21,11 +22,13 @@ import gg.modl.minecraft.features.statwipe.StatWipeHandler;
 import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
+import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsTarget;
 import gg.modl.minecraft.core.feature.FeatureStatus;
 import gg.modl.minecraft.core.feature.ServerFeatureFacts;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
@@ -58,6 +61,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -117,31 +121,31 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                                  Supplier<Optional<String>> panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
         FeaturesLocaleManager localeManager = new FeaturesLocaleManager(coreLocale);
         prepareVoice(voiceMutes, localeManager, panelUrl, serverName, voiceApi);
-        startFeatures(ticketCreator, localActions, null, serverName, localeManager);
+        startFeatures(ticketCreator, localActions, null, null, serverName, localeManager);
     }
 
     public void enableMember(TicketCreator ticketCreator, CoreLink coreLink, Supplier<String> serverName,
-                             Supplier<Optional<String>> panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
+                             PanelUrl panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
         warnIfServerNameMissing();
         FeaturesLocaleManager localeManager = FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger);
         VoiceMuteRoster roster = new VoiceMuteRoster(failure ->
                 pluginLogger.warning("[voice] A mute change could not be applied to voice chat: " + failure));
-        VoiceFeatureModule prepared = prepareVoice(roster, localeManager, panelUrl, serverName, voiceApi);
-        if (prepared != null) {
-            memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster());
-        }
-        startFeatures(ticketCreator, coreLink, coreLink, serverName, localeManager);
+        prepareVoice(roster, localeManager, panelUrl::known, serverName, voiceApi);
+        ChatMuteRoster chatMutes = new ChatMuteRoster();
+        memberVoice = new VoiceMuteRosterReconciler(roster, chatMutes);
+        startFeatures(ticketCreator, coreLink, coreLink,
+                new MutedCommandGuard(chatMutes, localeManager, panelUrl, this::commandNames), serverName, localeManager);
     }
 
     public @Nullable MemberVoiceSink memberVoice() {
         return memberVoice;
     }
 
-    private @Nullable VoiceFeatureModule prepareVoice(VoiceMuteRoster roster, FeaturesLocaleManager localeManager,
-                                                      Supplier<Optional<String>> panelUrl, Supplier<String> serverName,
-                                                      Supplier<@Nullable VoiceApi> voiceApi) {
+    private void prepareVoice(VoiceMuteRoster roster, FeaturesLocaleManager localeManager,
+                              Supplier<Optional<String>> panelUrl, Supplier<String> serverName,
+                              Supplier<@Nullable VoiceApi> voiceApi) {
         VoicePlatform platform = voicePlatform();
-        if (platform == null || platform.integrations().isEmpty()) return null;
+        if (platform == null || platform.integrations().isEmpty()) return;
         LocaleVoiceTexts texts = new LocaleVoiceTexts(localeManager::shared, panelUrl);
         VoiceProcessingNotice notice = new VoiceProcessingNotice(platform.players(), texts);
         VoiceRuntime runtime = VoiceRuntime.builder()
@@ -167,9 +171,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                 .logger(pluginLogger)
                 .service(voiceCaptures)
                 .build();
-        VoiceFeatureModule module = new VoiceFeatureModule(runtime, evidence, notice, this::voiceStatusChanged);
-        voice = module;
-        return module;
+        voice = new VoiceFeatureModule(runtime, evidence, notice, this::voiceStatusChanged);
     }
 
     private void warnIfServerNameMissing() {
@@ -177,14 +179,14 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     private void startFeatures(TicketCreator ticketCreator, MemberActionSender actions, @Nullable CoreLink coreLink,
-                               Supplier<String> serverName, FeaturesLocaleManager localeManager) {
+                               @Nullable MutedCommandGuard mutedCommands, Supplier<String> serverName, FeaturesLocaleManager localeManager) {
         if (started != null) throw new IllegalStateException("the server features are already enabled");
         FeaturesYamlResource.ensureDefaultFile(context, ServerFeaturesManagedConfigs.STAFF_MODE, pluginLogger);
         StaffModeConfig staffModeConfig = StaffModeConfig.load(context.getDataFolder(), pluginLogger);
         violationTracker.startCleanupTask(context.getScheduler());
 
         LocalModerationOps moderationOps = startModerationHandlers(localeManager, staffModeConfig, actions,
-                serverName, coreLink != null);
+                serverName, mutedCommands);
         AutoReporter autoReporter = new AutoReporter(pluginLogger, featuresConfig, ticketCreator, violationTracker,
                 serverName, () -> settings.getAnticheatName(), System::currentTimeMillis);
         autoReporter.setReplayService(replays);
@@ -509,7 +511,11 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                                                                   StaffModeConfig staffModeConfig,
                                                                   MemberActionSender actions,
                                                                   Supplier<String> serverName,
-                                                                  boolean coreOnAnotherServer);
+                                                                  @Nullable MutedCommandGuard mutedCommands);
+
+    protected Collection<String> commandNames(String label) {
+        return Collections.singleton(label);
+    }
 
     protected abstract void applyReplaySettings(FeatureSettings previous, FeatureSettings next);
 

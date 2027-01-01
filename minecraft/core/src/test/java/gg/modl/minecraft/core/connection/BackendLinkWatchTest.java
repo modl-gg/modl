@@ -20,7 +20,7 @@ class BackendLinkWatchTest {
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final AtomicLong clock = new AtomicLong(1_000);
-    private final BackendLinkWatch watch = new BackendLinkWatch(logger, URL, clock::get);
+    private final BackendLinkWatch watch = new BackendLinkWatch(logger, () -> URL, clock::get);
 
     @Test
     void aRealtimeOutageLongerThanTheGraceIsAnnouncedOnceAndItsEndOnce() {

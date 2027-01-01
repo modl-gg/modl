@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cDeine Anmeldung konnte nicht mit den Banns dieses Servers abgeglichen werden. Bitte wende dich an das Serverteam."
   shortening_needs_pardon: "&cDamit eine Strafe früher endet, brauchst du die Berechtigungen, ihre Dauer zu ändern und sie zu begnadigen."
   punishment_ended: "&cDiese Strafe ist bereits beendet. Verhänge stattdessen eine neue."
+  note_limit: "&cZu viele Notizen und Verwarnungen in einer Minute. Warte kurz und versuche es dann erneut."
 
 pardon:
   success_id: "&aStrafe &e#{id}&a begnadigt."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lDu hast eine Verwarnung von {issuer} erhalten.\n&fGrund: &7{reason}"
+  more_waiting: "&7Ältere Verwarnungen, die nicht angezeigt werden: &f{count}"
   success: "&a&f{target}&a verwarnt wegen: &7{reason}"
   staff_notification: "&7&o[{issuer}: hat {target} verwarnt wegen {reason}&7&o]"
   error: "&cVerwarnung konnte nicht erstellt werden: {error}"

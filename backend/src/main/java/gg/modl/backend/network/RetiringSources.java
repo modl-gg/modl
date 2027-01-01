@@ -38,6 +38,14 @@ final class RetiringSources<S> {
         return byInstance.values().stream().map(held -> held.source).toList();
     }
 
+    List<S> open() {
+        return byInstance.values().stream().filter(held -> held.retireAt == null).map(held -> held.source).toList();
+    }
+
+    List<S> closed() {
+        return byInstance.values().stream().filter(held -> held.retireAt != null).map(held -> held.source).toList();
+    }
+
     boolean isEmpty() {
         return byInstance.isEmpty();
     }

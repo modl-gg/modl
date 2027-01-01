@@ -71,6 +71,7 @@ class PanelSessionControllerTest {
     void revokeCurrentSessionClearsCookie() {
         AuthSessionData currentSession = session(Instant.now());
         MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/v1/panel/auth/sessions/pub-1");
+        request.setCookies(new Cookie(new AuthConfiguration().getSessionCookieName(), "session-1"));
         request.setAttribute(RequestAttribute.SERVER, server);
         request.setAttribute(RequestAttribute.SESSION, currentSession);
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -112,6 +113,7 @@ class PanelSessionControllerTest {
     void revokeAllSessionsClearsEveryEmailSessionAndCookie() {
         AuthSessionData currentSession = session(Instant.now());
         MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/v1/panel/auth/sessions");
+        request.setCookies(new Cookie(new AuthConfiguration().getSessionCookieName(), "session-1"));
         request.setAttribute(RequestAttribute.SERVER, server);
         request.setAttribute(RequestAttribute.SESSION, currentSession);
         MockHttpServletResponse response = new MockHttpServletResponse();

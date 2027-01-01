@@ -20,6 +20,7 @@ import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.transport.RealtimeSessionAttributes;
 import gg.modl.backend.realtime.transport.RealtimeUnauthenticatedSlot;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +112,7 @@ class RealtimeConnectionLimitHandshakeInterceptorTest {
 
     private RealtimeConnectionLimitHandshakeInterceptor interceptor(RealtimeProperties properties) {
         return new RealtimeConnectionLimitHandshakeInterceptor(
-            new RealtimeUnauthenticatedConnectionLimiter(properties),
+            new RealtimeUnauthenticatedConnectionLimiter(properties, Clock.systemUTC()),
             new RealtimeMetrics(new SimpleMeterRegistry()),
             new ClientIpResolver(),
             mock(MinecraftCredentialVerifier.class),
@@ -163,7 +164,7 @@ class RealtimeConnectionLimitHandshakeInterceptorTest {
         MinecraftCredentialVerifier verifier = mock(MinecraftCredentialVerifier.class);
         when(verifier.isValid("instance-key")).thenReturn(true);
         RealtimeConnectionLimitHandshakeInterceptor interceptor = new RealtimeConnectionLimitHandshakeInterceptor(
-            new RealtimeUnauthenticatedConnectionLimiter(properties), new RealtimeMetrics(new SimpleMeterRegistry()),
+            new RealtimeUnauthenticatedConnectionLimiter(properties, Clock.systemUTC()), new RealtimeMetrics(new SimpleMeterRegistry()),
             new ClientIpResolver(), verifier, originValidator(), mock(PanelUrlNotice.class));
         WebSocketHandler handler = mock(WebSocketHandler.class);
         assertTrue(interceptor.beforeHandshake(request("1.1.1.1"), mock(ServerHttpResponse.class), handler, new HashMap<>()));

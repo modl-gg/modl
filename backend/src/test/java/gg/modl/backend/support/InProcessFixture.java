@@ -37,7 +37,7 @@ final class InProcessFixture {
         }
         requireSuccess(api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
             "targetUuid", DINNERBONE.uuid(), "issuerName", "Console", "console", true, "type_ordinal", MANUAL_MUTE, "reason", "Fixture mute")));
-        StaffInvitations.inviteAndAccept(api, "helper@example.com", "Moderator");
+        StaffInvitations.inviteAndAccept(api, "nova@example.com", "Moderator");
         for (int report = 1; report <= OPEN_REPORTS; report++) {
             requireSuccess(api.minecraftPost("/v1/minecraft/tickets", Map.of(
                 "type", "player",

@@ -92,7 +92,12 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
         return progress;
     }
 
+    @Override
     public boolean updating() {
+        return updates.preparing();
+    }
+
+    public boolean launchTouchesUpdate() {
         return journal.launchTouchesUpdate();
     }
 

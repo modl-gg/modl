@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.command.player;
 
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.chat.ChatMessageCache;
+import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.RecordingVoiceCapture;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
@@ -35,6 +36,19 @@ class ChatReportCommandTest {
         assertEquals(Collections.singletonList("messages.no_chat_logs_available"), fixture.actor.messages());
         assertEquals(Collections.emptyList(), fixture.filedTickets);
         assertEquals(Collections.emptyList(), voice.raised());
+    }
+
+    @Test
+    void lookingUpUnknownNamesInARowIsSlowedDownButAPlayerWhoIsOnlineCanStillBeReported() {
+        command.chatReport(fixture.actor, PlayerName.parse("Nobody_1"));
+        fixture.actor.messages().clear();
+
+        command.chatReport(fixture.actor, PlayerName.parse("Nobody_2"));
+        assertEquals(Collections.singletonList("messages.ticket_cooldown"), fixture.actor.messages());
+
+        messages.addMessage("lobby", fixture.target.getUuid().toString(), "Target", "buy my stuff");
+        command.chatReport(fixture.actor, PlayerCommandFixture.TARGET_NAME);
+        assertEquals(1, fixture.filedTickets.size());
     }
 
     @Test

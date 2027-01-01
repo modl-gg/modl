@@ -25,6 +25,8 @@ import java.io.PrintStream;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -43,9 +45,12 @@ public final class UpdateLauncher {
     private final Function<Path, List<String>> command;
     private final PrintStream out;
     private final Clock clock;
+    private final Pause pause;
+    private final OutOfMemoryRestarts outOfMemoryRestarts;
+    private boolean ranOutOfMemory;
 
     UpdateLauncher(UpdateFiles files, ReleaseVersion base, ReleaseTrust trust, Path baseJar, ChildRunner runner,
-                   Function<Path, List<String>> command, PrintStream out, Clock clock) {
+                   Function<Path, List<String>> command, PrintStream out, Clock clock, Pause pause) {
         this.files = files;
         this.base = base;
         this.trust = trust;
@@ -54,6 +59,8 @@ public final class UpdateLauncher {
         this.command = command;
         this.out = out;
         this.clock = clock;
+        this.pause = pause;
+        this.outOfMemoryRestarts = new OutOfMemoryRestarts(clock);
     }
 
     public static int superviseServer(String[] args, LauncherSettings settings, Path baseJar) {
@@ -77,7 +84,7 @@ public final class UpdateLauncher {
         }
         ChildRunner runner = new SupervisedServer(descriptor.format(), System.err);
         return Optional.of(new UpdateLauncher(files, base, trust, baseJar, runner,
-            jar -> ServerProcessCommand.forCurrentJvm(jar, args), System.err, Clock.systemUTC()));
+            jar -> ServerProcessCommand.forCurrentJvm(jar, args), System.err, Clock.systemUTC(), Thread::sleep));
     }
 
     int runCommand() {
@@ -211,8 +218,17 @@ public final class UpdateLauncher {
             if (attempt != null) {
                 files.replacePending(attempt);
             }
-            return runner.run(command.apply(start.jar()), deadlineFor(plan));
+            return runner.run(commandFor(start.jar()), deadlineFor(plan));
         }
+    }
+
+    private List<String> commandFor(Path jar) {
+        List<String> arguments = new ArrayList<>(command.apply(jar));
+        if (ranOutOfMemory) {
+            ranOutOfMemory = false;
+            arguments.add(1, "-D" + LauncherProtocol.RAN_OUT_OF_MEMORY + "=true");
+        }
+        return List.copyOf(arguments);
     }
 
     private @Nullable AttemptDeadline deadlineFor(StartPlan plan) {
@@ -222,7 +238,7 @@ public final class UpdateLauncher {
             : null;
     }
 
-    private Optional<Integer> afterExit(StartPlan plan, ChildExit exit) throws IOException {
+    private Optional<Integer> afterExit(StartPlan plan, ChildExit exit) throws IOException, InterruptedException {
         if (runner.stopping()) {
             return Optional.of(exit.code());
         }
@@ -238,14 +254,29 @@ public final class UpdateLauncher {
         }
         UpdateTransaction attempted = plan.pendingToWrite();
         if (plan.target() != StartPlan.Target.PENDING || attempted == null) {
-            return Optional.of(exit.code());
+            return afterRunning(exit);
         }
         UpdateState state = files.readState();
         UpdateTransaction unfinished = state.pending();
         if (unfinished == null || !unfinished.id().equals(attempted.id()) || state.pendingAlreadyCommitted()) {
-            return Optional.of(exit.code());
+            return afterRunning(exit);
         }
         return rollBackUnfinished(unfinished, exit) ? Optional.empty() : Optional.of(exit.code() == 0 ? FAILURE : exit.code());
+    }
+
+    private Optional<Integer> afterRunning(ChildExit exit) throws InterruptedException {
+        if (!exit.outOfMemory()) {
+            return Optional.of(exit.code());
+        }
+        if (!outOfMemoryRestarts.mayRestart()) {
+            out.println("modl ran out of memory again after " + OutOfMemoryRestarts.MOST
+                + " restarts within an hour and stops. Give it more memory with -Xmx and start it again.");
+            return Optional.of(exit.code());
+        }
+        out.println("modl ran out of memory and starts again in " + OutOfMemoryRestarts.DELAY.toSeconds() + " seconds");
+        ranOutOfMemory = true;
+        pause.sleep(OutOfMemoryRestarts.DELAY);
+        return runner.stopping() ? Optional.of(exit.code()) : Optional.empty();
     }
 
     boolean rollBackUnfinished(UpdateTransaction unfinished, ChildExit exit) throws IOException {
@@ -277,6 +308,11 @@ public final class UpdateLauncher {
     private String unusable(ReleaseVersion version, IOException problem) {
         return "modl " + version + " in " + files.root() + " is unusable (" + FailureDescriptions.describe(problem) + "). Replace "
             + baseJar.getFileName() + " with modl " + version + " or newer.";
+    }
+
+    @FunctionalInterface
+    interface Pause {
+        void sleep(Duration duration) throws InterruptedException;
     }
 
     private record PreparedStart(StartPlan plan, Path jar, @Nullable VerifiedCopy copy) implements AutoCloseable {

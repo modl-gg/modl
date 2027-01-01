@@ -89,6 +89,7 @@ final class TicketRows {
             row.setAuthorName(TextLimits.require(TICKET_REPLIES.AUTHOR_NAME, authorName));
             row.setAuthorNameLower(TextLimits.require(TICKET_REPLIES.AUTHOR_NAME_LOWER, StaffNameKey.of(authorName)));
         }
+        row.setAuthorId(TextLimits.requireIfPresent(TICKET_REPLIES.AUTHOR_ID, reply.getAuthorId()));
         row.setAvatar(reply.getAvatar());
         row.setContent(reply.getContent());
         row.setType(TextLimits.requireIfPresent(TICKET_REPLIES.TYPE, reply.getType()));
@@ -106,6 +107,7 @@ final class TicketRows {
         row.setTicketId(TextLimits.require(TICKET_NOTES.TICKET_ID, ticketId));
         row.setBody(note.getText());
         row.setIssuerName(TextLimits.requireIfPresent(TICKET_NOTES.ISSUER_NAME, note.getIssuerName()));
+        row.setIssuerId(TextLimits.requireIfPresent(TICKET_NOTES.ISSUER_ID, note.getIssuerId()));
         row.setIssuerAvatar(note.getIssuerAvatar());
         row.setAttachmentsJson(attachmentsJson(note.getAttachments()));
         row.setCreatedAt(note.getDate() == null ? now : note.getDate());
@@ -141,7 +143,7 @@ final class TicketRows {
     }
 
     Ticket ticket(TicketsRecord row, List<String> tags, List<String> assignees, List<TicketRepliesRecord> replies,
-                  List<TicketNotesRecord> notes) {
+                  List<TicketNotesRecord> notes, StaffNames staffNames) {
         return Ticket.builder()
             .id(row.getId())
             .type(TicketCategory.fromStored(row.getType()))
@@ -164,8 +166,8 @@ final class TicketRows {
             .aiAnalysis(analysis(row.getAiAnalysisJson()))
             .tags(new ArrayList<>(tags))
             .assignedTo(new ArrayList<>(assignees))
-            .replies(new ArrayList<>(replies.stream().map(this::reply).toList()))
-            .notes(new ArrayList<>(notes.stream().map(this::note).toList()))
+            .replies(new ArrayList<>(replies.stream().map(reply -> reply(reply, staffNames)).toList()))
+            .notes(new ArrayList<>(notes.stream().map(note -> note(note, staffNames)).toList()))
             .created(row.getCreatedAt())
             .updatedAt(row.getUpdatedAt())
             .version(row.getVersion())
@@ -173,7 +175,7 @@ final class TicketRows {
     }
 
     TicketSummary summary(TicketsRecord row, List<String> tags, List<String> assignees,
-                          @Nullable TicketRepliesRecord lastReply) {
+                          @Nullable TicketRepliesRecord lastReply, StaffNames staffNames) {
         return TicketSummary.builder()
             .id(row.getId())
             .type(TicketCategory.fromStored(row.getType()))
@@ -192,17 +194,18 @@ final class TicketRows {
             .appealPunishmentId(row.getAppealPunishmentId())
             .publicAccessKey(row.getPublicAccessKey())
             .replyCount(row.getReplyCount())
-            .lastReply(lastReply == null ? null : reply(lastReply))
+            .lastReply(lastReply == null ? null : reply(lastReply, staffNames))
             .createdAt(row.getCreatedAt())
             .updatedAt(row.getUpdatedAt())
             .version(row.getVersion())
             .build();
     }
 
-    TicketReply reply(TicketRepliesRecord row) {
+    TicketReply reply(TicketRepliesRecord row, StaffNames staffNames) {
         return TicketReply.builder()
             .id(row.getId())
-            .name(row.getAuthorName())
+            .name(staffNames.current(row.getAuthorId(), row.getAuthorName()))
+            .authorId(row.getAuthorId())
             .avatar(row.getAvatar())
             .content(row.getContent())
             .type(row.getType())
@@ -214,10 +217,11 @@ final class TicketRows {
             .build();
     }
 
-    private TicketNote note(TicketNotesRecord row) {
+    private TicketNote note(TicketNotesRecord row, StaffNames staffNames) {
         return TicketNote.builder()
             .text(row.getBody())
-            .issuerName(row.getIssuerName())
+            .issuerName(staffNames.current(row.getIssuerId(), row.getIssuerName()))
+            .issuerId(row.getIssuerId())
             .issuerAvatar(row.getIssuerAvatar())
             .attachments(attachments(row.getAttachmentsJson()))
             .date(row.getCreatedAt())
@@ -226,6 +230,10 @@ final class TicketRows {
 
     int storedCharacters(TicketReply reply) {
         return codePoints(reply.getContent()) + codePoints(attachmentsJson(reply.getAttachments()));
+    }
+
+    int storedCharacters(TicketNote note) {
+        return codePoints(note.getText()) + codePoints(attachmentsJson(note.getAttachments()));
     }
 
     private static int codePoints(@Nullable String value) {

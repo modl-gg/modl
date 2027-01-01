@@ -6,7 +6,7 @@ import gg.modl.backend.audit.service.AuditService;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.service.MinecraftLogin;
 import gg.modl.backend.player.service.PlayerPresence;
 import gg.modl.backend.player.sync.MinecraftSyncService;
@@ -91,7 +91,7 @@ final class PunishmentFlows {
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
             mock(PublicUrls.class),
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(WaitingNotifications.class),
             presence(database, services),
             services.muteChannelRules());
     }

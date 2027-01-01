@@ -13,6 +13,7 @@ public enum RealtimeRejectReason {
     TERMINAL_FORCE_EVICT("terminal_force_evict", Level.DEBUG),
     SERVER_KEY_REVOKED("server_key_revoked", Level.DEBUG),
     NETWORK_FULL("network_full", Level.DEBUG),
+    ACCOUNT_FULL("account_full", Level.DEBUG),
     MISSING_CLIENT_HELLO("missing_client_hello", Level.INFO),
     MALFORMED_FRAME("malformed_frame", Level.WARN),
     OVERSIZED_FRAME("oversized_frame", Level.WARN),

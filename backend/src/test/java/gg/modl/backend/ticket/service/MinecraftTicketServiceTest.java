@@ -41,6 +41,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketPriority;
@@ -337,8 +338,8 @@ class MinecraftTicketServiceTest {
             var dismissed = harness.minecraftService().dismissMinecraftReport(
                 server, "PLAYER-1", CONSOLE, "Moderator", "Insufficient evidence");
             var closed = harness.reportCloser().closeForAction(server, "PLAYER-1",
-                TicketMessages.systemReply("Moderator", "Closed", "Close", TicketHarness.NOW));
-            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", OTHER, "Moderator");
+                TicketMessages.systemReply(new TicketAuthor("Moderator", null), "Closed", "Close", TicketHarness.NOW));
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", OTHER, new TicketAuthor("Moderator", null));
 
             assertEquals(ReportOperationStatus.SUCCESS, dismissed.status());
             assertEquals("PLAYER-1", dismissed.ticket().getId());
@@ -359,7 +360,7 @@ class MinecraftTicketServiceTest {
             Ticket loaded = harness.stored("PLAYER-1");
 
             assertThrows(IllegalStateException.class, () -> harness.reportCloser().closeLoadedInCallerUnit(server, loaded,
-                TicketMessages.systemReply("Moderator", "Closed", "Close", TicketHarness.NOW), Map.of()));
+                TicketMessages.systemReply(new TicketAuthor("Moderator", null), "Closed", "Close", TicketHarness.NOW), Map.of()));
 
             Ticket stored = harness.stored("PLAYER-1");
             assertEquals(TicketStatus.OPEN, stored.getStatus());
@@ -510,7 +511,7 @@ class MinecraftTicketServiceTest {
 
             assertEquals(List.of("SUPPORT-1"),
                 service.getMinecraftTicketsByCreator(server, CLAIMER, 10).stream().map(Ticket::getId).toList());
-            assertNull(service.toPlayerTicketItem(harness.stored("SUPPORT-2")).publicUrl());
+            assertNull(service.publicUrl(harness.stored("SUPPORT-2")));
         }
     }
 

@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class JdbcDrivers {
     private static final String MYSQL_DRIVER_PACKAGE = "com.mysql.cj.";
     private static final String MYSQL_CLEANUP_THREAD = "com.mysql.cj.jdbc.AbandonedConnectionCleanupThread";
-    private static final String MYSQL_CLEANUP_SHUTDOWN = "checkedShutdown";
+    private static final String MYSQL_CLEANUP_SHUTDOWN = "uncheckedShutdown";
 
     private JdbcDrivers() {
     }

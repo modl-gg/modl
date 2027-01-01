@@ -9,6 +9,7 @@ const OWNER_EMAIL = "owner@modl.test";
 const ACCEPT_TIMEOUT_MS = 30_000;
 const ROLLED_BACK_PLAYER = seedPlayer("PixelPanda");
 const AUDIT_LOG_PAGE_SIZE = 50;
+const RENAMED_MEMBER = "Zoë Иван";
 
 async function signInWithTypedCode(context: FlowContext, enterCode: (page: Page, code: string) => Promise<void>): Promise<void> {
   const page = await context.page(false);
@@ -55,7 +56,7 @@ async function inviteAndAccept(context: FlowContext, inviter: Page, email: strin
   await invitee.goto(link);
   await visible(invitee.getByText(context.t("pages.acceptInvitation.invited", { email }), { exact: true }));
   expect(new URL(invitee.url()).pathname === "/accept-invitation", `the invitation was accepted without asking: ${new URL(invitee.url()).pathname}`);
-  await invitee.getByRole("textbox", { name: context.t("settings.panelDisplayName"), exact: true }).fill(`Flow ${email.split("@")[0] ?? email}`);
+  await invitee.getByRole("textbox", { name: context.t("settings.panelDisplayName"), exact: true }).fill(`Invited ${email.split("@")[0] ?? email}`);
   await invitee.getByRole("button", { name: context.t("pages.acceptInvitation.submit"), exact: true }).click();
   await invitee.waitForURL((url) => url.pathname === "/panel", { timeout: ACCEPT_TIMEOUT_MS });
   return invitee;
@@ -69,7 +70,7 @@ export const INVITE: Flow = {
     const role = await invitee.evaluate(`fetch("/v1/panel/auth/me", { headers: { "X-Modl-Session-Key": localStorage.getItem("modl.sessionKey") || "" } }).then((response) => response.json()).then((profile) => profile.role)`);
     expect(role === "Moderator", `the invitee signed in as ${String(role)}`);
     const { username } = await staffMemberWithEmail(context, email);
-    expect(username === "Flow moderator", `the invitee joined as ${username}`);
+    expect(username === "Invited moderator", `the invitee joined as ${username}`);
   },
 };
 
@@ -81,7 +82,7 @@ function memberRow(page: Page, { email, role }: { email: string; role: string })
 }
 
 export const MANAGE_LOWER_MEMBERS: Flow = {
-  name: "settings/members: a team lead invites and moves lower staff and cannot touch higher staff",
+  name: "settings/members: a team lead invites, renames, and moves lower staff and cannot touch higher staff",
   async run(context) {
     const lead = { email: "lead@modl.test", role: "Flow Team Lead" };
     const higher = { email: "higher@modl.test", role: "Moderator" };
@@ -99,14 +100,21 @@ export const MANAGE_LOWER_MEMBERS: Flow = {
     const editMember = { name: context.t("settings.staff.editMember"), exact: true };
     await memberRow(page, { email: lowerEmail, role: firstRole }).getByRole("button", editMember).click();
     const dialog = page.getByRole("dialog");
+    const name = dialog.getByRole("textbox", { name: context.t("settings.panelDisplayName"), exact: true });
+    const save = dialog.getByRole("button", { name: context.t("common.save"), exact: true });
+    await name.fill("join example.com");
+    await visible(dialog.getByText(context.t("settings.profileRejected.displayNameInvalid"), { exact: true }));
+    expect(await save.isDisabled(), "a link can be saved as a name");
+    await name.fill(RENAMED_MEMBER);
     await dialog.getByRole("combobox", { name: context.t("settings.staff.role"), exact: true }).click();
     await visible(page.getByRole("option", { name: secondRole, exact: true }));
     expect((await page.getByRole("option", { name: higher.role, exact: true }).count()) === 0, "a team lead is offered a role above their own");
     await page.getByRole("option", { name: secondRole, exact: true }).click();
-    await dialog.getByRole("button", { name: context.t("common.save"), exact: true }).click();
+    await save.click();
     await dialog.waitFor({ state: "hidden" });
     await visible(memberRow(page, { email: lowerEmail, role: secondRole }));
-    const { role } = await staffMemberWithEmail(context, lowerEmail);
+    const { role, username } = await staffMemberWithEmail(context, lowerEmail);
+    expect(username === RENAMED_MEMBER, `the lower member is named ${username}`);
     expect(role === secondRole, `the lower member holds the role ${String(role)}`);
     const higherRow = memberRow(page, higher);
     await visible(higherRow);

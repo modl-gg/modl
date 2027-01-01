@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "表示名",
     "profileRejected": {
-      "displayNameInvalid": "表示名に制御文字や不可視文字は使用できません。",
+      "displayNameInvalid": "名前に使えるのは、文字、数字、1つずつのスペース、_ - . だけです。リンクと、1つの単語の中でラテン文字にキリル文字やギリシャ文字を混ぜた名前は使用できません。",
       "displayNameTaken": "この表示名はすでに別のスタッフが使用しています。",
       "displayNameReserved": "この表示名は予約されています。別の名前を選んでください。",
       "languageUnsupported": "この言語はサポートされていません。",
@@ -426,7 +426,9 @@
       "deleteRole": "ロールを削除",
       "searchPermissions": "権限を検索",
       "turnAllOn": "すべてオンにする",
-      "turnAllOff": "すべてオフにする"
+      "turnAllOff": "すべてオフにする",
+      "notesPerMinute": "スタッフ1人が1分間に書けるメモと警告の数",
+      "warningsOnJoin": "プレイヤーの参加時に表示する未読の警告の数"
     },
     "staff": {
       "invite": "スタッフを招待",
@@ -482,7 +484,8 @@
         "copyFailed": "リンクをコピーできませんでした。選択して手動でコピーしてください。",
         "resetFactor": "二要素認証をリセット",
         "resetFactorDesc": "認証アプリ、リカバリーコード、パスキーを削除し、サインアウトさせます。パスワードが漏れている可能性がある場合は、それもリセットしてください。"
-      }
+      },
+      "renameFailed": "名前を変更できませんでした。"
     },
     "tickets": {
       "descriptionOptional": "説明 (任意)",
@@ -932,7 +935,6 @@
       "lastUsed": "最終使用",
       "modlVersion": "modl のバージョン"
     },
-    "displayNamePlaceholder": "表示名を入力",
     "emailCodePlaceholder": "コードを入力",
     "verifyEmailCode": "検証",
     "punishmentTypeDialog": {
@@ -1877,11 +1879,6 @@
   },
   "ticket": {
     "backToTickets": "チケット一覧に戻る",
-    "shareLink": "リンクを共有",
-    "shareLinkDesc": "このリンクをプレイヤーと共有してください。リンクを知っている人は誰でもチケットを表示して返信できるため、そのチケットのプレイヤー本人にのみ送ってください。",
-    "publicLinkLabel": "プレイヤー用リンク",
-    "copyLink": "リンクをコピー",
-    "copyLinkFailed": "リンクをコピーできませんでした。",
     "aiApplied": "AI が提案した処罰を適用しました。",
     "aiApplyFailed": "AI の提案を適用できませんでした。",
     "aiConfirmFailed": "自動処罰を確定できませんでした。",
@@ -2222,6 +2219,7 @@
     "uploadMissing": "ファイルが届かなかったか、アップロードリンクの期限が切れました。もう一度アップロードしてください。",
     "temporaryUploadLimit": "最近アップロードされたファイルが多すぎます。数時間後にもう一度お試しください。",
     "recordUploadLimit": "このチケットまたは異議申し立てには、これ以上ファイルを追加できません。",
+    "staffUploadLimit": "完了していないアップロードが多すぎます。1時間後にもう一度お試しください。",
     "storageFull": "サーバーにアップロード用の空き容量がありません。",
     "evidenceLimit": "このアップロードリンクは上限に達しました。新しいリンクを依頼してください。",
     "alreadySubmitted": "このチケットはすでに送信されています。",
@@ -2233,7 +2231,9 @@
     "invitePending": "このアドレスへの招待はすでに保留中です。",
     "inviteNoneSent": "招待は送信されませんでした。",
     "formChanged": "このフォームは変更されました。「{{label}}」を確認して、もう一度送信してください。",
-    "visitorStorageFull": "ファイル用の容量がいっぱいのため、現在ファイルを添付できません。ファイルなしでメッセージを送信することはできます。"
+    "visitorStorageFull": "ファイル用の容量がいっぱいのため、現在ファイルを添付できません。ファイルなしでメッセージを送信することはできます。",
+    "staffTextFull": "このチケットには、これ以上スタッフの返信やメモを追加できません。",
+    "staffNoteLimit": "1分間に書いたメモと警告が多すぎます。少し待ってからもう一度お試しください。"
   },
   "search": {
     "searchPlayers": "プレイヤーを検索...",
@@ -3235,7 +3235,8 @@
     "staffApplicationSubject": "{{name}} のスタッフ応募",
     "defaultApplicantName": "ユーザー",
     "emailOptionalDesc": "通知を受け取りたい場合は、メールアドレスを入力してください（任意）。",
-    "selectField": "{{label}}を選択"
+    "selectField": "{{label}}を選択",
+    "nameInvalid": "英字 (A-Z)、数字、アンダースコアを1～16文字で入力してください。"
   },
   "pageTitles": {
     "dashboard": "ダッシュボード",
@@ -3288,17 +3289,14 @@
   },
   "ticketClaim": {
     "runCommand": "Minecraftアカウントと連携するには、ゲーム内でこのコマンドを実行してください:",
-    "staffTitle": "未連携のアカウント",
     "copyCommand": "コマンドをコピー",
     "copyFailed": "コマンドをコピーできませんでした。",
-    "openFromLink": "Minecraftアカウントと連携するコマンドを表示するには、このチケットをリンクから開いてください。",
-    "staffCommandIntro": "プレイヤーはゲーム内でこのコマンドを実行して連携できます:"
+    "openFromLink": "Minecraftアカウントと連携するコマンドを表示するには、このチケットをリンクから開いてください。"
   },
   "ui": {
     "dismiss": "閉じる"
   },
   "markdown": {
-    "unknownTime": "不明な時刻",
     "enterContent": "内容を入力...",
     "editorLabel": "Markdown コンテンツエディター",
     "helpExample": "**太字のテキスト**と*斜体のテキスト*\n\n`インラインコード`とコードブロック:\n```\nconsole.log(\"Hello World\");\n```\n\n> これは引用です\n> 複数行にまたがることができます\n\n- 箇条書きリスト\n- に対応しています\n- 複数の項目を使用できます\n\n1. 番号付きリスト\n2. にも対応しています\n3. 番号は自動で振られます\n\n[リンク](https://example.com)も使えます。\n\n---\n\n水平線でコンテンツを区切ります。",

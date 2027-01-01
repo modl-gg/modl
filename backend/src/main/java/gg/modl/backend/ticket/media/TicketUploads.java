@@ -41,9 +41,20 @@ public class TicketUploads {
             return new Attached(submitted, formData);
         }
 
+        Set<String> missing = missingOf(keys);
+        return new Attached(withoutMissing(submitted, missing), formData == null ? null : withoutMissing(formData, missing));
+    }
+
+    public List<Object> stored(List<Object> attachments) {
+        Set<String> keys = new TreeSet<>();
+        collectKeys(attachments, keys);
+        return keys.isEmpty() ? attachments : withoutMissing(attachments, missingOf(keys));
+    }
+
+    private Set<String> missingOf(Set<String> keys) {
         Set<String> missing = new TreeSet<>(keys);
         storageFileRepository.findByKeys(keys).stream().map(StorageFile::key).forEach(missing::remove);
-        return new Attached(withoutMissing(submitted, missing), formData == null ? null : withoutMissing(formData, missing));
+        return missing;
     }
 
     private void collectKeys(Object value, Set<String> keys) {

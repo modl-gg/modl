@@ -22,7 +22,8 @@ class ApiFailuresTest {
             .put(ApiFailures.SHORTENING_NEEDS_PARDON_KEY, "Shortening needs pardon")
             .put(ApiFailures.DATABASE_MOVING_KEY, "Moving")
             .put(ApiFailures.MOJANG_UNAVAILABLE_KEY, "Mojang does not answer")
-            .put(ApiFailures.PUNISHMENT_ENDED_KEY, "Already ended");
+            .put(ApiFailures.PUNISHMENT_ENDED_KEY, "Already ended")
+            .put(ApiFailures.NOTE_LIMIT_KEY, "Too many notes");
 
     @Test
     void aRefusedRequestShowsTheLocalizedPermissionMessageInsteadOfTheBackendText() {
@@ -50,6 +51,12 @@ class ApiFailuresTest {
                 new PanelUnavailableException("/v3/minecraft/players/lookup", 503, "down", ApiFailures.MOJANG_UNAVAILABLE)).plainText());
         assertEquals("Panel restarting", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
                 new PanelUnavailableException("/v3/minecraft/players/lookup", 503, "down", "SOMETHING_NEW")).plainText());
+    }
+
+    @Test
+    void aStaffMemberOverTheNoteLimitIsToldSo() {
+        assertEquals("Too many notes", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
+                new CompletionException(new ApiClientException(429, BACKEND_TEXT, ApiFailures.NOTE_LIMIT))).plainText());
     }
 
     @Test

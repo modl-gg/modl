@@ -103,6 +103,7 @@ export interface StepRecord {
   ms: number;
   error?: string;
   inconclusive?: string;
+  diedServers?: string[];
   checks: CheckRecord[];
   evidence: EvidenceRecord[];
   consoleProblems?: ConsoleProblem[];
@@ -156,6 +157,7 @@ export function stepVerdict<T>(record: StepRecord, outcome: { value: T } | null)
   const failures = [
     ...(failedChecks.length > 0 ? [`failed checks: ${failedChecks.join("; ")}`] : []),
     ...(record.error === undefined ? [] : [record.error]),
+    ...(record.diedServers ?? []),
   ];
   if (outcome !== null && record.ok && failures.length === 0) {
     return record.inconclusive === undefined ? { kind: "passed", value: outcome.value } : { kind: "inconclusive", reason: record.inconclusive };
@@ -261,6 +263,7 @@ export class ScenarioContext {
         record.error ??= `${problems.length} console problem(s), first on ${firstProblem.server}: ${truncate(firstProblem.message, 200)}`;
       }
     }
+    if (!record.ok || !passedSoFar) await this.recordDiedServers(record);
     const verdict = stepVerdict(record, outcome);
     if (verdict.kind === "failed") {
       record.ok = false;
@@ -280,6 +283,15 @@ export class ScenarioContext {
       case "passed":
         this.logger.info(`PASS ${name} (${record.ms}ms)`);
         return verdict.value;
+    }
+  }
+
+  private async recordDiedServers(record: StepRecord): Promise<void> {
+    try {
+      const died = await this.env.diedServers();
+      if (died.length > 0) record.diedServers = died;
+    } catch (error) {
+      this.note(`whether a server died could not be read: ${errorMessage(error)}`);
     }
   }
 

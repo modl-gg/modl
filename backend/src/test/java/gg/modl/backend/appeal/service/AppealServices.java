@@ -50,7 +50,7 @@ public final class AppealServices {
         codes = new AppealCodeService(rules, storedCodes, new AppealCodeBudgets(new BucketPool()), punishments, statusCalculator,
             harness.realtime(), database.unitOfWork(), database.clock());
         appeals = new AppealService(harness.tickets(), punishments, mutations, rules, codes, harness.inserter(), harness.announcer(),
-            harness.messages(), harness.appender(), harness.formIntake(), harness.assembler(),
+            harness.messages(), harness.appender(), harness.formIntake(), harness.assembler(), harness.links(),
             new ContactEmailPolicy(emailDelivery), types, database.unitOfWork(), database.clock());
     }
 

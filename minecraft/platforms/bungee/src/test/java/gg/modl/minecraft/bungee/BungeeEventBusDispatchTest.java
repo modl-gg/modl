@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.command.AsyncCommandExecutor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginVerdict;
+import gg.modl.minecraft.core.login.VerdictDeadline;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.ServerSwitchService;
 import gg.modl.minecraft.core.text.ChatText;
@@ -35,6 +36,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,6 +80,27 @@ class BungeeEventBusDispatchTest {
 
         assertTrue(login.isCancelled());
         verify(entrance).admit(new LoginAttempt(PLAYER, "Steve", "127.0.0.1", null));
+    }
+
+    @Test
+    void aCheckThatNeverAnswersRefusesTheLogin() throws InterruptedException {
+        LoginEntrance entrance = mock(LoginEntrance.class);
+        when(entrance.admit(any())).thenReturn(new CompletableFuture<>());
+        when(entrance.refusalTextAfterFailure()).thenReturn(ChatText.fromLegacy("Your bans could not be checked"));
+        eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
+                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test"))), CHAT, new VerdictDeadline(50)));
+        PendingConnection connection = mock(PendingConnection.class);
+        when(connection.getUniqueId()).thenReturn(PLAYER);
+        when(connection.getName()).thenReturn("Steve");
+        when(connection.getSocketAddress()).thenReturn(new InetSocketAddress(InetAddress.getLoopbackAddress(), 25565));
+        CountDownLatch decided = new CountDownLatch(1);
+        LoginEvent login = new LoginEvent(connection, (result, error) -> decided.countDown());
+
+        eventBus.post(login);
+        login.postCall();
+
+        assertTrue(decided.await(10, TimeUnit.SECONDS));
+        assertTrue(login.isCancelled());
     }
 
     @Test

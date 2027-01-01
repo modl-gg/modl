@@ -29,7 +29,7 @@ interface MemberRowProps extends RowProps {
 
 function MemberRow({ member, security, onRemove, onEdit }: MemberRowProps) {
   const { t } = useTranslation();
-  const editable = member.allowedActions.has('change-role') || member.allowedActions.has('assign-minecraft-player');
+  const editable = member.allowedActions.has('rename') || member.allowedActions.has('change-role') || member.allowedActions.has('assign-minecraft-player');
   const edit = () => { onEdit(member); };
   const signInMethod = useSignInMethod();
   const missing = [

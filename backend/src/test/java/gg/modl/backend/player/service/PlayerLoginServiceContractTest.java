@@ -52,11 +52,14 @@ import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.PlayerNotificationType;
 import gg.modl.backend.player.notification.PlayerNotificationView;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerFixtures;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.sync.SyncProtoFactory;
+import gg.modl.backend.player.settings.StaffNoteSettings;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.backend.punishment.data.PunishmentStatus;
@@ -99,6 +102,7 @@ import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
+import gg.modl.proto.fixtures.NoticeFields;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -457,6 +461,46 @@ class PlayerLoginServiceContractTest {
     }
 
     @SqlContractTest
+    void aJoinAndEveryRetryShowTheNewestWarningsUntilThePlayerSawTheCountOfTheRest(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Logins logins = logins(database);
+            logins.join("Steve", HOME);
+            logins.warn(database, "Steve", 8);
+
+            List<PlayerNotificationView> delivered = logins.join("Steve", HOME).pendingNotifications();
+            List<PlayerNotificationView> retried = logins.join("Steve", HOME).pendingNotifications();
+            logins.acknowledge("Steve", retried.subList(0, 2));
+            List<PlayerNotificationView> afterLeavingEarly = logins.join("Steve", HOME).pendingNotifications();
+            logins.acknowledge("Steve", afterLeavingEarly);
+
+            assertThat(reasons(delivered)).containsExactly("spam 4", "spam 5", "spam 6", "spam 7", "spam 8");
+            assertThat(delivered.getLast().type()).isEqualTo(PlayerNotificationType.MORE_WARNINGS.name());
+            assertThat(delivered.getLast().data()).isEqualTo(Map.of(WaitingNotifications.COUNT, 3))
+                .containsOnlyKeys(NoticeFields.playerNotification(PlayerNotificationType.MORE_WARNINGS.name()));
+            assertThat(retried).isEqualTo(delivered);
+            assertThat(reasons(afterLeavingEarly)).containsExactly("spam 2", "spam 3", "spam 6", "spam 7", "spam 8");
+            assertThat(afterLeavingEarly.getLast().data()).isEqualTo(Map.of(WaitingNotifications.COUNT, 1));
+            assertThat(logins.join("Steve", HOME).pendingNotifications()).isEmpty();
+            assertThat(database.dsl().fetchCount(PLAYER_NOTES)).isEqualTo(8);
+        }
+    }
+
+    @SqlContractTest
+    void aWarningThatCameAfterTheCountLineOutlivesItsAcknowledgement(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Logins logins = logins(database);
+            logins.join("Steve", HOME);
+            logins.warn(database, "Steve", 8);
+            List<PlayerNotificationView> delivered = logins.join("Steve", HOME).pendingNotifications();
+            logins.warn(database, "Steve", 1);
+
+            logins.acknowledge("Steve", delivered);
+
+            assertThat(reasons(logins.join("Steve", HOME).pendingNotifications())).containsExactly("spam 1");
+        }
+    }
+
+    @SqlContractTest
     void anInnocentPlayerOnTheSameProxyIsNotLinkedOrRefused(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Logins logins = logins(database);
@@ -684,6 +728,8 @@ class PlayerLoginServiceContractTest {
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), repositories.players(),
             mock(RealtimeEventPublisher.class));
         PlayerNotificationLinks notificationLinks = new PlayerNotificationLinks(mock(PublicUrls.class));
+        WaitingNotifications waiting = new WaitingNotifications(repositories.players(), notificationLinks,
+            StaffNotes.settings(StaffNoteSettings.defaults()));
         PlayerNotes notes = new PlayerNotes(repositories.players(), database.unitOfWork(), mock(RealtimeEventPublisher.class));
         PlayerWarnings warnings = new PlayerWarnings(repositories.players(), notes, database.unitOfWork(), issuers,
             mock(RealtimeEventPublisher.class), new SyncProtoFactory(), notificationLinks, database.clock());
@@ -711,7 +757,7 @@ class PlayerLoginServiceContractTest {
             enforcement,
             lifecycle,
             presence,
-            notificationLinks,
+            waiting,
             new WaitingAppealCodes(AppealServices.rules(calculator, types, mock(TicketRepository.class), AppealSettings.defaults()),
                 new JooqAppealCodeRepository(counted, database.unitOfWork(), database.insertIfAbsent()), database.clock()));
         MinecraftPlayerService players = new MinecraftPlayerService(
@@ -726,8 +772,10 @@ class PlayerLoginServiceContractTest {
             database.clock(),
             mock(MinecraftPunishmentViews.class),
             notes,
+            StaffNotes.rules(database.clock()),
             warnings,
-            presence);
+            presence,
+            waiting);
         return new Logins(service, players, server);
     }
 
@@ -739,7 +787,24 @@ class PlayerLoginServiceContractTest {
         return new IpLookup(ip, IpLookupProvider.VPNAPI, new IpFacts(country, null, null, vpn, false), NOW);
     }
 
+    private static List<Object> reasons(List<PlayerNotificationView> notices) {
+        return notices.stream().filter(notice -> notice.type().equals(PlayerWarnings.NOTIFICATION_TYPE))
+            .map(notice -> notice.data().get(PlayerWarnings.REASON)).toList();
+    }
+
     private record Logins(PlayerLoginService service, MinecraftPlayerService players, Server server) {
+        void warn(SqlTestDatabase database, String name, int warnings) {
+            for (int index = 1; index <= warnings; index++) {
+                database.clock().advance(Duration.ofSeconds(1));
+                players.createNote(server, uuid(name).toString(), PlayerNoteKind.WARNING, "spam " + index, "Console",
+                    MinecraftIssuer.of(null, true));
+            }
+        }
+
+        void acknowledge(String name, List<PlayerNotificationView> notices) {
+            players.acknowledgeNotifications(server, uuid(name).toString(), notices.stream().map(PlayerNotificationView::id).toList());
+        }
+
         LoginCheckResult check(String name, @Nullable String ip) {
             return service.check(server, MinecraftLogin.of(uuid(name), name, ip, null, null));
         }

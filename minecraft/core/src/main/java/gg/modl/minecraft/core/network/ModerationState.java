@@ -14,9 +14,15 @@ public class ModerationState {
 
     Map<UUID, Freeze> frozen;
     Map<UUID, StaffSessionState> staff;
+    boolean vanishedDeathsHidden;
 
     public ModerationState(Map<UUID, Freeze> frozen, Map<UUID, StaffSessionState> staff) {
+        this(frozen, staff, true);
+    }
+
+    public ModerationState(Map<UUID, Freeze> frozen, Map<UUID, StaffSessionState> staff, boolean vanishedDeathsHidden) {
         this.frozen = Collections.unmodifiableMap(new LinkedHashMap<>(frozen));
         this.staff = Collections.unmodifiableMap(new LinkedHashMap<>(staff));
+        this.vanishedDeathsHidden = vanishedDeathsHidden;
     }
 }

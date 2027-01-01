@@ -5,7 +5,6 @@ import { LabelChip, LabelPicker } from '@/features/ticket/LabelChip';
 import { keyByContent } from '@/lib/stable-keys';
 import { getAvatarUrl } from '@/features/player/avatars';
 import { usePermissions } from '@/app/session/use-permissions';
-import { useEmailDelivery } from '@/app/use-public-settings';
 import { useTicketLabels } from '@/features/ticket/ticket-settings';
 import {
   useAddTicketTag,
@@ -14,7 +13,6 @@ import {
 } from '@/features/ticket/tickets';
 import { toastFailure } from '@/api/failure-toast';
 import { formatDate } from '@/lib/time/date-utils';
-import { ClaimTicketNotice } from '../ClaimTicketNotice';
 import { PlayerRecord } from './PlayerRecord';
 import { TicketAssignment } from './TicketAssignment';
 import { DetailRow, DetailRows } from './DetailRows';
@@ -83,10 +81,7 @@ interface TicketDetailsProps {
 export function TicketDetails({ ticket, category }: TicketDetailsProps) {
   const { t } = useTranslation();
   const reportedBy = ticket.reportedBy || t('common.unknown');
-  const emailDelivery = useEmailDelivery();
-  const requiresVerification = emailDelivery && ticket.emailAuthEnabled && ticket.creatorEmail !== undefined;
-  const isUnlinked = !ticket.automated && !ticket.creatorUuid;
-  const isWebUser = isUnlinked || ticket.creatorEmail !== undefined;
+  const isWebUser = (!ticket.automated && !ticket.creatorUuid) || ticket.creatorEmail !== undefined;
 
   return (
     <>
@@ -112,14 +107,6 @@ export function TicketDetails({ ticket, category }: TicketDetailsProps) {
         </DetailRow>
       </DetailRows>
       <TicketLabels ticket={ticket} />
-      {isUnlinked && (
-        <ClaimTicketNotice
-          title={t('ticketClaim.staffTitle')}
-          commandIntro={t('ticketClaim.staffCommandIntro')}
-          ticketId={ticket.id}
-          accessKey={requiresVerification ? null : ticket.publicAccessKey}
-        />
-      )}
     </>
   );
 }

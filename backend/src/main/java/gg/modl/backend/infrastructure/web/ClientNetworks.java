@@ -8,6 +8,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 public final class ClientNetworks {
+    public static final int IPV6_SITE_BITS = 48;
     private static final int IPV6_NETWORK_BYTES = 8;
     private static final String IPV6_NETWORK_SUFFIX = "::/64";
     private static final int BITS_PER_HEX_DIGIT = 4;
@@ -30,6 +31,10 @@ public final class ClientNetworks {
             return HexFormat.of().formatHex(network) + IPV6_NETWORK_SUFFIX;
         }
         return parsed.getHostAddress();
+    }
+
+    public static String siteOf(String network) {
+        return widerIpv6(network, IPV6_SITE_BITS).orElse(network);
     }
 
     public static Optional<String> widerIpv6(String network, int prefixBits) {

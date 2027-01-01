@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.service.PlayerPresence;
 import gg.modl.backend.player.sync.MinecraftSyncService;
 import gg.modl.backend.player.sync.SyncActiveStaffService;
@@ -79,7 +79,7 @@ class PlayerFacingReasonDeliveryTest {
         MinecraftSyncService service = new MinecraftSyncService(new ImmediateUnitOfWork(), clock, players, punishments,
             mock(StaffRepository.class), calculator, types, mock(PunishmentPromotion.class),
             issuers, mock(SyncStaffEventService.class),
-            mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(SyncActiveStaffService.class), mock(PublicUrls.class), mock(WaitingNotifications.class),
             presence(), TestMuteChannelRules.enforcing(calculator));
 
         SyncResult result = service.sync(server, NOW.minusSeconds(120).toString(),

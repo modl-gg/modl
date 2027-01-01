@@ -5,13 +5,12 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.content.TicketMessages;
-import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.AddNoteRequest;
-import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.media.TicketUploads;
-import gg.modl.backend.ticket.notification.TicketNotificationService;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Clock;
@@ -28,7 +27,6 @@ public class TicketReplyService {
     private static final String NOT_FOUND_MESSAGE = "Ticket not found";
 
     private final TicketRepository ticketRepository;
-    private final TicketNotificationService notificationService;
     private final TicketMessages ticketMessages;
     private final TicketReplyAppender replyAppender;
     private final TicketUploads ticketUploads;
@@ -37,34 +35,24 @@ public class TicketReplyService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public TicketReply addReply(Server server, String ticketId, AddReplyRequest request, @Nullable String staffEmail) {
-        changeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.REPLY));
-        return unitOfWork.write(() -> {
-            Ticket ticket = loadTicket(ticketId);
-            Instant now = clock.instant();
-            TicketReply reply = replyAppender.appendStaffReply(ticket, ticketMessages.staffReply(request, now), now);
-            auditor.recordStaffAction(server, staffEmail, "Replied to ticket " + ticketId);
-            unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, ticket, reply));
-            return reply;
-        });
-    }
-
     public TicketReply addPublicReply(Server server, String ticketId, String content, @Nullable List<Object> attachments) {
         return unitOfWork.write(() -> {
             TicketSummary ticket = loadSummary(ticketId);
             Instant now = clock.instant();
-            TicketReply reply = ticketMessages.playerReply(ticket.getCreatorName(), content, attachments, now);
+            TicketReply reply = ticketMessages.playerReply(ticket.getCreatorName(), content, attachments,
+                VisitorUploadFolders.forReply(ticket.getType(), ticket.getId()), now);
             return replyAppender.appendPlayerReply(ticket.getId(), reply, TicketReplyAppender.TICKET_LOCKED, now);
         });
     }
 
-    public TicketNote addNote(Server server, String ticketId, AddNoteRequest request, String issuerName, @Nullable String staffEmail) {
+    public TicketNote addNote(Server server, String ticketId, AddNoteRequest request, TicketAuthor author, @Nullable String staffEmail) {
         changeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.NOTE));
         return unitOfWork.write(() -> {
             TicketSummary ticket = loadSummary(ticketId);
             Instant now = clock.instant();
-            TicketNote note = ticketMessages.requestedNote(request, issuerName, now);
+            TicketNote note = ticketMessages.requestedNote(request, author, now);
             note.setAttachments(ticketUploads.attach(note.getAttachments()));
+            replyAppender.requireRoomForStaff(ticket.getId(), null, note);
             ticketRepository.appendNote(ticket.getId(), note, now);
             auditor.recordStaffAction(server, staffEmail, "Added a staff note to ticket " + ticketId);
             return note;
@@ -101,11 +89,6 @@ public class TicketReplyService {
             auditor.recordStaffAction(server, staffEmail, change);
         }
         return after;
-    }
-
-    private Ticket loadTicket(String ticketId) {
-        return ticketRepository.findById(ticketId)
-            .orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND_MESSAGE));
     }
 
     private TicketSummary loadSummary(String ticketId) {

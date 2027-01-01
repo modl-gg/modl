@@ -148,6 +148,17 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
+    public List<Punishment> findNewestByPlayer(String playerId, PunishmentListCursor after, int limit) {
+        Field<Long> issued = PunishmentListOrder.keyOf(PunishmentListQuery.SortKey.ISSUED);
+        return unitOfWork.read(() -> children.complete(dsl.selectFrom(PUNISHMENTS)
+            .where(ColumnLookups.matches(PUNISHMENTS.PLAYER_ID, playerId))
+            .and(PunishmentListOrder.after(issued, false, after))
+            .orderBy(PunishmentListOrder.orderBy(issued, false))
+            .limit(limit)
+            .fetch()));
+    }
+
+    @Override
     public List<Punishment> findEnforcementRelevant(String playerId, Instant now) {
         return unitOfWork.read(() -> children.forEnforcement(dsl.selectFrom(PUNISHMENTS)
             .where(ColumnLookups.matches(PUNISHMENTS.PLAYER_ID, playerId))

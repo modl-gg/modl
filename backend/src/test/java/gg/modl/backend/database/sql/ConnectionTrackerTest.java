@@ -80,6 +80,17 @@ class ConnectionTrackerTest {
     }
 
     @Test
+    void anOpenThatRunsOutOfMemoryIsNotCounted() throws SQLException {
+        DataSource failing = mock(DataSource.class);
+        when(failing.getConnection()).thenThrow(new OutOfMemoryError("Java heap space"));
+
+        assertThrows(OutOfMemoryError.class, () -> tracker.track(failing, ConnectionRole.POOL).getConnection());
+
+        assertEquals(0, tracker.openConnections());
+        assertEquals(SealOutcome.RELEASED_NOW, tracker.sealThen(released::incrementAndGet));
+    }
+
+    @Test
     void aFailedOpenIsNotCounted() throws SQLException {
         DataSource failing = mock(DataSource.class);
         when(failing.getConnection()).thenThrow(new SQLException("refused"));

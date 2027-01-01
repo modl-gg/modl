@@ -17,6 +17,7 @@ public final class EmbeddedServer implements Function<Map<String, Object>, AutoC
     private static final String DEFAULT_LOG_DIR = "logs";
     private static final String LOG_FILE_NAME = "server.log";
     private static final String HOST_INPUTS_BEAN = "embeddedHostInputs";
+    private static final String LOCAL_PLUGIN_PORT_BEAN = "localPluginPort";
 
     @Override
     public AutoCloseable apply(Map<String, Object> input) {
@@ -64,6 +65,7 @@ public final class EmbeddedServer implements Function<Map<String, Object>, AutoC
         application.addListeners(new IsolatedEnvironment(), new EmbeddedLogging(hostLog, logFile));
         application.addInitializers(context -> {
             context.getBeanFactory().registerSingleton(HOST_INPUTS_BEAN, inputs);
+            context.getBeanFactory().registerSingleton(LOCAL_PLUGIN_PORT_BEAN, new LocalPluginPort());
             context.getBeanFactory().addBeanPostProcessor(progress);
         });
         return application;

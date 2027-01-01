@@ -31,6 +31,7 @@ class ConfigManagerDefaultsTest {
         assertEquals(packagedBoolean("staff_2fa.enabled"), manager.getStaff2faConfig().isEnabled());
         assertEquals(packagedBoolean("panel_login.allow_offline_mode"), manager.getPanelLoginConfig().isAllowOfflineMode());
         assertEquals(packagedBoolean("staff_mode.vanish_on_enable"), manager.getStaffModeSettings().isVanishOnEnable());
+        assertEquals(packagedBoolean("staff_mode.hide_vanished_deaths"), manager.getStaffModeSettings().isHideVanishedDeaths());
         assertEquals(((Number) packaged("chat_management.clear_lines")).intValue(),
                 manager.getChatManagementConfig().getClearLines());
         assertEquals(packaged("standing_gui.social_status.item"), manager.getStandingGuiConfig().getSocialItem());

@@ -1,6 +1,7 @@
+import type { TestBot } from "../../lib/bot/bot";
 import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, UNSTARTED_PUNISHMENT_STATUS, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../../lib/contract/contract";
 import { TOPOLOGY_NAMES } from "../../lib/environment/state";
-import { chatSettlesTo, probeChat } from "../chat-probe";
+import { awaitChatFence, chatSettlesTo, hasReceived, probeChat, toldMuted } from "../chat-probe";
 import { COVERAGE, defineScenario, type ScenarioContext } from "../framework/framework";
 import { punishmentsOf, type PlayerPunishment } from "./punishment-support";
 
@@ -12,6 +13,10 @@ const TYPE_UNKNOWN = /Invalid punishment type|Punishment types not loaded/;
 const VOICE_ONLY_TYPE = "HarnessVoiceOnly";
 const CHAT_ONLY_TYPE = "HarnessChatOnly";
 const TYPE_PICKUP_MS = 60_000;
+const MUTED_COMMAND = "/me ";
+const COMMANDS_AT_ONCE = 2;
+const COMMAND_ANSWER_MS = 5000;
+const PADDING = "   ";
 
 async function issueOnceTypeIsKnown(t: ScenarioContext, target: string, type: string): Promise<boolean> {
   const deadline = Date.now() + TYPE_PICKUP_MS;
@@ -36,9 +41,19 @@ async function startedMute(t: ScenarioContext, player: string, wanted: (mute: Pl
   }
 }
 
+function muteNotices(bot: TestBot, since: number): string[] {
+  return bot.messagesSince(since).map((message) => message.text).filter((text) => toldMuted([text]));
+}
+
+async function awaitMuteNotices(t: ScenarioContext, bot: TestBot, since: number, count: number): Promise<string[]> {
+  const deadline = Date.now() + COMMAND_ANSWER_MS;
+  while (muteNotices(bot, since).length < count && Date.now() < deadline) await t.sleep(START_POLL_MS);
+  return muteNotices(bot, since);
+}
+
 export const muteChat = defineScenario({
   name: "mute-chat",
-  description: "a console mute blocks the target's chat in realtime; unmute restores it; a voice-only mute leaves chat open and starts beside a running chat-only mute",
+  description: "a console mute blocks the target's chat in realtime, also with spaces around it, and every muted command when several arrive at once; unmute restores it; a voice-only mute leaves chat open and starts beside a running chat-only mute",
   topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
@@ -48,6 +63,7 @@ export const muteChat = defineScenario({
 
     await t.step("chat works before the mute", async () => {
       t.check("observer sees the target's chat", await probeChat(t, target, observer) === "delivered");
+      await awaitChatFence(t, target, observer, observer.lastSeq, `me-${Date.now().toString(36)}`, MUTED_COMMAND);
     });
 
     await t.step("a console mute is applied and the online target is told at once", async () => {
@@ -68,6 +84,24 @@ export const muteChat = defineScenario({
       t.check("observer does not receive the muted message", outcome === "refused", { outcome });
       const notices = target.messagesSince(targetSince).map((message) => message.text);
       t.expectMatch("the target is told they are muted", notices, PlayerNotices.muted);
+    });
+
+    await t.step("spaces around a line do not carry it past the mute", async () => {
+      t.check("observer does not receive the padded message", await probeChat(t, target, observer, PADDING) === "refused");
+    });
+
+    await t.step("muted commands sent at the same moment are all blocked", async () => {
+      const id = Date.now().toString(36);
+      const observerSince = observer.lastSeq;
+      const targetSince = target.lastSeq;
+      const markers = Array.from({ length: COMMANDS_AT_ONCE }, (_, index) => `burst-${id}-${String(index)}`);
+      for (const marker of markers) target.chat(`${MUTED_COMMAND}${marker}`);
+      await awaitMuteNotices(t, target, targetSince, COMMANDS_AT_ONCE);
+      await awaitChatFence(t, observer, observer, observerSince, `fence-${id}`);
+      const leaked = markers.filter((marker) => hasReceived(observer, observerSince, marker));
+      t.check("the observer receives none of the commands", leaked.length === 0, leaked);
+      const notices = muteNotices(target, targetSince);
+      t.check("the target is told once for each command", notices.length === COMMANDS_AT_ONCE, notices);
     });
 
     await t.step("unmute restores chat", async () => {

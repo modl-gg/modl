@@ -31,7 +31,7 @@ The setup code is step 1 of 13. Steps run in order and none can be skipped; opti
 | Replays and anticheat | Replays on or off (on: record every player, or not) and the anticheat integration on or off ([Replays](Replays)); servers that already connected list the anticheats they found |
 | Finish | Counts the default punishment types, ticket forms, knowledgebase categories, and homepage cards, and lists where to go next |
 
-The default knowledgebase has the categories Rules, Guides, and News with four starter articles (Server rules, How to appeal a punishment, How to report a player, Welcome). Articles are Markdown; edit them in Settings > Public site > Knowledgebase, where Attach files uploads images (PNG, JPEG, GIF, or WebP) and text files of up to 50 MB into the article and Formatting help shows the syntax. An import from modl.gg that brings a knowledgebase replaces them.
+The default knowledgebase has the categories Rules, Guides, and News with four starter articles (Server rules, How to appeal a punishment, How to report a player, Welcome). Articles are Markdown; edit them in Settings > Public site > Knowledgebase, where Attach files uploads images (PNG, APNG, JPEG, GIF, or WebP) and text files of up to 50 MB into the article and Formatting help shows the syntax. An import from modl.gg that brings a knowledgebase replaces them.
 
 If the browser closes before the sign-in method is confirmed, restart for an owner sign-in code.
 

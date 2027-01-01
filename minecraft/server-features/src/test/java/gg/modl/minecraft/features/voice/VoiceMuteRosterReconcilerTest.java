@@ -1,20 +1,25 @@
 package gg.modl.minecraft.features.voice;
 
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
+import gg.modl.proto.modl.v1.ChatMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceMuteRosterReconcilerTest {
     private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
-    private final VoiceMuteRosterReconciler reconciler = new VoiceMuteRosterReconciler(roster);
+    private final ChatMuteRoster chatMutes = new ChatMuteRoster();
+    private final VoiceMuteRosterReconciler reconciler = new VoiceMuteRosterReconciler(roster, chatMutes);
     private final UUID first = UUID.randomUUID();
     private final UUID second = UUID.randomUUID();
 
@@ -33,6 +38,19 @@ class VoiceMuteRosterReconcilerTest {
 
         assertEquals(5_000L, roster.mutedUntil(first));
         assertFalse(roster.isMuted(second, 0));
+    }
+
+    @Test
+    void chatMutesAndMutedCommandsAreReplacedTogether() {
+        ChatMuteEntry mute = ChatMuteEntry.newBuilder().setMinecraftUuid(first.toString()).setPunishmentId("ABC123").build();
+        reconciler.roster(page("network", "e1", 1, 0, 1).toBuilder().addChatEntries(mute).addMutedCommands("me").build());
+
+        assertEquals("ABC123", chatMutes.muteOf(first).getId());
+        assertEquals(Collections.singletonList("me"), chatMutes.mutedCommands());
+
+        reconciler.roster(page("network", "e1", 2, 0, 1));
+        assertNull(chatMutes.muteOf(first));
+        assertTrue(chatMutes.mutedCommands().isEmpty());
     }
 
     @Test

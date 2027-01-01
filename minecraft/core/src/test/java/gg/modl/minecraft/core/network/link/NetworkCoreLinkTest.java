@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
 import gg.modl.minecraft.core.network.NetworkAvailability;
 import gg.modl.minecraft.core.network.ProxyBackend;
 import gg.modl.minecraft.core.network.SwitchableNetworkAvailability;
@@ -47,6 +48,7 @@ class NetworkCoreLinkTest {
             .featureSettings(new FeatureSettingsChannel(logger))
             .replaysEnabled(() -> true)
             .voiceMutes(new VoiceMuteRoster(failure -> { }))
+            .chatMutes(new ChatMuteRoster())
             .voiceEvidence(() -> true)
             .voiceWindowMillis(() -> 120_000L)
             .logger(logger)

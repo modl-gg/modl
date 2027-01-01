@@ -7,13 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffInsertOutcome;
+import gg.modl.backend.staff.repository.StaffPorts;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.repository.TicketSubscription;
 import gg.modl.backend.staff.service.SuperAdminStaffSynthesizer;
 import gg.modl.backend.support.TestServers;
@@ -56,6 +60,26 @@ class TicketSubscriptionServiceTest {
             verify(harness.staff(), atLeastOnce()).subscribe(EMAIL, "A-1", NOW);
             verify(harness.staff(), atLeastOnce()).markSubscriptionRead(EMAIL, "A-1", NOW);
             verify(harness.staff(), never()).insert(any());
+        }
+    }
+
+    @SqlContractTest
+    void readingATicketWithNothingNewWritesNothing(DialectTarget target) {
+        try (TicketHarness mocked = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
+            StaffRepository staff = spy(StaffPorts.on(mocked.database()).staff());
+            TicketHarness harness = mocked.withStaff(staff);
+            staff.insert(StaffPorts.member(EMAIL, "Amy"));
+            harness.insert(ticket("A-1").replies(List.of(reply("first").build())));
+            harness.subscriptions().markTicketAsRead(server, "A-1", EMAIL);
+            clearInvocations(staff);
+
+            harness.subscriptions().markTicketAsRead(server, "A-1", EMAIL);
+            verify(staff, never()).markSubscriptionRead(any(), any(), any());
+
+            harness.database().unitOfWork().write(() ->
+                harness.tickets().appendReply("A-1", reply("second").created(NOW.plusSeconds(1)).build(), NOW));
+            harness.subscriptions().markTicketAsRead(server, "A-1", EMAIL);
+            verify(staff, atLeastOnce()).markSubscriptionRead(EMAIL, "A-1", NOW);
         }
     }
 

@@ -11,13 +11,20 @@ await test('active and waiting punishments count apart from past ones and are op
     { id: 'ban', issued: day(10), started: day(10), active: true, expires: null },
     { id: 'waiting', issued: day(12), started: null, active: true },
     { id: 'pardoned', issued: day(30), started: day(30), active: true, modifications: [{ type: 'MANUAL_PARDON', date: day(30) }] },
-  ], NOW), { active: 2, past: 2, newestId: 'waiting' });
+  ], { all: 4, current: 2 }, NOW), { active: 2, past: 2, newestId: 'waiting' });
 });
 
 await test('without an active punishment the newest one is opened', () => {
   assert.deepEqual(punishmentRecordOf([
     { id: 'old', issued: day(1), started: day(1), active: false },
     { id: 'new', issued: day(2), started: day(2), active: false },
-  ], NOW), { active: 0, past: 2, newestId: 'new' });
-  assert.deepEqual(punishmentRecordOf([], NOW), { active: 0, past: 0, newestId: undefined });
+  ], { all: 2, current: 0 }, NOW), { active: 0, past: 2, newestId: 'new' });
+  assert.deepEqual(punishmentRecordOf([], { all: 0, current: 0 }, NOW), { active: 0, past: 0, newestId: undefined });
+});
+
+await test('punishments that are not loaded yet are counted too', () => {
+  const ban = { id: 'ban', issued: day(3), started: day(3), active: true };
+  const old = { id: 'old', issued: day(1), started: day(1), active: false };
+  assert.deepEqual(punishmentRecordOf([ban, old], { all: 250, current: 1 }, NOW), { active: 1, past: 249, newestId: 'ban' });
+  assert.deepEqual(punishmentRecordOf([ban], { all: 250, current: 120 }, NOW), { active: 120, past: 130, newestId: 'ban' });
 });

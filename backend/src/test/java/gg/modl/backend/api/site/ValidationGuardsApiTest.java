@@ -64,8 +64,13 @@ class ValidationGuardsApiTest {
     }
 
     @Test
-    void aBlankProfileUsernameIsRefused() throws Exception {
-        JsonHelper.assertStatus(api.panelPatch("/v1/panel/auth/profile", Map.of("username", " ")), 400);
+    void aBlankStaffUsernameIsRefused() throws Exception {
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/staff/nova@example.com/username", Map.of("username", " ")), 400);
+    }
+
+    @Test
+    void aUsernameIsNeverChangedThroughTheProfile() throws Exception {
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/auth/profile", Map.of("username", "Renamed")), 403);
     }
 
     @Test

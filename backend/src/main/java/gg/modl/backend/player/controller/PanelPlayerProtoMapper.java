@@ -17,6 +17,8 @@ import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.backend.punishment.data.PunishmentNote;
 import gg.modl.backend.player.address.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PlayerDetailResponse;
+import gg.modl.backend.player.dto.response.PlayerNotesPage;
+import gg.modl.backend.player.dto.response.PlayerPunishmentsPage;
 import gg.modl.backend.player.dto.response.PlayerSearchResult;
 import gg.modl.backend.punishment.dto.response.PunishmentSearchResult;
 import gg.modl.backend.punishment.dto.request.AddEvidenceRequest;
@@ -31,6 +33,7 @@ import gg.modl.backend.punishment.dto.response.PunishmentResponse;
 import gg.modl.backend.punishment.dto.response.LinkedBanView;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.replay.dto.PlayerReplayResponse;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.proto.modl.v1.BackendNoteEntry;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
 import gg.modl.proto.modl.v1.PanelAddModificationRequest;
@@ -40,6 +43,8 @@ import gg.modl.proto.modl.v1.PanelLinkedAccountsResponse;
 import gg.modl.proto.modl.v1.PanelLinkedBanEntry;
 import gg.modl.proto.modl.v1.PanelLinkedBansResponse;
 import gg.modl.proto.modl.v1.PanelReportReply;
+import gg.modl.proto.modl.v1.PlayerNotesPageResponse;
+import gg.modl.proto.modl.v1.PlayerPunishmentsPageResponse;
 import gg.modl.proto.modl.v1.PlayerReplaysResponse;
 import gg.modl.proto.modl.v1.PlayerSearchResultsResponse;
 import gg.modl.proto.modl.v1.PunishmentSearchResultsResponse;
@@ -80,9 +85,13 @@ final class PanelPlayerProtoMapper {
             .setPlaytimeHours(detail.playtimeHours());
 
         detail.usernames().forEach(username -> builder.addUsernames(toUsernameEntry(username)));
-        detail.notes().forEach(note -> builder.addNotes(toBackendNoteEntry(note)));
+        detail.notes().notes().forEach(note -> builder.addNotes(toBackendNoteEntry(note)));
+        builder.setNextNotesCursor(nullToEmpty(detail.notes().nextCursor()));
         detail.ipAddresses().forEach(ip -> builder.addIpAddresses(toIpEntry(ip)));
-        detail.punishments().forEach(punishment -> builder.addPunishments(toPunishment(punishment)));
+        detail.punishments().punishments().forEach(punishment -> builder.addPunishments(toPunishment(punishment)));
+        builder.setNextPunishmentsCursor(nullToEmpty(detail.punishments().nextCursor()));
+        builder.setPunishmentCount(detail.punishmentCount());
+        builder.setCurrentPunishmentCount(detail.currentPunishmentCount());
 
         if (detail.data() != null) {
             builder.setData(ProtoMapperSupport.legacyStruct(detail.data()));
@@ -93,6 +102,20 @@ final class PanelPlayerProtoMapper {
         if (detail.lastServer() != null) {
             builder.setLastServer(detail.lastServer());
         }
+        return builder.build();
+    }
+
+    static PlayerNotesPageResponse toNotesPage(PlayerNotesPage page) {
+        PlayerNotesPageResponse.Builder builder = PlayerNotesPageResponse.newBuilder()
+            .setNextCursor(nullToEmpty(page.nextCursor()));
+        page.notes().forEach(note -> builder.addNotes(toBackendNoteEntry(note)));
+        return builder.build();
+    }
+
+    static PlayerPunishmentsPageResponse toPunishmentsPage(PlayerPunishmentsPage page) {
+        PlayerPunishmentsPageResponse.Builder builder = PlayerPunishmentsPageResponse.newBuilder()
+            .setNextCursor(nullToEmpty(page.nextCursor()));
+        page.punishments().forEach(punishment -> builder.addPunishments(toPunishment(punishment)));
         return builder.build();
     }
 
@@ -242,7 +265,7 @@ final class PanelPlayerProtoMapper {
         }
         PanelReportReply reportReply = request.getReportReply();
         return new ReportReplyRequest(reportReply.getTicketId(),
-            PanelTicketProtoMapper.fromAddReplyRequest(reportReply.getReply(), issuer.name()));
+            PanelTicketProtoMapper.fromAddReplyRequest(reportReply.getReply(), TicketAuthor.of(issuer)));
     }
 
     static AddModificationRequest fromAddModification(PanelAddModificationRequest request, PunishmentIssuer issuer) {
@@ -257,7 +280,7 @@ final class PanelPlayerProtoMapper {
             request.hasEffectiveDuration() ? request.getEffectiveDuration() : null,
             request.hasReason() ? request.getReason() : null,
             request.hasAppealTicketId() ? request.getAppealTicketId() : null,
-            request.hasAppealReply() ? PanelTicketProtoMapper.fromAddReplyRequest(request.getAppealReply(), issuer.name()) : null
+            request.hasAppealReply() ? PanelTicketProtoMapper.fromAddReplyRequest(request.getAppealReply(), TicketAuthor.of(issuer)) : null
         );
     }
 

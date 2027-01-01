@@ -6,7 +6,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.ticket.access.PublicRecordAccessService;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import gg.modl.backend.ticket.service.TicketService;
 import java.util.EnumSet;
 import java.util.Optional;
@@ -53,7 +53,7 @@ public class MediaAccessService {
         if (TempUploadKeys.isAnonymousTempEntity(normalizedEntityId)) {
             return requested;
         }
-        return categoryOf(authorizedRecord(server, normalizedEntityId, accessToken));
+        return VisitorUploadFolders.mediaCategoryOf(authorizedRecord(server, normalizedEntityId, accessToken).getType());
     }
 
     public void requirePublicConfirmAccess(
@@ -77,10 +77,6 @@ public class MediaAccessService {
             throw denied(access.accessRequiredMessage());
         }
         return ticket;
-    }
-
-    private static MediaCategory categoryOf(Ticket ticket) {
-        return ticket.getType() == TicketCategory.APPEAL ? MediaCategory.APPEAL : MediaCategory.TICKET;
     }
 
     private static ForbiddenException denied(String message) {

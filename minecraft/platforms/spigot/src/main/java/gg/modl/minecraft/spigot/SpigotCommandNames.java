@@ -13,14 +13,14 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-final class SpigotCommandNames {
+public final class SpigotCommandNames {
     private final @Nullable CommandMap commandMap;
 
     private SpigotCommandNames(@Nullable CommandMap commandMap) {
         this.commandMap = commandMap;
     }
 
-    static SpigotCommandNames detect(@Nullable Server server, PluginLogger logger) {
+    public static SpigotCommandNames detect(@Nullable Server server, PluginLogger logger) {
         if (server != null) {
             for (Method accessor : PublicMethods.withoutParameters(server.getClass(), "getCommandMap")) {
                 if (!CommandMap.class.isAssignableFrom(accessor.getReturnType())) continue;
@@ -35,7 +35,7 @@ final class SpigotCommandNames {
         return new SpigotCommandNames(null);
     }
 
-    Collection<String> of(String label) {
+    public Collection<String> of(String label) {
         Command command = commandMap == null ? null : commandMap.getCommand(label);
         if (command == null) return Collections.singleton(label);
         Set<String> names = new LinkedHashSet<>();

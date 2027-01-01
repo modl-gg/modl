@@ -28,6 +28,7 @@ public final class BackendConnections {
     private final UpdateExchange updates;
     private final List<Runnable> keyRejectedListeners = new CopyOnWriteArrayList<>();
     private final List<Runnable> keyAcceptedListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> restartedListeners = new CopyOnWriteArrayList<>();
 
     public BackendConnections(BackendEndpoint endpoint, BackendClientIdentity identity, VersionMismatchReports mismatches,
                               UpdateExchange updates) {
@@ -96,6 +97,15 @@ public final class BackendConnections {
 
     public void useApiKey(String apiKey) {
         endpoint = endpoint.withApiKey(apiKey);
+    }
+
+    public void restartedAt(BackendEndpoint moved) {
+        endpoint = moved;
+        runEach(restartedListeners);
+    }
+
+    public Runnable onBackendRestarted(Runnable listener) {
+        return subscribe(restartedListeners, listener);
     }
 
     public Runnable onKeyRejected(Runnable listener) {

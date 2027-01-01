@@ -17,8 +17,6 @@ import gg.modl.backend.player.dto.response.PlayerSearchResult;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
-import gg.modl.backend.punishment.service.PunishmentQueryService;
-import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.support.MutableClock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -48,15 +46,12 @@ class PlayerServiceSearchRankingTest {
     @Mock
     private PlayerNotes playerNotes;
 
-    @Mock
-    private PunishmentQueryService punishmentQueryService;
-
     private PlayerService playerService;
 
     @BeforeEach
     void setUp() {
-        playerService = new PlayerService(playerRepository, statusCalculator, playerNotes, punishmentQueryService,
-            mock(IssuerNameResolver.class), mock(AccountLinkingService.class), new MutableClock(NOW));
+        playerService = new PlayerService(playerRepository, statusCalculator, playerNotes, mock(StaffNoteRules.class),
+            mock(PlayerHistoryService.class), mock(AccountLinkingService.class), new MutableClock(NOW));
     }
 
     @Test

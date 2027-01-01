@@ -45,6 +45,7 @@ import gg.modl.backend.ticket.access.VerificationCodeSent;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.media.TicketMediaRepository;
 import gg.modl.backend.ticket.media.TicketMediaViews;
@@ -72,6 +73,7 @@ class PublicAppealControllerTest {
     private AppealCodeService appealCodeService;
     private TicketEmailVerificationService verificationService;
     private TicketResponseAssembler assembler;
+    private TicketPublicLinks links;
     private MockMvc mockMvc;
     private Server server;
 
@@ -84,7 +86,8 @@ class PublicAppealControllerTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
-        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls, mock(TicketMediaViews.class)),
+        links = new TicketPublicLinks(publicUrls, mock(TicketMediaViews.class));
+        assembler = new TicketResponseAssembler(mock(StaffRepository.class), links,
             new StoredMediaLinks(mock(ObjectStorage.class)), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()),
             tickets -> Set.of());
         TicketAccessKeys accessKeys = new TicketAccessKeys(new IdGenerator());
@@ -174,7 +177,7 @@ class PublicAppealControllerTest {
     @Test
     void createAppealReturnsTheKeyedPublicLink() throws Exception {
         Ticket appeal = appealWithContactEmail();
-        TicketResponse appealResponse = assembler.toTicketResponse(server, appeal);
+        OpenedTicket appealResponse = new OpenedTicket(assembler.toTicketResponse(server, appeal), links.of(appeal));
         when(appealService.createAppeal(eq(server), any(), eq(new TypedAppealCode("k7m2qx", ClientNetwork.unidentifiedBehind("127.0.0.1"))))).thenReturn(appealResponse);
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_APPEALS)

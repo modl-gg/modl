@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -177,6 +178,44 @@ class RealtimeWebSocketHandlerCleanupTest {
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
         assertThat(graph.connectionLimiter().tryAcquire("9.9.9.9")).isEqualTo(Admission.ADMITTED);
+    }
+
+    @Test
+    void anUpgradeThatNeverOpensGivesItsSlotBack() {
+        properties.setMaxUnauthenticatedConnections(1);
+        RealtimeUnauthenticatedSlot aborted = new RealtimeUnauthenticatedSlot("9.9.9.9");
+        graph.connectionLimiter().tryAcquire("9.9.9.9");
+        graph.connectionLimiter().expectToOpen(aborted);
+        assertThat(graph.connectionLimiter().tryAcquire("8.8.8.8")).isEqualTo(Admission.REJECTED_GLOBAL);
+
+        clock.advance(Duration.ofSeconds(properties.getHandshakeTimeoutSeconds()));
+
+        assertThat(graph.connectionLimiter().tryAcquire("8.8.8.8")).isEqualTo(Admission.ADMITTED);
+        aborted.releaseOnce(graph.connectionLimiter());
+        assertThat(graph.connectionLimiter().tryAcquire("9.9.9.9")).isEqualTo(Admission.REJECTED_GLOBAL);
+    }
+
+    @Test
+    void theOldestConnectionBeforeSignInGivesWayToANewOne() throws Exception {
+        properties.setMaxUnauthenticatedConnections(2);
+        WebSocketSession oldest = openBeforeSignIn("oldest", "9.9.9.9");
+        WebSocketSession newer = openBeforeSignIn("newer", "9.9.9.8");
+
+        clock.advance(Duration.ofSeconds(properties.getHandshakeTimeoutSeconds()));
+        assertThat(graph.connectionLimiter().tryAcquire("8.8.8.8")).isEqualTo(Admission.ADMITTED);
+
+        verify(oldest, timeout(5_000)).close(RealtimeSessionOperations.OVERLOADED);
+        verify(newer, never()).close(any(CloseStatus.class));
+    }
+
+    private WebSocketSession openBeforeSignIn(String id, String address) throws Exception {
+        RealtimeUnauthenticatedSlot slot = new RealtimeUnauthenticatedSlot(address);
+        assertThat(graph.connectionLimiter().tryAcquire(address)).isEqualTo(Admission.ADMITTED);
+        graph.connectionLimiter().expectToOpen(slot);
+        WebSocketSession session = RealtimeSockets.open(id);
+        session.getAttributes().put(RealtimeSessionAttributes.UNAUTHENTICATED_SLOT, slot);
+        handler.afterConnectionEstablished(session);
+        return session;
     }
 
     @Test

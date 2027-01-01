@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.form;
 
+import gg.modl.backend.database.text.VisibleText;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -54,7 +55,7 @@ final class FieldAnswer {
     }
 
     static boolean isBlank(@Nullable String text) {
-        return text == null || trimmed(text).isEmpty();
+        return !VisibleText.isIn(text);
     }
 
     private static boolean isBrowserSpace(char character) {

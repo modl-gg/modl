@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.handler;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PublicMethods;
 import gg.modl.minecraft.features.TeleportOutcome;
@@ -64,6 +65,14 @@ class SpigotStaffModeOps implements StaffModeOps {
     public boolean isOnline(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
         return player != null && player.isOnline();
+    }
+
+    @Override
+    public boolean isConnected(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player == null) return false;
+        Object channel = PacketEvents.getAPI().getPlayerManager().getChannel(player);
+        return channel == null || ChannelHelper.isOpen(channel);
     }
 
     @Override

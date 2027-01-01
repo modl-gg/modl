@@ -6,10 +6,12 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig.RateLimitTier;
 import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,11 +33,13 @@ public class RateLimitGate {
     private static final String RATE_LIMIT_RETRY_AFTER_HEADER = "X-RateLimit-Retry-After";
     private static final String LOWEST_REMAINING_ATTRIBUTE = RateLimitGate.class.getName() + ".lowestRemaining";
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
+    private static final String WITHOUT_A_KEY = " without a key";
     private static final String RATE_LIMITED_MESSAGE = "Rate limit exceeded";
 
     private final RateLimitConfig rateLimitConfig;
     private final ClientIpResolver clientIpResolver;
     private final ProtobufErrorResponseWriter protobufErrorResponseWriter;
+    private final MinecraftCredentialVerifier credentialVerifier;
 
     public boolean isExempt(HttpServletRequest request) {
         String method = request.getMethod();
@@ -51,7 +55,7 @@ public class RateLimitGate {
 
     public boolean admitClient(HttpServletRequest request, HttpServletResponse response) throws IOException {
         RateLimitTier tier = tierOf(request);
-        if (!admit(request, response, tier, rateLimitConfig.clientBucket(tier, clientIpResolver.resolveNetwork(request)))) {
+        if (!admit(request, response, tier, rateLimitConfig.clientBucket(tier, clientOf(request)))) {
             return false;
         }
         if (!tier.isIdentityScoped()) {
@@ -89,8 +93,15 @@ public class RateLimitGate {
         failedCredentialBucket(request).addTokens(1);
     }
 
+    private String clientOf(HttpServletRequest request) {
+        String network = clientIpResolver.resolveNetwork(request);
+        return RequestUtil.isFromLocalPlugin(request) && !credentialVerifier.isValid(request.getHeader(RequestHeader.API_KEY))
+            ? network + WITHOUT_A_KEY
+            : network;
+    }
+
     private Bucket failedCredentialBucket(HttpServletRequest request) {
-        return rateLimitConfig.resolveBucket(clientIpResolver.resolveNetwork(request), RateLimitTier.MINECRAFT_FAILED_CREDENTIAL);
+        return rateLimitConfig.resolveBucket(clientOf(request), RateLimitTier.MINECRAFT_FAILED_CREDENTIAL);
     }
 
     @Nullable

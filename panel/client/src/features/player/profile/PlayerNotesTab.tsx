@@ -5,28 +5,30 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { ProfileEmpty } from './ProfileEmpty';
+import { hasVisibleText } from '@/lib/visible-text';
 import { keyByContent } from '@/lib/stable-keys';
 import { useAddPlayerNote } from '@/features/player/players';
 import { usePermissions } from '@/app/session/use-permissions';
 import { toast } from '@/components/ui/use-toast';
 import { formatDateWithTime } from '@/lib/time/date-utils';
-import { describeError } from '@/api/http-error';
+import { LoadOnScroll } from '@/components/ui/LoadOnScroll';
+import { refusalText } from '@/api/refusal-messages';
+import type { LaterRecords } from '@/features/player/later-records';
 import type { PlayerNoteRecord } from './player-profile';
 
 function AddPlayerNoteForm({ playerId, onClose }: { readonly playerId: string; readonly onClose: () => void }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const addNote = useAddPlayerNote();
-  const noteText = text.trim();
 
   const submit = () => {
-    addNote.mutate({ uuid: playerId, text: noteText }, {
+    addNote.mutate({ uuid: playerId, text: text.trim() }, {
       onSuccess: () => {
         toast({ title: t('player.noteAdded') });
         onClose();
       },
       onError: (error) => {
-        toast({ title: t('player.addNoteFailed'), description: describeError(error, t('common.unknownError')), variant: 'destructive' });
+        toast({ title: t('player.addNoteFailed'), description: refusalText(error, t, t('common.unknownError')), variant: 'destructive' });
       },
     });
   };
@@ -44,7 +46,7 @@ function AddPlayerNoteForm({ playerId, onClose }: { readonly playerId: string; r
         <Button size="sm" variant="secondary" onClick={onClose}>
           {t('common.cancel')}
         </Button>
-        <Button size="sm" disabled={noteText === '' || addNote.isPending} onClick={submit}>
+        <Button size="sm" disabled={!hasVisibleText(text) || addNote.isPending} onClick={submit}>
           {t('player.saveNote')}
         </Button>
       </div>
@@ -52,13 +54,25 @@ function AddPlayerNoteForm({ playerId, onClose }: { readonly playerId: string; r
   );
 }
 
-export function PlayerNotesTab({ playerId, notes }: { readonly playerId: string; readonly notes: readonly PlayerNoteRecord[] }) {
+interface PlayerNotesTabProps {
+  readonly playerId: string;
+  readonly notes: readonly PlayerNoteRecord[];
+  readonly later: LaterRecords<PlayerNoteRecord>;
+}
+
+export function PlayerNotesTab({ playerId, notes, later }: PlayerNotesTabProps) {
   const { t } = useTranslation();
   const [isAdding, setIsAdding] = useState(false);
   const { canAddPlayerNotes } = usePermissions();
 
   return (
     <>
+      {isAdding && canAddPlayerNotes && <AddPlayerNoteForm playerId={playerId} onClose={() => setIsAdding(false)} />}
+      {!isAdding && canAddPlayerNotes && (
+        <Button size="sm" variant="secondary" onClick={() => setIsAdding(true)}>
+          {t('player.addNote')}
+        </Button>
+      )}
       {notes.length > 0 ? (
         <ul className="divide-y">
           {keyByContent(notes, (note) => note.id || `${note.date}:${note.text}`).map(({ key, item: note }) => (
@@ -83,11 +97,12 @@ export function PlayerNotesTab({ playerId, notes }: { readonly playerId: string;
       ) : (
         !isAdding && <ProfileEmpty>{t('player.noStaffNotes')}</ProfileEmpty>
       )}
-      {isAdding && canAddPlayerNotes && <AddPlayerNoteForm playerId={playerId} onClose={() => setIsAdding(false)} />}
-      {!isAdding && canAddPlayerNotes && (
-        <Button size="sm" variant="secondary" onClick={() => setIsAdding(true)}>
-          {t('player.addNote')}
-        </Button>
+      {later.hasMore && (
+        <LoadOnScroll
+          loading={later.loading}
+          failure={later.error === null ? null : refusalText(later.error, t, t('common.unknownError'))}
+          onLoad={later.load}
+        />
       )}
     </>
   );

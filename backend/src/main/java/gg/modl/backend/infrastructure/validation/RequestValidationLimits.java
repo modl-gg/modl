@@ -34,7 +34,6 @@ public final class RequestValidationLimits {
     public static final int TICKET_TAGS_MAX_ENTRIES = 20;
     public static final int TICKET_IDS_MAX_ENTRIES = 100;
     public static final int TICKET_ASSIGNEE_MAX_LENGTH = 256;
-    public static final int TICKET_DATA_MAX_ENTRIES = 100;
     public static final int AUDIT_ROLLBACK_REASON_MAX_LENGTH = 500;
     public static final int PLAYER_NOTE_TEXT_MAX_LENGTH = 4_000;
     public static final int PLAYER_ISSUER_NAME_MAX_LENGTH = 64;

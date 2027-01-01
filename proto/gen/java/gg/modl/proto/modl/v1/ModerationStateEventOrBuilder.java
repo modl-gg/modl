@@ -105,4 +105,10 @@ public interface ModerationStateEventOrBuilder extends
    * @return The pageCount.
    */
   int getPageCount();
+
+  /**
+   * <code>bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];</code>
+   * @return The announceVanishedDeaths.
+   */
+  boolean getAnnounceVanishedDeaths();
 }

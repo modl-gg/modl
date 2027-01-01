@@ -119,6 +119,15 @@ await test('a choice the form no longer offers is neither an answer nor submitte
   assert.deepEqual(ticketFormSubmission(edited, formData, sections), { areas: 'Chat' });
 });
 
+await test('an answer without visible text is missing and not sent', () => {
+  const asked: TicketFormSettings = { fields: [field('what', 'text', { required: true })], sections: [] };
+  const answers = { what: ' \u200b\u3164' };
+  const sections = visibleTicketSections(asked, answers);
+
+  assert.equal(firstMissingRequiredField(asked.fields, sections, answers)?.id, 'what');
+  assert.deepEqual(ticketFormSubmission(asked, answers, sections), {});
+});
+
 const stepped: TicketFormSettings = {
   fields: [
     field('kind', 'dropdown', { options: ['Bug', 'Idea'], optionSectionMapping: { Bug: 'where' } }),

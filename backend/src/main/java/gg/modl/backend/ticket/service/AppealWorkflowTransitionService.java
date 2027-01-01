@@ -7,6 +7,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
@@ -37,12 +38,13 @@ public class AppealWorkflowTransitionService {
     private final TicketNotificationService notificationService;
     private final TicketMessages ticketMessages;
     private final TicketReplyAppender replyAppender;
+    private final ReplyActions replyActions;
     private final TicketPanelInvalidation panelInvalidation;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     public void applyOutcomeForPunishment(Server server, String appealId, String punishmentId,
-                                          AppealWorkflowStatus outcome, String issuerName, @Nullable AddReplyRequest reply) {
+                                          AppealWorkflowStatus outcome, TicketAuthor author, @Nullable AddReplyRequest reply) {
         unitOfWork.write(() -> {
             Ticket appeal = ticketRepository.findById(appealId)
                 .filter(ticket -> ticket.getType() == TicketCategory.APPEAL)
@@ -63,6 +65,9 @@ public class AppealWorkflowTransitionService {
                 return;
             }
             requireReopenBeforeChangingTerminalStatus(appeal.getAppealWorkflowStatus(), outcome);
+            if (reply != null) {
+                replyActions.requireOffered(server, appeal.getType(), reply.action());
+            }
 
             Instant now = clock.instant();
             TicketStatus lifecycleStatus = outcome.toTicketStatus();
@@ -72,7 +77,7 @@ public class AppealWorkflowTransitionService {
                 .status(lifecycleStatus)
                 .locked(lifecycleStatus.isTerminal())
                 .build());
-            ticketRepository.appendReply(appeal.getId(), statusChangeReply(issuerName, outcome, now), now);
+            ticketRepository.appendReply(appeal.getId(), statusChangeReply(author, outcome, now), now);
             panelInvalidation.afterCommit(server, appeal.getId());
             TicketReply staffReply = reply == null ? null
                 : replyAppender.appendToDecidedTicket(appeal.getId(), ticketMessages.staffReply(reply, now), now);
@@ -142,8 +147,8 @@ public class AppealWorkflowTransitionService {
         }
     }
 
-    public TicketReply statusChangeReply(@Nullable String staffUsername, AppealWorkflowStatus outcome, Instant now) {
-        return TicketMessages.systemReply(staffUsername, "Appeal status changed to " + outcome.getDisplayName() + ".",
+    public TicketReply statusChangeReply(@Nullable TicketAuthor author, AppealWorkflowStatus outcome, Instant now) {
+        return TicketMessages.systemReply(author, "Appeal status changed to " + outcome.getDisplayName() + ".",
             "APPEAL_STATUS_" + outcome.name(), now);
     }
 

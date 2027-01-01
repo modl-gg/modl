@@ -1,5 +1,6 @@
 package gg.modl.backend.embedded;
 
+import gg.modl.backend.databasemove.service.DatabaseMoveService;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.update.host.EmbeddedHostContract;
@@ -16,15 +17,19 @@ final class EmbeddedServerDescriptor {
     private static final Set<String> WILDCARD_ADDRESSES = Set.of("0.0.0.0", "::", "[::]");
 
     private final String localUrl;
+    private final LocalPluginPort pluginPort;
     private final PublicUrls publicUrls;
+    private final DatabaseMoveService databaseMoves;
 
     EmbeddedServerDescriptor(ConfigurableApplicationContext context) {
         this.localUrl = localUrl(context.getEnvironment());
+        this.pluginPort = context.getBean(LocalPluginPort.class);
         this.publicUrls = context.getBean(PublicUrls.class);
+        this.databaseMoves = context.getBean(DatabaseMoveService.class);
     }
 
     Map<String, String> describe() {
-        return new EmbeddedHostContract.Outputs(localUrl, publicUrls.panel(), version()).toMap();
+        return new EmbeddedHostContract.Outputs(localUrl, pluginPort.url(), publicUrls.panel(), version(), databaseMoves.moving()).toMap();
     }
 
     static String version() {

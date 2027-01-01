@@ -6,7 +6,10 @@ public enum PanelRestartReason {
             "Restart the Minecraft server to finish or roll back the update."),
     DATABASE_MOVE("Restarting the built-in panel to finish moving the database...",
             "The built-in panel did not start again on its new database",
-            "Restart the Minecraft server to finish moving the database.");
+            "Restart the Minecraft server to finish moving the database."),
+    UNRESPONSIVE("The built-in panel stopped answering. Restarting it...",
+            "The built-in panel did not start again after it stopped answering",
+            "Restart the Minecraft server to bring it back.");
 
     private final String starting;
     private final String notStarted;

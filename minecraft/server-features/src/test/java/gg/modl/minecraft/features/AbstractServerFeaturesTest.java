@@ -13,6 +13,7 @@ import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
+import gg.modl.minecraft.features.mute.MutedCommandGuard;
 import gg.modl.minecraft.features.reporter.AutoReporter;
 import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.features.reporter.TicketRequest;
@@ -291,7 +292,7 @@ class AbstractServerFeaturesTest {
         protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                              StaffModeConfig staffModeConfig,
                                                              MemberActionSender actions, Supplier<String> serverName,
-                                                             boolean coreOnAnotherServer) {
+                                                             MutedCommandGuard mutedCommands) {
             return new NoModeration();
         }
 
@@ -490,6 +491,10 @@ class AbstractServerFeaturesTest {
 
         @Override
         public void expectVanishedOnArrival(Set<UUID> players) {
+        }
+
+        @Override
+        public void hideVanishedDeaths(boolean hidden) {
         }
 
         @Override

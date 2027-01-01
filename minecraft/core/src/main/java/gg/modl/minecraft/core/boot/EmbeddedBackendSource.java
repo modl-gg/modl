@@ -2,9 +2,11 @@ package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.config.EmbeddedSettings;
+import gg.modl.minecraft.core.embedded.ClosedPanelUnloader;
 import gg.modl.minecraft.core.embedded.EmbeddedBackendAssembly;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;
+import gg.modl.minecraft.core.embedded.HostThread;
 import gg.modl.minecraft.core.embedded.PanelLauncher;
 import gg.modl.minecraft.core.embedded.PanelRestartReason;
 import gg.modl.minecraft.core.selfupdate.HostedPanel;
@@ -13,50 +15,67 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
-final class EmbeddedBackendSource implements BackendSource {
+final class EmbeddedBackendSource implements BackendSource, PanelWatchdog.Panel {
     static final String RESTART_THREAD = "modl-embedded-restart";
 
     private final PanelLauncher launcher;
     private final StartupWatch watch;
     private final PluginLogger logger;
     private final ExecutorService restarts;
+    private final Predicate<BackendEndpoint> health;
+    private final Consumer<WeakReference<ClassLoader>> unloader;
+    private final PanelWatchdog watchdog;
+    private @Nullable ScheduledExecutorService watchTimer;
     private BackendAvailability availability = BackendAvailability.IGNORED;
     private @Nullable CompletableFuture<EmbeddedServerHandle> server;
     private @Nullable CompletableFuture<EmbeddedServerHandle> watched;
     private @Nullable CompletableFuture<BackendEndpoint> endpoint;
     private boolean stopped;
     private boolean restartQueued;
+    private boolean unresponsiveRestartFailed;
     private int generation;
     private volatile @Nullable EmbeddedServerHandle handle;
 
     EmbeddedBackendSource(PanelLauncher launcher, StartupWatch watch, PluginLogger logger) {
+        this(launcher, watch, new PanelHealthProbe(), System::nanoTime, new ClosedPanelUnloader(logger), logger);
+    }
+
+    EmbeddedBackendSource(PanelLauncher launcher, StartupWatch watch, Predicate<BackendEndpoint> health, LongSupplier nanoClock,
+                          Consumer<WeakReference<ClassLoader>> unloader, PluginLogger logger) {
         this.launcher = launcher;
         this.watch = watch;
         this.logger = logger;
-        this.restarts = restartThread();
+        this.restarts = HostThread.start(RESTART_THREAD);
+        this.health = health;
+        this.unloader = unloader;
+        this.watchdog = new PanelWatchdog(this, nanoClock, logger);
     }
 
     static EmbeddedBackendSource forPlugin(EmbeddedSettings settings, Path dataFolder, String configPath, PluginLogger logger) {
         EmbeddedBackendAssembly assembly = EmbeddedBackendAssembly.forPlugin(settings, dataFolder, configPath, logger);
-        return new EmbeddedBackendSource(assembly, new StartupWatch(assembly.progress(), assembly::updating, logger,
+        return new EmbeddedBackendSource(assembly, new StartupWatch(assembly.progress(), assembly::launchTouchesUpdate, logger,
                 assembly.serverLog()), logger);
     }
 
     @Override
     public synchronized void start(BackendAvailability availability) {
         this.availability = availability;
-        if (server == null && !stopped) server = launchGeneration(generation);
+        if (server != null || stopped) return;
+        server = launchGeneration(generation);
+        watchTimer = watchdog.start();
     }
 
     @Override
@@ -100,6 +119,7 @@ final class EmbeddedBackendSource implements BackendSource {
         synchronized (this) {
             stopped = true;
             handle = null;
+            if (watchTimer != null) watchTimer.shutdownNow();
             CompletableFuture<EmbeddedServerHandle> watching = watched;
             if (watching != null) watching.cancel(false);
             CompletableFuture<EmbeddedServerHandle> launch = server;
@@ -136,28 +156,36 @@ final class EmbeddedBackendSource implements BackendSource {
     }
 
     private void restart(PanelRestartReason reason) {
-        CompletableFuture<EmbeddedServerHandle> previous;
-        BackendAvailability listener;
-        synchronized (this) {
-            restartQueued = false;
-            if (stopped) return;
-            generation++;
-            previous = server;
-            server = null;
-            handle = null;
-            listener = availability;
-        }
-        listener.restarting();
-        logger.info(reason.starting());
-        if (previous != null) abandon(previous);
+        ClosedPanel closed = closeRunningPanel(reason);
+        if (closed == null) return;
+        if (closed.loader != null) unloader.accept(closed.loader);
         CompletableFuture<EmbeddedServerHandle> watching = launchReplacement();
         if (watching == null) return;
         try {
-            watching.join();
-            adopted(listener);
+            adopted(closed.listener, watching.join().endpoint());
         } catch (CompletionException | CancellationException failed) {
-            fail(reason, failed, listener);
+            fail(reason, failed, closed.listener);
         }
+    }
+
+    private @Nullable ClosedPanel closeRunningPanel(PanelRestartReason reason) {
+        CompletableFuture<EmbeddedServerHandle> running;
+        ClosedPanel closed;
+        synchronized (this) {
+            restartQueued = false;
+            if (stopped) return null;
+            unresponsiveRestartFailed = false;
+            generation++;
+            running = server;
+            server = null;
+            watched = null;
+            closed = new ClosedPanel(availability, handle);
+            handle = null;
+        }
+        closed.listener.restarting();
+        logger.info(reason.starting());
+        if (running != null) abandon(running);
+        return closed;
     }
 
     private synchronized @Nullable CompletableFuture<EmbeddedServerHandle> launchReplacement() {
@@ -171,19 +199,47 @@ final class EmbeddedBackendSource implements BackendSource {
         return watching;
     }
 
-    private void adopted(BackendAvailability listener) {
+    private void adopted(BackendAvailability listener, BackendEndpoint adopted) {
         synchronized (this) {
             if (stopped) return;
+            endpoint = CompletableFuture.completedFuture(adopted);
         }
-        listener.restarted();
+        listener.restarted(adopted);
     }
 
     private void fail(PanelRestartReason reason, RuntimeException failed, BackendAvailability listener) {
         synchronized (this) {
             if (stopped) return;
+            unresponsiveRestartFailed = reason == PanelRestartReason.UNRESPONSIVE;
         }
         Throwable cause = failed.getCause() != null ? failed.getCause() : failed;
         listener.restartFailed(StartupFailure.of(reason.notStarted() + " (" + Throwables.describe(cause) + ").", reason.remedy()));
+    }
+
+    @Override
+    public boolean shouldAnswer() {
+        EmbeddedServerHandle running;
+        synchronized (this) {
+            if (stopped || restartQueued || launcher.updating()) return false;
+            running = handle;
+            if (running == null) return unresponsiveRestartFailed;
+        }
+        return !running.movingDatabase();
+    }
+
+    @Override
+    public boolean answers() {
+        EmbeddedServerHandle running = handle;
+        return running != null && health.test(running.endpoint());
+    }
+
+    @Override
+    public void restart() {
+        int current;
+        synchronized (this) {
+            current = generation;
+        }
+        requestRestart(current, PanelRestartReason.UNRESPONSIVE);
     }
 
     private static BackendEndpoint connected(EmbeddedServerHandle started) {
@@ -200,13 +256,13 @@ final class EmbeddedBackendSource implements BackendSource {
         if (!launch.cancel(false)) Futures.whenSucceeded(launch, EmbeddedServerHandle::close, logger);
     }
 
-    private static ExecutorService restartThread() {
-        ClassLoader pluginLoader = EmbeddedBackendSource.class.getClassLoader();
-        return new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), runnable -> {
-            Thread thread = new Thread(runnable, RESTART_THREAD);
-            thread.setDaemon(true);
-            thread.setContextClassLoader(pluginLoader);
-            return thread;
-        });
+    private static final class ClosedPanel {
+        private final BackendAvailability listener;
+        private final @Nullable WeakReference<ClassLoader> loader;
+
+        private ClosedPanel(BackendAvailability listener, @Nullable EmbeddedServerHandle handle) {
+            this.listener = listener;
+            this.loader = handle == null ? null : handle.loader();
+        }
     }
 }

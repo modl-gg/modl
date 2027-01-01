@@ -8,7 +8,8 @@ import gg.modl.backend.database.failure.ReferenceViolationException;
 import gg.modl.backend.database.failure.StaleClientVersionException;
 import gg.modl.backend.database.failure.UnstorableTextException;
 import gg.modl.backend.database.failure.ValueTooLongException;
-import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
+import gg.modl.backend.infrastructure.overload.Refusals;
+import gg.modl.backend.infrastructure.overload.RequestBodyRefusedException;
 import gg.modl.backend.infrastructure.proto.ProtoFieldViolation;
 import gg.modl.backend.infrastructure.proto.ProtoValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.catalina.connector.ClientAbortException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -58,6 +60,7 @@ public class GlobalExceptionHandler {
     private static final int NAMED_VIOLATIONS = 3;
     private static final int MAX_CAUSE_DEPTH = 10;
 
+    private final RepeatedFailures repeatedFailures = new RepeatedFailures();
     private final ProtobufErrorResponseWriter protobufErrorResponseWriter;
 
     @ExceptionHandler(RecordAccessRequiredException.class)
@@ -203,28 +206,20 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<?> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
-        if (causedByOversizedBody(ex)) {
-            return bodyTooLarge(request);
-        }
+        return RequestBodyRefusedException.in(ex)
+            .<ResponseEntity<?>>map(refused -> refuseBody(refused, request))
+            .orElseGet(() -> respond(request, HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", INVALID_DATA_MESSAGE));
+    }
+
+    private ResponseEntity<?> refuseBody(RequestBodyRefusedException refused, HttpServletRequest request) {
+        return refused.isOverload()
+            ? respondRetryingAfter(request, refused.status(), refused.code(), refused.userMessage(), Refusals.RETRY_AFTER_SECONDS)
+            : respond(request, refused.status(), refused.code(), refused.userMessage());
+    }
+
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<?> handleInvalidParameter(InvalidParameterException ex, HttpServletRequest request) {
         return respond(request, HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", INVALID_DATA_MESSAGE);
-    }
-
-    @ExceptionHandler(RequestBodyTooLargeException.class)
-    public ResponseEntity<?> handleBodyTooLarge(RequestBodyTooLargeException ex, HttpServletRequest request) {
-        return bodyTooLarge(request);
-    }
-
-    private ResponseEntity<?> bodyTooLarge(HttpServletRequest request) {
-        return respond(request, HttpStatus.CONTENT_TOO_LARGE, RequestBodyTooLargeException.CODE, RequestBodyTooLargeException.MESSAGE);
-    }
-
-    private static boolean causedByOversizedBody(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof RequestBodyTooLargeException) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -295,15 +290,23 @@ public class GlobalExceptionHandler {
             if (status.is4xxClientError()) {
                 log.debug("Client error {} for {} {}", status.value(), request.getMethod(), request.getRequestURI());
             } else {
-                log.error("Server error from framework exception", ex);
+                logOnce("Server error from framework exception", ex);
             }
             String code = HttpErrorMapping.machineCode(status);
             String message = status.is4xxClientError() ? status.getReasonPhrase() : "An internal error occurred";
             return respond(request, status, code, message);
         }
 
-        log.error("Unhandled exception", ex);
+        logOnce("Unhandled exception", ex);
         return respond(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL", "An internal error occurred");
+    }
+
+    private void logOnce(String message, Exception ex) {
+        if (repeatedFailures.isNew(ex)) {
+            log.error(message, ex);
+        } else {
+            log.debug(message, ex);
+        }
     }
 
     private static boolean causedByDisconnect(Throwable failure) {

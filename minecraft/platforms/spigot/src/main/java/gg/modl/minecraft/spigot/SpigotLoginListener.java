@@ -48,7 +48,7 @@ public final class SpigotLoginListener implements Listener {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return LoginVerdict.refused(entrance.refusalTextAfterFailure());
-        } catch (ExecutionException | TimeoutException | RuntimeException failure) {
+        } catch (ExecutionException | TimeoutException | RuntimeException | Error failure) {
             logger.warning("The login check for " + event.getName() + " failed: " + failure);
             return LoginVerdict.refused(entrance.refusalTextAfterFailure());
         }

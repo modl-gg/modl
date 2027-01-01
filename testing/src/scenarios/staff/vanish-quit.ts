@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Belongings, TestBot } from "../../lib/bot/bot";
 import { HotbarItems, PlayerCommands, presenceAnnouncement, quitAnnouncement, StaffMessages } from "../../lib/contract/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "../framework/framework";
+import { escapeRegExp } from "../../lib/util";
 import { linkedOwnerBot, quitAndAwaitLeft } from "../join-support";
 import { makeOperator, offlineListName, removeOperator } from "../operator-support";
 import { awaitHotbarSlot, awaitStaffListVanished, awaitVisibility, staffListShowsVanished } from "./staff-mode-support";
@@ -20,6 +21,7 @@ const LEVELS = 7;
 const GIVEN_ITEMS = [...ARMOR, TOOL, OFF_HAND_ITEM, BLOCKS];
 const BELONGINGS_TIMEOUT_MS = 10_000;
 const POLL_MS = 250;
+const DEATH_MESSAGE_TIMEOUT_MS = 10_000;
 
 async function belongingsWithin(t: ScenarioContext, bot: TestBot, wanted: (belongings: Belongings) => boolean): Promise<Belongings> {
   const deadline = Date.now() + BELONGINGS_TIMEOUT_MS;
@@ -75,6 +77,10 @@ async function quitSeenBy(t: ScenarioContext, observer: TestBot, player: string,
   return quitAnnouncements(observer, player, since);
 }
 
+function deathMessage(player: string): RegExp {
+  return new RegExp(`^${escapeRegExp(player)} (?:died|was killed|fell out of the world)`);
+}
+
 async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<void> {
   const observer = await t.step("an observer joins", async () => t.bot(observerName));
   const owner = await t.step("the linked owner joins", async () => linkedOwnerBot(t));
@@ -103,6 +109,16 @@ async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<
     t.require(vanished === true, `${owner.username} is not vanished in staff mode (staff_mode.vanish_on_enable is off)`);
     const listed = await listedPlayers(observer);
     t.check("/list hides the vanished owner from the observer", !listed.includes(owner.username), listed);
+  });
+
+  await t.step("the vanished owner dies without a death message", async () => {
+    const since = observer.lastSeq;
+    await t.env.console(t.coreServer).rcon(`kill ${owner.username}`);
+    await t.env.console(t.coreServer).rcon(`kill ${observer.username}`);
+    const visibleDeath = await observer.awaitMessage(deathMessage(observer.username), DEATH_MESSAGE_TIMEOUT_MS, since).catch(() => null);
+    t.require(visibleDeath !== null, "the later death of the visible observer was never announced, so silence proves nothing");
+    const named = observer.messagesSince(since).map((message) => message.text).filter((text) => text.includes(owner.username));
+    t.check("no message names the vanished owner", named.length === 0, named);
   });
 
   await t.step("the vanished owner leaves without a quit announcement", async () => {
@@ -136,7 +152,7 @@ async function vanishAndQuit(t: ScenarioContext, observerName: string): Promise<
 
 export const vanishQuit = defineScenario({
   name: "vanish-quit",
-  description: "staff mode takes the owner's belongings and gives every one back, a vanished staff member is missing from /list and leaves without a quit announcement, and the same staff member is listed and their next quit is announced while visible",
+  description: "staff mode takes the owner's belongings and gives every one back, a vanished staff member is missing from /list, dies without a death message, and leaves without a quit announcement, and the same staff member is listed and their next quit is announced while visible",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {

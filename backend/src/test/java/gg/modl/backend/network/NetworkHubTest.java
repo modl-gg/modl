@@ -30,6 +30,7 @@ import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
+import gg.modl.proto.modl.v1.ChatMuteEntry;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.FrozenPlayer;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
@@ -1277,6 +1278,45 @@ class NetworkHubTest {
     }
 
     @Test
+    void everyMemberHearsEveryChatMuteAndMutedCommandAtOnce() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        RealtimeConnectionState survival = voiceMember("survival-key", "survival");
+        hub.accept(core, placements(placement(STAFF, "lobby"), placement(TARGET, "lobby")));
+        outbound.sent.clear();
+
+        hub.accept(core, chatMutes(1, List.of("me", "tell"), TARGET));
+
+        for (RealtimeConnectionState member : List.of(lobby, survival)) {
+            VoiceMuteRosterEvent roster = only(member, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster();
+            assertThat(roster.getChatEntriesList()).extracting(ChatMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+            assertThat(roster.getMutedCommandsList()).containsExactlyInAnyOrder("me", "tell");
+            assertThat(roster.getEntriesList()).isEmpty();
+        }
+        outbound.sent.clear();
+
+        hub.accept(core, chatMutes(2, List.of("me", "tell")));
+        assertThat(only(survival, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getChatEntriesList()).isEmpty();
+    }
+
+    @Test
+    void anExpiredChatMuteIsDroppedFromTheNextRoster() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceMuteRoster(VoiceMuteRosterEvent.newBuilder()
+            .setEpoch("e1").setRevision(1).setPageCount(1).addChatEntries(ChatMuteEntry.newBuilder()
+                .setMinecraftUuid(TARGET).setUntilMs(clock.millis() + 1_000))).build());
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getChatEntriesList()).hasSize(1);
+
+        clock.advance(Duration.ofSeconds(2));
+        RealtimeConnectionState survival = voiceMember("survival-key", "survival");
+        hub.publishVoiceRosters();
+
+        assertThat(only(survival, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getChatEntriesList()).isEmpty();
+    }
+
+    @Test
     void aVoiceCaptureGoesOnlyToTheNamedVoiceMemberAndItsResultReturnsToTheCore() {
         RealtimeConnectionState core = voiceCore("proxy-instance");
         RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
@@ -1562,7 +1602,7 @@ class NetworkHubTest {
         RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
         RealtimeConnectionState other = voiceCore("proxy-b");
         hub.accept(core, placements(placement(TARGET, "lobby")));
-        hub.accept(other, placements(placement(TARGET, "lobby")));
+        hub.accept(other, placements(placement(STAFF, "lobby")));
         hub.accept(other, voiceRoster("e2", 1, 0, 1));
         hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
         hub.publishVoiceRosters();
@@ -1576,6 +1616,25 @@ class NetworkHubTest {
         clock.advance(NetworkLimits.RETIRE_AFTER.plusSeconds(1));
         hub.publishVoiceRosters();
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
+    }
+
+    @Test
+    void aDeadCoreNoLongerMutesAPlayerWhoMovedToALiveOne() {
+        RealtimeConnectionState dead = voiceCore("proxy-instance");
+        RealtimeConnectionState live = voiceCore("proxy-b");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(dead, placements(placement(TARGET, "lobby"), placement(STAFF, "lobby")));
+        hub.accept(live, placements());
+        hub.accept(live, voiceRoster("e2", 1, 0, 1));
+        hub.accept(dead, chatMutes(1, List.of(), TARGET, STAFF));
+        assertThat(chatMutedOn(lobby)).containsExactlyInAnyOrder(TARGET, STAFF);
+        hub.onClosed(new RealtimeConnectionClosedEvent(dead));
+        outbound.sent.clear();
+
+        hub.accept(live, placements(placement(TARGET, "lobby")));
+        hub.publishVoiceRosters();
+
+        assertThat(chatMutedOn(lobby)).containsExactly(STAFF);
     }
 
     @Test
@@ -1715,8 +1774,8 @@ class NetworkHubTest {
         hub.publishVoiceRosters();
 
         hub.accept(core, snapshotPart(true, false, placement(TARGET, "lobby")));
-        hub.accept(core, voiceRoster("e1", 2, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
         outbound.sent.clear();
+        hub.accept(core, voiceRoster("e1", 2, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
         hub.publishVoiceRosters();
 
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
@@ -2030,6 +2089,20 @@ class NetworkHubTest {
 
     private static VoiceMuteEntry mute(String uuid, long untilMs) {
         return VoiceMuteEntry.newBuilder().setMinecraftUuid(uuid).setUntilMs(untilMs).build();
+    }
+
+    private static RealtimeEnvelope chatMutes(long revision, List<String> mutedCommands, String... players) {
+        VoiceMuteRosterEvent.Builder roster = VoiceMuteRosterEvent.newBuilder()
+            .setEpoch("e1").setRevision(revision).setPageCount(1).addAllMutedCommands(mutedCommands);
+        for (String player : players) {
+            roster.addChatEntries(ChatMuteEntry.newBuilder().setMinecraftUuid(player));
+        }
+        return RealtimeEnvelope.newBuilder().setVoiceMuteRoster(roster).build();
+    }
+
+    private List<String> chatMutedOn(RealtimeConnectionState member) {
+        return only(member, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getChatEntriesList().stream()
+            .map(ChatMuteEntry::getMinecraftUuid).toList();
     }
 
     private static VoiceMuteEntry permanentMute(String uuid) {

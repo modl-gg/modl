@@ -27,10 +27,11 @@ class ImportedKeyPlanTest {
         "evidence/a.png, IMAGE/PNG, evidence/a.png, image/png",
         "evidence/a.svg, image/svg+xml, evidence/a.bin, application/octet-stream",
         "evidence/a.html, text/html, evidence/a.bin, application/octet-stream",
+        "evidence/a.lnk, image/png, evidence/a.bin, image/png",
         "evidence/page.png, text/html, evidence/page.png, application/octet-stream",
         "tickets/new/a.png, image/png, tickets/imported/a.png, image/png",
         "mystery/a.png, image/png, mystery/a.png, image/png",
-        "mystery/a.dat, application/x-unknown, mystery/a.dat, application/octet-stream",
+        "mystery/a.dat, application/x-unknown, mystery/a.bin, application/octet-stream",
         "replays/r1.modlreplay, application/octet-stream, replays/r1.modlreplay, application/octet-stream",
         "replays/r2.modlreplay, image/png, replays/r2.modlreplay, application/octet-stream"
     })

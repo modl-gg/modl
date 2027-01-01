@@ -9,8 +9,8 @@ import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
 import gg.modl.backend.player.notification.PlayerNotificationView;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.punishment.data.ResolvedCategory;
@@ -23,6 +23,7 @@ import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +42,7 @@ public class PlayerLoginService {
     private final LoginEnforcement loginEnforcement;
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PlayerPresence playerPresence;
-    private final PlayerNotificationLinks playerNotificationLinks;
+    private final WaitingNotifications waitingNotifications;
     private final WaitingAppealCodes waitingAppealCodes;
 
     public LoginCheckResult check(Server server, MinecraftLogin login) {
@@ -75,7 +76,7 @@ public class PlayerLoginService {
             return new PlayerJoinResult(created, delivered.views(), List.of(), null, null);
         }
         Delivered delivered = startOnArrival(server, login, enforced.player(), views, ResolvedCategory.MUTE);
-        return new PlayerJoinResult(created, delivered.views(), pendingNotifications(playerId, login.playerUuid().toString()), now,
+        return new PlayerJoinResult(created, delivered.views(), waitingNotifications.forDelivery(server, Map.of(playerId, login.playerUuid().toString())), now,
             playerRepository.firstSeenAt(playerId).orElse(null));
     }
 
@@ -108,14 +109,6 @@ public class PlayerLoginService {
         unstarted.forEach(id -> punishmentLifecycleService.acknowledgePunishment(server, login.playerUuid(), id, true));
         Player current = loginEnforcement.standing(player.getId(), login.playerUuid(), login.username());
         return new Delivered(current, deliveredPunishments.of(server, current.getPunishments()));
-    }
-
-    private List<PlayerNotificationView> pendingNotifications(String playerId, String playerUuid) {
-        return playerRepository.findNotifications(List.of(playerId))
-            .getOrDefault(playerId, List.of())
-            .stream()
-            .map(notification -> playerNotificationLinks.forDelivery(notification, playerUuid))
-            .toList();
     }
 
     private record Standing(Player player, boolean mayRefuse, @Nullable Instant firstSeen) {

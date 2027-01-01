@@ -21,7 +21,12 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.replay.service.AttachableReplays;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
+import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.storage.repository.StorageFile;
 import gg.modl.backend.ticket.form.FormIntake;
+import gg.modl.backend.ticket.service.ReplyActions;
+import gg.modl.backend.ticket.settings.DefaultQuickResponses;
+import gg.modl.backend.ticket.settings.QuickResponseSettingsService;
 import gg.modl.backend.ticket.settings.TicketFormSettings.TicketForm;
 import gg.modl.backend.ticket.settings.TicketFormSettingsService;
 import gg.modl.backend.staff.repository.StaffRepository;
@@ -113,6 +118,8 @@ public record TicketHarness(
         SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, hook);
         StorageFileRepository storageFiles = mock(StorageFileRepository.class);
         when(storageFiles.markAttached(any())).thenAnswer(invocation -> invocation.<Collection<String>>getArgument(0).size());
+        when(storageFiles.findByKeys(any())).thenAnswer(invocation -> invocation.<Collection<String>>getArgument(0).stream()
+            .map(key -> new StorageFile(key, null, 1, null, null, NOW)).toList());
         return new TicketHarness(
             database,
             new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(), database.upserts(), database.childRows(),
@@ -219,9 +226,10 @@ public record TicketHarness(
     }
 
     public TicketService ticketService(TicketChangeAuthorizer changeAuthorizer) {
-        return new TicketService(tickets, assembler(), forms, notifications, inserter(), content(), messages(),
+        return new TicketService(tickets, assembler(), links(), forms, notifications, inserter(), content(), messages(),
             uploads(), formIntake(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
             reportCloser(),
+            replyActions(),
             appender(),
             assigneeReplacement(),
             panelInvalidation(),
@@ -237,6 +245,13 @@ public record TicketHarness(
             database.clock());
     }
 
+    public static ReplyActions replyActions() {
+        QuickResponseSettingsService quickResponses = mock(QuickResponseSettingsService.class);
+        when(quickResponses.getQuickResponseSettingsState(any()))
+            .thenReturn(new VersionedSettings<>(DefaultQuickResponses.create(), 1, null));
+        return new ReplyActions(quickResponses);
+    }
+
     public TicketReplyAppender appender() {
         return new TicketReplyAppender(tickets, uploads());
     }
@@ -246,7 +261,7 @@ public record TicketHarness(
     }
 
     public TicketReplyService replyService(TicketChangeAuthorizer changeAuthorizer) {
-        return new TicketReplyService(tickets, notifications, messages(), appender(), uploads(), changeAuthorizer,
+        return new TicketReplyService(tickets, messages(), appender(), uploads(), changeAuthorizer,
             auditor, database.unitOfWork(), database.clock());
     }
 
@@ -279,7 +294,7 @@ public record TicketHarness(
 
     public AppealWorkflowTransitionService transitions() {
         return new AppealWorkflowTransitionService(tickets, punishments, notifications, messages(), appender(),
-            panelInvalidation(), database.unitOfWork(), database.clock());
+            replyActions(), panelInvalidation(), database.unitOfWork(), database.clock());
     }
 
     public static PlayerTicketVisibility visibility() {

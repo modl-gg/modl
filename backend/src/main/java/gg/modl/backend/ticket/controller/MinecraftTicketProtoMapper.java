@@ -189,7 +189,6 @@ public final class MinecraftTicketProtoMapper {
             .setSubject(stringValue(ticket.subject()))
             .setStatus(stringValue(ticket.status()))
             .setCreatedAt(longValue(ticket.createdAt()));
-        setOptionalString(builder::setPublicUrl, ticket.publicUrl());
         return builder.build();
     }
 

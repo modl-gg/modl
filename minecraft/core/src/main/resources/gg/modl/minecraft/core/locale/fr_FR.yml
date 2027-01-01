@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cTa connexion n'a pas pu être vérifiée par rapport aux bannissements de ce serveur. Contacte l'équipe du serveur."
   shortening_needs_pardon: "&cFaire finir une sanction plus tôt nécessite les permissions de modifier sa durée et de la révoquer."
   punishment_ended: "&cCette sanction est déjà terminée. Appliques-en une nouvelle à la place."
+  note_limit: "&cTu as écrit trop de notes et d'avertissements en une minute. Attends un peu, puis réessaie."
 
 pardon:
   success_id: "&aSanction &e#{id}&a révoquée."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lTu as reçu un avertissement de {issuer}.\n&fRaison : &7{reason}"
+  more_waiting: "&7Avertissements plus anciens non affichés: &f{count}"
   success: "&a&f{target}&a averti pour : &7{reason}"
   staff_notification: "&7&o[{issuer} : a averti {target} pour {reason}&7&o]"
   error: "&cÉchec de la création de l'avertissement : {error}"

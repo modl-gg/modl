@@ -30,6 +30,7 @@ class StorageLimitPolicyTest {
     private static final long GIBIBYTE = 1024L * 1024 * 1024;
     private static final String KEY = "modl_instance/evidence/PUN-1/clip.mp4";
     private static final String TEMPORARY_KEY = "modl_instance/tickets/new/clip.mp4";
+    private static final String STAFF = "staff@example.com";
     private static final String CLIENT = "203.0.113.7";
 
     @TempDir
@@ -349,6 +350,45 @@ class StorageLimitPolicyTest {
 
             policy(storage, 0L).reserve(KEY, 2048L, UPLOAD_DEADLINE);
 
+            assertThat(storage.hasReservation(KEY)).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void aStaffAccountHasALimitedNumberOfUnconfirmedFiles(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            StorageLimitPolicy policy = policy(storage, 0L);
+            for (int index = 0; index < StorageLimitPolicy.MAX_UNCONFIRMED_FILES_PER_STAFF; index++) {
+                policy.reserveForStaff(KEY + index, 1L, UPLOAD_DEADLINE, STAFF);
+            }
+
+            assertThatThrownBy(() -> policy.reserveForStaff(KEY, 1L, UPLOAD_DEADLINE, STAFF))
+                .isInstanceOf(StaffUploadLimitExceededException.class);
+            policy.reserveForStaff(KEY + "-other", 1L, UPLOAD_DEADLINE, "other@example.com");
+            policy.reserve(KEY + "-server", 1L, UPLOAD_DEADLINE);
+            assertThat(storage.hasReservation(KEY)).isFalse();
+
+            storage.reservations().claim(KEY + 0);
+            policy.reserveForStaff(KEY, 1L, UPLOAD_DEADLINE, STAFF);
+
+            assertThat(storage.hasReservation(KEY)).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void aStaffAccountHasALimitedNumberOfUnconfirmedBytes(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            StorageLimitPolicy policy = policy(storage, 0L);
+            long largest = MAX_UPLOAD_MB * 1024 * 1024;
+            for (int index = 0; index < StorageLimitPolicy.MAX_UNCONFIRMED_LARGEST_FILES_PER_STAFF; index++) {
+                policy.reserveForStaff(KEY + index, largest, UPLOAD_DEADLINE, STAFF);
+            }
+
+            assertThatThrownBy(() -> policy.reserveForStaff(KEY, 1L, UPLOAD_DEADLINE, STAFF))
+                .isInstanceOf(StaffUploadLimitExceededException.class);
+
+            policy.cancel(KEY + 0);
+            policy.reserveForStaff(KEY, largest, UPLOAD_DEADLINE, STAFF);
             assertThat(storage.hasReservation(KEY)).isTrue();
         }
     }

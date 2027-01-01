@@ -20,6 +20,9 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 6. Sign in with a passkey next time ([Email and Sign-in](Email-and-Sign-in)).
 
 - The invited person opens the link, chooses the display name players see, and clicks Join; with email and password sign-in they also choose a password.
+- Nobody can rename themselves after that. Staff with `admin.staff.manage.members` (Admin and Super Admin by default) change the display name of members ranked below them, and their own, with Edit member in Settings > Staff > Members. The audit log keeps the old and the new name.
+- A display name has 1 to 64 characters: letters of any alphabet, numbers, single spaces, `_`, `-`, and `.`. Links, role names, and names another staff member already has are refused. A single word cannot mix Latin with Cyrillic or Greek letters, but `Иван Smith` is fine. Names from before this rule keep working.
+- Ticket replies and notes belong to the staff account, so they show its current name.
 - An invitation works only while the person who sent it could still send it; after they lose their role, send it again.
 - An account another staff manager assigns gets the in-game permissions, but `/modl panel` works only after the member links it with `/modl link`.
 
@@ -36,8 +39,8 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `admin.settings.modify.content` | Change knowledgebase, homepage cards, public site theme, media | yes | | | |
 | `admin.settings.modify.storage` | Change upload limits, move uploads, retry a move | yes | | | |
 | `admin.staff.manage` | Staff tab (both below) | yes | yes | | |
-| `admin.staff.manage.members` | Invite, remove, and reassign staff | yes | yes | | |
-| `admin.staff.manage.roles` | Create, edit, and delete roles, in the panel and in game | yes | yes | | |
+| `admin.staff.manage.members` | Invite, rename, remove, and reassign staff | yes | yes | | |
+| `admin.staff.manage.roles` | Create, edit, and delete roles, in the panel and in game; the limits for notes and warnings | yes | yes | | |
 | `admin.audit.view` | All three below | yes | yes | | |
 | `admin.audit.view.dashboard` | Dashboard; its recent tickets also need `ticket.view.all`, its recent punishments the player view rule | yes | yes | | |
 | `admin.audit.view.analytics` | Audit page: Overview, Tickets, and Players tabs, and the punishment charts | yes | yes | | |
@@ -55,7 +58,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `player.note` | Notes on player profiles | yes | yes | yes | yes |
 | `player.warn` | `/warn` | yes | yes | yes | yes |
 | `replay.share` | Create and revoke public replay links ([Replays](Replays#share-links)); also needs the player view rule | yes | yes | | |
-| `voice.listen` | Listen to and download voice clips ([Voice Chat](Voice-Chat#listening)); also needs the player view rule | yes | | | |
+| `voice.listen` | Listen to and download voice clips, and see on a ticket whose clips they are and how long ([Voice Chat](Voice-Chat#listening)); also needs the player view rule | yes | | | |
 | `voice.share` | Create and revoke public voice clip links ([Voice Chat](Voice-Chat#sharing)); also needs the player view rule | yes | | | |
 | `ticket.view.all` | View tickets and appeals, without internal notes; the panel's Tickets page and the dashboard's updates on assigned tickets; receive ticket and report alerts in game; open the in-game Reports and Tickets menus, linked tickets, and `/reports` | yes | yes | yes | yes |
 | `ticket.view.all.notes` | View internal staff notes on tickets (granted on its own) | yes | yes | yes | yes |

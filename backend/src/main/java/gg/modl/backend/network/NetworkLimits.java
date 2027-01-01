@@ -49,6 +49,8 @@ public final class NetworkLimits {
     public static final int VOICE_ROSTER_PAGES_PER_SECOND = 32;
     public static final int VOICE_ROSTER_PAGE_SIZE = 512;
     public static final int VOICE_ROSTER_MAX_PAGES = 16;
+    public static final int CHAT_MUTE_PAGE_BYTES = 48 * 1024;
+    public static final int MUTED_COMMANDS = 256;
 
     private NetworkLimits() {
     }

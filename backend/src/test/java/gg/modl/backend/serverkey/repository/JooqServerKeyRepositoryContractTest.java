@@ -21,7 +21,7 @@ class JooqServerKeyRepositoryContractTest {
     Path dataDirectory;
 
     @SqlContractTest
-    void aKeyIsFoundByHashAndIdAndListedInCreationOrder(DialectTarget target) {
+    void aKeyIsFoundByIdAndListedInCreationOrder(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqServerKeyRepository repository = repository(database);
             ServerKey lobby = key("k2", "Lobby", "a", NOW.plusSeconds(1));
@@ -30,7 +30,7 @@ class JooqServerKeyRepositoryContractTest {
             assertThat(database.unitOfWork().write(() -> repository.insertIfAbsent(lobby))).isTrue();
             assertThat(database.unitOfWork().write(() -> repository.insertIfAbsent(proxy))).isTrue();
 
-            assertThat(repository.findByKeyHash(lobby.keyHash())).contains(lobby);
+            assertThat(repository.findById("k2")).contains(lobby);
             assertThat(repository.findById("k1")).contains(proxy);
             assertThat(repository.findAll()).extracting(ServerKey::id).containsExactly("k1", "k2");
             assertThat(repository.count()).isEqualTo(2);
@@ -63,7 +63,7 @@ class JooqServerKeyRepositoryContractTest {
 
             assertThat(database.unitOfWork().write(() -> repository.delete("k1"))).isTrue();
             assertThat(database.unitOfWork().write(() -> repository.delete("k1"))).isFalse();
-            assertThat(repository.findByKeyHash(hash("a"))).isEmpty();
+            assertThat(repository.findById("k1")).isEmpty();
             assertThat(repository.findAll()).extracting(ServerKey::id).containsExactly("k2");
         }
     }
@@ -90,7 +90,7 @@ class JooqServerKeyRepositoryContractTest {
 
             assertThatThrownBy(() -> database.unitOfWork().write(() -> repository.insertIfAbsent(key("k1", "x".repeat(65), "a", NOW))))
                 .isInstanceOf(ValueTooLongException.class);
-            assertThat(repository.findByKeyHash("f".repeat(65))).isEmpty();
+            assertThat(repository.findById("f".repeat(65))).isEmpty();
             assertThat(repository.existsByName("x".repeat(65))).isFalse();
         }
     }

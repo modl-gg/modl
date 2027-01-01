@@ -41,6 +41,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `chat_management.clear_lines` | `100` | Blank lines sent by `/chat clear`, at most 500. |
 | `realtime.enabled` | `true` | Live push from the panel. Off falls back to a sync once a minute, so bans and mutes reach online players up to a minute late. |
 | `staff_mode.vanish_on_enable` | `true` | Vanish on entering staff mode. |
+| `staff_mode.hide_vanished_deaths` | `true` | No death message when the victim or the killer is vanished, including arrows and pets of a vanished player. On a network, set it on the proxy; it applies on every server. |
 | `panel_login.allow_offline_mode` | `false` | Allow `/modl panel` on servers that do not verify accounts. Only if players are authenticated another way. |
 | `proxy.packet_interception` | `auto` | Proxies: `auto`, `enabled`, `disabled`. Needs PacketEvents on the proxy. `auto` turns off next to plugins that rewrite packets, such as LimboAPI. Another value prints a warning and counts as `auto`; `on` and `off` work too. |
 | `update_checker.enabled` | `true` | One update notice at start; `false` also stops a built-in panel's checks and turns `update_checker.install` off. |
@@ -61,7 +62,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `punishment_type_items_by_ordinal` | | Item per punishment type in menus. Entries you remove stay removed; write `{}` for none. |
 | `debug` | `false` | Verbose logs. |
 
-`/modl reload` (or Reload modl in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `command_sources`, `muted_commands`, `live_moderation`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
+`/modl reload` (or Reload modl in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `command_sources`, `muted_commands`, `live_moderation`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `staff_mode.hide_vanished_deaths`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
 
 ## punish_gui.yml
 

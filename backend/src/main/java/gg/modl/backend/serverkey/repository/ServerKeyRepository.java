@@ -8,8 +8,6 @@ import java.util.Optional;
 public interface ServerKeyRepository {
     boolean insertIfAbsent(ServerKey key);
 
-    Optional<ServerKey> findByKeyHash(String keyHash);
-
     Optional<ServerKey> findById(String id);
 
     boolean existsByName(String name);

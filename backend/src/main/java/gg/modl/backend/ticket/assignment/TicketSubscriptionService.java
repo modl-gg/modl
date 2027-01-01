@@ -2,6 +2,7 @@ package gg.modl.backend.ticket.assignment;
 
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.repository.TicketSubscription;
 import gg.modl.backend.staff.service.OwnerStaffRecords;
@@ -98,6 +99,9 @@ public class TicketSubscriptionService {
     }
 
     public void markTicketAsRead(Server server, String ticketId, String staffEmail) {
+        if (!unitOfWork.read(() -> hasUnread(ticketId, staffEmail))) {
+            return;
+        }
         unitOfWork.write(() -> {
             findTicketId(ticketId).ifPresent(id -> ownerStaffRecords.findOrCreate(server, staffEmail).ifPresent(subscriber -> {
                 Instant now = clock.instant();
@@ -105,6 +109,13 @@ public class TicketSubscriptionService {
                 staffRepository.markSubscriptionRead(subscriber.getEmail(), id, now);
             }));
         });
+    }
+
+    private boolean hasUnread(String ticketId, String staffEmail) {
+        return ticketRepository.findSummaries(List.of(ticketId)).stream()
+            .anyMatch(ticket -> staffRepository.findLastRead(staffEmail, ticket.getId())
+                .map(lastRead -> !ticketRepository.findReplyStamps(List.of(ticket.getId()), lastRead).isEmpty())
+                .orElse(true));
     }
 
     public void ensureSubscription(Server server, String ticketId, String staffEmail) {
@@ -120,6 +131,7 @@ public class TicketSubscriptionService {
 
     public List<SubscriptionUpdateResponse> getAssignedTicketUpdates(Server server, String staffEmail, int limit) {
         int safeLimit = clampLimit(limit);
+        String staffId = staffRepository.findByEmail(staffEmail).map(Staff::getId).orElse(null);
         String staffIdentifier = assigneeNames.of(server, staffEmail).orElse(null);
         if (staffIdentifier == null) {
             return List.of();
@@ -132,8 +144,9 @@ public class TicketSubscriptionService {
         Instant windowStart = clock.instant().minus(ASSIGNED_NO_CURSOR_WINDOW);
         Map<String, Instant> unreadAfter = new LinkedHashMap<>();
         tickets.forEach(ticket -> unreadAfter.put(ticket.getId(), lastSeen.getOrDefault(ticket.getId(), windowStart)));
-        Predicate<ReplyStamp> notOwnReply = reply -> !reply.staff()
-            || !staffIdentifier.equals(TicketAssigneeUtil.normalizeSingle(reply.authorName()));
+        Predicate<ReplyStamp> notOwnReply = reply -> !reply.staff() || (reply.authorId() != null
+            ? !reply.authorId().equals(staffId)
+            : !staffIdentifier.equals(TicketAssigneeUtil.normalizeSingle(reply.authorName())));
         return unreadUpdates(tickets, unreadAfter, notOwnReply, safeLimit);
     }
 

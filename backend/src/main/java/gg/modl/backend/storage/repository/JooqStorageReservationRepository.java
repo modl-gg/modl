@@ -53,6 +53,14 @@ public class JooqStorageReservationRepository implements StorageReservationRepos
     }
 
     @Override
+    public List<StorageReservation> findAll(Collection<String> keys) {
+        List<String> storable = StorageKeyQueries.storableKeys(STORAGE_RESERVATIONS.STORAGE_KEY, keys);
+        return InClauseChunks.<String, StorageReservation>collect(storable, chunk -> dsl.selectFrom(STORAGE_RESERVATIONS)
+            .where(STORAGE_RESERVATIONS.STORAGE_KEY.in(chunk))
+            .fetch(JooqStorageReservationRepository::toReservation));
+    }
+
+    @Override
     public Optional<StorageReservation> claim(String key) {
         if (!StorageKeyQueries.canBeStored(STORAGE_RESERVATIONS.STORAGE_KEY, key)) {
             return Optional.empty();

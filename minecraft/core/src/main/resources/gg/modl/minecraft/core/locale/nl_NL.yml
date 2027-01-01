@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cJe login kon niet worden gecontroleerd tegen de bans van deze server. Neem contact op met het serverteam."
   shortening_needs_pardon: "&cEen straf eerder laten eindigen vereist de rechten om de duur te wijzigen en om kwijt te schelden."
   punishment_ended: "&cDeze straf is al afgelopen. Leg in plaats daarvan een nieuwe op."
+  note_limit: "&cJe hebt te veel notities en waarschuwingen in één minuut geschreven. Wacht even en probeer het dan opnieuw."
 
 pardon:
   success_id: "&aStraf &e#{id}&a kwijtgescholden."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lJe hebt een waarschuwing ontvangen van {issuer}.\n&fReden: &7{reason}"
+  more_waiting: "&7Oudere waarschuwingen die niet worden getoond: &f{count}"
   success: "&a&f{target}&a gewaarschuwd voor: &7{reason}"
   staff_notification: "&7&o[{issuer}: {target} gewaarschuwd voor {reason}&7&o]"
   error: "&cWaarschuwing aanmaken mislukt: {error}"

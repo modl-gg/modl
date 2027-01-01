@@ -63,13 +63,10 @@ public class ObjectStorageController {
     }
 
     @GetMapping("/{*key}")
-    public ResponseEntity<Resource> view(@PathVariable String key) {
-        return respond(delivery.view(StorageKeyUtils.stripLeadingSlash(key)), false);
-    }
-
-    @GetMapping(value = "/{*key}", params = "download=true")
-    public ResponseEntity<Resource> download(@PathVariable String key) {
-        return respond(delivery.download(StorageKeyUtils.stripLeadingSlash(key)), true);
+    public ResponseEntity<Resource> read(@PathVariable String key, @RequestParam(defaultValue = "false") String download) {
+        String objectKey = StorageKeyUtils.stripLeadingSlash(key);
+        boolean asDownload = Boolean.parseBoolean(download);
+        return respond(asDownload ? delivery.download(objectKey) : delivery.view(objectKey), asDownload);
     }
 
     private static ResponseEntity<Resource> respond(ServedObject served, boolean download) {

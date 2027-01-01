@@ -73,6 +73,7 @@ public class SyncResponse {
         private final PlayerNotificationType type;
         private final @Nullable String targetPlayerUuid;
         private final @Nullable WarningNotice warning;
+        private final @Nullable Integer moreWarnings;
         private final @Nullable TicketNotice ticket;
         private final @Nullable Long timestamp;
     }

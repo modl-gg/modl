@@ -11,6 +11,7 @@ import gg.modl.backend.ai.settings.ReportTranscriptionMode;
 import gg.modl.backend.ai.settings.VoiceReportReadiness;
 import gg.modl.backend.appeal.settings.AppealSettings;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.player.settings.StaffNoteSettings;
 import gg.modl.backend.punishment.enforcement.OffenderThresholdSettings;
 import gg.modl.backend.punishment.type.AppealForm;
 import gg.modl.backend.punishment.type.AppealFormField;
@@ -44,6 +45,7 @@ import gg.modl.proto.modl.v1.PanelPunishmentTypesResponse;
 import gg.modl.proto.modl.v1.PunishmentDefaultSettingsEnvelope;
 import gg.modl.proto.modl.v1.QuickResponseSettingsEnvelope;
 import gg.modl.proto.modl.v1.ReplayRetentionSettingsEnvelope;
+import gg.modl.proto.modl.v1.StaffNoteSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketLabelSettingsEnvelope;
 import gg.modl.proto.modl.v1.WebhookTestResponse;
@@ -98,6 +100,15 @@ final class PanelSettingsProtoMapper {
             .setData(gg.modl.proto.modl.v1.AppealSettings.newBuilder()
                 .setCodeRequired(settings.data().isCodeRequired())
                 .setAppealsPerPunishment(settings.data().getAppealsPerPunishment()))
+            .setMeta(toSettingsMeta(settings))
+            .build();
+    }
+
+    static StaffNoteSettingsEnvelope toStaffNoteSettingsEnvelope(VersionedSettings<StaffNoteSettings> settings) {
+        return StaffNoteSettingsEnvelope.newBuilder()
+            .setData(gg.modl.proto.modl.v1.StaffNoteSettings.newBuilder()
+                .setNotesPerMinute(settings.data().getNotesPerMinute())
+                .setWarningsOnJoin(settings.data().getWarningsOnJoin()))
             .setMeta(toSettingsMeta(settings))
             .build();
     }

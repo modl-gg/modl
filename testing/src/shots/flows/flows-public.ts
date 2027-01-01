@@ -186,6 +186,20 @@ export const APPEAL_CODE_STEP: Flow = {
   },
 };
 
+export const WEB_TICKET_NAME: Flow = {
+  name: "a web ticket takes only a name written like a Minecraft name",
+  async run(context) {
+    const visitor = await context.page(false);
+    await context.open(visitor, "/submit-ticket/support");
+    const name = visitor.locator("#displayName");
+    const refusal = visitor.getByText(context.t("submitTicket.nameInvalid"), { exact: true });
+    await name.fill("Admin on latest");
+    await visible(refusal);
+    await name.fill("PixelPanda_2");
+    await refusal.waitFor({ state: "detached" });
+  },
+};
+
 export const PUBLIC_TICKET_RECOVERS: Flow = {
   name: "a public ticket keeps the typed reply through failed requests",
   async run(context) {

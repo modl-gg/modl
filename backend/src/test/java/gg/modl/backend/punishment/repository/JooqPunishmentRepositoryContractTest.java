@@ -264,6 +264,32 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aPlayersPunishmentsArePagedNewestFirstEvenWhenManyShareOneMoment(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("steve");
+            String other = store.addPlayer("alex");
+            store.issue(other, draft("FOREIGN0", BAN, null, NOW, null), ResolvedCategory.BAN);
+            for (int index = 0; index < 5; index++) {
+                Punishment punishment = draft("PAGED00" + index, BAN, null, NOW, null);
+                punishment.setIssued(NOW.plusSeconds(index / 3));
+                store.issue(player, punishment, ResolvedCategory.BAN);
+            }
+
+            List<String> seen = new ArrayList<>();
+            List<Punishment> page = store.punishments().findNewestByPlayer(player, new PunishmentListCursor(Long.MAX_VALUE, ""), 2);
+            while (!page.isEmpty()) {
+                seen.addAll(idsOf(page));
+                Punishment last = page.getLast();
+                page = store.punishments().findNewestByPlayer(player,
+                    new PunishmentListCursor(last.getIssued().toEpochMilli(), last.getId()), 2);
+            }
+
+            assertThat(seen).containsExactly("PAGED004", "PAGED003", "PAGED002", "PAGED001", "PAGED000");
+        }
+    }
+
+    @SqlContractTest
     void aTakenIdIsLeftAloneAndAFreshOneIsGenerated(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);

@@ -14,6 +14,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.CreateTicketResponse;
@@ -31,7 +32,8 @@ public final class PublicTicketProtoMapper {
     private PublicTicketProtoMapper() {
     }
 
-    static CreateTicketResponse toCreateTicketResponse(TicketResponse ticket, String message) {
+    static CreateTicketResponse toCreateTicketResponse(OpenedTicket opened, String message) {
+        TicketResponse ticket = opened.ticket();
         CreateTicketResponse.Builder builder = CreateTicketResponse.newBuilder()
             .setSuccess(true)
             .setTicketId(stringValue(ticket.id()))
@@ -42,7 +44,7 @@ public final class PublicTicketProtoMapper {
                 .setSubject(stringValue(ticket.subject()))
                 .setStatus(stringValue(ticket.status()))
                 .setCreated(ticket.date() != null ? ticket.date().truncatedTo(ChronoUnit.MILLIS).toString() : ""));
-        setOptionalString(builder::setPublicUrl, ticket.publicUrl());
+        setOptionalString(builder::setPublicUrl, opened.publicUrl());
         return builder.build();
     }
 

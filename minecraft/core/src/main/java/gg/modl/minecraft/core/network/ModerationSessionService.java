@@ -24,6 +24,7 @@ public final class ModerationSessionService {
     private final Map<UUID, StaffSessionState> sessions = new LinkedHashMap<>();
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private long revision;
+    private boolean vanishedDeathsHidden = true;
 
     public ModerationSessionService() {
         this(System::currentTimeMillis, randomEpoch());
@@ -138,6 +139,16 @@ public final class ModerationSessionService {
         return announce(change);
     }
 
+    public void hideVanishedDeaths(boolean hidden) {
+        ModerationChange change;
+        synchronized (lock) {
+            if (vanishedDeathsHidden == hidden) return;
+            vanishedDeathsHidden = hidden;
+            change = bumpLocked();
+        }
+        announce(change);
+    }
+
     public LeftNetworkOutcome playerLeftNetwork(UUID player) {
         LeftNetworkOutcome outcome;
         synchronized (lock) {
@@ -191,7 +202,7 @@ public final class ModerationSessionService {
 
     public ModerationSnapshot snapshot() {
         synchronized (lock) {
-            return new ModerationSnapshot(epoch, revision, new ModerationState(frozen, sessions));
+            return new ModerationSnapshot(epoch, revision, new ModerationState(frozen, sessions, vanishedDeathsHidden));
         }
     }
 

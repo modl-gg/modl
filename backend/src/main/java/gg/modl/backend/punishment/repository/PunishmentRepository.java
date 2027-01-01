@@ -27,6 +27,8 @@ public interface PunishmentRepository {
 
     List<Punishment> findByPlayer(String playerId);
 
+    List<Punishment> findNewestByPlayer(String playerId, PunishmentListCursor after, int limit);
+
     List<Punishment> findEnforcementRelevant(String playerId, Instant now);
 
     Map<String, List<Punishment>> findSyncRelevant(Collection<String> playerIds, Instant lastSync, Instant now);

@@ -6,29 +6,20 @@ import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.UploadFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class MediaValidationService {
-    private static final Set<String> DANGEROUS_EXTENSIONS = Set.of(
-        ".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".pif",
-        ".js", ".vbs", ".wsf", ".jar", ".sh", ".ps1", ".php",
-        ".asp", ".aspx", ".jsp", ".cgi", ".pl", ".py", ".rb",
-        ".html", ".htm", ".svg", ".xhtml"
-    );
-
     private final StorageLimitPolicy storageLimitPolicy;
 
     public Optional<String> rejectionOf(String fileName, String contentType, long fileSize, String uploadType,
@@ -39,17 +30,17 @@ public class MediaValidationService {
         if (contentType == null || contentType.isBlank()) {
             return Optional.of("Content type is required");
         }
-        Optional<String> dangerous = dangerousExtension(fileName);
-        if (dangerous.isPresent()) {
-            log.warn("Blocked a presign request for a file ending in {}", dangerous.get());
-            return Optional.of("File type not allowed");
-        }
         Optional<MediaCategory> category = MediaCategory.fromUploadType(uploadType);
         if (category.isEmpty()) {
             return Optional.of("Invalid upload type");
         }
-        if (!category.get().allows(contentType)) {
-            return Optional.of("File type not allowed for " + uploadType + ". Allowed: " + category.get().contentTypes());
+        Optional<UploadFormat> format = UploadFormat.ofFileName(StorageKeyUtils.storedFileName(fileName))
+            .filter(category.get()::allows);
+        if (format.isEmpty()) {
+            return Optional.of("File type not allowed for " + uploadType + ". Allowed: " + endings(category.get()));
+        }
+        if (!format.get().contentType().equals(contentType)) {
+            return Optional.of("The content type of this file must be " + format.get().contentType());
         }
         long maxSize = anonymous
             ? storageLimitPolicy.maxPublicUploadBytes(category.get())
@@ -63,13 +54,13 @@ public class MediaValidationService {
         return Optional.empty();
     }
 
-    public static Optional<String> dangerousExtension(String fileName) {
-        String lowerName = fileName.toLowerCase(Locale.ROOT);
-        return DANGEROUS_EXTENSIONS.stream().filter(lowerName::endsWith).findFirst();
+    private static String endings(MediaCategory category) {
+        return category.formats().stream().flatMap(format -> format.endings().stream()).map(ending -> "." + ending)
+            .collect(Collectors.joining(", "));
     }
 
-    public Map<String, List<String>> supportedTypes() {
-        return perCategory(MediaCategory::contentTypes);
+    public Map<String, List<UploadFormat>> supportedFormats() {
+        return perCategory(MediaCategory::formats);
     }
 
     public long maxUploadBytes(MediaCategory category) {

@@ -167,11 +167,13 @@ await test('spaces do not answer a required text and an answer keeps its own spa
   const schemas = appealFieldSchemas(form, values({}), messages);
 
   assert.equal(errorOf(schemas['name'], '   '), 'required:Name');
+  assert.equal(errorOf(schemas['name'], '\u200b\u2800'), 'required:Name');
   assert.equal(schemas['name']?.safeParse(' a ').data, ' a ');
   assert.equal(errorOf(schemas['story'], `short${' '.repeat(20)}`), 'tooShort:Story:10');
 
   const fallback = appealFieldSchemas({ fields: [], sections: [] }, values({}), messages);
   assert.equal(errorOf(fallback[FALLBACK_REASON_FIELD_ID], ' '.repeat(40)), 'explanationTooShort:20');
+  assert.equal(errorOf(fallback[FALLBACK_REASON_FIELD_ID], '\u200b'.repeat(40)), 'explanationTooShort:20');
 });
 
 await test('the fallback reason asks for a detailed explanation through the supplied message', () => {

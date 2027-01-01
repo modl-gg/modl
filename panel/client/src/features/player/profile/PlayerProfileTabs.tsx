@@ -95,6 +95,7 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
         <PunishmentHistoryTab
           playerId={playerId}
           history={profile.history}
+          later={state.laterPunishments}
           tickets={state.tickets}
           ticketsLoad={state.ticketsLoad}
           now={state.now}
@@ -103,7 +104,7 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
         />
       </ProfileTabContent>
       <ProfileTabContent value="notes" keepMounted>
-        <PlayerNotesTab playerId={playerId} notes={profile.notes} />
+        <PlayerNotesTab playerId={playerId} notes={profile.notes} later={state.laterNotes} />
       </ProfileTabContent>
       {access.tickets && (
         <ProfileTabContent value="tickets" keepMounted>

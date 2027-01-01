@@ -59,6 +59,7 @@ public class RealtimeConnectionLimitHandshakeInterceptor implements HandshakeInt
         }
 
         RealtimeUnauthenticatedSlot slot = new RealtimeUnauthenticatedSlot(clientIp);
+        connectionLimiter.expectToOpen(slot);
         attributes.put(RealtimeSessionAttributes.UNAUTHENTICATED_SLOT, slot);
         stashOnRequest(request, slot);
         return true;

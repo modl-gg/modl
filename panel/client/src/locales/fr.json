@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "Nom affiché",
     "profileRejected": {
-      "displayNameInvalid": "Un nom d'affichage ne peut pas contenir de caractères de contrôle ou invisibles.",
+      "displayNameInvalid": "N'utilisez que des lettres, des chiffres, des espaces simples et _ - . dans le nom. Les liens et les mots qui mélangent des lettres latines avec des lettres cyrilliques ou grecques ne sont pas autorisés.",
       "displayNameTaken": "Un autre membre du staff utilise déjà ce nom d'affichage.",
       "displayNameReserved": "Ce nom d'affichage est réservé. Choisissez-en un autre.",
       "languageUnsupported": "Cette langue n'est pas prise en charge.",
@@ -426,7 +426,9 @@
       "deleteRole": "Supprimer le rôle",
       "searchPermissions": "Rechercher des permissions",
       "turnAllOn": "Tout activer",
-      "turnAllOff": "Tout désactiver"
+      "turnAllOff": "Tout désactiver",
+      "notesPerMinute": "Notes et avertissements par minute pour chaque membre du staff",
+      "warningsOnJoin": "Avertissements en attente affichés quand un joueur se connecte"
     },
     "staff": {
       "invite": "Inviter du staff",
@@ -482,7 +484,8 @@
         "copyFailed": "Impossible de copier le lien. Sélectionnez-le et copiez-le manuellement.",
         "resetFactor": "Réinitialiser l'authentification à deux facteurs",
         "resetFactorDesc": "Supprime l'application d'authentification, les codes de récupération et les passkeys de cette personne et la déconnecte. Si son mot de passe risque d'être connu, réinitialisez-le aussi."
-      }
+      },
+      "renameFailed": "Impossible de modifier le nom."
     },
     "tickets": {
       "descriptionOptional": "Description (facultatif)",
@@ -932,7 +935,6 @@
       "lastUsed": "Dernière utilisation",
       "modlVersion": "Version de modl"
     },
-    "displayNamePlaceholder": "Saisissez un nom d'affichage",
     "emailCodePlaceholder": "Saisissez le code",
     "verifyEmailCode": "Vérifier",
     "punishmentTypeDialog": {
@@ -1878,11 +1880,6 @@
   },
   "ticket": {
     "backToTickets": "Retour aux tickets",
-    "shareLink": "Partager le lien",
-    "shareLinkDesc": "Toute personne disposant de ce lien peut lire le ticket et y répondre. Envoyez-le uniquement au joueur qui a ouvert le ticket.",
-    "publicLinkLabel": "Lien du joueur",
-    "copyLink": "Copier le lien",
-    "copyLinkFailed": "Impossible de copier le lien.",
     "aiApplied": "La sanction suggérée par l'IA a été appliquée.",
     "aiApplyFailed": "Impossible d'appliquer la suggestion de l'IA.",
     "aiConfirmFailed": "Impossible de confirmer la sanction automatique.",
@@ -2230,6 +2227,7 @@
     "uploadMissing": "Le fichier n'est pas arrivé ou son lien de téléversement a expiré. Téléversez-le à nouveau.",
     "temporaryUploadLimit": "Trop de fichiers ont été téléversés récemment. Réessayez dans quelques heures.",
     "recordUploadLimit": "Ce ticket ou cet appel ne peut plus recevoir de fichiers.",
+    "staffUploadLimit": "Vous avez trop d’envois non terminés. Réessayez dans une heure.",
     "storageFull": "Le serveur n'a plus d'espace pour les fichiers.",
     "evidenceLimit": "Ce lien de téléversement a atteint sa limite. Demandez un nouveau lien.",
     "alreadySubmitted": "Ce ticket a déjà été soumis.",
@@ -2241,7 +2239,9 @@
     "invitePending": "Une invitation pour cette adresse est déjà en attente.",
     "inviteNoneSent": "Aucune invitation n'a été envoyée.",
     "formChanged": "Ce formulaire a changé. Vérifiez \"{{label}}\" et envoyez-le à nouveau.",
-    "visitorStorageFull": "Impossible de joindre des fichiers pour le moment, car l'espace prévu est plein. Vous pouvez quand même envoyer votre message sans fichiers."
+    "visitorStorageFull": "Impossible de joindre des fichiers pour le moment, car l'espace prévu est plein. Vous pouvez quand même envoyer votre message sans fichiers.",
+    "staffTextFull": "Ce ticket n'a plus de place pour d'autres réponses ou notes du staff.",
+    "staffNoteLimit": "Vous avez écrit trop de notes et d'avertissements en une minute. Attendez un peu, puis réessayez."
   },
   "search": {
     "searchPlayers": "Rechercher des joueurs...",
@@ -3243,7 +3243,8 @@
     "staffApplicationSubject": "Candidature staff de {{name}}",
     "defaultApplicantName": "Utilisateur",
     "emailOptionalDesc": "Indiquez éventuellement votre e-mail pour recevoir des notifications.",
-    "selectField": "Sélectionnez {{label}}"
+    "selectField": "Sélectionnez {{label}}",
+    "nameInvalid": "Utilisez 1 à 16 lettres (A-Z), chiffres ou tirets bas."
   },
   "pageTitles": {
     "dashboard": "Tableau de bord",
@@ -3296,17 +3297,14 @@
   },
   "ticketClaim": {
     "runCommand": "Exécutez cette commande en jeu pour le lier à votre compte Minecraft :",
-    "staffTitle": "Compte non lié",
     "copyCommand": "Copier la commande",
     "copyFailed": "Impossible de copier la commande.",
-    "openFromLink": "Ouvrez ce ticket depuis son lien pour voir la commande qui le lie à votre compte Minecraft.",
-    "staffCommandIntro": "Le joueur peut le lier en exécutant cette commande en jeu :"
+    "openFromLink": "Ouvrez ce ticket depuis son lien pour voir la commande qui le lie à votre compte Minecraft."
   },
   "ui": {
     "dismiss": "Ignorer"
   },
   "markdown": {
-    "unknownTime": "Heure inconnue",
     "enterContent": "Saisissez le contenu...",
     "editorLabel": "Éditeur de contenu Markdown",
     "helpExample": "**Texte en gras** et *texte en italique*\n\n`code en ligne` et blocs de code :\n```\nconsole.log(\"Hello World\");\n```\n\n> Ceci est une citation\n> Elle peut tenir sur plusieurs lignes\n\n- Les listes à puces\n- sont prises en charge\n- avec plusieurs éléments\n\n1. Les listes numérotées\n2. sont aussi prises en charge\n3. et numérotées automatiquement\n\nLes [liens](https://example.com) fonctionnent aussi.\n\n---\n\nLes lignes horizontales séparent le contenu.",

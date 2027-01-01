@@ -87,7 +87,7 @@ public class StaffModeHandler implements Listener {
         HandlerList.unregisterAll(this);
         HandlerList.unregisterAll(silentContainerGuard);
         HandlerList.unregisterAll(restrictedPlayerGuard);
-        core.shutdown();
+        core.shutdown(ServerStop.isKnownFor(plugin.getServer()));
     }
 
     public StaffModeCore getCore() {
@@ -204,6 +204,14 @@ public class StaffModeHandler implements Listener {
         event.setDroppedExp(0);
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void silenceVanishedDeath(PlayerDeathEvent event) {
+        Player victim = event.getEntity();
+        if (core.hidesDeathMessage(victim.getUniqueId(), DeathInvolvement.killersOf(victim), DeathMessageNames.of(event))) {
+            event.setDeathMessage(null);
+        }
+    }
+
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
         core.handlePlayerRespawn(event.getPlayer().getUniqueId());
@@ -247,7 +255,7 @@ public class StaffModeHandler implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
-        if (core.isVanished(uuid)) event.setQuitMessage(null);
+        if (core.isUnseen(uuid)) event.setQuitMessage(null);
         core.handlePlayerQuit(uuid);
     }
 

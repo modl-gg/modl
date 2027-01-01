@@ -92,7 +92,7 @@ View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<
 
 `/pardon` ends every active or not-yet-started punishment of the player; `/unban` and `/unmute` only bans or mutes. An 8-character uppercase punishment id targets that punishment.
 
-`/warn <player> <reason>` adds a warning to the player's notes and shows it to the player once: at once when they are online, else when they next join (kept for the undelivered notification period, 90 days by default, Settings > System > Storage > Retention).
+`/warn <player> <reason>` adds a warning to the player's notes and shows it to the player once: at once when they are online, else when they next join (kept for the undelivered notification period, 90 days by default, Settings > System > Storage > Retention). A player who joins sees their newest 5 waiting warnings and how many older ones there are. Each staff member can write 20 notes and warnings a minute, in the game and the panel together; the console has no limit. Change both numbers under Advanced in Settings > Staff > Roles.
 
 `/freeze <player>` freezes an online player or unfreezes a frozen one. A frozen player cannot move, run commands, hurt players or mobs (arrows and other projectiles included), or chat with anyone but staff. A freeze stays when the player disconnects (staff see `<player> logged out while frozen.`) and applies again when they join, until staff unfreeze them, also while they are offline. Freezes are kept in the memory of the server that runs the core (the proxy on a network), so restarting it releases every freeze; servers behind a proxy release them within about 2 minutes after the proxy is back. At most 4,096 players are frozen at once.
 
@@ -100,7 +100,7 @@ View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<
 
 Staff chat mode and `/interceptnetworkchat` last for one session: they start off every time you join (moving between servers of a network keeps them), so leaving the network, or a restart of the server that runs the core (the proxy on a network), turns both off. After a rejoin, switch staff chat mode on again before chatting.
 
-Vanished staff are hidden from players outside staff mode, with no join or leave message, also when they move to another server of the network. Advancements of vanished staff and staff in staff mode are not announced on Paper, Folia, Fabric, NeoForge, and Forge. In staff mode, a container a vanished staff member opens and a target's inventory open as read-only copies: items cannot be taken out or put in.
+Vanished staff are hidden from players outside staff mode, with no join or leave message, also when they move to another server of the network. Advancements of vanished staff and staff in staff mode are not announced on Paper, Folia, Fabric, NeoForge, and Forge. Death messages are hidden when the victim or the killer is vanished (`staff_mode.hide_vanished_deaths` in `config.yml`). Minecraft's own `/msg`, and name completion for `/tell` on 1.8, still find vanished players. In staff mode, a container a vanished staff member opens and a target's inventory open as read-only copies: items cannot be taken out or put in.
 
 ## Console only
 

@@ -235,6 +235,7 @@ message ModerationStateEvent {
     json_name = "pageCount",
     (buf.validate.field).uint32.lte = 16
   ];
+  bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];
 }
 
 message FrozenPlayer {

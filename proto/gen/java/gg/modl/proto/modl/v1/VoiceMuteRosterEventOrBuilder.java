@@ -75,4 +75,53 @@ public interface VoiceMuteRosterEventOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceMuteEntryOrBuilder getEntriesOrBuilder(
       int index);
+
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.ChatMuteEntry> 
+      getChatEntriesList();
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ChatMuteEntry getChatEntries(int index);
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  int getChatEntriesCount();
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder> 
+      getChatEntriesOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.ChatMuteEntry chat_entries = 8 [json_name = "chatEntries", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ChatMuteEntryOrBuilder getChatEntriesOrBuilder(
+      int index);
+
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the mutedCommands.
+   */
+  java.util.List<java.lang.String>
+      getMutedCommandsList();
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @return The count of mutedCommands.
+   */
+  int getMutedCommandsCount();
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The mutedCommands at the given index.
+   */
+  java.lang.String getMutedCommands(int index);
+  /**
+   * <code>repeated string muted_commands = 9 [json_name = "mutedCommands", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the mutedCommands at the given index.
+   */
+  com.google.protobuf.ByteString
+      getMutedCommandsBytes(int index);
 }

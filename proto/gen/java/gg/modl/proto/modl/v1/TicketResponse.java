@@ -47,7 +47,6 @@ private static final long serialVersionUID = 0L;
     replayUrl_ = "";
     assignedTo_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-    publicUrl_ = "";
     media_ = java.util.Collections.emptyList();
   }
 
@@ -857,45 +856,6 @@ private static final long serialVersionUID = 0L;
     return assignedTo_.getByteString(index);
   }
 
-  public static final int PUBLIC_URL_FIELD_NUMBER = 25;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object publicUrl_ = "";
-  /**
-   * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-   * @return The publicUrl.
-   */
-  @java.lang.Override
-  public java.lang.String getPublicUrl() {
-    java.lang.Object ref = publicUrl_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      publicUrl_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-   * @return The bytes for publicUrl.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPublicUrlBytes() {
-    java.lang.Object ref = publicUrl_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      publicUrl_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int MEDIA_FIELD_NUMBER = 26;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.TicketMedia> media_;
@@ -1045,9 +1005,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < assignedTo_.size(); i++) {
       com.google.protobuf.GeneratedMessage.writeString(output, 24, assignedTo_.getRaw(i));
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicUrl_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 25, publicUrl_);
-    }
     for (int i = 0; i < media_.size(); i++) {
       output.writeMessage(26, media_.get(i));
     }
@@ -1168,9 +1125,6 @@ private static final long serialVersionUID = 0L;
       size += dataSize;
       size += 2 * getAssignedToList().size();
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicUrl_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(25, publicUrl_);
-    }
 
         {
           final int count = media_.size();
@@ -1269,8 +1223,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getReplayUrl())) return false;
     if (!getAssignedToList()
         .equals(other.getAssignedToList())) return false;
-    if (!getPublicUrl()
-        .equals(other.getPublicUrl())) return false;
     if (!getMediaList()
         .equals(other.getMediaList())) return false;
     if (getAutomod()
@@ -1356,8 +1308,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + ASSIGNED_TO_FIELD_NUMBER;
       hash = (53 * hash) + getAssignedToList().hashCode();
     }
-    hash = (37 * hash) + PUBLIC_URL_FIELD_NUMBER;
-    hash = (53 * hash) + getPublicUrl().hashCode();
     if (getMediaCount() > 0) {
       hash = (37 * hash) + MEDIA_FIELD_NUMBER;
       hash = (53 * hash) + getMediaList().hashCode();
@@ -1567,14 +1517,13 @@ private static final long serialVersionUID = 0L;
       replayUrl_ = "";
       assignedTo_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
-      publicUrl_ = "";
       if (mediaBuilder_ == null) {
         media_ = java.util.Collections.emptyList();
       } else {
         media_ = null;
         mediaBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x02000000);
+      bitField0_ = (bitField0_ & ~0x01000000);
       automod_ = false;
       automated_ = false;
       return this;
@@ -1638,9 +1587,9 @@ private static final long serialVersionUID = 0L;
         result.chatMessages_ = chatMessagesBuilder_.build();
       }
       if (mediaBuilder_ == null) {
-        if (((bitField0_ & 0x02000000) != 0)) {
+        if (((bitField0_ & 0x01000000) != 0)) {
           media_ = java.util.Collections.unmodifiableList(media_);
-          bitField0_ = (bitField0_ & ~0x02000000);
+          bitField0_ = (bitField0_ & ~0x01000000);
         }
         result.media_ = media_;
       } else {
@@ -1725,13 +1674,10 @@ private static final long serialVersionUID = 0L;
         assignedTo_.makeImmutable();
         result.assignedTo_ = assignedTo_;
       }
-      if (((from_bitField0_ & 0x01000000) != 0)) {
-        result.publicUrl_ = publicUrl_;
-      }
-      if (((from_bitField0_ & 0x04000000) != 0)) {
+      if (((from_bitField0_ & 0x02000000) != 0)) {
         result.automod_ = automod_;
       }
-      if (((from_bitField0_ & 0x08000000) != 0)) {
+      if (((from_bitField0_ & 0x04000000) != 0)) {
         result.automated_ = automated_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -1928,16 +1874,11 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
-      if (!other.getPublicUrl().isEmpty()) {
-        publicUrl_ = other.publicUrl_;
-        bitField0_ |= 0x01000000;
-        onChanged();
-      }
       if (mediaBuilder_ == null) {
         if (!other.media_.isEmpty()) {
           if (media_.isEmpty()) {
             media_ = other.media_;
-            bitField0_ = (bitField0_ & ~0x02000000);
+            bitField0_ = (bitField0_ & ~0x01000000);
           } else {
             ensureMediaIsMutable();
             media_.addAll(other.media_);
@@ -1950,7 +1891,7 @@ private static final long serialVersionUID = 0L;
             mediaBuilder_.dispose();
             mediaBuilder_ = null;
             media_ = other.media_;
-            bitField0_ = (bitField0_ & ~0x02000000);
+            bitField0_ = (bitField0_ & ~0x01000000);
             mediaBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetMediaFieldBuilder() : null;
@@ -2139,11 +2080,6 @@ private static final long serialVersionUID = 0L;
               assignedTo_.add(input.readStringRequireUtf8());
               break;
             } // case 194
-            case 202: {
-              publicUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x01000000;
-              break;
-            } // case 202
             case 210: {
               gg.modl.proto.modl.v1.TicketMedia m =
                   input.readMessage(
@@ -2159,12 +2095,12 @@ private static final long serialVersionUID = 0L;
             } // case 210
             case 216: {
               automod_ = input.readBool();
-              bitField0_ |= 0x04000000;
+              bitField0_ |= 0x02000000;
               break;
             } // case 216
             case 224: {
               automated_ = input.readBool();
-              bitField0_ |= 0x08000000;
+              bitField0_ |= 0x04000000;
               break;
             } // case 224
             default: {
@@ -4457,84 +4393,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object publicUrl_ = "";
-    /**
-     * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-     * @return The publicUrl.
-     */
-    public java.lang.String getPublicUrl() {
-      java.lang.Object ref = publicUrl_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        publicUrl_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-     * @return The bytes for publicUrl.
-     */
-    public com.google.protobuf.ByteString
-        getPublicUrlBytes() {
-      java.lang.Object ref = publicUrl_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        publicUrl_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-     * @param value The publicUrl to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPublicUrl(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      publicUrl_ = value;
-      bitField0_ |= 0x01000000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPublicUrl() {
-      publicUrl_ = getDefaultInstance().getPublicUrl();
-      bitField0_ = (bitField0_ & ~0x01000000);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string public_url = 25 [json_name = "publicUrl"];</code>
-     * @param value The bytes for publicUrl to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPublicUrlBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      publicUrl_ = value;
-      bitField0_ |= 0x01000000;
-      onChanged();
-      return this;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.TicketMedia> media_ =
       java.util.Collections.emptyList();
     private void ensureMediaIsMutable() {
-      if (!((bitField0_ & 0x02000000) != 0)) {
+      if (!((bitField0_ & 0x01000000) != 0)) {
         media_ = new java.util.ArrayList<gg.modl.proto.modl.v1.TicketMedia>(media_);
-        bitField0_ |= 0x02000000;
+        bitField0_ |= 0x01000000;
        }
     }
 
@@ -4678,7 +4542,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearMedia() {
       if (mediaBuilder_ == null) {
         media_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x02000000);
+        bitField0_ = (bitField0_ & ~0x01000000);
         onChanged();
       } else {
         mediaBuilder_.clear();
@@ -4755,7 +4619,7 @@ private static final long serialVersionUID = 0L;
         mediaBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.TicketMedia, gg.modl.proto.modl.v1.TicketMedia.Builder, gg.modl.proto.modl.v1.TicketMediaOrBuilder>(
                 media_,
-                ((bitField0_ & 0x02000000) != 0),
+                ((bitField0_ & 0x01000000) != 0),
                 getParentForChildren(),
                 isClean());
         media_ = null;
@@ -4780,7 +4644,7 @@ private static final long serialVersionUID = 0L;
     public Builder setAutomod(boolean value) {
 
       automod_ = value;
-      bitField0_ |= 0x04000000;
+      bitField0_ |= 0x02000000;
       onChanged();
       return this;
     }
@@ -4789,7 +4653,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearAutomod() {
-      bitField0_ = (bitField0_ & ~0x04000000);
+      bitField0_ = (bitField0_ & ~0x02000000);
       automod_ = false;
       onChanged();
       return this;
@@ -4812,7 +4676,7 @@ private static final long serialVersionUID = 0L;
     public Builder setAutomated(boolean value) {
 
       automated_ = value;
-      bitField0_ |= 0x08000000;
+      bitField0_ |= 0x04000000;
       onChanged();
       return this;
     }
@@ -4821,7 +4685,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearAutomated() {
-      bitField0_ = (bitField0_ & ~0x08000000);
+      bitField0_ = (bitField0_ & ~0x04000000);
       automated_ = false;
       onChanged();
       return this;

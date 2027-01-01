@@ -79,7 +79,10 @@ message CreateTicketRequest {
   optional string subject = 2 [(buf.validate.field).string.max_len = 256];
   optional string description = 3 [(buf.validate.field).string.max_len = 4000];
   optional string creator_uuid = 4 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
-  optional string creator_name = 5 [(buf.validate.field).string.max_len = 16];
+  optional string creator_name = 5 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^[A-Za-z0-9_]{1,16}$"
+  }];
   optional string creator_email = 6 [(buf.validate.field).string.max_len = 254];
   optional string reported_player_uuid = 7;
   optional string reported_player_name = 8 [(buf.validate.field).string = {
@@ -193,6 +196,8 @@ message VerifyTicketCodeRequest {
 }
 
 message TicketResponse {
+  reserved 25;
+  reserved "public_url";
   string id = 1;
   string type = 2;
   string category = 3;
@@ -217,7 +222,6 @@ message TicketResponse {
   bool hidden = 22;
   string replay_url = 23;
   repeated string assigned_to = 24;
-  string public_url = 25 [json_name = "publicUrl"];
   repeated TicketMedia media = 26;
   bool automod = 27;
   bool automated = 28;

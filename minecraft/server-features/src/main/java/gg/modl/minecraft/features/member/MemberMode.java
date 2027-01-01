@@ -63,7 +63,7 @@ public final class MemberMode {
         try {
             LinkedCoreLink coreLink = new LinkedCoreLink();
             features.enableMember(BackendTicketCreator.standalone(logger, connection::httpClient),
-                    coreLink, featuresConfig::getServerName, sessions.panelUrl()::known, connection::httpClient);
+                    coreLink, featuresConfig::getServerName, sessions.panelUrl(), connection::httpClient);
             NetworkMemberLink link = NetworkMemberLink.builder()
                     .moderation(features.getModerationReconciler())
                     .captures(features.memberReplayCaptures())

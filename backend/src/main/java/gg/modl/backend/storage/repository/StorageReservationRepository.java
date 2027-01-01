@@ -13,6 +13,8 @@ public interface StorageReservationRepository {
 
     Optional<StorageReservation> find(String key);
 
+    List<StorageReservation> findAll(Collection<String> keys);
+
     Optional<StorageReservation> claim(String key);
 
     boolean markLanded(String key);

@@ -66,6 +66,19 @@ While the panel is unreachable or the key is rejected, players can still join a 
 
 Clients 1.19.1 and newer sign chat, so a proxy cannot cancel it. modl on each backend server drops the messages the proxy denied (through its built-in SignedVelocity listeners on Paper 1.19.1+ with Velocity modern forwarding, by itself on Fabric, NeoForge, and Forge, otherwise through PacketEvents). A backend server without modl lets muted players on new clients chat.
 
+Each backend server also blocks the commands in `muted_commands` for muted players by itself, from a list the proxy sends it. The list holds the first 256 commands of up to 64 characters each, and the console says so when some are left out. Install modl on every backend server so a command the proxy never sees is blocked too.
+
+## Commands Velocity does not show modl
+
+By default, Velocity passes a command that comes within 50 ms of the player's last one straight to the backend server. modl on the proxy misses it, so it is not in the command log and [private message rules](Live-Moderation#chat-rules) do not check it. Set this in `velocity.toml` and restart the proxy:
+
+```toml
+[advanced]
+forward-commands-if-rate-limited = false
+```
+
+Velocity then drops such a command instead.
+
 ## Voice chat
 
 Simple Voice Chat runs on each backend server; its Velocity plugin only relays voice. Install modl on every backend server that runs it: the panel sends each backend server the voice mutes of the players on it, and modl mutes them there. Plasmo Voice is muted on the proxy too. See [Voice Chat](Voice-Chat#where-mutes-are-enforced).

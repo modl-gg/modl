@@ -14,6 +14,7 @@ await test('every settings area is refreshed by a settings invalidation', () => 
     '/v1/panel/settings/player-addresses',
     '/v1/panel/settings/ticket-labels',
     '/v1/panel/settings/appeals',
+    '/v1/panel/settings/staff-notes',
     '/v1/panel/updates',
     '/v1/panel/media/config',
     '/v1/public/media/config',

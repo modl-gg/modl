@@ -34,4 +34,38 @@ public interface MediaSupportedTypesOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTypesBytes(int index);
+
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  int getEndingsCount();
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  boolean containsEndings(
+      java.lang.String key);
+  /**
+   * Use {@link #getEndingsMap()} instead.
+   */
+  @java.lang.Deprecated
+  java.util.Map<java.lang.String, java.lang.String>
+  getEndings();
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  java.util.Map<java.lang.String, java.lang.String>
+  getEndingsMap();
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  /* nullable */
+java.lang.String getEndingsOrDefault(
+      java.lang.String key,
+      /* nullable */
+java.lang.String defaultValue);
+  /**
+   * <code>map&lt;string, string&gt; endings = 2 [json_name = "endings"];</code>
+   */
+  java.lang.String getEndingsOrThrow(
+      java.lang.String key);
 }

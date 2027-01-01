@@ -41,6 +41,7 @@ path backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java pan
 path backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java panel
 path backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java panel
 path backend/src/main/java/gg/modl/backend/infrastructure/validation/RequestValidationLimits.java panel
+path backend/src/main/java/gg/modl/backend/player/service/StaffNoteRules.java panel
 path backend/src/main/java/gg/modl/backend/punishment/service/EvidenceFileAttachments.java panel
 path backend/src/main/java/gg/modl/backend/role/service/PermissionService.java panel
 path backend/src/main/java/gg/modl/backend/role/service/RoleErrors.java panel
@@ -49,6 +50,7 @@ path backend/src/main/java/gg/modl/backend/staff/service/InvitationRefusal.java 
 path backend/src/main/java/gg/modl/backend/status/StatusItem.java panel
 path backend/src/main/java/gg/modl/backend/status/StatusSection.java panel
 path backend/src/main/java/gg/modl/backend/storage/RecordUploadLimitExceededException.java panel
+path backend/src/main/java/gg/modl/backend/storage/StaffUploadLimitExceededException.java panel
 path backend/src/main/java/gg/modl/backend/storage/StorageLimitExceededException.java panel
 path backend/src/main/java/gg/modl/backend/storage/TemporaryUploadLimitExceededException.java panel
 path backend/src/main/java/gg/modl/backend/storage/VisitorStorageFullException.java panel
@@ -62,6 +64,7 @@ path backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java pa
 path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
 path backend/src/main/java/gg/modl/backend/ticket/assignment/TicketAssigneeReplacement.java panel
 path backend/src/main/java/gg/modl/backend/ticket/access/TicketEmailVerificationService.java panel
+path backend/src/main/java/gg/modl/backend/ticket/content/TicketContentService.java panel
 path backend/src/main/java/gg/modl/backend/ticket/content/TicketInputLimits.java panel
 path backend/src/main/java/gg/modl/backend/ticket/service/AppealWorkflowTransitionService.java panel
 path backend/src/main/java/gg/modl/backend/ticket/service/TicketService.java panel

@@ -14,9 +14,11 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig.RateLimitTier;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.proto.modl.v1.ApiError;
 import io.github.bucket4j.Bucket;
@@ -32,6 +34,29 @@ class RateLimitFilterTest {
     private static final String HEAVY_PANEL_PATH = "/v1/panel/staff/invite";
     private static final String FIRST_STAFF = "first@example.com";
     private static final String SECOND_STAFF = "second@example.com";
+
+    private final MinecraftCredentialVerifier credentials = mock(MinecraftCredentialVerifier.class);
+
+    @Test
+    void wrongKeysOnTheLocalPortNeverUseUpTheSharesOfThePlugin() throws Exception {
+        when(credentials.isValid("right")).thenReturn(true);
+        RateLimitGate gate = gate(new RateLimitConfig(FrozenTimeBuckets.pool()));
+
+        MockHttpServletResponse refused = new MockHttpServletResponse();
+        while (gate.admitCredentialAttempt(localRequest("wrong"), refused) || gate.admitClient(localRequest("wrong"), refused)) {
+            refused = new MockHttpServletResponse();
+        }
+
+        assertTrue(gate.admitClient(localRequest("right"), new MockHttpServletResponse()));
+        assertTrue(gate.admitCredentialAttempt(localRequest("right"), new MockHttpServletResponse()));
+    }
+
+    private static MockHttpServletRequest localRequest(String key) {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v3/minecraft/players/sync");
+        request.setAttribute(RequestAttribute.LOCAL_PLUGIN, true);
+        request.addHeader(RequestHeader.API_KEY, key);
+        return request;
+    }
 
     @Test
     void v3RateLimitRejectionReturnsBinaryApiError() throws Exception {
@@ -249,8 +274,8 @@ class RateLimitFilterTest {
         return request;
     }
 
-    private static RateLimitGate gate(RateLimitConfig rateLimitConfig) {
-        return new RateLimitGate(rateLimitConfig, new ClientIpResolver(), new ProtobufErrorResponseWriter());
+    private RateLimitGate gate(RateLimitConfig rateLimitConfig) {
+        return new RateLimitGate(rateLimitConfig, new ClientIpResolver(), new ProtobufErrorResponseWriter(), credentials);
     }
 
     private static MockHttpServletRequest authenticated(String accountEmail, String firstSessionCookie) {
@@ -272,7 +297,7 @@ class RateLimitFilterTest {
         boolean skips(MockHttpServletRequest request);
     }
 
-    private static final class TwoStageLimiter {
+    private final class TwoStageLimiter {
         private final RateLimitConfig config = new RateLimitConfig(FrozenTimeBuckets.pool());
         private final RateLimitGate gate = gate(config);
         private final RateLimitFilter clientStage = new RateLimitFilter(gate);

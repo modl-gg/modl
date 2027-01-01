@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { usePlayer, useLinkedAccounts, useLinkedAccountSearch } from '@/features/player/players';
+import { usePlayer, useLaterNotes, useLaterPunishments, useLinkedAccounts, useLinkedAccountSearch } from '@/features/player/players';
+import { withLaterRecords } from '@/features/player/later-records';
 import { usePlayerAllTickets } from '@/features/ticket/tickets';
 import { usePunishmentTypes } from '@/features/punishment/punishments';
 import { useLiveWatchList } from '@/features/settings/moderation/live-moderation/live-moderation';
@@ -68,10 +69,20 @@ export function usePlayerProfile(requestedPlayerId: string) {
   const linkedAccountSearch = useLinkedAccountSearch(playerId, canModifyPunishments && (player ?? null) !== null);
 
   const linkedAccounts = linkedAccountsQuery.data?.linkedAccounts;
-  const profile = useMemo(
-    () => (player ? buildPlayerProfile(player, linkedAccounts ?? [], punishmentTypes, now) : null),
-    [player, linkedAccounts, punishmentTypes, now],
-  );
+  const laterNotes = useLaterNotes(playerId, player?.nextNotesCursor ?? '');
+  const laterPunishments = useLaterPunishments(playerId, player?.nextPunishmentsCursor ?? '');
+  const profile = player
+    ? buildPlayerProfile(
+      {
+        ...player,
+        notes: withLaterRecords(player.notes, laterNotes.records),
+        punishments: withLaterRecords(player.punishments, laterPunishments.records),
+      },
+      linkedAccounts ?? [],
+      punishmentTypes,
+      now,
+    )
+    : null;
 
   const { refetch: refetchPlayer } = playerQuery;
   const { refetch: refetchLinkedAccounts } = linkedAccountsQuery;
@@ -94,6 +105,8 @@ export function usePlayerProfile(requestedPlayerId: string) {
     access,
     refresh,
     retryLoad,
+    laterNotes,
+    laterPunishments,
     tickets: ticketsQuery.data ?? [],
     ticketsLoad: profileLoadOf(ticketsQuery),
     isLoadingTickets: ticketsQuery.isLoading,

@@ -7,8 +7,8 @@ import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StoredObject;
+import gg.modl.backend.storage.UploadFormat;
 import gg.modl.backend.storage.local.ObjectKeyPaths;
-import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -96,9 +96,10 @@ public final class ImportedKeyPlan {
 
     private static String withSafeExtension(String key) {
         String name = key.substring(key.lastIndexOf('/') + 1);
-        return MediaValidationService.dangerousExtension(name)
-            .map(extension -> key.substring(0, key.length() - extension.length()) + NEUTRAL_EXTENSION)
-            .orElse(key);
+        int dot = name.lastIndexOf('.');
+        return dot < 0 || UploadFormat.ofFileName(name).isPresent()
+            ? key
+            : key.substring(0, key.length() - name.length() + dot) + NEUTRAL_EXTENSION;
     }
 
     static String derived(String originalKey, String preferred) {
@@ -128,15 +129,15 @@ public final class ImportedKeyPlan {
         if (!plain || extension.length() < 2) {
             return "";
         }
-        return MediaValidationService.dangerousExtension(extension).isPresent() ? NEUTRAL_EXTENSION : extension;
+        return UploadFormat.ofFileName(extension).isPresent() ? extension : NEUTRAL_EXTENSION;
     }
 
     private static String allowedContentType(String localKey, String declared) {
         String type = declared == null ? StoredObject.DEFAULT_CONTENT_TYPE : declared.trim().toLowerCase(Locale.ROOT);
         Optional<MediaCategory> category = StorageKeyUtils.categoryOf(localKey);
         boolean allowed = category
-            .map(known -> known.allows(type))
-            .orElseGet(() -> Arrays.stream(MediaCategory.values()).anyMatch(candidate -> candidate.allows(type)));
+            .map(known -> known.allowsContentType(type))
+            .orElseGet(() -> Arrays.stream(MediaCategory.values()).anyMatch(candidate -> candidate.allowsContentType(type)));
         return allowed ? type : StoredObject.DEFAULT_CONTENT_TYPE;
     }
 

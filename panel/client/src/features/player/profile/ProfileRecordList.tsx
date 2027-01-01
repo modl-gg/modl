@@ -9,9 +9,10 @@ interface ProfileRecordListProps<T> {
   readonly noneText: string;
   readonly noneRecentText: string;
   readonly children: ReactNode;
+  readonly more?: ReactNode;
 }
 
-export function ProfileRecordList<T>({ records, noneText, noneRecentText, children }: ProfileRecordListProps<T>) {
+export function ProfileRecordList<T>({ records, noneText, noneRecentText, children, more }: ProfileRecordListProps<T>) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3">
@@ -22,6 +23,7 @@ export function ProfileRecordList<T>({ records, noneText, noneRecentText, childr
           <Button variant="secondary" size="sm" onClick={records.showAll}>{t('player.showAllHistory')}</Button>
         </div>
       )}
+      {records.isExpanded && more}
     </div>
   );
 }

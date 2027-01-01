@@ -35,9 +35,9 @@ public final class RealtimeTestGraph {
         this.properties = properties;
         this.registry = new RealtimeConnectionRegistry(properties, clock);
         this.rateLimiter = new RealtimeMessageRateLimiter(properties, clock);
-        this.connectionLimiter = new RealtimeUnauthenticatedConnectionLimiter(properties);
+        this.connectionLimiter = new RealtimeUnauthenticatedConnectionLimiter(properties, clock);
         this.pluginBudget = new PluginInboundBudget(clock);
-        this.cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, pluginBudget, metrics, event -> {
+        this.cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, pluginBudget, connectionLimiter, metrics, event -> {
             if (event instanceof RealtimeConnectionClosedEvent closedEvent) {
                 closed.accept(closedEvent);
             }

@@ -85,11 +85,7 @@ public class PunishmentQueryService {
     private final MuteChannelRules muteChannelRules;
     private final AppealRules appealRules;
 
-    public List<PunishmentResponse> getPlayerPunishmentResponses(Server server, Player player) {
-        return toPunishmentResponses(server, player.getPunishments());
-    }
-
-    private List<PunishmentResponse> toPunishmentResponses(Server server, List<Punishment> punishments) {
+    public List<PunishmentResponse> getPunishmentResponses(Server server, List<Punishment> punishments) {
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, punishments);
         MuteChannelResolver channels = channelsOf(server);
         return punishments.stream()

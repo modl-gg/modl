@@ -108,6 +108,14 @@ public final class ProxyChatVerdicts {
         return significant.toString();
     }
 
+    private static String lineReadByOldServers(ProxyVerdictChannel channel, String text) {
+        String line = channel == ProxyVerdictChannel.COMMAND ? "/" + text : text;
+        if (line.length() <= SHORTEST_SERVER_TRUNCATION) return line;
+        String cut = line.substring(0, SHORTEST_SERVER_TRUNCATION);
+        int last = cut.length() - 1;
+        return Character.isHighSurrogate(cut.charAt(last)) ? cut.substring(0, last) + "?" : cut;
+    }
+
     private final class Expiry {
         private final UUID player;
         private final PendingDenials denials;
@@ -143,7 +151,7 @@ public final class ProxyChatVerdicts {
         private synchronized void add(ProxyVerdictChannel channel, @Nullable String text, long now) {
             Deque<Denial> denials = byChannel.computeIfAbsent(channel, ignored -> new ArrayDeque<>());
             if (denials.size() >= MAX_PENDING_PER_CHANNEL) denials.pollFirst();
-            denials.addLast(new Denial(text, now));
+            denials.addLast(new Denial(channel, text, now));
         }
 
         private synchronized boolean consume(ProxyVerdictChannel channel, String eventText, long now) {
@@ -173,11 +181,13 @@ public final class ProxyChatVerdicts {
 
     private static final class Denial {
         private final @Nullable String significant;
+        private final @Nullable String significantOnOldServers;
         private final int rawLength;
         private final long receivedAtNanos;
 
-        private Denial(@Nullable String text, long receivedAtNanos) {
+        private Denial(ProxyVerdictChannel channel, @Nullable String text, long receivedAtNanos) {
             this.significant = text == null ? null : significantText(text);
+            this.significantOnOldServers = text == null ? null : significantText(lineReadByOldServers(channel, text));
             this.rawLength = text == null ? 0 : text.length();
             this.receivedAtNanos = receivedAtNanos;
         }
@@ -190,7 +200,7 @@ public final class ProxyChatVerdicts {
             String denied = significant;
             if (denied == null) return true;
             String event = significantText(eventText);
-            if (event.equals(denied)) return true;
+            if (event.equals(denied) || event.equals(significantOnOldServers)) return true;
             boolean mayBeTruncated = rawLength >= SHORTEST_SERVER_TRUNCATION && eventText.length() >= SHORTEST_SERVER_TRUNCATION - 1;
             return mayBeTruncated && (denied.startsWith(event) || event.startsWith(denied));
         }

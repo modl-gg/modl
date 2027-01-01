@@ -167,7 +167,7 @@ class NotificationServiceClickTest {
         if (ticketUrl != null) data.put("ticketUrl", ticketUrl);
 
         playerService(platform, localeManager, new CachedProfileRegistry(MuteLedgers.unscheduled()))
-                .processPlayerNotification(TestNotifications.player("n-1", "stored message", type, playerUuid.toString(), data));
+                .processPlayerNotifications(Collections.singletonList(TestNotifications.player("n-1", "stored message", type, playerUuid.toString(), data)));
 
         return platform.lastText().plainText();
     }
@@ -182,7 +182,7 @@ class NotificationServiceClickTest {
         SyncResponse.PlayerNotification notification = TestNotifications.player(
                 "reply-1", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null);
 
-        service.processPlayerNotification(notification);
+        service.processPlayerNotifications(Collections.singletonList(notification));
         String live = platform.lastMessage();
 
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(TestNotifications.player(
@@ -205,8 +205,8 @@ class NotificationServiceClickTest {
         data.put("issuer", "Moderator");
         data.put("reason", "&cspam <red>now");
 
-        service.processPlayerNotification(TestNotifications.player(
-                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data));
+        service.processPlayerNotifications(Collections.singletonList(TestNotifications.player(
+                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data)));
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(TestNotifications.player(
                 "warning-2", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data));
         deliverPendingAfterTheJoinDelay(service, platform, playerUuid);
@@ -221,6 +221,20 @@ class NotificationServiceClickTest {
     }
 
     @Test
+    void theNumberOfWarningsNotShownIsTold() {
+        UUID playerUuid = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
+        LocaleManager localeManager = new LocaleManager();
+        NotificationService service = playerService(platform, localeManager, new CachedProfileRegistry(MuteLedgers.unscheduled()));
+
+        service.processPlayerNotifications(Collections.singletonList(TestNotifications.player("more-1", "You have 3 more warnings.", "MORE_WARNINGS",
+                playerUuid.toString(), Collections.singletonMap("count", 3))));
+
+        assertEquals(localeManager.text("warn.more_waiting", Collections.singletonMap("count", "3")).legacyText(),
+                platform.sentMessages().get(0).message());
+    }
+
+    @Test
     void aPlayerNotificationWithoutTargetIsNeitherDeliveredNorQueued() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
@@ -228,10 +242,10 @@ class NotificationServiceClickTest {
         CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         NotificationService service = playerService(platform, new LocaleManager(), registry);
 
-        service.processPlayerNotification(TestNotifications.player(
-                "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null));
-        service.processPlayerNotification(TestNotifications.player(
-                "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null));
+        service.processPlayerNotifications(Collections.singletonList(TestNotifications.player(
+                "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null)));
+        service.processPlayerNotifications(Collections.singletonList(TestNotifications.player(
+                "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null)));
 
         assertTrue(platform.sentMessages().isEmpty());
         assertTrue(platform.sentTexts().isEmpty());
@@ -279,8 +293,8 @@ class NotificationServiceClickTest {
         CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         NotificationService service = playerService(platform, localeManager, registry);
 
-        service.processPlayerNotification(TestNotifications.player(
-                "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null));
+        service.processPlayerNotifications(Collections.singletonList(TestNotifications.player(
+                "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null)));
 
         assertEquals(localeManager.text("notification.notice",
                 Collections.singletonMap("message", "Welcome back")).legacyText(), platform.lastMessage());

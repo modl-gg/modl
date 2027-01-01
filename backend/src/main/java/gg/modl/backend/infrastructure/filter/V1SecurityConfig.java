@@ -1,5 +1,7 @@
 package gg.modl.backend.infrastructure.filter;
 
+import gg.modl.backend.infrastructure.overload.AccountSlotFilter;
+import gg.modl.backend.infrastructure.overload.RequestBodyFilter;
 import gg.modl.backend.infrastructure.ratelimit.AccountRateLimitFilter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV2;
@@ -15,6 +17,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
@@ -26,12 +29,13 @@ public class V1SecurityConfig {
     private static final String ACTUATOR = "/actuator";
     private static final String ACTUATOR_HEALTH = ACTUATOR + "/health";
 
-    private final DatabaseFailureFilter databaseFailureFilter;
     private final SessionAuthenticationFilter sessionAuthenticationFilter;
     private final ApiKeyFilter apiKeyFilter;
     private final PanelPermissionFilter panelPermissionFilter;
     private final OriginCsrfFilter originCsrfFilter;
     private final AccountRateLimitFilter accountRateLimitFilter;
+    private final AccountSlotFilter accountSlotFilter;
+    private final RequestBodyFilter requestBodyFilter;
     private final StorageOrigins storageOrigins;
 
     @Bean
@@ -77,9 +81,10 @@ public class V1SecurityConfig {
             .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(sessionAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(accountRateLimitFilter, SessionAuthenticationFilter.class)
-            .addFilterAfter(panelPermissionFilter, AccountRateLimitFilter.class)
+            .addFilterAfter(accountSlotFilter, AccountRateLimitFilter.class)
+            .addFilterAfter(panelPermissionFilter, AccountSlotFilter.class)
+            .addFilterAfter(requestBodyFilter, AuthorizationFilter.class)
             .addFilterBefore(originCsrfFilter, SessionAuthenticationFilter.class)
-            .addFilterBefore(databaseFailureFilter, OriginCsrfFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .build();

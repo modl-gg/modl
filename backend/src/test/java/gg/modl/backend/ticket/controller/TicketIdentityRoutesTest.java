@@ -28,6 +28,8 @@ import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoValidationAdvice;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
+import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
@@ -63,7 +65,8 @@ import gg.modl.backend.ticket.access.PublicRecordAccessService;
 import gg.modl.backend.ticket.access.PublicRecordVerificationService;
 import gg.modl.backend.ticket.access.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
-import gg.modl.backend.ticket.service.TicketNoteVisibility;
+import gg.modl.backend.ticket.service.TicketNoteRateLimit;
+import gg.modl.backend.ticket.service.TicketVisibility;
 import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.media.TicketMediaQuery;
 import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
@@ -237,6 +240,7 @@ class TicketIdentityRoutesTest {
 
     private static void assertSessionAuthor(TicketReply reply) {
         assertEquals(SESSION_NAME, reply.getName());
+        assertEquals("staff-1", reply.getAuthorId());
         assertTrue(reply.isStaff());
         assertNull(reply.getAvatar());
         assertNull(reply.getCreatorIdentifier());
@@ -244,6 +248,7 @@ class TicketIdentityRoutesTest {
 
     private static void assertSessionIssuer(TicketNote note) {
         assertEquals(SESSION_NAME, note.getIssuerName());
+        assertEquals("staff-1", note.getIssuerId());
         assertNull(note.getIssuerAvatar());
     }
 
@@ -305,7 +310,8 @@ class TicketIdentityRoutesTest {
         return MockMvcBuilders.standaloneSetup(
                 new PanelTicketController(harness.ticketService(), new TicketSearchService(harness.tickets()),
                     harness.replyService(), harness.assignments(mock(TicketChangeAuthorizer.class)), harness.subscriptions(),
-                    realtime, identities, showingNotes(), analysis,
+                    realtime, identities, showingNotes(), new TicketNoteRateLimit(new RateLimitConfig(new BucketPool())),
+                    new ClientIpResolver(), analysis,
                     mock(ReportTranscriptionTrigger.class), mock(TicketMediaQuery.class)),
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver(), clientNetworks),
@@ -341,8 +347,8 @@ class TicketIdentityRoutesTest {
         return types;
     }
 
-    private static TicketNoteVisibility showingNotes() {
-        TicketNoteVisibility visibility = mock(TicketNoteVisibility.class);
+    private static TicketVisibility showingNotes() {
+        TicketVisibility visibility = mock(TicketVisibility.class);
         when(visibility.visibleTo(any(), any(), any(TicketResponse.class))).thenAnswer(call -> call.getArgument(2));
         return visibility;
     }

@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.ingest;
 
+import gg.modl.backend.infrastructure.scheduling.EnduringLoop;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
@@ -10,7 +11,6 @@ import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +36,8 @@ public class LiveChatIngest {
     private final FairServerQueue<ReceivedLine> queue;
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile @Nullable Thread worker;
+    private long nextTick;
+    private long nextDropReport;
 
     public LiveChatIngest(LiveModerationSettingsStore settings, LivePipeline pipeline, LiveModerationNotices notices, LiveStats stats,
                           Clock clock) {
@@ -81,26 +83,22 @@ public class LiveChatIngest {
     }
 
     private void run() {
-        long nextTick = System.nanoTime();
-        long nextDropReport = System.nanoTime() + DROP_REPORT.toNanos();
-        while (running.get()) {
-            try {
-                long wait = Math.max(0, nextTick - System.nanoTime());
-                Optional<ReceivedLine> line = queue.poll(wait, TimeUnit.NANOSECONDS);
-                line.ifPresent(this::process);
-                long now = System.nanoTime();
-                if (now >= nextTick) {
-                    nextTick = now + TICK.toNanos();
-                    tick();
-                }
-                if (now >= nextDropReport) {
-                    nextDropReport = now + DROP_REPORT.toNanos();
-                    reportDrops();
-                }
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return;
-            }
+        nextTick = System.nanoTime();
+        nextDropReport = System.nanoTime() + DROP_REPORT.toNanos();
+        EnduringLoop.run(running::get, this::takeTurn);
+    }
+
+    private void takeTurn() throws InterruptedException {
+        long wait = Math.max(0, nextTick - System.nanoTime());
+        queue.poll(wait, TimeUnit.NANOSECONDS).ifPresent(this::process);
+        long now = System.nanoTime();
+        if (now >= nextTick) {
+            nextTick = now + TICK.toNanos();
+            tick();
+        }
+        if (now >= nextDropReport) {
+            nextDropReport = now + DROP_REPORT.toNanos();
+            reportDrops();
         }
     }
 

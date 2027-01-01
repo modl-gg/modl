@@ -23,7 +23,7 @@ export type AttachmentTarget =
   | { readonly action: 'none'; readonly name: string };
 
 const EXTENSIONS: Readonly<Record<PreviewKind, readonly string[]>> = {
-  image: ['png', 'apng', 'jpg', 'jpeg', 'gif', 'webp'],
+  image: ['png', 'apng', 'jpg', 'jpeg', 'jfif', 'gif', 'webp'],
   video: ['mp4', 'webm', 'mov', 'mkv'],
   audio: ['mp3', 'ogg', 'wav', 'm4a'],
   pdf: ['pdf'],

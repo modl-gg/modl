@@ -18,6 +18,7 @@ import gg.modl.backend.ticket.access.PublicVerificationProtoMapper;
 import gg.modl.backend.ticket.access.VerificationCodeSent;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddAppealReplyRequest;
 import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
@@ -73,7 +74,7 @@ public class PublicAppealController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
 
-        TicketResponse appeal = appealService.createAppeal(server,
+        OpenedTicket appeal = appealService.createAppeal(server,
             PublicAppealProtoMapper.fromCreateAppealRequest(createRequest),
             new TypedAppealCode(createRequest.hasCode() ? createRequest.getCode() : null, clientNetworkResolver.publicNetwork(request)));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_APPEALS, appeal.id());

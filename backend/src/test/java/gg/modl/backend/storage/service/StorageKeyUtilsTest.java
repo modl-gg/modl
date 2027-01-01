@@ -107,6 +107,15 @@ class StorageKeyUtilsTest {
     }
 
     @Test
+    void trailingDotsNeverHideTheEnding() {
+        assertThat(StorageKeyUtils.storedFileName("virus.exe.")).isEqualTo("virus.exe");
+        assertThat(StorageKeyUtils.storedFileName("shot.png...")).isEqualTo("shot.png");
+        assertThat(StorageKeyUtils.storedFileName("...")).isEqualTo("upload.bin");
+        assertThat(StorageKeyUtils.storedFileName("a".repeat(120) + "." + ".".repeat(7) + "b".repeat(20))).isEqualTo("a".repeat(120));
+        assertThat(StorageKeyUtils.buildKey("ticket", "shot.png.", "T-1")).endsWith("-shot.png");
+    }
+
+    @Test
     void aLongFileNameWithoutAShortExtensionIsOnlyCut() {
         String withoutDot = StorageKeyUtils.extractFileName(StorageKeyUtils.buildKey("ticket", "b".repeat(200), "T-1"));
         String withLongEnding = StorageKeyUtils.extractFileName(

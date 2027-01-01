@@ -14,10 +14,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
@@ -29,7 +27,7 @@ public final class EmbeddedUpdateSupervisor {
     private final StartJournal journal;
     private final LongSupplier nanoClock;
     private final PluginLogger logger;
-    private final ThreadPoolExecutor executor;
+    private final ExecutorService executor;
     private final BooleanSupplier stopping = this::stopped;
     private volatile boolean stopped;
     private final AtomicInteger preparing = new AtomicInteger();
@@ -39,7 +37,7 @@ public final class EmbeddedUpdateSupervisor {
         this.journal = journal;
         this.nanoClock = nanoClock;
         this.logger = logger;
-        this.executor = hostThread(EmbeddedUpdateSupervisor.class.getClassLoader());
+        this.executor = HostThread.start(THREAD_NAME);
     }
 
     public void shutdown() {
@@ -145,18 +143,6 @@ public final class EmbeddedUpdateSupervisor {
 
     private boolean stopped() {
         return stopped;
-    }
-
-    private static ThreadPoolExecutor hostThread(ClassLoader pluginLoader) {
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
-                runnable -> {
-                    Thread thread = new Thread(runnable, THREAD_NAME);
-                    thread.setDaemon(true);
-                    thread.setContextClassLoader(pluginLoader);
-                    return thread;
-                });
-        executor.prestartAllCoreThreads();
-        return executor;
     }
 
     @FunctionalInterface

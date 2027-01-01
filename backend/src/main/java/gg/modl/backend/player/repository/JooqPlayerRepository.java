@@ -235,6 +235,11 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
+    public PlayerNotePage newestNotes(String playerId, @Nullable PlayerNoteCursor after, int limit) {
+        return reader.newestNotes(playerId, after, limit);
+    }
+
+    @Override
     public List<AddressShare> addressShares(String playerId, int sharedAccountLimit) {
         return unitOfWork.read(() -> links.addressShares(playerId, sharedAccountLimit));
     }

@@ -14,15 +14,12 @@ import gg.modl.backend.player.dto.response.PlayerDetailResponse;
 import gg.modl.backend.player.dto.response.PlayerSearchResult;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.punishment.dto.response.PunishmentResponse;
 import gg.modl.backend.punishment.enforcement.PlayerStatusCalculator;
-import gg.modl.backend.punishment.service.PunishmentQueryService;
-import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,8 +37,8 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final PlayerStatusCalculator statusCalculator;
     private final PlayerNotes playerNotes;
-    private final PunishmentQueryService punishmentQueryService;
-    private final IssuerNameResolver issuerNameResolver;
+    private final StaffNoteRules staffNoteRules;
+    private final PlayerHistoryService playerHistory;
     private final AccountLinkingService accountLinking;
     private final Clock clock;
     private static final int SEARCH_RESULT_LIMIT = 20;
@@ -53,8 +50,8 @@ public class PlayerService {
     private static final int RANK_CONTAINS_CURRENT_USERNAME = 4;
     private static final int RANK_CONTAINS_PAST_USERNAME = 5;
     private static final int RANK_NO_MATCH = Integer.MAX_VALUE;
-    private static final int DETAIL_PUNISHMENT_CAP = 100;
-    private static final int DETAIL_NOTE_CAP = 100;
+    private static final PlayerParts[] DETAIL_PARTS =
+        EnumSet.complementOf(EnumSet.of(PlayerParts.NOTES, PlayerParts.NOTIFICATIONS)).toArray(PlayerParts[]::new);
 
     public List<PlayerSearchResult> searchPlayers(String searchTerm) {
         String normalizedSearch = searchTerm == null ? "" : searchTerm.trim();
@@ -171,16 +168,13 @@ public class PlayerService {
     }
 
     public PlayerDetailResponse getPlayerDetails(Server server, UUID minecraftUuid) {
-        Player player = playerRepository.findByMinecraftUuid(minecraftUuid.toString(), PlayerParts.values())
+        Player player = playerRepository.findByMinecraftUuid(minecraftUuid.toString(), DETAIL_PARTS)
             .orElseThrow(PlayerService::playerNotFound);
         return buildPlayerDetailResponse(server, player);
     }
 
     private PlayerDetailResponse buildPlayerDetailResponse(Server server, Player player) {
         PlayerStatusCalculator.PlayerStatus status = statusCalculator.calculateStatus(server, player.getPunishments());
-
-        List<PunishmentResponse> punishmentResponses = capPunishments(
-            punishmentQueryService.getPlayerPunishmentResponses(server, player));
 
         Set<String> crowdedAddresses = accountLinking.crowdedAddresses(player.getId());
         List<IPEntry> sanitizedIps = player.getIpAddresses().stream()
@@ -195,9 +189,11 @@ public class PlayerService {
             player.getId(),
             player.getMinecraftUuid().toString(),
             player.getUsernames(),
-            issuerNameResolver.withIssuerNames(server, newestNotes(player.getNotes())),
+            playerHistory.firstNotes(server, player),
             sanitizedIps,
-            punishmentResponses,
+            playerHistory.firstPunishments(server, player),
+            player.getPunishments().size(),
+            playerHistory.countCurrent(player),
             dataWithFirstSeen(player, now),
             status.social().displayName(),
             status.gameplay().displayName(),
@@ -237,36 +233,11 @@ public class PlayerService {
             .build();
     }
 
-    private List<PunishmentResponse> capPunishments(List<PunishmentResponse> punishments) {
-        if (punishments.size() <= DETAIL_PUNISHMENT_CAP) {
-            return punishments;
-        }
-        List<PunishmentResponse> active = new ArrayList<>();
-        List<PunishmentResponse> inactive = new ArrayList<>();
-        for (PunishmentResponse punishment : punishments) {
-            (punishment.active() ? active : inactive).add(punishment);
-        }
-        inactive.sort(Comparator.comparing(PunishmentResponse::issued, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
-        List<PunishmentResponse> capped = new ArrayList<>(active);
-        for (PunishmentResponse punishment : inactive) {
-            if (capped.size() >= DETAIL_PUNISHMENT_CAP) {
-                break;
-            }
-            capped.add(punishment);
-        }
-        return capped;
-    }
-
-    private static List<NoteEntry> newestNotes(List<NoteEntry> notes) {
-        return notes.stream()
-            .sorted(Comparator.comparing(NoteEntry::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
-            .limit(DETAIL_NOTE_CAP)
-            .toList();
-    }
-
     public void addNote(Server server, UUID minecraftUuid, String text, String issuerName, @Nullable String issuerId) {
+        staffNoteRules.requireText(text);
         Player player = playerRepository.findByMinecraftUuid(minecraftUuid.toString())
             .orElseThrow(PlayerService::playerNotFound);
+        staffNoteRules.countAgainstLimit(server, issuerId != null ? issuerId : issuerName);
         playerNotes.add(server, player, NoteEntry.builder()
             .id(EntityIds.next())
             .text(text)

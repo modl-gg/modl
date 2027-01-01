@@ -54,6 +54,19 @@ class ModerationSessionServiceTest {
     }
 
     @Test
+    void theChoiceAboutVanishedDeathsIsPublishedOncePerChange() {
+        service.hideVanishedDeaths(true);
+        assertEquals(0, changes.get());
+
+        service.hideVanishedDeaths(false);
+        service.hideVanishedDeaths(false);
+
+        assertFalse(service.snapshot().getState().isVanishedDeathsHidden());
+        assertEquals(1, service.snapshot().getRevision());
+        assertEquals(1, changes.get());
+    }
+
+    @Test
     void togglesBetweenStatesWithEveryChangeCounted() {
         UUID staff = UUID.randomUUID();
         UUID target = UUID.randomUUID();

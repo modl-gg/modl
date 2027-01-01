@@ -58,6 +58,10 @@ import { offlinePunishment } from "./punishment/offline-punishment";
 import { offlineWarning } from "./punishment/offline-warning";
 import { panelLinkLogin } from "./panel/panel-link-login";
 import { crashRecovery, restartPersistence } from "./server/persistence";
+import { healthFlood } from "./server/health-flood";
+import { overload } from "./server/overload";
+import { panelSelfRestart } from "./server/panel-self-restart";
+import { panelStuckRestart } from "./server/panel-stuck-restart";
 import { proxyRestartReleasesFreeze } from "./staff/proxy-restart-releases-freeze";
 import { reloadTwice } from "./server/reload-twice";
 import { remoteBackendOutage } from "./server/remote-backend-outage";
@@ -173,7 +177,11 @@ export const SCENARIOS: readonly Scenario[] = [
   reloadTwice,
   restartPersistence,
   crashRecovery,
+  panelSelfRestart,
+  overload,
+  healthFlood,
   databaseMove,
+  panelStuckRestart,
   embeddedDropIn,
   embeddedTamperedArchive,
   embeddedDownload,

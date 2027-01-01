@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cこのサーバーのBAN情報とログインを照合できませんでした。サーバースタッフにお問い合わせください。"
   shortening_needs_pardon: "&c処罰を早く終わらせるには、期間を変更する権限と処罰を解除する権限の両方が必要です。"
   punishment_ended: "&cこの処罰はすでに終了しています。代わりに新しい処罰を実行してください。"
+  note_limit: "&c1分間に書いたメモと警告が多すぎます。少し待ってからもう一度お試しください。"
 
 pardon:
   success_id: "&a処罰 &e#{id}&a を解除しました。"
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&l{issuer}から警告を受けました。\n&f理由: &7{reason}"
+  more_waiting: "&7表示されていない古い警告: &f{count}"
   success: "&a&f{target}&aに警告を送信しました。理由: &7{reason}"
   staff_notification: "&7&o[{issuer}: {target}に警告 理由: {reason}&7&o]"
   error: "&c警告の作成に失敗しました: {error}"

@@ -36,7 +36,7 @@ import { resolveTicketEmailPolicy } from '@/features/ticket/public/ticket-email-
 import { useEmailDelivery, usePublicSettings } from '@/app/use-public-settings';
 import { usePublicRecordAccessKey } from '@/features/ticket/public/use-public-record-access';
 import { PrivateRecordNotice } from '@/features/ticket/public/PrivateRecordNotice';
-import { ClaimTicketNotice } from '@/features/ticket/ClaimTicketNotice';
+import { ClaimTicketNotice } from '@/features/ticket/public/ClaimTicketNotice';
 import { useTicketFormUploads } from '@/features/ticket/public/use-ticket-form-uploads';
 import { readPublicRecordAccessKey, readPublicRecordToken } from '@/features/ticket/public/public-record-access';
 import { normalizeTicketStatus, type NormalizedTicketStatus } from '@/features/ticket/ticket-enums';
@@ -46,6 +46,7 @@ import { refusalText } from '@/api/refusal-messages';
 import { PublicReplyInput } from '@/features/ticket/public/PublicReplyInput';
 import type { PublicMessageSender } from '@/features/public-theme/public-style-hooks';
 import { optionalField } from '@/lib/defined-fields';
+import { hasVisibleText } from '@/lib/visible-text';
 import {
   fieldsWithEmail,
   prepareTicketSubmission,
@@ -286,7 +287,7 @@ const PlayerTicket = () => {
   const ticketCategory = ticketCategoryOfName(ticketDetails.type);
   const isApplication = ticketCategory === 'application';
 
-  const canSendReply = (newReply.trim() !== '' || replyAttachments.length > 0) && !isUploadingReplyFile && !addReplyMutation.isPending;
+  const canSendReply = (hasVisibleText(newReply) || replyAttachments.length > 0) && !isUploadingReplyFile && !addReplyMutation.isPending;
 
   const handleSendReply = () => {
     if (!canSendReply) return;
@@ -339,7 +340,7 @@ const PlayerTicket = () => {
       ? t('submitTicket.staffApplicationSubject', { name: ticketDetails.creatorName || t('submitTicket.defaultApplicantName') })
       : formSubject.trim();
 
-    if (!isApplication && !finalSubject) {
+    if (!isApplication && !hasVisibleText(finalSubject)) {
       toast({
         title: t('submitTicket.subjectRequired'),
         description: t('submitTicket.subjectRequiredDesc'),
@@ -460,8 +461,6 @@ const PlayerTicket = () => {
 
                 {!ticketData.creatorLinked && (
                   <ClaimTicketNotice
-                    title={t('playerTicket.linkMinecraftAccount')}
-                    commandIntro={t('ticketClaim.runCommand')}
                     ticketId={ticketDetails.id}
                     accessKey={ticketData.emailAuthEnabled
                       ? readPublicRecordToken(ticketDetails.id)

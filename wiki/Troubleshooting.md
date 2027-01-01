@@ -31,6 +31,10 @@ Players cannot join until this is fixed.
 | `The built-in panel made no startup progress for 180 seconds` | Read `server.log`; usually a slow disk or network. Restart. |
 | `The built-in panel cannot start: Another process is using <folder>` | Two servers share one `plugins/modl` folder; give each its own. |
 | `Restart the Minecraft server to finish or roll back the update` | Restart the Minecraft server. |
+| `The built-in panel stopped answering. Restarting it...` | Nothing. modl restarts only the panel, at most 3 times an hour; players cannot join until it is back. If it happens often, give the server more memory or [run the panel separately](Separate-Panel). |
+| `The built-in panel stopped answering again after 3 restarts within an hour. Restart the Minecraft server to bring it back.` | Restart the server, read `server.log` for the reason, and give it more memory. |
+| `The built-in panel did not start again after it stopped answering (<reason>).` | modl tries again by itself. If it gives up, restart the server. |
+| `The built-in panel still has not stopped after 60 seconds. modl leaves it behind.` | The old panel hung, and a new one starts anyway. Restart the server when it suits you to free its memory. |
 | `The Cloudflare Tunnel needs the panel's https address` | Set `embedded.public-url` (`MODL_PUBLIC_URL`) to the tunnel's `https://` hostname ([Panel Port and Tunnels](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel)). |
 | `The Cloudflare Tunnel needs its token` or `is not a Cloudflare Tunnel token` | Copy only the token after `--token` from the Cloudflare dashboard. |
 | `Fabric Loader <version> does not let mods add libraries to the class path` | Run a Fabric Loader version this modl release supports ([Fabric](Fabric#versions)), or update modl. |
@@ -63,6 +67,7 @@ A NeoForge or Forge server that stops at start with `Missing or unsupported mand
 | `[Realtime] No answer from the backend within <n>s; reconnecting` | The panel accepted the live-update connection but did not answer it. Check that a reverse proxy passes websocket traffic on `/v1/realtime/ws`, and read the panel's `server.log`. |
 | `[Realtime] The modl server ended live updates (<reason>)` | The panel ended the live-update connection for good (realtime disabled or protocol mismatch). Bans and mutes still sync once a minute; fix the reason and restart the server or proxy. |
 | `[network] Staff tools on this server stay off: the modl server ended live updates (<reason>)` | The same on a server behind a proxy: freezes, staff mode, and vanish end there. Fix the reason and restart this server. |
+| `[network] Velocity passes a player's commands that come within 50 ms of each other straight to the server, ...` | Set `forward-commands-if-rate-limited = false` in `velocity.toml` ([Proxy Network](Proxy-Network#commands-velocity-does-not-show-modl)). |
 | `[server-features] server-name is empty in server-features.yml` | Set it to the server's name in the proxy config. |
 | `[server-features] Failed to reload <file>: not valid YAML at line <n>, column <n>` or `Failed to reload <file>: <setting> must be a section` | Fix the file at that place and run `/modlserver reload` again. The previous settings stay active until then. |
 | `[config] Failed to reload <file>: not valid YAML at line <n>, column <n>` (`/modl reload` answers `Error reloading: <file>: ...`) | `config.yml`, `punish_gui.yml`, or `report_gui.yml` is broken at that place. Fix it and run `/modl reload` again. The previous settings stay active until then. |
@@ -74,6 +79,8 @@ A NeoForge or Forge server that stops at start with `Missing or unsupported mand
 | `[network] Refused /<command> from <server> console: this command does not run for another server's console.` | `/modl status` and `/modl import` run only in the proxy's own console; run them there. |
 | `<n> warnings/errors, see <file>` | The panel wrote warnings or errors to its own log. Open the file for the details. |
 | `This server has a maximum heap of <n> MiB` | Give the server at least 2 GB (`-Xmx2G`). |
+| `modl ran out of memory and starts again in 10 seconds` | The full server starts itself again. Give it more memory (`-Xmx2G`). |
+| `modl ran out of memory again after 3 restarts within an hour and stops. Give it more memory with -Xmx and start it again.` | Raise `-Xmx` and start it again. |
 | `The built-in panel is listening on port <n>`, but the page does not open | The host does not forward that port ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `This server could not open the panel at <url>` | Same cause, or a tunnel that is down. Networks that cannot reach their own public address show it even when the page works. |
 | `This server could not open the panel at <url>. Nothing answers at that address on this machine` | The Panel URL is a local address: start the panel or the proxy in front of it, or fix the Panel URL. |
@@ -181,6 +188,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | Symptom | Fix |
 |---|---|
 | `You don't have permission to use this command.` | Link the Minecraft account to a staff account and check the role ([Permissions](Permissions)). |
+| A player lost the link to their ticket | Staff cannot see or share it. It is in the emails about the ticket, and in the chat message the player gets in game when staff reply. |
 | `You must verify your identity before using staff commands. Use /verify` | Staff 2FA is on; run `/verify`. |
 | `modl cannot recognize commands typed in this server's console, so ... are refused until modl is updated.` (or `... is refused ...`) | modl does not know how this server or proxy build reads its console, so the console-only commands, and `/modlserver reload` from the console of a Paper server, are refused there. Update modl; until then other modl commands from the console still run as the console, and `/modlserver reload` works in game. |
 | `modl cannot recognize sign commands on this server, so players can run modl commands only by typing them until modl is updated.` | modl cannot tell a sign click apart from a typed command on this server build, so modl commands that a sign, another plugin, or `/execute` runs for a player are refused. Update modl. |

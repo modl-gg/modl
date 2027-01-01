@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.database.failure.StaleClientVersionException;
-import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoValidationAdvice;
@@ -232,39 +231,6 @@ class GlobalExceptionHandlerProtoTest {
     }
 
     @Test
-    void v3BodyCutOffAtTheCapReturnsBinaryPayloadTooLarge() {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", RESTMappingV3.PREFIX_MINECRAFT + "/echo");
-        request.addHeader("Accept", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE);
-
-        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter())
-            .handleNotReadable(oversizedBodyFailure(), request);
-
-        assertEquals(413, response.getStatusCode().value());
-        assertEquals(ProtobufMediaTypes.APPLICATION_X_PROTOBUF, response.getHeaders().getContentType());
-        ApiError error = (ApiError) response.getBody();
-        assertEquals(413, error.getStatusCode());
-        assertEquals(RequestBodyTooLargeException.CODE, error.getCode());
-        assertEquals(RequestBodyTooLargeException.MESSAGE, error.getMessage());
-    }
-
-    @Test
-    void v1BodyCutOffAtTheCapReturnsJsonPayloadTooLarge() {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
-        request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
-        GlobalExceptionHandler handler = new GlobalExceptionHandler(new ProtobufErrorResponseWriter());
-
-        for (ResponseEntity<?> response : List.of(
-            handler.handleNotReadable(oversizedBodyFailure(), request),
-            handler.handleBodyTooLarge(new RequestBodyTooLargeException(), request))) {
-            assertEquals(413, response.getStatusCode().value());
-            ErrorResponseDTO error = (ErrorResponseDTO) response.getBody();
-            assertEquals(413, error.status());
-            assertEquals(RequestBodyTooLargeException.CODE, error.code());
-            assertEquals(RequestBodyTooLargeException.MESSAGE, error.message());
-        }
-    }
-
-    @Test
     void anUnreadableBodyWithinTheCapStaysAnInvalidArgument() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
         request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
@@ -275,11 +241,6 @@ class GlobalExceptionHandlerProtoTest {
 
         assertEquals(400, response.getStatusCode().value());
         assertEquals("INVALID_ARGUMENT", ((ErrorResponseDTO) response.getBody()).code());
-    }
-
-    private static HttpMessageNotReadableException oversizedBodyFailure() {
-        return new HttpMessageNotReadableException("I/O error while reading input message",
-            new RequestBodyTooLargeException(), new MockHttpInputMessage(new byte[0]));
     }
 
     @Test

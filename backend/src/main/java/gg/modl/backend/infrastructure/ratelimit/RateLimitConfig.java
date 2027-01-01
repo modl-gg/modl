@@ -47,8 +47,8 @@ public class RateLimitConfig {
         new PathRule(RESTMappingV3.PREFIX_MINECRAFT + "/", RateLimitTier.MINECRAFT_STANDARD)
     );
     private static final Map<String, RateLimitTier> EXACT_PATH_RULES = Map.ofEntries(
-        Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check", RateLimitTier.MINECRAFT_LOGIN),
-        Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/join", RateLimitTier.MINECRAFT_LOGIN),
+        Map.entry(RESTMappingV3.MINECRAFT_LOGIN_CHECK, RateLimitTier.MINECRAFT_LOGIN),
+        Map.entry(RESTMappingV3.MINECRAFT_JOIN, RateLimitTier.MINECRAFT_LOGIN),
         Map.entry(RESTMappingV3.MINECRAFT_VOICE_SEGMENTS, RateLimitTier.LIVE_SEGMENT),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/claim", RateLimitTier.SETUP_CLAIM),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/sign-in", RateLimitTier.SETUP_CLAIM),

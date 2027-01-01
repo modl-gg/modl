@@ -1,6 +1,7 @@
 package gg.modl.backend.ticket.content;
 
 import gg.modl.backend.database.text.TextLimits;
+import gg.modl.backend.database.text.VisibleText;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
@@ -22,6 +23,12 @@ public final class TicketInputLimits {
         ProtoFieldRules.maxLength(AddReplyRequest.getDescriptor(), "content");
     public static final int MAX_THREAD_REPLIES_FOR_PLAYERS = 200;
     public static final int MAX_PLAYER_THREAD_CHARACTERS = 1_000_000;
+    public static final int MAX_STAFF_THREAD_CHARACTERS = 2_000_000;
+    public static final int MAX_DATA_ENTRIES = 100;
+    public static final int MAX_DATA_BYTES = 64 * 1024;
+    public static final int MAX_SEARCH_CHARACTERS = 256;
+    public static final int MAX_FILTER_VALUES = 50;
+    public static final String STAFF_TEXT_FULL = "TICKET_STAFF_TEXT_FULL";
     public static final String THREAD_FULL = "TICKET_THREAD_FULL";
 
     private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
@@ -44,8 +51,7 @@ public final class TicketInputLimits {
     }
 
     public static void requireContent(TicketReply reply) {
-        String content = reply.getContent();
-        if ((content == null || content.isBlank()) && AttachmentUrls.all(reply.getAttachments()).isEmpty()) {
+        if (!VisibleText.isIn(reply.getContent()) && AttachmentUrls.all(reply.getAttachments()).isEmpty()) {
             throw new ValidationException("A reply needs a message or a file", INVALID_ARGUMENT);
         }
     }
@@ -73,6 +79,33 @@ public final class TicketInputLimits {
             || (long) thread.playerCharacters() + addedCharacters > MAX_PLAYER_THREAD_CHARACTERS) {
             throw new ConflictException("This conversation is full; staff will continue it", THREAD_FULL);
         }
+    }
+
+    public static void requireRoomForStaffText(ThreadSize thread, int addedCharacters) {
+        if ((long) thread.staffCharacters() + addedCharacters > MAX_STAFF_THREAD_CHARACTERS) {
+            throw new ConflictException("This ticket has no room for more staff replies and notes", STAFF_TEXT_FULL);
+        }
+    }
+
+    public static void requireNote(@Nullable String text) {
+        if (!VisibleText.isIn(text)) {
+            throw new ValidationException("A note needs text", INVALID_ARGUMENT);
+        }
+    }
+
+    public static void requireSearch(String field, @Nullable String text) {
+        if (TextLimits.exceeds(text, MAX_SEARCH_CHARACTERS)) {
+            throw new ValidationException(field + " must be at most " + MAX_SEARCH_CHARACTERS + " characters", INVALID_ARGUMENT);
+        }
+    }
+
+    public static void requireFilterValues(String field, Collection<String> values) {
+        requireCount(field, values.size(), MAX_FILTER_VALUES);
+    }
+
+    public static void requireData(Map<String, ?> data) {
+        requireCount("data", data.size(), MAX_DATA_ENTRIES);
+        requireBytes("data", data.toString(), MAX_DATA_BYTES);
     }
 
     public static void requireForm(String field, @Nullable Map<String, ?> form) {

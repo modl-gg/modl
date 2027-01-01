@@ -606,7 +606,7 @@ class MinecraftTicketV3ControllerTest {
         assertEquals("Need help", response.getTickets(0).getSubject());
         assertEquals("open", response.getTickets(0).getStatus());
         assertEquals(1_700_000_000_000L, response.getTickets(0).getCreatedAt());
-        assertEquals(publicUrl(ticket), response.getTickets(0).getPublicUrl());
+        assertFalse(response.getTickets(0).hasPublicUrl());
         assertEquals("", response.getTickets(0).getPriority());
         assertEquals(0, response.getTickets(0).getAssignedToCount());
         assertFalse(response.getTickets(0).hasUpdatedAt());
@@ -753,8 +753,7 @@ class MinecraftTicketV3ControllerTest {
             "support",
             "Need help",
             "open",
-            Instant.ofEpochMilli(1_700_000_000_000L),
-            publicUrl(ticket)
+            Instant.ofEpochMilli(1_700_000_000_000L)
         );
     }
 

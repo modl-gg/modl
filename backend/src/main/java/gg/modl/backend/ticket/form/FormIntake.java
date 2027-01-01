@@ -6,6 +6,7 @@ import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.ticket.content.TicketContentService;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.media.TicketUploads;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import gg.modl.backend.ticket.settings.TicketFormSettings.FormField;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,12 +30,12 @@ public class FormIntake {
     private final StorageLimitPolicy storageLimits;
 
     public AcceptedForm accept(OfferedForm offered, @Nullable Map<String, Object> submittedAnswers,
-                               @Nullable List<Object> submittedFiles) {
+                               @Nullable List<Object> submittedFiles, VisitorUploadFolders folders) {
         Map<String, Object> given = submittedAnswers == null ? Map.of() : submittedAnswers;
         List<FormField> shown = ShownFields.of(offered.form(), given);
         Set<String> shownFileFields = shown.stream().filter(FormIntake::takesFiles).map(FormField::getId).collect(Collectors.toSet());
         TicketUploads.Attached kept = ticketUploads.attach(
-            contentService.normalizeAttachments(submittedFiles).stream()
+            contentService.visitorAttachments(submittedFiles, folders).stream()
                 .filter(file -> fieldOf(file).map(shownFileFields::contains).orElse(true))
                 .toList(),
             answersTo(shown, given));
@@ -45,7 +46,7 @@ public class FormIntake {
         Set<String> fieldsWithFiles = kept.attachments().stream().map(FormIntake::fieldOf).flatMap(Optional::stream)
             .collect(Collectors.toSet());
         for (String fieldId : shownFileFields) {
-            List<Object> answered = contentService.filesIn(answers.get(fieldId));
+            List<Object> answered = contentService.visitorFilesIn(answers.get(fieldId), folders);
             if (!answered.isEmpty()) {
                 files.addAll(answered);
                 fieldsWithFiles.add(fieldId);
@@ -56,6 +57,15 @@ public class FormIntake {
         TicketInputLimits.requireAnswers(messageAnswers);
         return new AcceptedForm(answers, contentService.buildFormDataContent(messageAnswers, labelsOf(shown)),
             contentService.openingAttachments(files));
+    }
+
+    public AcceptedForm draft(OfferedForm offered, @Nullable Map<String, Object> answers, @Nullable List<Object> files,
+                              VisitorUploadFolders folders) {
+        Map<String, Object> given = answers == null ? Map.of() : answers;
+        ShownFields.of(offered.form(), given).stream()
+            .filter(FormIntake::takesFiles)
+            .forEach(field -> contentService.visitorFilesIn(given.get(field.getId()), folders));
+        return AcceptedForm.unfinished(answers, ticketUploads.stored(contentService.visitorAttachments(files, folders)));
     }
 
     private static Map<String, String> labelsOf(List<FormField> shown) {

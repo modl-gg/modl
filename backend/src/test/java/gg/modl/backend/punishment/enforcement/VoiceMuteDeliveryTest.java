@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.PlayerPresence;
 import gg.modl.backend.player.sync.MinecraftSyncService;
@@ -232,7 +232,7 @@ class VoiceMuteDeliveryTest {
         MinecraftSyncService service = new MinecraftSyncService(new ImmediateUnitOfWork(), clock, players, punishments,
             mock(StaffRepository.class), calculator, types, mock(PunishmentPromotion.class),
             mock(IssuerNameResolver.class), mock(SyncStaffEventService.class), mock(SyncActiveStaffService.class),
-            mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(PublicUrls.class), mock(WaitingNotifications.class),
             new PlayerPresence(new ImmediateUnitOfWork(), players, mock(RealtimeEventPublisher.class)),
             TestMuteChannelRules.enforcing(calculator));
         SyncResult result = service.sync(server, NOW.minusSeconds(5).toString(),

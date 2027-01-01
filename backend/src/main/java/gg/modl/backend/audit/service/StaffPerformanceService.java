@@ -5,6 +5,7 @@ import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
 import gg.modl.backend.audit.repository.StaffActionSummary;
 import gg.modl.backend.audit.repository.StaffActivityRepository;
+import gg.modl.backend.audit.repository.TicketResponseCounts;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.PunishmentPhase;
 import gg.modl.backend.punishment.repository.PunishmentRecord;
@@ -68,7 +69,7 @@ public class StaffPerformanceService {
 
     private static StaffPerformanceResponse toPerformance(Staff staff, StaffTotals totals, ResolvedRoles roles) {
         String name = normalized(staff.getUsername());
-        long ticketActions = totals.responses().getOrDefault(name, 0L);
+        long ticketActions = totals.responses().writtenBy(staff);
         long punishments = totals.punishments().issuedBy(staff);
         long actions = Math.max(totals.loggedActions().getOrDefault(name, 0), ticketActions + punishments);
         return new StaffPerformanceResponse(
@@ -105,7 +106,7 @@ public class StaffPerformanceService {
             staffActivityRepository.findPunishmentDetails(names, staffId, start).stream()
                 .map(found -> toPunishmentDetail(server, found, now))
                 .toList();
-        List<StaffDetailsResponse.TicketDetail> tickets = staffActivityRepository.findTicketDetails(username, start).stream()
+        List<StaffDetailsResponse.TicketDetail> tickets = staffActivityRepository.findTicketDetails(username, staffId, start).stream()
             .map(ticket -> new StaffDetailsResponse.TicketDetail(
                 ticket.id(),
                 Objects.requireNonNullElse(ticket.subject(), NO_SUBJECT),
@@ -114,7 +115,7 @@ public class StaffPerformanceService {
                 ticket.lastActivityAt(),
                 responseMinutes(ticket.createdAt(), ticket.firstReplyAt())))
             .toList();
-        Map<Instant, Long> responsesByDay = staffActivityRepository.countTicketResponsesByDay(username, start);
+        Map<Instant, Long> responsesByDay = staffActivityRepository.countTicketResponsesByDay(username, staffId, start);
         List<StaffDetailsResponse.DailyActivity> daily = dailyActivity(
             staffActivityRepository.countPunishmentsByDay(names, staffId, start), responsesByDay);
         Map<Integer, Long> punishmentsByType = staffActivityRepository.countPunishmentsByType(names, staffId, start);
@@ -123,7 +124,7 @@ public class StaffPerformanceService {
                 punishmentTypeService.getPunishmentTypeName(server, entry.getKey()), Math.toIntExact(entry.getValue())))
             .toList();
         int evidenceUploads = Math.toIntExact(staffActivityRepository.countEvidenceFilesAndLinks(staffId, start));
-        int averageResponse = staffActivityRepository.averageResponseMinutesOf(username, start);
+        int averageResponse = staffActivityRepository.averageResponseMinutesOf(username, staffId, start);
 
         return new StaffDetailsResponse(username, period, punishments, tickets, daily, byType,
             new StaffDetailsResponse.Summary(
@@ -171,7 +172,7 @@ public class StaffPerformanceService {
 
     private record StaffTotals(
         Map<String, Integer> loggedActions,
-        Map<String, Long> responses,
+        TicketResponseCounts responses,
         StaffIssuedPunishments punishments) {
     }
 }

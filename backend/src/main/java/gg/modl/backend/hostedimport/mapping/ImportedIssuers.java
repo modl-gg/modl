@@ -1,6 +1,7 @@
 package gg.modl.backend.hostedimport.mapping;
 
 import org.jspecify.annotations.Nullable;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -16,6 +17,19 @@ public final class ImportedIssuers {
     @Nullable
     public String staffId(@Nullable String sourceStaffId) {
         return sourceStaffId == null ? null : restoredStaffIds.get(sourceStaffId);
+    }
+
+    @Nullable
+    public String staffIdNamed(@Nullable String username) {
+        if (username == null) {
+            return null;
+        }
+        List<String> named = archivedUsernames.entrySet().stream()
+            .filter(staff -> staff.getValue().equalsIgnoreCase(username))
+            .map(staff -> restoredStaffIds.get(staff.getKey()))
+            .filter(Objects::nonNull)
+            .toList();
+        return named.size() == 1 ? named.getFirst() : null;
     }
 
     @Nullable

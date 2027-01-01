@@ -6,10 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class DefaultQuickResponses {
-    private static final String PARDON = "pardon";
-    private static final String REDUCE = "reduce";
-    private static final String REJECT = "reject";
-
     private DefaultQuickResponses() {
     }
 
@@ -44,11 +40,11 @@ public final class DefaultQuickResponses {
 
     private static Category appeals() {
         return category("appeal_actions", "Appeals", List.of("appeal"), List.of(
-            decision("pardon_full", "Pardon", PARDON,
+            decision("pardon_full", "Pardon", QuickResponseSettings.PARDON,
                 "After reviewing your appeal, we have decided to remove the punishment completely. We apologize for any inconvenience."),
-            decision("reduce_punishment", "Reduce", REDUCE,
+            decision("reduce_punishment", "Reduce", QuickResponseSettings.REDUCE,
                 "We have reviewed your appeal and decided to reduce the duration of your punishment. Please check your punishment details for the updated duration."),
-            decision("reject_upheld", "Uphold", REJECT,
+            decision("reject_upheld", "Uphold", QuickResponseSettings.REJECT,
                 "After careful consideration of your appeal, we have decided to uphold the original punishment."),
             open("need_more_info_appeal", "Ask for details",
                 "We need additional information to process your appeal. Please provide more details about your situation.")));

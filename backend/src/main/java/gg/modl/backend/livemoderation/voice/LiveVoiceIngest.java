@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.voice;
 
+import gg.modl.backend.infrastructure.scheduling.EnduringLoop;
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.transcription.usage.TranscriptionLane;
@@ -38,6 +39,7 @@ public class LiveVoiceIngest {
     private final ThreadPoolExecutor workers = workerPool();
     private volatile @Nullable Thread dispatcher;
     private int workerLimit;
+    private long nextTick;
 
     public LiveVoiceIngest(LiveModerationSettingsStore settings, LiveVoicePipeline pipeline, SegmentQueue queue, TranscriptionUsage usage,
                            LiveStats stats) {
@@ -74,23 +76,20 @@ public class LiveVoiceIngest {
     }
 
     private void run() {
-        long nextTick = System.nanoTime();
-        while (running.get()) {
-            try {
-                long wait = Math.max(0, nextTick - System.nanoTime());
-                if (hasFreeWorker()) {
-                    queue.poll(wait, TimeUnit.NANOSECONDS).ifPresent(this::start);
-                } else if (finished.tryAcquire(wait, TimeUnit.NANOSECONDS)) {
-                    finished.drainPermits();
-                }
-                if (System.nanoTime() >= nextTick) {
-                    nextTick = System.nanoTime() + TICK.toNanos();
-                    tick();
-                }
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return;
-            }
+        nextTick = System.nanoTime();
+        EnduringLoop.run(running::get, this::takeTurn);
+    }
+
+    private void takeTurn() throws InterruptedException {
+        long wait = Math.max(0, nextTick - System.nanoTime());
+        if (hasFreeWorker()) {
+            queue.poll(wait, TimeUnit.NANOSECONDS).ifPresent(this::start);
+        } else if (finished.tryAcquire(wait, TimeUnit.NANOSECONDS)) {
+            finished.drainPermits();
+        }
+        if (System.nanoTime() >= nextTick) {
+            nextTick = System.nanoTime() + TICK.toNanos();
+            tick();
         }
     }
 
@@ -112,6 +111,9 @@ public class LiveVoiceIngest {
         } catch (RejectedExecutionException stopped) {
             inFlight.decrementAndGet();
             stats.add(LiveStats.Counter.DROPPED_SEGMENTS, 1);
+        } catch (Error failed) {
+            inFlight.decrementAndGet();
+            throw failed;
         }
     }
 

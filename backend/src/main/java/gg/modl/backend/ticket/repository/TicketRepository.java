@@ -79,4 +79,6 @@ public interface TicketRepository {
     Optional<ThreadSize> lockThreadSize(String id);
 
     int storedCharacters(TicketReply reply);
+
+    int storedCharacters(TicketNote note);
 }

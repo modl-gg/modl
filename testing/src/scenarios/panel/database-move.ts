@@ -1,25 +1,26 @@
 import { DatabaseMoveEndpoints, DatabaseMoveEnums, DatabaseMoveMessages, PlayerNotices, UpdateMessages } from "../../lib/contract/contract";
-import { HttpStatus, jsonField, jsonObject, jsonString } from "../../lib/panel/http";
+import { jsonField, jsonObject, jsonString } from "../../lib/panel/http";
 import { PostgresSidecar, type PostgresConnection } from "../../lib/docker/postgres-sidecar";
 import { errorMessage } from "../../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "../framework/framework";
 import { expectJoinRefused } from "../join-support";
 import { expectOk, ownerSession } from "../session-support";
-import { awaitConsole, expectDataIntact, expectSessionKept, seedBan, UPDATE_TIMEOUT_MS } from "../update/update-support";
+import { expectDataIntact, expectSessionKept, seedBan, UPDATE_TIMEOUT_MS } from "../update/update-support";
 
-const MOVE_TIMEOUT_MS = 600_000;
-const PULL_TIMEOUT_MS = 660_000;
-const SIDECAR_TIMEOUT_MS = 180_000;
+export const MOVE_TIMEOUT_MS = 600_000;
+export const PULL_TIMEOUT_MS = 660_000;
+export const SIDECAR_TIMEOUT_MS = 180_000;
 const STEP_OPTIONS = { timeoutMs: MOVE_TIMEOUT_MS } as const;
-const CLEANUP_OPTIONS = { timeoutMs: 2 * MOVE_TIMEOUT_MS, allowConsoleErrors: true } as const;
+export const CLEANUP_OPTIONS = { timeoutMs: 2 * MOVE_TIMEOUT_MS, allowConsoleErrors: true } as const;
 const DATABASE_REQUEST_MS = 120_000;
+const MORE_ROUND_TRIPS = 4;
 const FRESH_REMEDY = "rerun up standalone with --fresh before the next scenario";
 const MOVE_ENDED = new RegExp(`${DatabaseMoveMessages.adopted.source}|${DatabaseMoveMessages.stopped.source}`);
 const COPY_ENDED = new RegExp(`${DatabaseMoveMessages.restartsOnto.source}|${DatabaseMoveMessages.stopped.source}`);
 
 type Connection = Readonly<Record<string, string | number | boolean>>;
 
-function postgresConnection(postgres: PostgresConnection): Connection {
+export function postgresConnection(postgres: PostgresConnection): Connection {
   return { kind: DatabaseMoveEnums.postgresql, ...postgres, tls: false };
 }
 
@@ -32,7 +33,13 @@ async function currentKind(t: ScenarioContext): Promise<string> {
   return kind;
 }
 
-async function moveTo(t: ScenarioContext, connection: Connection, target: string): Promise<void> {
+async function awaitRunningConsole(t: ScenarioContext, pattern: RegExp, since: string): Promise<string> {
+  const { text } = await t.env.log(t.coreServer).waitFor(pattern, { since, timeoutMs: UPDATE_TIMEOUT_MS, requireRunning: true });
+  t.evidence(pattern.source, text);
+  return text;
+}
+
+export async function moveTo(t: ScenarioContext, connection: Connection, target: string): Promise<void> {
   const host = t.coreServer;
   const since = await t.env.log(host).mark();
   const tested = (await expectOk(t, "POST", DatabaseMoveEndpoints.test, { connection }, DATABASE_REQUEST_MS)).json;
@@ -40,56 +47,54 @@ async function moveTo(t: ScenarioContext, connection: Connection, target: string
   t.check(`Test accepts ${target}`, jsonField(tested, "ok") === true, tested);
   const started = (await expectOk(t, "POST", DatabaseMoveEndpoints.move, { connection }, DATABASE_REQUEST_MS)).json;
   t.check("the built-in panel restarts by itself", jsonString(started, "restartMode") === DatabaseMoveEnums.restartInPlace, started);
-  const copied = await awaitConsole(t, host, COPY_ENDED, since);
+  const copied = await awaitRunningConsole(t, COPY_ENDED, since);
   t.require(!DatabaseMoveMessages.stopped.test(copied), `the move stopped: ${copied}`);
-  await awaitConsole(t, host, DatabaseMoveMessages.restartingPanel, since);
-  await awaitConsole(t, host, UpdateMessages.restarted, since);
-  await awaitConsole(t, host, DatabaseMoveMessages.adopted, since);
+  await awaitRunningConsole(t, DatabaseMoveMessages.restartingPanel, since);
+  await awaitRunningConsole(t, UpdateMessages.restarted, since);
+  await awaitRunningConsole(t, DatabaseMoveMessages.adopted, since);
   const stopped = await t.env.log(host).find(DatabaseMoveMessages.stopped, since);
   t.check("the move did not stop", stopped.length === 0, stopped.map((line) => line.text));
 }
 
-async function reportedKind(t: ScenarioContext): Promise<string | null> {
-  try {
-    await t.instance.ensureOwnerSession();
-    const result = await t.instance.api(DatabaseMoveEndpoints.settings, { timeoutMs: 30_000 });
-    return result.status === HttpStatus.ok ? jsonString(jsonObject(result.json, "current"), "kind") : null;
-  } catch (error) {
-    t.note(`reading the current database failed: ${errorMessage(error)}`);
-    return null;
-  }
+async function reportedKind(t: ScenarioContext): Promise<string> {
+  await t.instance.ensureOwnerSession();
+  return currentKind(t);
 }
 
-async function movedBackInPanel(t: ScenarioContext): Promise<boolean> {
+async function moveBackInPanel(t: ScenarioContext): Promise<void> {
   const host = t.coreServer;
-  try {
-    const since = await t.env.log(host).mark();
-    await expectOk(t, "POST", DatabaseMoveEndpoints.move, { connection: BUILT_IN }, DATABASE_REQUEST_MS);
-    const ended = await t.env.log(host).waitFor(MOVE_ENDED, { since, timeoutMs: UPDATE_TIMEOUT_MS });
-    t.evidence("move back", ended.text);
-    return DatabaseMoveMessages.adopted.test(ended.text);
-  } catch (error) {
-    t.note(`moving back to the built-in database failed: ${errorMessage(error)}`);
-    return false;
-  }
+  const since = await t.env.log(host).mark();
+  await expectOk(t, "POST", DatabaseMoveEndpoints.move, { connection: BUILT_IN }, DATABASE_REQUEST_MS);
+  const ended = await awaitRunningConsole(t, MOVE_ENDED, since);
+  t.require(DatabaseMoveMessages.adopted.test(ended), `the move back stopped: ${ended}`);
 }
 
-async function restartPanelHost(t: ScenarioContext): Promise<void> {
-  try {
-    t.evidence("restart", await t.restart(t.coreServer));
-  } catch (error) {
-    t.note(`${t.coreServer} did not start again: ${errorMessage(error)}`);
-  }
+async function kindAfterARestart(t: ScenarioContext, unreadable: unknown): Promise<string> {
+  t.note(`reading the current database failed: ${errorMessage(unreadable)}`);
+  t.evidence("restart", await t.restart(t.coreServer));
+  return reportedKind(t);
 }
 
-async function leaveOnBuiltIn(t: ScenarioContext): Promise<void> {
-  let kind = await reportedKind(t);
-  if (kind === null) {
-    await restartPanelHost(t);
-    kind = await reportedKind(t);
+async function returnToBuiltIn(t: ScenarioContext, kind: string): Promise<void> {
+  if (kind === DatabaseMoveEnums.sqlite) return;
+  await moveBackInPanel(t);
+  const now = await reportedKind(t);
+  t.require(now === DatabaseMoveEnums.sqlite, `it reports ${now}`);
+}
+
+export async function leaveOnBuiltIn(t: ScenarioContext): Promise<void> {
+  const died: string[] = [];
+  try {
+    const kind = await reportedKind(t).catch(async (unreadable: unknown) => {
+      died.push(...(await t.env.diedServers()));
+      return kindAfterARestart(t, unreadable);
+    });
+    await returnToBuiltIn(t, kind);
+  } catch (error) {
+    t.fail([`the panel did not return to the built-in database: ${errorMessage(error)}`, ...died, FRESH_REMEDY].join("; "));
   }
-  if (kind === DatabaseMoveEnums.postgresql && (await movedBackInPanel(t))) kind = await reportedKind(t);
-  if (kind !== DatabaseMoveEnums.sqlite) t.fail(`the panel did not return to the built-in database (it reports ${kind ?? "nothing"}); ${FRESH_REMEDY}`);
+  died.push(...(await t.env.diedServers()));
+  t.require(died.length === 0, `a server died: ${died.join("; ")}`);
 }
 
 export const databaseMove = defineScenario({
@@ -139,6 +144,23 @@ export const databaseMove = defineScenario({
           await expectSessionKept(t);
           await expectJoinRefused(t, banned, PlayerNotices.banned);
           await expectDataIntact(t, bannedOnPostgres);
+        },
+        STEP_OPTIONS,
+      );
+
+      await t.step(
+        "restarting the built-in panel again and again never uses up the server's memory",
+        async () => {
+          for (let trip = 1; trip <= MORE_ROUND_TRIPS; trip += 1) {
+            await PostgresSidecar.stop(t.env.state.project);
+            const next = await PostgresSidecar.start(t.env.state.project);
+            await moveTo(t, postgresConnection(next.connection), "PostgreSQL");
+            await moveTo(t, BUILT_IN, "the built-in database");
+            t.evidence(`memory after ${String(trip)} more round trips`, await t.env.usedMemory());
+          }
+          const died = await t.env.diedServers();
+          t.check("the server was never killed for memory", died.length === 0, died);
+          t.check("the player stayed online through every restart", online.connected);
         },
         STEP_OPTIONS,
       );

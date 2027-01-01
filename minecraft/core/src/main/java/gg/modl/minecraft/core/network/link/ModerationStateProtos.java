@@ -29,6 +29,7 @@ final class ModerationStateProtos {
             ModerationStateEvent.Builder event = ModerationStateEvent.newBuilder()
                     .setEpoch(snapshot.getEpoch())
                     .setRevision(snapshot.getRevision())
+                    .setAnnounceVanishedDeaths(!snapshot.getState().isVanishedDeathsHidden())
                     .addAllFrozen(entriesOf(frozen, page))
                     .addAllStaff(entriesOf(staff, page));
             if (pageCount > 1) event.setPage(page).setPageCount(pageCount);
@@ -90,6 +91,7 @@ final class ModerationStateProtos {
             UUID target = session.hasTargetUuid() ? Uuids.parse(session.getTargetUuid()) : null;
             staff.put(member, new StaffSessionState(session.getStaffMode(), session.getVanished(), target));
         }
-        return new ModerationSnapshot(event.getEpoch(), event.getRevision(), new ModerationState(frozen, staff));
+        return new ModerationSnapshot(event.getEpoch(), event.getRevision(),
+                new ModerationState(frozen, staff, !event.getAnnounceVanishedDeaths()));
     }
 }

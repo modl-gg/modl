@@ -12,9 +12,11 @@ import java.util.regex.Pattern;
 public final class StorageKeyUtils {
     private static final Pattern DISALLOWED_CHARACTERS = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern LEADING_DOTS = Pattern.compile("^\\.+");
+    private static final Pattern TRAILING_DOTS = Pattern.compile("\\.+$");
     private static final Pattern UNIQUE_PREFIX = Pattern.compile("^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}-(?=.)");
     private static final int MAX_SEGMENT_LENGTH = 128;
     private static final int MAX_EXTENSION_LENGTH = 16;
+    private static final String UNNAMED_FILE = "upload.bin";
     private static final String UNCATEGORIZED = "other";
 
     private StorageKeyUtils() {
@@ -26,17 +28,24 @@ public final class StorageKeyUtils {
 
     public static String buildKey(String uploadType, String fileName, @Nullable String entityId) {
         String safeUploadType = sanitizeSegment(uploadType, "other");
-        String safeFileName = sanitizeFileName(fileName);
+        String safeFileName = storedFileName(fileName);
 
         if (entityId != null && !entityId.isBlank()) {
-            String safeEntityId = sanitizeSegment(TempUploadKeys.canonicalEntityId(entityId), UUID.randomUUID().toString());
             String folder = MediaCategory.fromUploadType(safeUploadType).map(MediaCategory::entityFolder).orElse(safeUploadType);
-            String uniqueName = UUID.randomUUID() + "-" + safeFileName;
-            return StorageNamespace.KEY_PREFIX + String.join("/", folder, safeEntityId, uniqueName);
+            return entityPrefix(folder, entityId) + UUID.randomUUID() + "-" + safeFileName;
         }
 
         int dotIndex = safeFileName.lastIndexOf('.');
         return uniqueKey(uploadType, dotIndex >= 0 ? safeFileName.substring(dotIndex) : "");
+    }
+
+    public static String entityPrefix(MediaCategory category, String entityId) {
+        return entityPrefix(category.entityFolder(), entityId);
+    }
+
+    private static String entityPrefix(String folder, String entityId) {
+        String safeEntityId = sanitizeSegment(TempUploadKeys.canonicalEntityId(entityId), UUID.randomUUID().toString());
+        return StorageNamespace.KEY_PREFIX + folder + "/" + safeEntityId + "/";
     }
 
     public static String uniqueKey(String uploadType, String extension) {
@@ -93,9 +102,9 @@ public final class StorageKeyUtils {
         return folderEnd < 0 ? Optional.empty() : Optional.of(key.substring(StorageNamespace.KEY_PREFIX.length(), folderEnd));
     }
 
-    private static String sanitizeFileName(String fileName) {
+    public static String storedFileName(String fileName) {
         if (fileName == null || fileName.isBlank()) {
-            return "upload.bin";
+            return UNNAMED_FILE;
         }
 
         String basename = fileName.replace('\\', '/');
@@ -104,13 +113,13 @@ public final class StorageKeyUtils {
             basename = basename.substring(slashIndex + 1);
         }
 
-        String sanitized = allowedCharacters(basename);
+        String sanitized = withoutTrailingDots(allowedCharacters(basename));
         if (sanitized.isBlank()) {
-            return "upload.bin";
+            return UNNAMED_FILE;
         }
         String extension = shortExtensionOf(sanitized);
         String base = sanitized.substring(0, sanitized.length() - extension.length());
-        return withoutDeviceName(capped(base, MAX_SEGMENT_LENGTH - extension.length()) + extension);
+        return withoutDeviceName(withoutTrailingDots(capped(base, MAX_SEGMENT_LENGTH - extension.length()) + extension));
     }
 
     private static String shortExtensionOf(String fileName) {
@@ -129,6 +138,10 @@ public final class StorageKeyUtils {
 
     private static String allowedCharacters(String value) {
         return LEADING_DOTS.matcher(DISALLOWED_CHARACTERS.matcher(value).replaceAll("_")).replaceFirst("");
+    }
+
+    private static String withoutTrailingDots(String value) {
+        return TRAILING_DOTS.matcher(value).replaceFirst("");
     }
 
     private static String capped(String value, int maxLength) {

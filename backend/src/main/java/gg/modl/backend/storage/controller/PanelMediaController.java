@@ -12,6 +12,7 @@ import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.PanelMediaUploadService;
 import gg.modl.backend.storage.service.UploadOrchestrationService;
+import gg.modl.backend.storage.service.Uploader;
 import gg.modl.proto.modl.v1.ConfirmUploadRequest;
 import gg.modl.proto.modl.v1.MediaConfigResponse;
 import gg.modl.proto.modl.v1.PresignUploadRequest;
@@ -37,7 +38,7 @@ public class PanelMediaController {
     @RequiresPanelPermission(rule = PanelAccessRule.PERMIT_ALL)
     public ResponseEntity<MediaConfigResponse> getMediaConfig() {
         return ResponseEntity.ok(StorageProtoMapper.toMediaConfigResponse(
-            validationService.supportedTypes(),
+            validationService.supportedFormats(),
             validationService.sizeLimits(),
             objectStorage.publicBaseUrl()
         ));
@@ -50,15 +51,16 @@ public class PanelMediaController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
+        String staffEmail = RequestUtil.requireSessionEmail(request);
         PresignUploadResponse upload = panelMediaUploadService.presign(server,
-            RequestUtil.requireSessionEmail(request),
+            staffEmail,
             new UploadOrchestrationService.UploadPresignRequest(
                 presignRequest.getUploadType(),
                 presignRequest.getFileName(),
                 presignRequest.getContentType(),
                 presignRequest.getFileSize(),
                 presignRequest.hasEntityId() ? presignRequest.getEntityId() : null,
-                null
+                new Uploader.Staff(staffEmail)
             ));
         return ResponseEntity.ok(StorageProtoMapper.toPresignUploadResponse(upload));
     }

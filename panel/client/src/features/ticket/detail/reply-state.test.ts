@@ -64,5 +64,6 @@ await test('a file without text is a reply, and leaves the box once the ticket h
   const sent = written(' ', [new File([''], 'clip.mp4')]);
   assert.equal(hasReply(sent), true);
   assert.equal(hasReply(written(' ')), false);
+  assert.equal(hasReply(written('\u00a0\u200b')), false);
   assert.equal(afterArrival(afterFailure(INITIAL_REPLY_STATE, sent, 'r1'), [stored('r1', '', ['clip.mp4'])]), INITIAL_REPLY_STATE);
 });

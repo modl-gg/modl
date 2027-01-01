@@ -25,6 +25,7 @@ import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
+import gg.modl.minecraft.features.mute.MutedCommandGuard;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.update.plugin.PluginServerRole;
 import org.junit.jupiter.api.Test;
@@ -140,7 +141,7 @@ class MemberModeTest {
         @Override
         protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                              StaffModeConfig staffModeConfig, MemberActionSender actions,
-                                                             Supplier<String> serverName, boolean coreOnAnotherServer) {
+                                                             Supplier<String> serverName, MutedCommandGuard mutedCommands) {
             throw startFailure;
         }
 

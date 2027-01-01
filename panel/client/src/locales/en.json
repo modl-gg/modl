@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "Display name",
     "profileRejected": {
-      "displayNameInvalid": "A display name cannot contain control or invisible characters.",
+      "displayNameInvalid": "Use only letters, numbers, single spaces, and _ - . in a name. Links and words that mix Latin with Cyrillic or Greek letters are not allowed.",
       "displayNameTaken": "Another staff member already uses this display name.",
       "displayNameReserved": "This display name is reserved. Choose another one.",
       "languageUnsupported": "This language is not supported.",
@@ -426,7 +426,9 @@
       "deleteRole": "Delete role",
       "searchPermissions": "Search permissions",
       "turnAllOn": "Turn all on",
-      "turnAllOff": "Turn all off"
+      "turnAllOff": "Turn all off",
+      "notesPerMinute": "Notes and warnings per minute for each staff member",
+      "warningsOnJoin": "Waiting warnings shown when a player joins"
     },
     "staff": {
       "invite": "Invite staff",
@@ -482,7 +484,8 @@
         "copyFailed": "Could not copy the link. Select it and copy it manually.",
         "resetFactor": "Reset two-factor authentication",
         "resetFactorDesc": "Removes their authenticator, recovery codes, and passkeys and signs them out. If their password may be known, reset it too."
-      }
+      },
+      "renameFailed": "Could not change the name."
     },
     "tickets": {
       "descriptionOptional": "Description (optional)",
@@ -932,7 +935,6 @@
       "lastUsed": "Last used",
       "modlVersion": "modl version"
     },
-    "displayNamePlaceholder": "Enter display name",
     "emailCodePlaceholder": "Enter code",
     "verifyEmailCode": "Verify",
     "punishmentTypeDialog": {
@@ -1877,11 +1879,6 @@
   },
   "ticket": {
     "backToTickets": "Back to tickets",
-    "shareLink": "Share link",
-    "shareLinkDesc": "Anyone with this link can read and reply. Send it only to the player who opened the ticket.",
-    "publicLinkLabel": "Player link",
-    "copyLink": "Copy link",
-    "copyLinkFailed": "Could not copy the link.",
     "aiApplied": "The AI-suggested punishment has been applied.",
     "aiApplyFailed": "Could not apply the AI suggestion.",
     "aiConfirmFailed": "Could not confirm the automated punishment.",
@@ -2222,6 +2219,7 @@
     "uploadMissing": "The file did not arrive or its upload link expired. Upload it again.",
     "temporaryUploadLimit": "Too many files were uploaded recently. Try again in a few hours.",
     "recordUploadLimit": "This ticket or appeal cannot take more files.",
+    "staffUploadLimit": "You have too many unfinished uploads. Try again in an hour.",
     "storageFull": "The server has no space left for uploads.",
     "evidenceLimit": "This upload link has reached its limit. Ask for a new link.",
     "alreadySubmitted": "This ticket was already submitted.",
@@ -2233,7 +2231,9 @@
     "invitePending": "An invitation for this address is already pending.",
     "inviteNoneSent": "No invitation was sent.",
     "formChanged": "This form has changed. Check \"{{label}}\" and send it again.",
-    "visitorStorageFull": "Files can't be attached right now because the space for them is full. You can still send your message without files."
+    "visitorStorageFull": "Files can't be attached right now because the space for them is full. You can still send your message without files.",
+    "staffTextFull": "This ticket has no room for more staff replies or notes.",
+    "staffNoteLimit": "You wrote too many notes and warnings in one minute. Wait a moment, then try again."
   },
   "search": {
     "searchPlayers": "Search players...",
@@ -3235,7 +3235,8 @@
     "staffApplicationSubject": "{{name}}'s staff application",
     "defaultApplicantName": "User",
     "emailOptionalDesc": "Optionally provide your email to receive notifications.",
-    "selectField": "Select {{label}}"
+    "selectField": "Select {{label}}",
+    "nameInvalid": "Use 1 to 16 letters (A-Z), numbers, or underscores."
   },
   "pageTitles": {
     "dashboard": "Dashboard",
@@ -3288,17 +3289,14 @@
   },
   "ticketClaim": {
     "runCommand": "Run this command in game to link it to your Minecraft account:",
-    "staffTitle": "Unlinked account",
     "copyCommand": "Copy command",
     "copyFailed": "Could not copy the command.",
-    "openFromLink": "Open this ticket from its link to see the command that links it to your Minecraft account.",
-    "staffCommandIntro": "The player can link it by running this command in game:"
+    "openFromLink": "Open this ticket from its link to see the command that links it to your Minecraft account."
   },
   "ui": {
     "dismiss": "Dismiss"
   },
   "markdown": {
-    "unknownTime": "Unknown time",
     "enterContent": "Enter content...",
     "editorLabel": "Markdown content editor",
     "helpExample": "**Bold text** and *italic text*\n\n`inline code` and code blocks:\n```\nconsole.log(\"Hello World\");\n```\n\n> This is a blockquote\n> It can span multiple lines\n\n- Bulleted lists\n- Are supported\n- With multiple items\n\n1. Numbered lists\n2. Are also supported\n3. And automatically numbered\n\n[Links](https://example.com) work too.\n\n---\n\nHorizontal lines separate content.",

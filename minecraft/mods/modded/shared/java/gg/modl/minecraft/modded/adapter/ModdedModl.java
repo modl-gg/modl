@@ -200,8 +200,8 @@ final class ModdedModl implements ServerEvents {
     private ModdedServerFeatures serverFeatures(ServerFeaturesConfig featuresConfig) {
         ModdedFeaturesContext context = new ModdedFeaturesContext(start.server(), start.dataFolder(), start.logger(),
                 start.loader().minecraftVersion());
-        return new ModdedServerFeatures(context, featuresConfig, start.logger(), serverCommands, start.loader().hasPacketEvents(),
-                start.loader());
+        return new ModdedServerFeatures(context, featuresConfig, start.logger(), serverCommands, commands::namesOf,
+                start.loader().hasPacketEvents(), start.loader());
     }
 
     private void stopMemberMode() {

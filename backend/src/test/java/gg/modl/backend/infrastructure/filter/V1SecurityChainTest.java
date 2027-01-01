@@ -22,24 +22,33 @@ import gg.modl.backend.auth.session.SessionService;
 import gg.modl.backend.auth.signin.SecondFactorDecision;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
 import gg.modl.backend.database.failure.DatabaseBusyException;
-import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.database.failure.DatabaseUnavailableException.Reason;
+import gg.modl.backend.database.failure.DatabaseUnavailableException;
 import gg.modl.backend.infrastructure.authorization.PanelAccessPolicyResolver;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.overload.AccountSlotFilter;
+import gg.modl.backend.infrastructure.overload.MemoryBudget;
+import gg.modl.backend.infrastructure.overload.PluginNetworks;
+import gg.modl.backend.infrastructure.overload.Refusals;
+import gg.modl.backend.infrastructure.overload.RequestAdmissionFilter;
+import gg.modl.backend.infrastructure.overload.RequestBodyFilter;
+import gg.modl.backend.infrastructure.overload.RequestLanes;
+import gg.modl.backend.infrastructure.overload.RequestSlots;
 import gg.modl.backend.infrastructure.proto.ProtoMessageConverterConfig;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.AccountRateLimitFilter;
 import gg.modl.backend.infrastructure.ratelimit.FrozenTimeBuckets;
-import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig;
 import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig.RateLimitTier;
+import gg.modl.backend.infrastructure.ratelimit.RateLimitConfig;
 import gg.modl.backend.infrastructure.ratelimit.RateLimitGate;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.rest.RequestHeader;
 import gg.modl.backend.infrastructure.util.CookieUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
 import gg.modl.backend.infrastructure.web.SameOriginPolicy;
-import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.instance.MinecraftCredentialVerifier;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -107,7 +116,8 @@ class V1SecurityChainTest {
         context.setServletContext(new MockServletContext());
         context.register(ChainConfiguration.class);
         context.refresh();
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+            .addFilters(context.getBean(DatabaseFailureFilter.class)).apply(springSecurity()).build();
     }
 
     @AfterAll
@@ -256,6 +266,21 @@ class V1SecurityChainTest {
         assertEquals(code, ApiError.parseFrom(refused.getResponse().getContentAsByteArray()).getCode());
     }
 
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void aKeyLookupThatFailsBeforeTheSecurityChainIsAnsweredToo(RuntimeException failure, String code) throws Exception {
+        doThrow(failure).when(CREDENTIALS).isValid(FAILING_API_KEY);
+        RequestAdmissionFilter admission = new RequestAdmissionFilter(new RequestLanes(CREDENTIALS, new PluginNetworks()), new RequestSlots(),
+            new MemoryBudget(), mock(ClientNetworkResolver.class), new Refusals(new ProtobufErrorResponseWriter()));
+        MockMvc server = MockMvcBuilders.webAppContextSetup(context)
+            .addFilters(context.getBean(DatabaseFailureFilter.class), admission).build();
+
+        MvcResult refused = server.perform(post("/v3/minecraft/players/login-check").header(RequestHeader.API_KEY, FAILING_API_KEY)).andReturn();
+
+        assertEquals(503, refused.getResponse().getStatus());
+        assertEquals(code, ApiError.parseFrom(refused.getResponse().getContentAsByteArray()).getCode());
+    }
+
     @Test
     void anyOtherFailureStillLeavesTheChain() {
         IllegalStateException failure = new IllegalStateException("not a database failure");
@@ -343,13 +368,23 @@ class V1SecurityChainTest {
         @Bean
         AccountRateLimitFilter accountRateLimitFilter() {
             return new AccountRateLimitFilter(new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(),
-                new ProtobufErrorResponseWriter()));
+                new ProtobufErrorResponseWriter(), CREDENTIALS));
+        }
+
+        @Bean
+        AccountSlotFilter accountSlotFilter() {
+            return new AccountSlotFilter(new RequestSlots(), new Refusals(new ProtobufErrorResponseWriter()));
+        }
+
+        @Bean
+        RequestBodyFilter requestBodyFilter() {
+            return new RequestBodyFilter(new MemoryBudget(), new Refusals(new ProtobufErrorResponseWriter()));
         }
 
         @Bean
         ApiKeyFilter apiKeyFilter() {
             return new ApiKeyFilter(CREDENTIALS, mock(InstanceContext.class), new ProtobufErrorResponseWriter(),
-                new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(), new ProtobufErrorResponseWriter()));
+                new RateLimitGate(new RateLimitConfig(FrozenTimeBuckets.pool()), new ClientIpResolver(), new ProtobufErrorResponseWriter(), CREDENTIALS));
         }
 
         @Bean

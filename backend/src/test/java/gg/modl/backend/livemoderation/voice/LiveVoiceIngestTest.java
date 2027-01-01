@@ -49,6 +49,18 @@ class LiveVoiceIngestTest {
     }
 
     @Test
+    void runningOutOfMemoryOnceDoesNotEndTheProcessingOfSegments() {
+        when(settings.current()).thenReturn(LiveVoiceFixtures.settings(LiveVoiceMode.OBSERVE));
+        when(usage.budget(TranscriptionLane.LIVE)).thenThrow(new OutOfMemoryError("simulated"))
+            .thenReturn(new UsageBudget(1, List.of()));
+
+        ingest.instanceCommitted(new InstanceCommittedEvent());
+        queue.offer(LiveVoiceFixtures.segment());
+
+        verify(pipeline, timeout(PATIENCE.toMillis())).process(any());
+    }
+
+    @Test
     void shortSegmentsAtFullConcurrencyAreNeverDropped() {
         when(settings.current()).thenReturn(LiveVoiceFixtures.settings(LiveVoiceMode.OBSERVE));
         when(usage.budget(TranscriptionLane.LIVE)).thenReturn(new UsageBudget(LiveVoiceIngest.MAX_WORKERS, List.of()));

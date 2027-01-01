@@ -26,6 +26,7 @@ import gg.modl.backend.punishment.view.IssuerNameResolver;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketChange;
@@ -174,7 +175,7 @@ public class AutomodEpisodeService {
     private void closeWhenReviewed(Server server, String ticketId, PunishmentIssuer issuer) {
         if (!episodes.hasPending(ticketId)) {
             reportCloser.closeForAction(server, ticketId,
-                TicketMessages.systemReply(issuer.name(), REVIEWED_REPLY, "Close", clock.instant()));
+                TicketMessages.systemReply(TicketAuthor.of(issuer), REVIEWED_REPLY, "Close", clock.instant()));
         }
     }
 

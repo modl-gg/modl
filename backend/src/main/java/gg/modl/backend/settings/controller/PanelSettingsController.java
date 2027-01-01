@@ -11,6 +11,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
+import gg.modl.backend.player.settings.StaffNoteSettingsService;
 import gg.modl.backend.punishment.enforcement.OffenderThresholdSettings;
 import gg.modl.backend.punishment.enforcement.OffenderThresholdSettingsService;
 import gg.modl.backend.replay.settings.ReplayRetentionSettings;
@@ -46,11 +47,13 @@ import gg.modl.proto.modl.v1.PatchDataRetentionSettingsRequest;
 import gg.modl.proto.modl.v1.PatchGeneralSettingsRequest;
 import gg.modl.proto.modl.v1.PatchQuickResponsesRequest;
 import gg.modl.proto.modl.v1.PatchReplayRetentionSettingsRequest;
+import gg.modl.proto.modl.v1.PatchStaffNoteSettingsRequest;
 import gg.modl.proto.modl.v1.PatchStatusThresholdSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketLabelSettingsRequest;
 import gg.modl.proto.modl.v1.QuickResponseSettingsEnvelope;
 import gg.modl.proto.modl.v1.ReplayRetentionSettingsEnvelope;
+import gg.modl.proto.modl.v1.StaffNoteSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketLabelSettingsEnvelope;
 import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
@@ -86,6 +89,7 @@ public class PanelSettingsController {
     private final ReplayRetentionSettingsService replayRetentionSettingsService;
     private final DataRetentionSettingsService dataRetentionSettingsService;
     private final AppealSettingsService appealSettingsService;
+    private final StaffNoteSettingsService staffNoteSettingsService;
     private final BeanValidationRunner validationRunner;
 
     @GetMapping("/general")
@@ -154,6 +158,29 @@ public class PanelSettingsController {
             body.hasAppealsPerPunishment() ? body.getAppealsPerPunishment() : null
         );
         return PanelSettingsProtoMapper.toAppealSettingsEnvelope(updated);
+    }
+
+    @GetMapping("/staff-notes")
+    @RequiresPanelPermission(PermissionService.ADMIN_STAFF_MANAGE_ROLES)
+    public StaffNoteSettingsEnvelope getStaffNoteSettings(HttpServletRequest request) {
+        Server server = RequestUtil.getRequestServer(request);
+        return PanelSettingsProtoMapper.toStaffNoteSettingsEnvelope(staffNoteSettingsService.state(server));
+    }
+
+    @PatchMapping("/staff-notes")
+    @RequiresPanelPermission(PermissionService.ADMIN_STAFF_MANAGE_ROLES)
+    public StaffNoteSettingsEnvelope patchStaffNoteSettings(
+        @RequestBody PatchStaffNoteSettingsRequest body,
+        HttpServletRequest request
+    ) {
+        Server server = RequestUtil.getRequestServer(request);
+        return PanelSettingsProtoMapper.toStaffNoteSettingsEnvelope(staffNoteSettingsService.patch(
+            server,
+            RequestUtil.requireSessionEmail(request),
+            body.getExpectedVersion(),
+            body.hasNotesPerMinute() ? body.getNotesPerMinute() : null,
+            body.hasWarningsOnJoin() ? body.getWarningsOnJoin() : null
+        ));
     }
 
     @GetMapping("/status-thresholds")

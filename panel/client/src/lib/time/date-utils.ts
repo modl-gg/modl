@@ -5,29 +5,16 @@ import { signedRelativeTimeTier } from './relative-time';
 export const PRETTY_DATE_FORMAT = 'MMM D, YYYY';
 export const DEFAULT_DATE_FORMAT = PRETTY_DATE_FORMAT;
 
-export interface DateFormatChoice {
+interface DateFormatChoice {
   readonly format: string;
   readonly locale: string;
 }
 
 let currentChoice: DateFormatChoice = { format: DEFAULT_DATE_FORMAT, locale: 'en' };
-const choiceListeners = new Set<() => void>();
 
 export const chooseDateFormat = (format: string, locale: string): void => {
-  const next: DateFormatChoice = { format, locale: locale || 'en' };
-  if (next.format === currentChoice.format && next.locale === currentChoice.locale) return;
-  currentChoice = next;
-  choiceListeners.forEach((listener) => listener());
+  currentChoice = { format, locale: locale || 'en' };
 };
-
-export const subscribeToDateFormat = (listener: () => void): (() => void) => {
-  choiceListeners.add(listener);
-  return () => {
-    choiceListeners.delete(listener);
-  };
-};
-
-export const currentDateFormat = (): DateFormatChoice => currentChoice;
 
 type PrettyVariant = 'date' | 'time';
 

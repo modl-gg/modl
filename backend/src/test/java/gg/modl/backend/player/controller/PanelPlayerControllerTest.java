@@ -28,6 +28,7 @@ import gg.modl.backend.punishment.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.punishment.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.address.AccountLinkingService;
 import gg.modl.backend.punishment.view.IssuerNameResolver;
+import gg.modl.backend.player.service.PlayerHistoryService;
 import gg.modl.backend.player.service.PlayerService;
 import gg.modl.backend.punishment.service.PunishmentEvidenceService;
 import gg.modl.backend.punishment.view.PunishmentIssuer;
@@ -72,7 +73,7 @@ class PanelPlayerControllerTest {
     private final PunishmentLifecycleService lifecycle = mock(PunishmentLifecycleService.class);
     private final PunishmentEvidenceService evidence = mock(PunishmentEvidenceService.class);
     private final PunishmentMutationService mutations = mock(PunishmentMutationService.class);
-    private final PanelPlayerController controller = new PanelPlayerController(players, new IssuerNameResolver(staff),
+    private final PanelPlayerController controller = new PanelPlayerController(players, mock(PlayerHistoryService.class), new IssuerNameResolver(staff),
         mock(PunishmentQueryService.class), lifecycle, evidence, mutations, mock(AccountLinkingService.class),
         mock(PlayerReplayListingService.class), mock(PunishmentModificationAuthorizer.class));
 
@@ -118,7 +119,7 @@ class PanelPlayerControllerTest {
         verify(lifecycle).createPanelPunishment(
             eq(server), eq(PLAYER), eq(STAFF_EMAIL), eq(SESSION_STAFF), any(), sent.capture());
         assertThat(sent.getValue().ticketId()).isEqualTo("CHAT-1");
-        assertThat(sent.getValue().reply().name()).isEqualTo("RealMod");
+        assertThat(sent.getValue().reply().author().name()).isEqualTo("RealMod");
         assertThat(sent.getValue().reply().content()).isEqualTo("We accepted your report.");
         assertThat(sent.getValue().reply().action()).isEqualTo("Accept");
     }
@@ -160,7 +161,7 @@ class PanelPlayerControllerTest {
         verify(mutations).addModification(eq(server), eq(PLAYER), eq(PUNISHMENT), sent.capture(), any());
         assertThat(sent.getValue().appealTicketId()).isEqualTo("APPEAL-1");
         assertThat(sent.getValue().appealReply()).isNotNull();
-        assertThat(sent.getValue().appealReply().name()).isEqualTo("RealMod");
+        assertThat(sent.getValue().appealReply().author().name()).isEqualTo("RealMod");
         assertThat(sent.getValue().appealReply().content()).isEqualTo("Your appeal was accepted.");
         assertThat(sent.getValue().appealReply().action()).isEqualTo("Pardon");
     }

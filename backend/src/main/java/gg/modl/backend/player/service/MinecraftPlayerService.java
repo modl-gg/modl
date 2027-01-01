@@ -17,6 +17,7 @@ import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.punishment.data.Punishment;
@@ -63,8 +64,10 @@ public class MinecraftPlayerService {
     private final Clock clock;
     private final MinecraftPunishmentViews punishmentViews;
     private final PlayerNotes playerNotes;
+    private final StaffNoteRules staffNoteRules;
     private final PlayerWarnings playerWarnings;
     private final PlayerPresence playerPresence;
+    private final WaitingNotifications waitingNotifications;
 
     private Optional<Player> findPlayerByUuid(String uuid, PlayerParts... parts) {
         return playerRepository.findByMinecraftUuid(UuidUtils.normalize(uuid), parts);
@@ -94,9 +97,14 @@ public class MinecraftPlayerService {
     public CreateNoteResult createNote(Server server, String uuid, PlayerNoteKind kind, String text, @Nullable String issuerName,
                                        MinecraftIssuer issuer) {
         issuerAuthorizer.requirePermission(server, issuer, PlayerNotePermission.requiredFor(kind));
+        staffNoteRules.requireText(text);
         Player player = findPlayerByUuid(uuid).orElse(null);
         if (player == null) {
             return new CreateNoteResult.NotFound("Player not found");
+        }
+        String staffId = issuer.staffId();
+        if (staffId != null) {
+            staffNoteRules.countAgainstLimit(server, staffId);
         }
 
         NoteEntry note = NoteEntry.builder()
@@ -105,7 +113,7 @@ public class MinecraftPlayerService {
             .kind(kind)
             .date(clock.instant())
             .issuerName(issuer.isConsole() ? issuerName : null)
-            .issuerId(issuer.staffId())
+            .issuerId(staffId)
             .build();
         switch (kind) {
             case NOTE -> playerNotes.add(server, player, note);
@@ -125,7 +133,7 @@ public class MinecraftPlayerService {
             return new AcknowledgeResult("No player found, nothing to acknowledge");
         }
 
-        int acknowledged = playerRepository.acknowledgeNotifications(player.getId(), notificationIds);
+        int acknowledged = waitingNotifications.acknowledge(player.getId(), notificationIds);
         return new AcknowledgeResult("Acknowledged " + acknowledged + " notification(s)");
     }
 

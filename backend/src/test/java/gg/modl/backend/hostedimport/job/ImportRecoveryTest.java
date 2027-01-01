@@ -9,9 +9,11 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
+import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportSource;
 import gg.modl.backend.hostedimport.model.ImportStatus;
@@ -19,6 +21,7 @@ import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository.StoredJob;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -30,7 +33,9 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.mock.env.MockEnvironment;
 
 class ImportRecoveryTest {
     private static final String ID = "aaaaaaaa-0a53-4b8e-9d1c-0c8f0f0d2a11";
@@ -43,8 +48,11 @@ class ImportRecoveryTest {
     private final ImportWorker worker = mock(ImportWorker.class);
     private final ArchiveSession session = mock(ArchiveSession.class);
     private final ScheduledDatabaseJobs databaseJobs = mock(ScheduledDatabaseJobs.class);
+    private final ImportOutcomes outcomes = mock(ImportOutcomes.class);
+    private final ImportApplier applier = mock(ImportApplier.class);
+    private final MockEnvironment environment = new MockEnvironment();
     private final ImportRecovery recovery = new ImportRecovery(states, stateRepository, files, worker,
-        mock(ImportVerifier.class), mock(ImportApplier.class), session, databaseJobs, new ImmediateUnitOfWork(),
+        mock(ImportVerifier.class), applier, session, databaseJobs, new ImmediateUnitOfWork(), outcomes, environment,
         Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
@@ -54,6 +62,21 @@ class ImportRecoveryTest {
             job.run();
             return true;
         });
+    }
+
+    @Test
+    void anImportThatRanWhenModlRanOutOfMemoryIsPausedInsteadOfResumed() {
+        when(states.current()).thenReturn(Optional.of(reviewJob().withStatus(ImportStatus.APPLYING)));
+        environment.setProperty(LauncherProtocol.RAN_OUT_OF_MEMORY, "true");
+
+        recovery.recover();
+
+        verify(outcomes, never()).paused(any(), any(), any());
+        ArgumentCaptor<Runnable> submitted = ArgumentCaptor.forClass(Runnable.class);
+        verify(worker).submit(submitted.capture());
+        submitted.getValue().run();
+        verify(outcomes).paused(eq(ID), any(ImportFailure.class), any());
+        verifyNoInteractions(applier);
     }
 
     @Test

@@ -4,7 +4,6 @@ import gg.modl.backend.voice.service.PlayerPlacements;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Topic;
-import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -26,7 +25,7 @@ public class NetworkVoiceRoster implements PlayerPlacements {
     private final NetworkOutbound outbound;
     private final VoiceMuteRosterCache rosters;
     private final PlayerPlacementIndex placements;
-    private final Map<String, Map<String, Long>> sent = new HashMap<>();
+    private final Map<String, MuteRoster> sent = new HashMap<>();
     private final Object delivery = new Object();
     private final String epoch;
     private long revision;
@@ -79,6 +78,7 @@ public class NetworkVoiceRoster implements PlayerPlacements {
     synchronized void coreClosed(String coreConnectionId) {
         rosters.coreClosed(coreConnectionId);
         placements.coreClosed(coreConnectionId);
+        dirty = true;
     }
 
     synchronized void memberWelcomed(NetworkSession member) {
@@ -106,10 +106,13 @@ public class NetworkVoiceRoster implements PlayerPlacements {
             return List.of();
         }
         dirty = false;
-        Map<String, Map<String, Long>> byServer = placements.byServer(rosters.merged());
+        MuteRoster muted = rosters.merged(placements::isHostedByAnOpenCore);
+        Map<String, Map<String, Long>> voiceByServer = placements.byServer(muted.voice());
         List<Delivery> deliveries = new ArrayList<>();
         for (NetworkSession member : registry.members()) {
-            changedPagesFor(member, byServer).forEach(page -> deliveries.add(new Delivery(member, page)));
+            Map<String, Long> voice = voiceByServer.getOrDefault(PlayerPlacementIndex.normalized(member.name()), Map.of());
+            changedPagesFor(member, new MuteRoster(voice, muted.chat(), muted.mutedCommands()))
+                .forEach(page -> deliveries.add(new Delivery(member, page)));
         }
         return List.copyOf(deliveries);
     }
@@ -124,51 +127,26 @@ public class NetworkVoiceRoster implements PlayerPlacements {
         return voiceCores.stream().allMatch(core -> placements.isSettled(core.instanceId()) && rosters.hasRoster(core.instanceId()));
     }
 
-    private List<VoiceMuteRosterEvent> changedPagesFor(NetworkSession member, Map<String, Map<String, Long>> byServer) {
-        if (!member.subscribedTo(Topic.TOPIC_NETWORK_VOICE)) {
+    private List<VoiceMuteRosterEvent> changedPagesFor(NetworkSession member, MuteRoster roster) {
+        if (!member.subscribedTo(Topic.TOPIC_NETWORK_VOICE) || roster.equals(sent.get(member.connectionId()))) {
             return List.of();
         }
-        Map<String, Long> entries = byServer.getOrDefault(PlayerPlacementIndex.normalized(member.name()), Map.of());
-        if (entries.equals(sent.get(member.connectionId()))) {
-            return List.of();
-        }
-        sent.put(member.connectionId(), entries);
+        sent.put(member.connectionId(), roster);
         published = true;
-        return pages(entries, ++revision);
+        return pages(roster, ++revision);
     }
 
-    private List<VoiceMuteRosterEvent> pages(Map<String, Long> entries, long revision) {
-        List<List<VoiceMuteEntry>> chunks = new ArrayList<>();
-        List<VoiceMuteEntry> current = new ArrayList<>();
-        for (Map.Entry<String, Long> entry : entries.entrySet()) {
-            if (chunks.size() == NetworkLimits.VOICE_ROSTER_MAX_PAGES) {
-                break;
-            }
-            VoiceMuteEntry.Builder mute = VoiceMuteEntry.newBuilder().setMinecraftUuid(entry.getKey());
-            if (entry.getValue() != VoiceMuteRosterCache.PERMANENT) {
-                mute.setUntilMs(entry.getValue());
-            }
-            current.add(mute.build());
-            if (current.size() == NetworkLimits.VOICE_ROSTER_PAGE_SIZE) {
-                chunks.add(current);
-                current = new ArrayList<>();
-            }
-        }
-        if ((!current.isEmpty() && chunks.size() < NetworkLimits.VOICE_ROSTER_MAX_PAGES) || chunks.isEmpty()) {
-            chunks.add(current);
-        }
-        List<VoiceMuteRosterEvent> pages = new ArrayList<>();
-        for (int page = 0; page < chunks.size(); page++) {
-            pages.add(VoiceMuteRosterEvent.newBuilder()
+    private List<VoiceMuteRosterEvent> pages(MuteRoster roster, long revision) {
+        List<VoiceMuteRosterEvent.Builder> pages = MuteRosterPages.of(roster);
+        for (int page = 0; page < pages.size(); page++) {
+            pages.get(page)
                 .setSourceInstanceId(SOURCE)
                 .setEpoch(epoch)
                 .setRevision(revision)
                 .setPage(page)
-                .setPageCount(chunks.size())
-                .addAllEntries(chunks.get(page))
-                .build());
+                .setPageCount(pages.size());
         }
-        return pages;
+        return pages.stream().map(VoiceMuteRosterEvent.Builder::build).toList();
     }
 
     private record Delivery(NetworkSession member, VoiceMuteRosterEvent event) {

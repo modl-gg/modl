@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
 import gg.modl.backend.audit.repository.StaffActionSummary;
 import gg.modl.backend.audit.repository.StaffActivityRepository;
+import gg.modl.backend.audit.repository.TicketResponseCounts;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.PunishmentIssuerKind;
 import gg.modl.backend.punishment.data.PunishmentModification;
@@ -42,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class StaffPerformanceServiceTest {
@@ -65,6 +68,11 @@ class StaffPerformanceServiceTest {
             new RoleAuthorization(permissions, staffRepository, mock(StaffLookupCache.class))),
         Clock.fixed(NOW, ZoneOffset.UTC));
 
+    @BeforeEach
+    void noResponses() {
+        when(activity.countTicketResponsesByStaff(any())).thenReturn(new TicketResponseCounts(Map.of(), Map.of()));
+    }
+
     @Test
     void theRoleShownIsTheOneThatAppliesSoTheOwnerIsSuperAdminAndADeletedRoleShowsItsId() {
         when(staffRepository.findAll()).thenReturn(List.of(
@@ -81,7 +89,7 @@ class StaffPerformanceServiceTest {
 
     @Test
     void theAverageResponseTimeInTheDetailsIsTheOneOfThePeriod() {
-        when(activity.averageResponseMinutesOf(USERNAME, NOW.minus(Duration.ofDays(7)))).thenReturn(5);
+        when(activity.averageResponseMinutesOf(eq(USERNAME), any(), eq(NOW.minus(Duration.ofDays(7))))).thenReturn(5);
         when(staffService.getStaffByUsername(server, USERNAME)).thenReturn(Optional.empty());
 
         assertThat(service.getStaffDetails(server, USERNAME, "7d").summary().avgResponseTime()).isEqualTo(5);
@@ -146,7 +154,7 @@ class StaffPerformanceServiceTest {
         Instant start = NOW.minus(Duration.ofDays(7));
         when(staffService.getStaffByUsername(server, USERNAME)).thenReturn(Optional.empty());
         when(activity.countPunishmentsByType(List.of(USERNAME), null, start)).thenReturn(Map.of(18, 60L, 2, 5L));
-        when(activity.countTicketResponsesByDay(USERNAME, start)).thenReturn(Map.of(CREATED, 70L, NOW, 3L));
+        when(activity.countTicketResponsesByDay(USERNAME, null, start)).thenReturn(Map.of(CREATED, 70L, NOW, 3L));
         when(types.getPunishmentTypeName(any(), anyInt())).thenReturn("Type");
 
         StaffDetailsResponse.Summary summary = service.getStaffDetails(server, USERNAME, "7d").summary();

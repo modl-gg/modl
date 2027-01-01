@@ -3,6 +3,7 @@ package gg.modl.backend.storage.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
+import gg.modl.backend.storage.UploadFormat;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.proto.modl.v1.MediaConfigResponse;
@@ -15,15 +16,21 @@ final class StorageProtoMapper {
     private StorageProtoMapper() {
     }
 
-    static MediaConfigResponse toMediaConfigResponse(Map<String, List<String>> supportedTypes,
+    static MediaConfigResponse toMediaConfigResponse(Map<String, List<UploadFormat>> supportedFormats,
                                                      Map<String, Long> fileSizeLimits,
                                                      String publicBaseUrl) {
         MediaConfigResponse.Builder builder = MediaConfigResponse.newBuilder()
             .setPublicBaseUrl(stringValue(publicBaseUrl))
             .putAllFileSizeLimits(fileSizeLimits);
-        supportedTypes.forEach((key, types) ->
-            builder.putSupportedTypes(key, MediaSupportedTypes.newBuilder().addAllTypes(types).build()));
+        supportedFormats.forEach((key, formats) -> builder.putSupportedTypes(key, toSupportedTypes(formats)));
         return builder.build();
+    }
+
+    private static MediaSupportedTypes toSupportedTypes(List<UploadFormat> formats) {
+        MediaSupportedTypes.Builder supported = MediaSupportedTypes.newBuilder()
+            .addAllTypes(formats.stream().map(UploadFormat::contentType).sorted().toList());
+        formats.forEach(format -> format.endings().forEach(ending -> supported.putEndings(ending, format.contentType())));
+        return supported.build();
     }
 
     static gg.modl.proto.modl.v1.PresignUploadResponse toPresignUploadResponse(PresignUploadResponse model) {

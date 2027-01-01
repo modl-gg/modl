@@ -550,6 +550,7 @@ api_errors:
   login_check_skipped: "&cNão foi possível verificar seu login com os banimentos deste servidor. Entre em contato com a equipe do servidor."
   shortening_needs_pardon: "&cFazer uma punição terminar antes exige as permissões para alterar a duração e para perdoá-la."
   punishment_ended: "&cEsta punição já terminou. Aplique uma nova em vez disso."
+  note_limit: "&cVocê escreveu notas e avisos demais em um minuto. Espere um momento e tente novamente."
 
 pardon:
   success_id: "&aPunição &e#{id}&a perdoada."
@@ -562,6 +563,7 @@ pardon:
 
 warn:
   player_message: "&c&lVocê recebeu um aviso de {issuer}.\n&fMotivo: &7{reason}"
+  more_waiting: "&7Avisos mais antigos não exibidos: &f{count}"
   success: "&aAviso aplicado em &f{target}&a. Motivo: &7{reason}"
   staff_notification: "&7&o[{issuer}: avisou {target} por {reason}&7&o]"
   error: "&cFalha ao criar o aviso: {error}"

@@ -14,8 +14,9 @@ public interface StaffRepository {
 
     boolean updateRole(String staffId, String roleId, Instant updatedAt);
 
-    boolean updateProfile(String staffId, @Nullable String username, @Nullable String language, @Nullable String dateFormat,
-                          Instant updatedAt);
+    boolean updateProfile(String staffId, @Nullable String language, @Nullable String dateFormat, Instant updatedAt);
+
+    boolean rename(String staffId, String username, Instant updatedAt);
 
     boolean updateEmail(String staffId, String email, Instant updatedAt);
 
@@ -42,8 +43,6 @@ public interface StaffRepository {
     boolean existsByEmailExcluding(String email, String currentEmail);
 
     boolean existsByUsername(String username);
-
-    boolean existsByUsernameExcludingId(String username, String excludedStaffId);
 
     Map<String, String> findUsernamesByIds(Collection<String> staffIds);
 
@@ -76,6 +75,8 @@ public interface StaffRepository {
     void subscribe(String staffEmail, String ticketId, Instant now);
 
     boolean markSubscriptionRead(String staffEmail, String ticketId, Instant readAt);
+
+    Optional<Instant> findLastRead(String staffEmail, String ticketId);
 
     List<TicketSubscription> findSubscriptions(String staffEmail);
 }

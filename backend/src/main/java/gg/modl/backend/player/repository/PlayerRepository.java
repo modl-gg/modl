@@ -45,6 +45,8 @@ public interface PlayerRepository {
 
     void addNote(String playerId, NoteEntry note);
 
+    PlayerNotePage newestNotes(String playerId, @Nullable PlayerNoteCursor after, int limit);
+
     List<AddressShare> addressShares(String playerId, int sharedAccountLimit);
 
     RecentAddresses recentAddresses(Instant since, int sharedAccountLimit);

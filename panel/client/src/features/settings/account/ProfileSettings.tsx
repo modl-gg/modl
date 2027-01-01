@@ -14,7 +14,6 @@ import { toast } from '@/components/ui/use-toast';
 import { codeDeliveryHintKey } from '@/features/auth/code-delivery';
 import type { ProofFactors } from '@/features/auth/second-factor/reauthentication';
 import { navigationAllowed } from '@/lib/navigation/guarded-location';
-import { isValidDisplayName } from '@/features/auth/display-name';
 import { describeError } from '@/api/http-error';
 import { PANEL_SIGN_IN_PATH } from '@/lib/navigation/return-path';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
@@ -132,21 +131,10 @@ function EmailField() {
 function PreferenceFields() {
   const { t } = useTranslation();
   const preferences = useProfilePreferencesDraft();
-  const { username, language, dateFormat } = preferences.value;
+  const { language, dateFormat } = preferences.value;
 
   return (
     <>
-      <Field layout="wide" label={t('settings.panelDisplayName')}>
-        {(control) => (
-          <Input
-            {...control}
-            value={username}
-            onChange={(event) => { preferences.update((current) => ({ ...current, username: event.target.value })); }}
-            placeholder={t('settings.displayNamePlaceholder')}
-            aria-invalid={!isValidDisplayName(username)}
-          />
-        )}
-      </Field>
       <EmailField />
       <Field layout="wide" label={t('settings.language')}>
         {(control) => (

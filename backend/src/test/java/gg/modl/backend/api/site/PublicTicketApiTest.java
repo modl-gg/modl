@@ -113,6 +113,7 @@ class PublicTicketApiTest {
     void submitTicketForm() throws Exception {
         var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
+            "creatorName", "PublicUser",
             "creatorUuid", testUuid
         ));
         JsonHelper.assertSuccess(createResponse);
@@ -172,6 +173,7 @@ class PublicTicketApiTest {
     void submitTicketFormRejectsInvalidEmail() throws Exception {
         var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
+            "creatorName", "PublicUser",
             "creatorUuid", testUuid
         ));
         JsonHelper.assertSuccess(createResponse);

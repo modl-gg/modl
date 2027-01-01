@@ -57,6 +57,10 @@ final class PlayerPlacementIndex {
         return byServer;
     }
 
+    synchronized boolean isHostedByAnOpenCore(String player) {
+        return sources.open().stream().anyMatch(source -> source.serverOf(player) != null);
+    }
+
     synchronized Optional<String> serverOf(String playerUuid) {
         String player = normalized(playerUuid);
         for (Source source : sources.all()) {

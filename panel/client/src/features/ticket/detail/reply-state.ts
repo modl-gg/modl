@@ -1,4 +1,5 @@
 import type { PanelTicketReply } from '@/features/ticket/tickets';
+import { hasVisibleText } from '@/lib/visible-text.ts';
 import type { ReplyChoice } from '../messages/quick-actions';
 import type { ReduceDuration } from './ReduceDurationFields';
 
@@ -28,7 +29,7 @@ export const INITIAL_REPLY_DRAFT: ReplyDraft = {
 export const INITIAL_REPLY_STATE: ReplyState = { draft: INITIAL_REPLY_DRAFT, unansweredId: undefined };
 
 export function hasReply({ text, files }: Pick<ReplyDraft, 'text' | 'files'>): boolean {
-  return text.trim() !== '' || files.length > 0;
+  return hasVisibleText(text) || files.length > 0;
 }
 
 export function afterSuccess(state: ReplyState, sent: ReplyDraft): ReplyState {

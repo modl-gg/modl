@@ -21,6 +21,7 @@ import gg.modl.backend.punishment.view.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.notification.TicketPanelInvalidation;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
@@ -105,7 +106,7 @@ public class AiAnalysisWriter {
             .updatedAt(now)
             .aiAnalysis(analysis)
             .build());
-        reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now));
+        reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(TicketAuthor.of(issuer), CLOSING_REPLY, "Close", now));
         String punishmentId = issue.apply(new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticket.getId()),
             suggestion.getSeverity(), null, null, reason, null));
@@ -114,6 +115,7 @@ public class AiAnalysisWriter {
         TicketNote staffNote = TicketNote.builder()
             .text("AI Analysis by " + issuer.name() + ": " + typeName + " (" + suggestion.getSeverity() + "). Reason: " + reason)
             .issuerName(issuer.name())
+            .issuerId(issuer.id())
             .date(now)
             .build();
         ticketRepository.appendNote(ticketId, staffNote, now);

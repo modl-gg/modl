@@ -1,5 +1,5 @@
 import { Endpoints } from "../contract/contract";
-import { HttpStatus, apiErrorCode, jsonField, jsonString, retryAfterSeconds, type HttpResult, type HttpSession } from "./http";
+import { HttpStatus, apiErrorCode, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult, type HttpSession } from "./http";
 import { TotpDevice } from "./totp";
 import { sleep } from "../util";
 
@@ -63,11 +63,11 @@ export class SignInClient {
     this.renewal = renewal;
   }
 
-  async request(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", json?: unknown): Promise<HttpResult> {
+  async request(path: string, method: HttpMethod = "GET", json?: unknown): Promise<HttpResult> {
     return this.renewal(async () => this.requestWithinRateLimit(path, method, json));
   }
 
-  private async requestWithinRateLimit(path: string, method: "GET" | "POST" | "PUT" | "DELETE", json: unknown): Promise<HttpResult> {
+  private async requestWithinRateLimit(path: string, method: HttpMethod, json: unknown): Promise<HttpResult> {
     const send = async () => this.session.request(path, json === undefined ? { method } : { method, json });
     const result = await send();
     if (result.status !== HttpStatus.tooManyRequests || apiErrorCode(result) !== SignInErrors.rateLimited) return result;

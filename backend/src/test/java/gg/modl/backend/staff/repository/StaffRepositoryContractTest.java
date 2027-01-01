@@ -187,8 +187,6 @@ class StaffRepositoryContractTest {
             assertThat(staff.existsByUsername("alice")).isTrue();
             assertThat(staff.existsByUsername("Alice")).isTrue();
             assertThat(staff.existsByUsername("alicia")).isFalse();
-            assertThat(staff.existsByUsernameExcludingId("ALICE", "one")).isFalse();
-            assertThat(staff.existsByUsernameExcludingId("alice", "two")).isTrue();
         }
     }
 
@@ -202,10 +200,10 @@ class StaffRepositoryContractTest {
             assertThat(staff.insert(member("c@example.com", "bOB"))).isEqualTo(StaffInsertOutcome.USERNAME_TAKEN);
             assertThat(staff.findByUsername("BOB")).get().extracting(Staff::getId).isEqualTo("one");
             assertThat(staff.findByUsernames(List.of("bob", "ZOË", "zoë"))).extracting(Staff::getId).containsExactly("one", "two");
-            assertThat(staff.updateProfile("two", "Robert", null, null, NOW)).isTrue();
+            assertThat(staff.rename("two", "Robert", NOW)).isTrue();
             assertThat(staff.findByUsername("robert")).get().extracting(Staff::getUsername).isEqualTo("Robert");
             assertThat(staff.existsByUsername("Zoë")).isFalse();
-            assertThatThrownBy(() -> database.unitOfWork().write(() -> staff.updateProfile("two", "BOB", null, null, NOW)))
+            assertThatThrownBy(() -> database.unitOfWork().write(() -> staff.rename("two", "BOB", NOW)))
                 .isInstanceOf(DuplicateRowException.class);
             assertThat(staff.findAll()).hasSize(2);
         }
@@ -291,7 +289,8 @@ class StaffRepositoryContractTest {
             expected.setUpdatedAt(NOW.plusSeconds(1));
             assertThat(staff.findById("id")).contains(expected);
 
-            assertThat(staff.updateProfile("id", "alicia", "fr", "YYYY-MM-DD", NOW.plusSeconds(2))).isTrue();
+            assertThat(staff.rename("id", "alicia", NOW.plusSeconds(1))).isTrue();
+            assertThat(staff.updateProfile("id", "fr", "YYYY-MM-DD", NOW.plusSeconds(2))).isTrue();
             expected.setUsername("alicia");
             expected.setLanguage("fr");
             expected.setDateFormat("YYYY-MM-DD");
@@ -331,9 +330,9 @@ class StaffRepositoryContractTest {
         try (SqlTestDatabase database = start(target)) {
             StaffRepository staff = StaffPorts.on(database).staff();
             staff.insert(member("id", "a@example.com", "alice"));
-            staff.updateProfile("id", "alicia", null, null, NOW);
-            staff.updateProfile("id", null, "de", null, NOW);
-            staff.updateProfile("id", null, null, "DD/MM/YYYY", NOW);
+            staff.rename("id", "alicia", NOW);
+            staff.updateProfile("id", "de", null, NOW);
+            staff.updateProfile("id", null, "DD/MM/YYYY", NOW);
 
             assertThat(staff.findById("id")).get().satisfies(found -> {
                 assertThat(found.getUsername()).isEqualTo("alicia");
@@ -349,7 +348,8 @@ class StaffRepositoryContractTest {
             StaffRepository staff = StaffPorts.on(database).staff();
 
             assertThat(staff.updateRole("missing", "admin", NOW)).isFalse();
-            assertThat(staff.updateProfile("missing", "name", null, null, NOW)).isFalse();
+            assertThat(staff.updateProfile("missing", "de", null, NOW)).isFalse();
+            assertThat(staff.rename("missing", "name", NOW)).isFalse();
             assertThat(staff.updateEmail("missing", "a@example.com", NOW)).isFalse();
             assertThat(staff.updateMinecraftAssignment("missing", new MinecraftAssignment(UUID, "Mc", false), NOW)).isFalse();
             assertThat(staff.findAll()).isEmpty();

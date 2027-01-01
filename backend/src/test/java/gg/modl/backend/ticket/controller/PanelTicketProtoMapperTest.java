@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import build.buf.protovalidate.Validator;
 import build.buf.protovalidate.ValidatorFactory;
 import build.buf.protovalidate.exceptions.ValidationException;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
@@ -88,7 +89,7 @@ class PanelTicketProtoMapperTest {
     @Test
     void updateWithoutAssigneesLeavesThemUntouched() {
         UpdateTicketRequest command = PanelTicketProtoMapper.fromUpdateTicketRequest(
-            gg.modl.proto.modl.v1.UpdateTicketRequest.newBuilder().setLocked(true).build(), "amy");
+            gg.modl.proto.modl.v1.UpdateTicketRequest.newBuilder().setLocked(true).build(), new TicketAuthor("amy", null));
 
         assertNull(command.assignedTo());
     }
@@ -97,7 +98,7 @@ class PanelTicketProtoMapperTest {
     void updateWithEmptyAssigneesClearsThem() {
         UpdateTicketRequest command = PanelTicketProtoMapper.fromUpdateTicketRequest(
             gg.modl.proto.modl.v1.UpdateTicketRequest.newBuilder()
-                .setAssignees(TicketAssignees.getDefaultInstance()).build(), "amy");
+                .setAssignees(TicketAssignees.getDefaultInstance()).build(), new TicketAuthor("amy", null));
 
         assertEquals(List.of(), command.assignedTo());
     }
@@ -106,7 +107,7 @@ class PanelTicketProtoMapperTest {
     void updateWithAssigneesCarriesTheNames() {
         UpdateTicketRequest command = PanelTicketProtoMapper.fromUpdateTicketRequest(
             gg.modl.proto.modl.v1.UpdateTicketRequest.newBuilder()
-                .setAssignees(TicketAssignees.newBuilder().addNames("amy").addNames("bob")).build(), "amy");
+                .setAssignees(TicketAssignees.newBuilder().addNames("amy").addNames("bob")).build(), new TicketAuthor("amy", null));
 
         assertEquals(List.of("amy", "bob"), command.assignedTo());
     }

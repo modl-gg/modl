@@ -122,7 +122,7 @@
   "settings": {
     "panelDisplayName": "显示名称",
     "profileRejected": {
-      "displayNameInvalid": "显示名称不能包含控制字符或不可见字符。",
+      "displayNameInvalid": "名称只能包含字母、数字、单个空格和 _ - . 不允许使用链接，也不允许在同一个词中混用拉丁字母与西里尔字母或希腊字母。",
       "displayNameTaken": "其他工作人员已在使用此显示名称。",
       "displayNameReserved": "此显示名称已被保留。请选择其他名称。",
       "languageUnsupported": "不支持此语言。",
@@ -426,7 +426,9 @@
       "deleteRole": "删除角色",
       "searchPermissions": "搜索权限",
       "turnAllOn": "全部开启",
-      "turnAllOff": "全部关闭"
+      "turnAllOff": "全部关闭",
+      "notesPerMinute": "每位工作人员每分钟的备注和警告数量",
+      "warningsOnJoin": "玩家加入时显示的待处理警告数量"
     },
     "staff": {
       "invite": "邀请工作人员",
@@ -482,7 +484,8 @@
         "copyFailed": "无法复制链接。请选中并手动复制。",
         "resetFactor": "重置双重身份验证",
         "resetFactorDesc": "删除其身份验证器、恢复代码和通行密钥并使其退出登录。如果密码可能已泄露，也请一并重置。"
-      }
+      },
+      "renameFailed": "无法更改名称。"
     },
     "tickets": {
       "descriptionOptional": "描述（可选）",
@@ -932,7 +935,6 @@
       "lastUsed": "上次使用",
       "modlVersion": "modl 版本"
     },
-    "displayNamePlaceholder": "输入显示名称",
     "emailCodePlaceholder": "输入验证码",
     "verifyEmailCode": "验证",
     "punishmentTypeDialog": {
@@ -1877,11 +1879,6 @@
   },
   "ticket": {
     "backToTickets": "返回工单列表",
-    "shareLink": "分享链接",
-    "shareLinkDesc": "将此链接分享给玩家。任何拥有此链接的人都可以查看和回复此工单，因此请只发送给该工单所属的玩家。",
-    "publicLinkLabel": "玩家链接",
-    "copyLink": "复制链接",
-    "copyLinkFailed": "无法复制链接。",
     "aiApplied": "已应用 AI 建议的处罚。",
     "aiApplyFailed": "无法应用 AI 建议。",
     "aiConfirmFailed": "无法确认自动处罚。",
@@ -2222,6 +2219,7 @@
     "uploadMissing": "文件未送达，或其上传链接已过期。请重新上传。",
     "temporaryUploadLimit": "最近上传的文件过多。请几小时后重试。",
     "recordUploadLimit": "此工单或申诉无法再添加文件。",
+    "staffUploadLimit": "你未完成的上传过多。请一小时后重试。",
     "storageFull": "服务器已没有可用于上传的空间。",
     "evidenceLimit": "此上传链接已达到上限。请索取新链接。",
     "alreadySubmitted": "此工单已提交过。",
@@ -2233,7 +2231,9 @@
     "invitePending": "此地址已有待接受的邀请。",
     "inviteNoneSent": "未发送任何邀请。",
     "formChanged": "此表单已更改。请检查“{{label}}”，然后重新提交。",
-    "visitorStorageFull": "目前无法添加附件，因为附件空间已满。你仍然可以发送不带文件的消息。"
+    "visitorStorageFull": "目前无法添加附件，因为附件空间已满。你仍然可以发送不带文件的消息。",
+    "staffTextFull": "此工单已没有空间添加更多工作人员回复或备注。",
+    "staffNoteLimit": "你在一分钟内写的备注和警告太多了。请稍等片刻再试。"
   },
   "search": {
     "searchPlayers": "搜索玩家...",
@@ -3235,7 +3235,8 @@
     "staffApplicationSubject": "{{name}} 的工作人员申请",
     "defaultApplicantName": "用户",
     "emailOptionalDesc": "可选填写你的电子邮箱，以便接收通知。",
-    "selectField": "选择{{label}}"
+    "selectField": "选择{{label}}",
+    "nameInvalid": "请使用 1 到 16 个字母 (A-Z)、数字或下划线。"
   },
   "pageTitles": {
     "dashboard": "仪表盘",
@@ -3288,17 +3289,14 @@
   },
   "ticketClaim": {
     "runCommand": "在游戏中运行此命令，将其关联到你的 Minecraft 账号：",
-    "staffTitle": "未关联的账号",
     "copyCommand": "复制命令",
     "copyFailed": "无法复制该命令。",
-    "openFromLink": "请通过此工单的链接打开它，以查看将其关联到你的 Minecraft 账号的命令。",
-    "staffCommandIntro": "玩家可以在游戏中运行此命令来关联它："
+    "openFromLink": "请通过此工单的链接打开它，以查看将其关联到你的 Minecraft 账号的命令。"
   },
   "ui": {
     "dismiss": "关闭"
   },
   "markdown": {
-    "unknownTime": "未知时间",
     "enterContent": "输入内容...",
     "editorLabel": "Markdown 内容编辑器",
     "helpExample": "**粗体文本**和*斜体文本*\n\n`行内代码`和代码块：\n```\nconsole.log(\"Hello World\");\n```\n\n> 这是一段引用\n> 可以跨越多行\n\n- 无序列表\n- 受支持\n- 可包含多个项目\n\n1. 有序列表\n2. 同样受支持\n3. 并会自动编号\n\n[链接](https://example.com)同样可用。\n\n---\n\n水平线用于分隔内容。",

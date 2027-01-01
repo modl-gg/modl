@@ -13,15 +13,20 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
 
+@Slf4j
 @Repository
 @RequiredArgsConstructor
 public class JooqServerKeyRepository implements ServerKeyRepository {
     private final DSLContext dsl;
     private final InsertIfAbsent insertIfAbsent;
+    private final Set<String> reportedKeys = ConcurrentHashMap.newKeySet();
 
     @Override
     public boolean insertIfAbsent(ServerKey key) {
@@ -40,17 +45,6 @@ public class JooqServerKeyRepository implements ServerKeyRepository {
     }
 
     @Override
-    public Optional<ServerKey> findByKeyHash(String keyHash) {
-        if (!TextLimits.canMatch(SERVER_KEYS.KEY_HASH, keyHash)) {
-            return Optional.empty();
-        }
-        return dsl.selectFrom(SERVER_KEYS)
-            .where(ColumnLookups.matches(SERVER_KEYS.KEY_HASH, keyHash))
-            .fetchOptional()
-            .map(JooqServerKeyRepository::toKey);
-    }
-
-    @Override
     public Optional<ServerKey> findById(String id) {
         if (!TextLimits.canMatch(SERVER_KEYS.ID, id)) {
             return Optional.empty();
@@ -58,7 +52,7 @@ public class JooqServerKeyRepository implements ServerKeyRepository {
         return dsl.selectFrom(SERVER_KEYS)
             .where(ColumnLookups.matches(SERVER_KEYS.ID, id))
             .fetchOptional()
-            .map(JooqServerKeyRepository::toKey);
+            .flatMap(this::toKey);
     }
 
     @Override
@@ -74,7 +68,10 @@ public class JooqServerKeyRepository implements ServerKeyRepository {
     public List<ServerKey> findAll() {
         return dsl.selectFrom(SERVER_KEYS)
             .orderBy(SERVER_KEYS.CREATED_AT, SERVER_KEYS.ID)
-            .fetch(JooqServerKeyRepository::toKey);
+            .fetch()
+            .stream()
+            .flatMap(row -> toKey(row).stream())
+            .toList();
     }
 
     @Override
@@ -113,11 +110,19 @@ public class JooqServerKeyRepository implements ServerKeyRepository {
         return name.toLowerCase(Locale.ROOT);
     }
 
-    private static ServerKey toKey(ServerKeysRecord row) {
+    private Optional<ServerKey> toKey(ServerKeysRecord row) {
+        Optional<ServerKeyScope> scope = ServerKeyScope.named(row.getScope());
+        if (scope.isEmpty() && reportedKeys.add(row.getId())) {
+            log.warn("Ignoring the server key {} ({}): this modl version does not know its scope {}", row.getName(), row.getId(), row.getScope());
+        }
+        return scope.map(known -> toKey(row, known));
+    }
+
+    private static ServerKey toKey(ServerKeysRecord row, ServerKeyScope scope) {
         return new ServerKey(
             row.getId(),
             row.getName(),
-            ServerKeyScope.valueOf(row.getScope()),
+            scope,
             Boolean.TRUE.equals(row.getAllowProxyCommands()),
             row.getKeyHash(),
             row.getKeyHint(),

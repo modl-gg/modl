@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 @HttpIntegrationTest
 class PanelStaffApiTest {
 
-    private static final String FIXTURE_STAFF = "helper";
+    private static final String FIXTURE_STAFF = "nova";
 
     static ApiClient api;
 

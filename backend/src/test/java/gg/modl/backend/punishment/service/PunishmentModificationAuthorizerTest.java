@@ -21,6 +21,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -192,7 +193,7 @@ class PunishmentModificationAuthorizerTest {
     @Test
     void aDecisionWithAReplyNeedsTheTicketReplyPermission() {
         staffHolding(PermissionService.PUNISHMENT_MODIFY);
-        AddReplyRequest reply = new AddReplyRequest("Mod", "Reviewed.", null, null, null);
+        AddReplyRequest reply = new AddReplyRequest(new TicketAuthor("Mod", null), "Reviewed.", null, null, null);
 
         assertThatThrownBy(() -> authorizer.requirePermitted(SERVER, EMAIL,
             new AddModificationRequest(PunishmentModificationType.APPEAL_REJECT, null, null, null, null, "APPEAL-1", reply)))
@@ -209,7 +210,7 @@ class PunishmentModificationAuthorizerTest {
         staffHolding(PermissionService.PUNISHMENT_MODIFY_PARDON, PermissionService.TICKET_REPLY_ALL);
 
         assertThatCode(() -> authorizer.requirePermitted(SERVER, EMAIL, new AddModificationRequest(
-            PunishmentModificationType.APPEAL_ACCEPT, null, null, null, null, "APPEAL-1", new AddReplyRequest("Mod", "Accepted.", null, "Pardon", null))))
+            PunishmentModificationType.APPEAL_ACCEPT, null, null, null, null, "APPEAL-1", new AddReplyRequest(new TicketAuthor("Mod", null), "Accepted.", null, "Pardon", null))))
             .doesNotThrowAnyException();
     }
 

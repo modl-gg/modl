@@ -3,6 +3,7 @@ package gg.modl.backend.infrastructure.rest;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.server.data.Server;
+import jakarta.servlet.ServletRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import java.util.Objects;
@@ -45,5 +46,9 @@ public final class RequestUtil {
             return presented;
         }
         throw new IllegalStateException("No Minecraft credential was authenticated for " + request.getRequestURI());
+    }
+
+    public static boolean isFromLocalPlugin(ServletRequest request) {
+        return request.getAttribute(RequestAttribute.LOCAL_PLUGIN) != null;
     }
 }

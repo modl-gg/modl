@@ -1,16 +1,21 @@
 package gg.modl.backend.serverkey.service;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Expiry;
-import gg.modl.backend.infrastructure.util.Caches;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyChangedEvent;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
 import gg.modl.backend.serverkey.repository.ServerKeyRepository;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Supplier;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -18,82 +23,87 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ServerKeyCache {
-    static final Duration FOUND_LIFETIME = Duration.ofSeconds(30);
-    static final Duration MISSING_LIFETIME = Duration.ofSeconds(5);
-    static final int MAXIMUM_ENTRIES = 512;
+    static final Duration LIFETIME = Duration.ofSeconds(30);
 
     private final ServerKeyRepository repository;
-    private final Cache<String, Optional<ServerKey>> byHash = newCache();
-    private final Cache<String, Optional<ServerKey>> byId = newCache();
-    private final AtomicLong generation = new AtomicLong();
+    private final LongSupplier nanoClock;
+    private final AtomicReference<@Nullable Loading> loading = new AtomicReference<>();
 
+    @Autowired
     public ServerKeyCache(ServerKeyRepository repository) {
+        this(repository, System::nanoTime);
+    }
+
+    ServerKeyCache(ServerKeyRepository repository, LongSupplier nanoClock) {
         this.repository = repository;
+        this.nanoClock = nanoClock;
     }
 
     public Optional<ServerKey> findByHash(String keyHash) {
-        return lookup(byHash, keyHash, () -> repository.findByKeyHash(keyHash));
+        return Optional.ofNullable(keys().byHash().get(keyHash));
     }
 
     public Optional<ServerKey> findById(String keyId) {
-        return lookup(byId, keyId, () -> repository.findById(keyId));
+        return Optional.ofNullable(keys().byId().get(keyId));
     }
 
     @EventListener
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public void onChanged(ServerKeyChangedEvent event) {
-        forget(event.key());
+        loading.set(null);
     }
 
     @EventListener
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public void onRevoked(ServerKeyRevokedEvent event) {
-        forget(event.key());
+        loading.set(null);
     }
 
-    private void forget(ServerKey key) {
-        generation.incrementAndGet();
-        byHash.invalidate(key.keyHash());
-        byId.invalidate(key.id());
-    }
-
-    private Optional<ServerKey> lookup(Cache<String, Optional<ServerKey>> cache, String key, Supplier<Optional<ServerKey>> loader) {
-        Optional<ServerKey> cached = cache.getIfPresent(key);
-        if (cached != null) {
-            return cached;
-        }
-        long loadedIn = generation.get();
-        Optional<ServerKey> loaded = loader.get();
-        if (generation.get() == loadedIn) {
-            cache.put(key, loaded);
-            if (generation.get() != loadedIn) {
-                cache.invalidate(key);
+    private Keys keys() {
+        while (true) {
+            Loading known = loading.get();
+            if (known != null && nanoClock.getAsLong() - known.startedAt() < LIFETIME.toNanos()) {
+                return known.await();
+            }
+            Loading own = new Loading(new CompletableFuture<>(), nanoClock.getAsLong());
+            if (loading.compareAndSet(known, own)) {
+                return load(own);
             }
         }
-        return loaded;
     }
 
-    private static Cache<String, Optional<ServerKey>> newCache() {
-        return Caches.newBuilder()
-            .maximumSize(MAXIMUM_ENTRIES)
-            .expireAfter(new FoundOrMissingExpiry())
-            .build();
+    private Keys load(Loading own) {
+        try {
+            Keys keys = Keys.of(repository.findAll());
+            own.keys().complete(keys);
+            return keys;
+        } catch (RuntimeException | Error failed) {
+            loading.compareAndSet(own, null);
+            own.keys().completeExceptionally(failed);
+            throw failed;
+        }
     }
 
-    private static final class FoundOrMissingExpiry implements Expiry<String, Optional<ServerKey>> {
-        @Override
-        public long expireAfterCreate(String key, Optional<ServerKey> value, long currentTime) {
-            return (value.isPresent() ? FOUND_LIFETIME : MISSING_LIFETIME).toNanos();
+    private record Loading(CompletableFuture<Keys> keys, long startedAt) {
+        private Keys await() {
+            try {
+                return keys.join();
+            } catch (CompletionException failed) {
+                if (failed.getCause() instanceof RuntimeException cause) {
+                    throw cause;
+                }
+                throw failed;
+            }
+        }
+    }
+
+    private record Keys(Map<String, ServerKey> byHash, Map<String, ServerKey> byId) {
+        private static Keys of(List<ServerKey> all) {
+            return new Keys(indexed(all, ServerKey::keyHash), indexed(all, ServerKey::id));
         }
 
-        @Override
-        public long expireAfterUpdate(String key, Optional<ServerKey> value, long currentTime, long currentDuration) {
-            return expireAfterCreate(key, value, currentTime);
-        }
-
-        @Override
-        public long expireAfterRead(String key, Optional<ServerKey> value, long currentTime, long currentDuration) {
-            return currentDuration;
+        private static Map<String, ServerKey> indexed(List<ServerKey> all, Function<ServerKey, String> key) {
+            return all.stream().collect(Collectors.toUnmodifiableMap(key, Function.identity()));
         }
     }
 }

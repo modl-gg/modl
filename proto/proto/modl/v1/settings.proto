@@ -68,6 +68,27 @@ message PatchReplayRetentionSettingsRequest {
   }];
 }
 
+message PatchStaffNoteSettingsRequest {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  optional int32 notes_per_minute = 2 [
+    json_name = "notesPerMinute",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 200
+    }
+  ];
+  optional int32 warnings_on_join = 3 [
+    json_name = "warningsOnJoin",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 50
+    }
+  ];
+}
+
 message PatchAppealSettingsRequest {
   int64 expected_version = 1 [
     json_name = "expectedVersion",
@@ -727,6 +748,16 @@ message AppealSettings {
 
 message AppealSettingsEnvelope {
   AppealSettings data = 1;
+  SettingsMeta meta = 2 [json_name = "_meta"];
+}
+
+message StaffNoteSettings {
+  int32 notes_per_minute = 1 [json_name = "notesPerMinute"];
+  int32 warnings_on_join = 2 [json_name = "warningsOnJoin"];
+}
+
+message StaffNoteSettingsEnvelope {
+  StaffNoteSettings data = 1;
   SettingsMeta meta = 2 [json_name = "_meta"];
 }
 

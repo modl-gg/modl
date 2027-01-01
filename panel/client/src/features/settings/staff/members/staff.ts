@@ -18,6 +18,7 @@ import {
   StaffMemberKind as ProtoStaffMemberKind,
   StaffMutationResponseSchema,
   UpdateStaffRoleRequestSchema,
+  RenameStaffRequestSchema,
   ReorderRolesRequestSchema,
 } from '@proto/modl/v1/staff_panel_pb.ts';
 import { ApiHttpError } from '@/api/http-error';
@@ -26,10 +27,12 @@ import { isoToMillis, millisToIso, toNum } from '@/api/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 import { invalidateSignedInProfile } from '@/app/session/session-cache';
 import type { QueryGate } from '@/api/query-gate';
-import { useInvalidatingMutation } from '@/api/invalidating-mutation';
+import { invalidateQueryKeys, useInvalidatingMutation } from '@/api/invalidating-mutation';
 import { isSignedInEmail } from '@/app/session/signed-in-profile';
+import { ASSIGNABLE_STAFF_QUERY_KEY, PANEL_TICKETS_QUERY_ROOT } from '@/features/ticket/ticket-query-keys';
 
 export type StaffAction =
+  | 'rename'
   | 'change-role'
   | 'remove'
   | 'assign-minecraft-player'
@@ -71,6 +74,7 @@ function staffMemberKindOf(kind: ProtoStaffMemberKind): StaffMemberKind {
 }
 
 const STAFF_ACTIONS: ReadonlyMap<ProtoStaffMemberAction, StaffAction> = new Map<ProtoStaffMemberAction, StaffAction>([
+  [ProtoStaffMemberAction.RENAME, 'rename'],
   [ProtoStaffMemberAction.CHANGE_ROLE, 'change-role'],
   [ProtoStaffMemberAction.REMOVE, 'remove'],
   [ProtoStaffMemberAction.ASSIGN_MINECRAFT_PLAYER, 'assign-minecraft-player'],
@@ -126,6 +130,7 @@ export const STAFF_QUERY_KEY = ['/v1/panel/staff'] as const;
 const ROLES_PATH = '/v1/panel/roles';
 const ROLES_QUERY_KEY = [ROLES_PATH] as const;
 const ROLE_DEPENDENT_QUERY_KEYS = [ROLES_QUERY_KEY, STAFF_QUERY_KEY] as const;
+const STAFF_NAME_QUERY_KEYS = [STAFF_QUERY_KEY, ASSIGNABLE_STAFF_QUERY_KEY, PANEL_TICKETS_QUERY_ROOT] as const;
 export const ROLE_CHANGED_CODE = 'ROLE_CHANGED';
 
 export interface InviteLink {
@@ -347,6 +352,23 @@ export function useAssignMinecraftPlayer() {
     onSuccess: (_response, { email }) => {
       void queryClient.invalidateQueries({ queryKey: STAFF_QUERY_KEY });
       if (isSignedInEmail(queryClient, email)) void invalidateSignedInProfile(queryClient);
+    },
+  });
+}
+
+export function useRenameStaffMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ email, username }: { email: string; username: string }) => protoSend(
+      'PATCH',
+      `/v1/panel/staff/${encodeURIComponent(email)}/username`,
+      RenameStaffRequestSchema,
+      create(RenameStaffRequestSchema, { username }),
+      StaffMutationResponseSchema,
+    ),
+    onSuccess: async (_response, { email }) => {
+      if (isSignedInEmail(queryClient, email)) void invalidateSignedInProfile(queryClient);
+      await invalidateQueryKeys(queryClient, STAFF_NAME_QUERY_KEYS);
     },
   });
 }

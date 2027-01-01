@@ -11,6 +11,7 @@ import gg.modl.update.version.ReleaseVersion;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
@@ -84,12 +85,30 @@ class EmbeddedHostContractTest {
 
     @Test
     void outputsRoundTripAndNameWhatIsMissing() {
-        EmbeddedHostContract.Outputs outputs = new EmbeddedHostContract.Outputs("http://127.0.0.1:8080", "https://panel.example",
-            "3.0.1");
+        EmbeddedHostContract.Outputs outputs = new EmbeddedHostContract.Outputs("http://127.0.0.1:8080", "http://127.0.0.1:50123", "https://panel.example",
+            "3.0.1", true);
 
         assertEquals("https://panel.example", EmbeddedHostContract.Outputs.read(outputs.toMap()).publicUrl());
+        assertTrue(EmbeddedHostContract.Outputs.read(outputs.toMap()).movingDatabase());
+        assertEquals(Optional.of("http://127.0.0.1:50123"), EmbeddedHostContract.Outputs.read(outputs.toMap()).pluginUrl());
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
             () -> EmbeddedHostContract.Outputs.read(Map.of("version", "3.0.1")));
         assertTrue(failure.getMessage().contains("localUrl"), failure.getMessage());
+    }
+
+    @Test
+    void aPanelThatDoesNotReportADatabaseMoveIsNotMoving() {
+        Map<String, String> older = new HashMap<>(new EmbeddedHostContract.Outputs("http://127.0.0.1:8080", "http://127.0.0.1:50123", "https://panel.example",
+            "3.0.1", true).toMap());
+        older.remove("movingDatabase");
+
+        assertFalse(EmbeddedHostContract.Outputs.read(older).movingDatabase());
+    }
+
+    @Test
+    void aPanelWithoutAPortForThePluginReportsNone() {
+        Map<String, String> older = Map.of("localUrl", "http://127.0.0.1:8080", "publicUrl", "https://panel.example", "version", "3.0.0");
+
+        assertEquals(Optional.empty(), EmbeddedHostContract.Outputs.read(older).pluginUrl());
     }
 }

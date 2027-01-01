@@ -1,10 +1,14 @@
 package gg.modl.backend.staff.service;
 
+import gg.modl.backend.role.data.StaffRole;
+import gg.modl.backend.role.service.RoleAuthorization;
 import org.jspecify.annotations.Nullable;
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 final class ReservedStaffNames {
     static final String RESERVED_CODE = "STAFF_USERNAME_RESERVED";
@@ -23,6 +27,16 @@ final class ReservedStaffNames {
         }
         String folded = compatibilityLettersAndDigits(username);
         return RESERVED.contains(folded) || (holder == UsernameHolder.STAFF && OWNER_NAME.equals(folded));
+    }
+
+    static boolean isNameOfRole(String username, UsernameHolder holder, List<StaffRole> roles) {
+        String folded = compatibilityLettersAndDigits(username);
+        if (folded.isEmpty() || (holder == UsernameHolder.OWNER && OWNER_NAME.equals(folded))) {
+            return false;
+        }
+        return Stream.concat(Stream.of(RoleAuthorization.SUPER_ADMIN_ROLE_NAME), roles.stream().map(StaffRole::getName))
+            .map(ReservedStaffNames::compatibilityLettersAndDigits)
+            .anyMatch(folded::equals);
     }
 
     private static String compatibilityLettersAndDigits(String username) {

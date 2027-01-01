@@ -8,6 +8,7 @@ import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -20,6 +21,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +43,8 @@ public class ImportRecovery {
     private final ArchiveSession session;
     private final ScheduledDatabaseJobs databaseJobs;
     private final UnitOfWork unitOfWork;
+    private final ImportOutcomes outcomes;
+    private final Environment environment;
     private final Clock clock;
 
     @EventListener(InstanceCommittedEvent.class)
@@ -65,7 +69,14 @@ public class ImportRecovery {
                 states.transition(job.id(), job.status(), current -> current.withStatus(ImportStatus.VERIFYING).withUpdatedAt(now));
                 worker.submit(() -> verifier.verify(job.id()));
             }
-            case APPLYING -> worker.submit(() -> applier.apply(job.id(), true));
+            case APPLYING -> {
+                if (environment.getProperty(LauncherProtocol.RAN_OUT_OF_MEMORY, Boolean.class, false)) {
+                    log.error("modl ran out of memory while the import from modl.gg ran. Give modl more memory with -Xmx before you resume it.");
+                    worker.submit(() -> outcomes.paused(job.id(), new ImportFailure(ImportReason.UNEXPECTED), worker.stopSignal(job.id())));
+                } else {
+                    worker.submit(() -> applier.apply(job.id(), true));
+                }
+            }
             case PAUSED -> {
                 if (!files.exists(job.id())) {
                     states.transition(job.id(), ImportStatus.PAUSED, current -> current.paused(ImportReason.ARCHIVE_MISSING, now));

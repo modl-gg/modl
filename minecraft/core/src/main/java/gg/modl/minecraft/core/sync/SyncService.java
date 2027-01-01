@@ -19,6 +19,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.orTimeout;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -307,7 +308,7 @@ public class SyncService {
 
         staffSyncProcessor.processActiveStaff(data.getActiveStaffMembers(), reportedIps);
 
-        for (SyncResponse.PlayerNotification notification : data.getPlayerNotifications()) notificationService.processPlayerNotification(notification);
+        notificationService.processPlayerNotifications(data.getPlayerNotifications());
 
         if (data.getStaffNotifications() != null) {
             for (SyncResponse.StaffNotification staffNotif : data.getStaffNotifications()) notificationService.processStaffNotification(staffNotif);
@@ -355,7 +356,7 @@ public class SyncService {
     }
 
     public void applyPlayerNotification(SyncResponse.PlayerNotification notification) {
-        notificationService.processPlayerNotification(notification);
+        notificationService.processPlayerNotifications(Collections.singletonList(notification));
     }
 
     public void applyAppealCode(UUID player, WaitingAppealCode code) {

@@ -15,7 +15,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/player_panel.proto.
  */
 export const file_modl_v1_player_panel: GenFile = /*@__PURE__*/
-  fileDesc("Chptb2RsL3YxL3BsYXllcl9wYW5lbC5wcm90bxIHbW9kbC52MSKJAQoQQmFja2VuZE5vdGVFbnRyeRIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBGRhdGUYAyABKAkSEwoLaXNzdWVyX25hbWUYBCABKAkSEQoJaXNzdWVyX2lkGAUgASgJEiUKBGtpbmQYBiABKA4yFy5tb2RsLnYxLlBsYXllck5vdGVLaW5kIvQDChRQbGF5ZXJEZXRhaWxSZXNwb25zZRIKCgJpZBgBIAEoCRIWCg5taW5lY3JhZnRfdXVpZBgCIAEoCRIpCgl1c2VybmFtZXMYAyADKAsyFi5tb2RsLnYxLlVzZXJuYW1lRW50cnkSKAoFbm90ZXMYBCADKAsyGS5tb2RsLnYxLkJhY2tlbmROb3RlRW50cnkSJgoMaXBfYWRkcmVzc2VzGAUgAygLMhAubW9kbC52MS5JUEVudHJ5EjAKC3B1bmlzaG1lbnRzGAYgAygLMhsubW9kbC52MS5QdW5pc2htZW50UmVzcG9uc2USJQoEZGF0YRgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGc29jaWFsGAggASgJEhAKCGdhbWVwbGF5GAkgASgJEhUKDXNvY2lhbF9wb2ludHMYCiABKAUSFwoPZ2FtZXBsYXlfcG9pbnRzGAsgASgFEjsKDmxhdGVzdF9pcF9kYXRhGAwgASgLMhAubW9kbC52MS5JUEVudHJ5SABSDGxhdGVzdElQRGF0YYgBARIYCgtsYXN0X3NlcnZlchgNIAEoCUgBiAEBEhYKDnBsYXl0aW1lX2hvdXJzGA4gASgBQhEKD19sYXRlc3RfaXBfZGF0YUIOCgxfbGFzdF9zZXJ2ZXIiagoSUGxheWVyU2VhcmNoUmVzdWx0EgwKBHV1aWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSDgoGc3RhdHVzGAMgASgJEhEKCWlzX29ubGluZRgFIAEoCEoECAQQBVILbGFzdF9vbmxpbmUihgEKFUxpbmtlZEFjY291bnRSZXNwb25zZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRITCgthY3RpdmVfYmFucxgDIAEoBRIUCgxhY3RpdmVfbXV0ZXMYBCABKAVKBAgFEAZSEmxhc3RfbGlua2VkX3VwZGF0ZSJWChtQYW5lbExpbmtlZEFjY291bnRzUmVzcG9uc2USNwoPbGlua2VkX2FjY291bnRzGAEgAygLMh4ubW9kbC52MS5MaW5rZWRBY2NvdW50UmVzcG9uc2UiYQogUGFuZWxGaW5kQW5kTGlua0FjY291bnRzUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJSgQIAxAEUhVsaW5rZWRfYWNjb3VudHNfZm91bmQiZgoTUGFuZWxMaW5rZWRCYW5FbnRyeRIVCg1wdW5pc2htZW50X2lkGAEgASgJEhMKC3BsYXllcl91dWlkGAIgASgJEhMKC3BsYXllcl9uYW1lGAMgASgJEg4KBmFjdGl2ZRgEIAEoCCJMChdQYW5lbExpbmtlZEJhbnNSZXNwb25zZRIxCgtsaW5rZWRfYmFucxgBIAMoCzIcLm1vZGwudjEuUGFuZWxMaW5rZWRCYW5FbnRyeSLGAQoUUGxheWVyUmVwbGF5UmVzcG9uc2USEQoJcmVwbGF5X2lkGAEgASgJEhMKC3RhcmdldF91dWlkGAIgASgJEhMKC3RhcmdldF9uYW1lGAMgASgJEhIKCm1jX3ZlcnNpb24YBCABKAkSEQoJZmlsZV9zaXplGAUgASgDEhIKCmNyZWF0ZWRfYXQYBiABKAMSDgoGc3RhdHVzGAcgASgJEhIKCnJlcGxheV91cmwYCCABKAlKBAgJEApSDG1hdGNoX3NvdXJjZSJFChVQbGF5ZXJSZXBsYXlzUmVzcG9uc2USLAoFaXRlbXMYASADKAsyHS5tb2RsLnYxLlBsYXllclJlcGxheVJlc3BvbnNlIkkKG1BsYXllclNlYXJjaFJlc3VsdHNSZXNwb25zZRIqCgVpdGVtcxgBIAMoCzIbLm1vZGwudjEuUGxheWVyU2VhcmNoUmVzdWx0QmYKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIQUGxheWVyUGFuZWxQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_modl_v1_player, file_modl_v1_punishment]);
+  fileDesc("Chptb2RsL3YxL3BsYXllcl9wYW5lbC5wcm90bxIHbW9kbC52MSKJAQoQQmFja2VuZE5vdGVFbnRyeRIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEgwKBGRhdGUYAyABKAkSEwoLaXNzdWVyX25hbWUYBCABKAkSEQoJaXNzdWVyX2lkGAUgASgJEiUKBGtpbmQYBiABKA4yFy5tb2RsLnYxLlBsYXllck5vdGVLaW5kIuwEChRQbGF5ZXJEZXRhaWxSZXNwb25zZRIKCgJpZBgBIAEoCRIWCg5taW5lY3JhZnRfdXVpZBgCIAEoCRIpCgl1c2VybmFtZXMYAyADKAsyFi5tb2RsLnYxLlVzZXJuYW1lRW50cnkSKAoFbm90ZXMYBCADKAsyGS5tb2RsLnYxLkJhY2tlbmROb3RlRW50cnkSJgoMaXBfYWRkcmVzc2VzGAUgAygLMhAubW9kbC52MS5JUEVudHJ5EjAKC3B1bmlzaG1lbnRzGAYgAygLMhsubW9kbC52MS5QdW5pc2htZW50UmVzcG9uc2USJQoEZGF0YRgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGc29jaWFsGAggASgJEhAKCGdhbWVwbGF5GAkgASgJEhUKDXNvY2lhbF9wb2ludHMYCiABKAUSFwoPZ2FtZXBsYXlfcG9pbnRzGAsgASgFEjsKDmxhdGVzdF9pcF9kYXRhGAwgASgLMhAubW9kbC52MS5JUEVudHJ5SABSDGxhdGVzdElQRGF0YYgBARIYCgtsYXN0X3NlcnZlchgNIAEoCUgBiAEBEhYKDnBsYXl0aW1lX2hvdXJzGA4gASgBEhkKEW5leHRfbm90ZXNfY3Vyc29yGA8gASgJEh8KF25leHRfcHVuaXNobWVudHNfY3Vyc29yGBAgASgJEhgKEHB1bmlzaG1lbnRfY291bnQYESABKAUSIAoYY3VycmVudF9wdW5pc2htZW50X2NvdW50GBIgASgFQhEKD19sYXRlc3RfaXBfZGF0YUIOCgxfbGFzdF9zZXJ2ZXIiWAoXUGxheWVyTm90ZXNQYWdlUmVzcG9uc2USKAoFbm90ZXMYASADKAsyGS5tb2RsLnYxLkJhY2tlbmROb3RlRW50cnkSEwoLbmV4dF9jdXJzb3IYAiABKAkiZgodUGxheWVyUHVuaXNobWVudHNQYWdlUmVzcG9uc2USMAoLcHVuaXNobWVudHMYASADKAsyGy5tb2RsLnYxLlB1bmlzaG1lbnRSZXNwb25zZRITCgtuZXh0X2N1cnNvchgCIAEoCSJqChJQbGF5ZXJTZWFyY2hSZXN1bHQSDAoEdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSEQoJaXNfb25saW5lGAUgASgISgQIBBAFUgtsYXN0X29ubGluZSKGAQoVTGlua2VkQWNjb3VudFJlc3BvbnNlEhYKDm1pbmVjcmFmdF91dWlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEhMKC2FjdGl2ZV9iYW5zGAMgASgFEhQKDGFjdGl2ZV9tdXRlcxgEIAEoBUoECAUQBlISbGFzdF9saW5rZWRfdXBkYXRlIlYKG1BhbmVsTGlua2VkQWNjb3VudHNSZXNwb25zZRI3Cg9saW5rZWRfYWNjb3VudHMYASADKAsyHi5tb2RsLnYxLkxpbmtlZEFjY291bnRSZXNwb25zZSJhCiBQYW5lbEZpbmRBbmRMaW5rQWNjb3VudHNSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAlKBAgDEARSFWxpbmtlZF9hY2NvdW50c19mb3VuZCJmChNQYW5lbExpbmtlZEJhbkVudHJ5EhUKDXB1bmlzaG1lbnRfaWQYASABKAkSEwoLcGxheWVyX3V1aWQYAiABKAkSEwoLcGxheWVyX25hbWUYAyABKAkSDgoGYWN0aXZlGAQgASgIIkwKF1BhbmVsTGlua2VkQmFuc1Jlc3BvbnNlEjEKC2xpbmtlZF9iYW5zGAEgAygLMhwubW9kbC52MS5QYW5lbExpbmtlZEJhbkVudHJ5IsYBChRQbGF5ZXJSZXBsYXlSZXNwb25zZRIRCglyZXBsYXlfaWQYASABKAkSEwoLdGFyZ2V0X3V1aWQYAiABKAkSEwoLdGFyZ2V0X25hbWUYAyABKAkSEgoKbWNfdmVyc2lvbhgEIAEoCRIRCglmaWxlX3NpemUYBSABKAMSEgoKY3JlYXRlZF9hdBgGIAEoAxIOCgZzdGF0dXMYByABKAkSEgoKcmVwbGF5X3VybBgIIAEoCUoECAkQClIMbWF0Y2hfc291cmNlIkUKFVBsYXllclJlcGxheXNSZXNwb25zZRIsCgVpdGVtcxgBIAMoCzIdLm1vZGwudjEuUGxheWVyUmVwbGF5UmVzcG9uc2UiSQobUGxheWVyU2VhcmNoUmVzdWx0c1Jlc3BvbnNlEioKBWl0ZW1zGAEgAygLMhsubW9kbC52MS5QbGF5ZXJTZWFyY2hSZXN1bHRCZgoVZ2cubW9kbC5wcm90by5tb2RsLnYxQhBQbGF5ZXJQYW5lbFByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_struct, file_modl_v1_player, file_modl_v1_punishment]);
 
 /**
  * @generated from message modl.v1.BackendNoteEntry
@@ -132,6 +132,26 @@ export type PlayerDetailResponse = Message<"modl.v1.PlayerDetailResponse"> & {
    * @generated from field: double playtime_hours = 14;
    */
   playtimeHours: number;
+
+  /**
+   * @generated from field: string next_notes_cursor = 15;
+   */
+  nextNotesCursor: string;
+
+  /**
+   * @generated from field: string next_punishments_cursor = 16;
+   */
+  nextPunishmentsCursor: string;
+
+  /**
+   * @generated from field: int32 punishment_count = 17;
+   */
+  punishmentCount: number;
+
+  /**
+   * @generated from field: int32 current_punishment_count = 18;
+   */
+  currentPunishmentCount: number;
 };
 
 /**
@@ -140,6 +160,50 @@ export type PlayerDetailResponse = Message<"modl.v1.PlayerDetailResponse"> & {
  */
 export const PlayerDetailResponseSchema: GenMessage<PlayerDetailResponse> = /*@__PURE__*/
   messageDesc(file_modl_v1_player_panel, 1);
+
+/**
+ * @generated from message modl.v1.PlayerNotesPageResponse
+ */
+export type PlayerNotesPageResponse = Message<"modl.v1.PlayerNotesPageResponse"> & {
+  /**
+   * @generated from field: repeated modl.v1.BackendNoteEntry notes = 1;
+   */
+  notes: BackendNoteEntry[];
+
+  /**
+   * @generated from field: string next_cursor = 2;
+   */
+  nextCursor: string;
+};
+
+/**
+ * Describes the message modl.v1.PlayerNotesPageResponse.
+ * Use `create(PlayerNotesPageResponseSchema)` to create a new message.
+ */
+export const PlayerNotesPageResponseSchema: GenMessage<PlayerNotesPageResponse> = /*@__PURE__*/
+  messageDesc(file_modl_v1_player_panel, 2);
+
+/**
+ * @generated from message modl.v1.PlayerPunishmentsPageResponse
+ */
+export type PlayerPunishmentsPageResponse = Message<"modl.v1.PlayerPunishmentsPageResponse"> & {
+  /**
+   * @generated from field: repeated modl.v1.PunishmentResponse punishments = 1;
+   */
+  punishments: PunishmentResponse[];
+
+  /**
+   * @generated from field: string next_cursor = 2;
+   */
+  nextCursor: string;
+};
+
+/**
+ * Describes the message modl.v1.PlayerPunishmentsPageResponse.
+ * Use `create(PlayerPunishmentsPageResponseSchema)` to create a new message.
+ */
+export const PlayerPunishmentsPageResponseSchema: GenMessage<PlayerPunishmentsPageResponse> = /*@__PURE__*/
+  messageDesc(file_modl_v1_player_panel, 3);
 
 /**
  * @generated from message modl.v1.PlayerSearchResult
@@ -171,7 +235,7 @@ export type PlayerSearchResult = Message<"modl.v1.PlayerSearchResult"> & {
  * Use `create(PlayerSearchResultSchema)` to create a new message.
  */
 export const PlayerSearchResultSchema: GenMessage<PlayerSearchResult> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 2);
+  messageDesc(file_modl_v1_player_panel, 4);
 
 /**
  * @generated from message modl.v1.LinkedAccountResponse
@@ -203,7 +267,7 @@ export type LinkedAccountResponse = Message<"modl.v1.LinkedAccountResponse"> & {
  * Use `create(LinkedAccountResponseSchema)` to create a new message.
  */
 export const LinkedAccountResponseSchema: GenMessage<LinkedAccountResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 3);
+  messageDesc(file_modl_v1_player_panel, 5);
 
 /**
  * @generated from message modl.v1.PanelLinkedAccountsResponse
@@ -220,7 +284,7 @@ export type PanelLinkedAccountsResponse = Message<"modl.v1.PanelLinkedAccountsRe
  * Use `create(PanelLinkedAccountsResponseSchema)` to create a new message.
  */
 export const PanelLinkedAccountsResponseSchema: GenMessage<PanelLinkedAccountsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 4);
+  messageDesc(file_modl_v1_player_panel, 6);
 
 /**
  * @generated from message modl.v1.PanelFindAndLinkAccountsResponse
@@ -242,7 +306,7 @@ export type PanelFindAndLinkAccountsResponse = Message<"modl.v1.PanelFindAndLink
  * Use `create(PanelFindAndLinkAccountsResponseSchema)` to create a new message.
  */
 export const PanelFindAndLinkAccountsResponseSchema: GenMessage<PanelFindAndLinkAccountsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 5);
+  messageDesc(file_modl_v1_player_panel, 7);
 
 /**
  * @generated from message modl.v1.PanelLinkedBanEntry
@@ -274,7 +338,7 @@ export type PanelLinkedBanEntry = Message<"modl.v1.PanelLinkedBanEntry"> & {
  * Use `create(PanelLinkedBanEntrySchema)` to create a new message.
  */
 export const PanelLinkedBanEntrySchema: GenMessage<PanelLinkedBanEntry> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 6);
+  messageDesc(file_modl_v1_player_panel, 8);
 
 /**
  * @generated from message modl.v1.PanelLinkedBansResponse
@@ -291,7 +355,7 @@ export type PanelLinkedBansResponse = Message<"modl.v1.PanelLinkedBansResponse">
  * Use `create(PanelLinkedBansResponseSchema)` to create a new message.
  */
 export const PanelLinkedBansResponseSchema: GenMessage<PanelLinkedBansResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 7);
+  messageDesc(file_modl_v1_player_panel, 9);
 
 /**
  * @generated from message modl.v1.PlayerReplayResponse
@@ -343,7 +407,7 @@ export type PlayerReplayResponse = Message<"modl.v1.PlayerReplayResponse"> & {
  * Use `create(PlayerReplayResponseSchema)` to create a new message.
  */
 export const PlayerReplayResponseSchema: GenMessage<PlayerReplayResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 8);
+  messageDesc(file_modl_v1_player_panel, 10);
 
 /**
  * @generated from message modl.v1.PlayerReplaysResponse
@@ -360,7 +424,7 @@ export type PlayerReplaysResponse = Message<"modl.v1.PlayerReplaysResponse"> & {
  * Use `create(PlayerReplaysResponseSchema)` to create a new message.
  */
 export const PlayerReplaysResponseSchema: GenMessage<PlayerReplaysResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 9);
+  messageDesc(file_modl_v1_player_panel, 11);
 
 /**
  * @generated from message modl.v1.PlayerSearchResultsResponse
@@ -377,5 +441,5 @@ export type PlayerSearchResultsResponse = Message<"modl.v1.PlayerSearchResultsRe
  * Use `create(PlayerSearchResultsResponseSchema)` to create a new message.
  */
 export const PlayerSearchResultsResponseSchema: GenMessage<PlayerSearchResultsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_player_panel, 10);
+  messageDesc(file_modl_v1_player_panel, 12);
 

@@ -9,6 +9,7 @@ import { recordReplayTakes } from "./replay-gif/record";
 import { cancellable, currentSignal, throwIfCancelled, uncancelled } from "../lib/cancellation";
 import { flagPositiveInteger, flagSet, flagText, parseArgs, type FlagTable, type ParsedArgs } from "../lib/cli-args";
 import { dockerResources } from "../lib/docker/docker";
+import { Endpoints } from "../lib/contract/contract";
 import { jsonString, type HttpResult, type SessionCredentials } from "../lib/panel/http";
 import { interruptOnSignal, SignalInterruption } from "../lib/interruption";
 import { AUTOMOD_SUBJECT } from "../lib/ai/live-contract";
@@ -63,8 +64,12 @@ async function panelGet(backend: ShotsBackend, path: string): Promise<HttpResult
   return backend.request(async () => backend.instance().api(path));
 }
 
-function publicPathOf(ticket: HttpResult): string | null {
-  const url = jsonString(ticket.json, "publicUrl") ?? "";
+async function publicPathOf(backend: ShotsBackend, ticket: HttpResult): Promise<string | null> {
+  const [id, playerUuid, playerName] = ["id", "creatorUuid", "creatorName"].map((field) => jsonString(ticket.json, field));
+  if (!id || !playerUuid || !playerName) return null;
+  const claimed = await backend.request(async () =>
+    backend.instance().apiWithCredentials(Endpoints.minecraftTicketClaim(id), { method: "POST", json: { playerUuid, playerName }, auth: "api-key" }));
+  const url = jsonString(claimed.json, "publicUrl") ?? "";
   if (url === "") return null;
   const parsed = new URL(url);
   return `${parsed.pathname}${parsed.search}`;
@@ -79,7 +84,7 @@ async function screenContext(backend: ShotsBackend): Promise<ScreenContext> {
   const reportTicketId = jsonString(report, "id");
   const appealId = jsonString(appeal, "id");
   const publicSource = appealId ?? reportTicketId;
-  const publicTicketPath = publicSource === null ? null : publicPathOf(await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(publicSource)}`));
+  const publicTicketPath = publicSource === null ? null : await publicPathOf(backend, await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(publicSource)}`));
   const reportTicket = reportTicketId === null ? null : await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(reportTicketId)}`);
   const voiceMedia = reportTicket === null ? null : findInJson(reportTicket.json, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE");
   return { reportTicketId, publicTicketPath, voiceClipId: jsonString(voiceMedia, "id"), automodTicketId: jsonString(automod, "id"), articleId: jsonString(article, "id") };

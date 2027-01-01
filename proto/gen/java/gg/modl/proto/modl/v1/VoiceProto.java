@@ -97,6 +97,11 @@ public final class VoiceProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_VoiceMuteEntry_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_ChatMuteEntry_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_ChatMuteEntry_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_VoiceMuteRosterEvent_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -278,109 +283,124 @@ public final class VoiceProto extends com.google.protobuf.GeneratedFile {
       "fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[" +
       "0-9a-fA-F]{12}$R\rminecraftUuid\022\'\n\010until_" +
       "ms\030\002 \001(\003B\007\272H\004\"\002(\000H\000R\007untilMs\210\001\001B\013\n\t_unti" +
-      "l_ms\"\202\003\n\024VoiceMuteRosterEvent\0225\n\022source_" +
-      "instance_id\030\001 \001(\tB\007\272H\004r\002\030@R\020sourceInstan" +
-      "ceId\022\037\n\005epoch\030\002 \001(\tB\t\272H\006r\004\020\001\030 R\005epoch\022\032\n" +
-      "\010revision\030\003 \001(\004R\010revision\022\033\n\004page\030\004 \001(\rB" +
-      "\007\272H\004*\002\020\020R\004page\022(\n\npage_count\030\005 \001(\rB\t\272H\006*" +
-      "\004\030\020(\001R\tpageCount\022<\n\007entries\030\006 \003(\0132\027.modl" +
-      ".v1.VoiceMuteEntryB\t\272H\006\222\001\003\020\200\004R\007entries:b" +
-      "\272H_\032]\n\037voice_mute_roster.page_in_range\022\035" +
-      "page must be below page_count\032\033this.page" +
-      " < this.page_countJ\004\010\007\020\010R\007retired\"\233\001\n\023Vo" +
-      "iceExemptionQuery\022\203\001\n\014player_uuids\030\001 \003(\t" +
-      "B`\272H]\222\001Z\010\001\020\200\004\030\001\"QrO2M^[0-9a-fA-F]{8}-[0-" +
-      "9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4" +
-      "}-[0-9a-fA-F]{12}$R\013playerUuids\"\242\002\n\024Voic" +
-      "eExemptionAnswer\022\201\001\n\014exempt_uuids\030\001 \003(\tB" +
-      "^\272H[\222\001X\020\200\004\030\001\"QrO2M^[0-9a-fA-F]{8}-[0-9a-" +
-      "fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[" +
-      "0-9a-fA-F]{12}$R\013exemptUuids\022\205\001\n\016unplace" +
-      "d_uuids\030\002 \003(\tB^\272H[\222\001X\020\200\004\030\001\"QrO2M^[0-9a-f" +
-      "A-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0" +
-      "-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\runplacedU" +
-      "uids\"\330\001\n\030VoiceStaffCaptureRequest\022.\n\006rea" +
-      "son\030\001 \001(\tB\026\272H\023r\021\020\001\030\310\0012\n(?s).*\\S.*R\006reaso" +
-      "n\022)\n\tissuer_id\030\002 \001(\tB\007\272H\004r\002\030@H\000R\010issuerI" +
-      "d\210\001\001\022\030\n\007console\030\003 \001(\010R\007console\022+\n\tticket" +
-      "_id\030\004 \001(\tB\t\272H\006r\004\020\001\030@H\001R\010ticketId\210\001\001B\014\n\n_" +
-      "issuer_idB\014\n\n_ticket_id\"\341\002\n\017VoiceOfferQu" +
-      "ery\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequ" +
-      "estId\022u\n\013target_uuid\030\002 \001(\tBT\272HQrO2M^[0-9" +
-      "a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}" +
-      "-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\ntarget" +
-      "Uuid\022y\n\rreporter_uuid\030\003 \001(\tBT\272HQrO2M^[0-" +
-      "9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4" +
-      "}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\014repor" +
-      "terUuid\0222\n\017expected_server\030\004 \001(\tB\t\272H\006r\004\020" +
-      "\001\030@R\016expectedServer\"R\n\020VoiceOfferAnswer\022" +
-      "(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestI" +
-      "d\022\024\n\005heard\030\002 \001(\010R\005heard\"\375\001\n\026VoiceBufferR" +
-      "ankRequest\022u\n\013target_uuid\030\001 \001(\tBT\272HQrO2M" +
-      "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-" +
-      "F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\nt" +
-      "argetUuid\0222\n\017expected_server\030\002 \001(\tB\t\272H\006r" +
-      "\004\020\001\030@R\016expectedServer\0228\n\004rank\030\003 \001(\0162\030.mo" +
-      "dl.v1.VoiceBufferRankB\n\272H\007\202\001\004\020\001 \000R\004rank\"" +
-      "\347\001\n\020VoiceBufferQuery\022(\n\nrequest_id\030\001 \001(\t" +
-      "B\t\272H\006r\004\020\001\030@R\trequestId\022u\n\013target_uuid\030\002 " +
-      "\001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{" +
-      "4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-f" +
-      "A-F]{12}$R\ntargetUuid\0222\n\017expected_server" +
-      "\030\003 \001(\tB\t\272H\006r\004\020\001\030@R\016expectedServer\"}\n\021Voi" +
-      "ceBufferAnswer\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r" +
-      "\004\020\001\030@R\trequestId\022>\n\006status\030\002 \001(\0162\032.modl." +
-      "v1.VoiceBufferStatusB\n\272H\007\202\001\004\020\001 \000R\006status" +
-      "*j\n\016VoiceMutesMode\022 \n\034VOICE_MUTES_MODE_U" +
-      "NSPECIFIED\020\000\022\034\n\030VOICE_MUTES_MODE_ENFORCE" +
-      "\020\001\022\030\n\024VOICE_MUTES_MODE_OFF\020\002*\222\001\n\022VoiceCo" +
-      "ntextPolicy\022$\n VOICE_CONTEXT_POLICY_UNSP" +
-      "ECIFIED\020\000\022$\n VOICE_CONTEXT_POLICY_TARGET" +
-      "_ONLY\020\001\0220\n,VOICE_CONTEXT_POLICY_TARGET_A" +
-      "ND_CONVERSATION\020\002*\201\001\n\017VoicePluginKind\022!\n" +
-      "\035VOICE_PLUGIN_KIND_UNSPECIFIED\020\000\022\'\n#VOIC" +
-      "E_PLUGIN_KIND_SIMPLE_VOICE_CHAT\020\001\022\"\n\036VOI" +
-      "CE_PLUGIN_KIND_PLASMO_VOICE\020\002*\237\001\n\022VoiceC" +
-      "aptureReason\022$\n VOICE_CAPTURE_REASON_UNS" +
-      "PECIFIED\020\000\022\037\n\033VOICE_CAPTURE_REASON_REPOR" +
-      "T\020\001\022\036\n\032VOICE_CAPTURE_REASON_STAFF\020\002\022\"\n\036V" +
-      "OICE_CAPTURE_REASON_LIVE_FLAG\020\003*\214\001\n\016Voic" +
-      "eTrackRole\022 \n\034VOICE_TRACK_ROLE_UNSPECIFI" +
-      "ED\020\000\022\033\n\027VOICE_TRACK_ROLE_TARGET\020\001\022\035\n\031VOI" +
-      "CE_TRACK_ROLE_REPORTER\020\002\022\034\n\030VOICE_TRACK_" +
-      "ROLE_CONTEXT\020\003*\232\001\n\031VoiceCaptureRequester" +
-      "Kind\022,\n(VOICE_CAPTURE_REQUESTER_KIND_UNS" +
-      "PECIFIED\020\000\022%\n!VOICE_CAPTURE_REQUESTER_KI" +
-      "ND_CORE\020\001\022(\n$VOICE_CAPTURE_REQUESTER_KIN" +
-      "D_BACKEND\020\002*\240\001\n\020VoiceCaptureView\022\"\n\036VOIC" +
-      "E_CAPTURE_VIEW_UNSPECIFIED\020\000\022\037\n\033VOICE_CA" +
-      "PTURE_VIEW_REPORTER\020\001\022#\n\037VOICE_CAPTURE_V" +
-      "IEW_CONVERSATION\020\002\022\"\n\036VOICE_CAPTURE_VIEW" +
-      "_TARGET_ONLY\020\003*\262\004\n\023VoiceCaptureOutcome\022%" +
-      "\n!VOICE_CAPTURE_OUTCOME_UNSPECIFIED\020\000\022\"\n" +
-      "\036VOICE_CAPTURE_OUTCOME_CAPTURED\020\001\022&\n\"VOI" +
-      "CE_CAPTURE_OUTCOME_NOT_BUFFERED\020\002\022#\n\037VOI" +
-      "CE_CAPTURE_OUTCOME_NOT_HEARD\020\003\022 \n\034VOICE_" +
-      "CAPTURE_OUTCOME_EXEMPT\020\004\022)\n%VOICE_CAPTUR" +
-      "E_OUTCOME_NO_VOICE_PLUGIN\020\005\022\'\n#VOICE_CAP" +
-      "TURE_OUTCOME_MEMORY_BUDGET\020\006\022%\n!VOICE_CA" +
-      "PTURE_OUTCOME_WRITER_BUSY\020\007\022#\n\037VOICE_CAP" +
-      "TURE_OUTCOME_TOO_LARGE\020\010\022\'\n#VOICE_CAPTUR" +
-      "E_OUTCOME_UPLOAD_FAILED\020\t\022-\n)VOICE_CAPTU" +
-      "RE_OUTCOME_NO_SERVER_CONNECTED\020\n\022\"\n\036VOIC" +
-      "E_CAPTURE_OUTCOME_DISABLED\020\013\022 \n\034VOICE_CA" +
-      "PTURE_OUTCOME_FAILED\020\014\022#\n\037VOICE_CAPTURE_" +
-      "OUTCOME_TIMED_OUT\020\r*T\n\017VoiceBufferRank\022!" +
-      "\n\035VOICE_BUFFER_RANK_UNSPECIFIED\020\000\022\036\n\032VOI" +
-      "CE_BUFFER_RANK_REPORTED\020\001*\275\001\n\021VoiceBuffe" +
-      "rStatus\022#\n\037VOICE_BUFFER_STATUS_UNSPECIFI" +
-      "ED\020\000\022\033\n\027VOICE_BUFFER_STATUS_OFF\020\001\022\036\n\032VOI" +
-      "CE_BUFFER_STATUS_EXEMPT\020\002\022$\n VOICE_BUFFE" +
-      "R_STATUS_NOT_BUFFERED\020\003\022 \n\034VOICE_BUFFER_" +
-      "STATUS_BUFFERED\020\004B`\n\025gg.modl.proto.modl." +
-      "v1B\nVoiceProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\" +
-      "V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006pro" +
-      "to3"
+      "l_ms\"\366\003\n\rChatMuteEntry\022{\n\016minecraft_uuid" +
+      "\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-" +
+      "F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9" +
+      "a-fA-F]{12}$R\rminecraftUuid\022\'\n\010until_ms\030" +
+      "\002 \001(\003B\007\272H\004\"\002(\000H\000R\007untilMs\210\001\001\022,\n\rpunishme" +
+      "nt_id\030\003 \001(\tB\007\272H\004r\002\030@R\014punishmentId\022!\n\014ty" +
+      "pe_ordinal\030\004 \001(\005R\013typeOrdinal\022 \n\006reason\030" +
+      "\005 \001(\tB\010\272H\005r\003\030\200\002R\006reason\0223\n\020type_descript" +
+      "ion\030\006 \001(\tB\010\272H\005r\003\030\200\002R\017typeDescription\022(\n\013" +
+      "issuer_name\030\007 \001(\tB\007\272H\004r\002\030@R\nissuerName\022." +
+      "\n\014issued_at_ms\030\010 \001(\003B\007\272H\004\"\002(\000H\001R\nissuedA" +
+      "tMs\210\001\001\022\037\n\013mutes_voice\030\t \001(\010R\nmutesVoiceB" +
+      "\013\n\t_until_msB\017\n\r_issued_at_ms\"\202\004\n\024VoiceM" +
+      "uteRosterEvent\0225\n\022source_instance_id\030\001 \001" +
+      "(\tB\007\272H\004r\002\030@R\020sourceInstanceId\022\037\n\005epoch\030\002" +
+      " \001(\tB\t\272H\006r\004\020\001\030 R\005epoch\022\032\n\010revision\030\003 \001(\004" +
+      "R\010revision\022\033\n\004page\030\004 \001(\rB\007\272H\004*\002\020\020R\004page\022" +
+      "(\n\npage_count\030\005 \001(\rB\t\272H\006*\004\030\020(\001R\tpageCoun" +
+      "t\022<\n\007entries\030\006 \003(\0132\027.modl.v1.VoiceMuteEn" +
+      "tryB\t\272H\006\222\001\003\020\200\004R\007entries\022D\n\014chat_entries\030" +
+      "\010 \003(\0132\026.modl.v1.ChatMuteEntryB\t\272H\006\222\001\003\020\200\004" +
+      "R\013chatEntries\0228\n\016muted_commands\030\t \003(\tB\021\272" +
+      "H\016\222\001\013\020\200\002\"\006r\004\020\001\030@R\rmutedCommands:b\272H_\032]\n\037" +
+      "voice_mute_roster.page_in_range\022\035page mu" +
+      "st be below page_count\032\033this.page < this" +
+      ".page_countJ\004\010\007\020\010R\007retired\"\233\001\n\023VoiceExem" +
+      "ptionQuery\022\203\001\n\014player_uuids\030\001 \003(\tB`\272H]\222\001" +
+      "Z\010\001\020\200\004\030\001\"QrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F" +
+      "]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a" +
+      "-fA-F]{12}$R\013playerUuids\"\242\002\n\024VoiceExempt" +
+      "ionAnswer\022\201\001\n\014exempt_uuids\030\001 \003(\tB^\272H[\222\001X" +
+      "\020\200\004\030\001\"QrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4" +
+      "}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA" +
+      "-F]{12}$R\013exemptUuids\022\205\001\n\016unplaced_uuids" +
+      "\030\002 \003(\tB^\272H[\222\001X\020\200\004\030\001\"QrO2M^[0-9a-fA-F]{8}" +
+      "-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-" +
+      "F]{4}-[0-9a-fA-F]{12}$R\runplacedUuids\"\330\001" +
+      "\n\030VoiceStaffCaptureRequest\022.\n\006reason\030\001 \001" +
+      "(\tB\026\272H\023r\021\020\001\030\310\0012\n(?s).*\\S.*R\006reason\022)\n\tis" +
+      "suer_id\030\002 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n" +
+      "\007console\030\003 \001(\010R\007console\022+\n\tticket_id\030\004 \001" +
+      "(\tB\t\272H\006r\004\020\001\030@H\001R\010ticketId\210\001\001B\014\n\n_issuer_" +
+      "idB\014\n\n_ticket_id\"\341\002\n\017VoiceOfferQuery\022(\n\n" +
+      "request_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestId\022u" +
+      "\n\013target_uuid\030\002 \001(\tBT\272HQrO2M^[0-9a-fA-F]" +
+      "{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-" +
+      "fA-F]{4}-[0-9a-fA-F]{12}$R\ntargetUuid\022y\n" +
+      "\rreporter_uuid\030\003 \001(\tBT\272HQrO2M^[0-9a-fA-F" +
+      "]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a" +
+      "-fA-F]{4}-[0-9a-fA-F]{12}$R\014reporterUuid" +
+      "\0222\n\017expected_server\030\004 \001(\tB\t\272H\006r\004\020\001\030@R\016ex" +
+      "pectedServer\"R\n\020VoiceOfferAnswer\022(\n\nrequ" +
+      "est_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestId\022\024\n\005he" +
+      "ard\030\002 \001(\010R\005heard\"\375\001\n\026VoiceBufferRankRequ" +
+      "est\022u\n\013target_uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-" +
+      "fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[" +
+      "0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\ntargetUu" +
+      "id\0222\n\017expected_server\030\002 \001(\tB\t\272H\006r\004\020\001\030@R\016" +
+      "expectedServer\0228\n\004rank\030\003 \001(\0162\030.modl.v1.V" +
+      "oiceBufferRankB\n\272H\007\202\001\004\020\001 \000R\004rank\"\347\001\n\020Voi" +
+      "ceBufferQuery\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004" +
+      "\020\001\030@R\trequestId\022u\n\013target_uuid\030\002 \001(\tBT\272H" +
+      "QrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9" +
+      "a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12" +
+      "}$R\ntargetUuid\0222\n\017expected_server\030\003 \001(\tB" +
+      "\t\272H\006r\004\020\001\030@R\016expectedServer\"}\n\021VoiceBuffe" +
+      "rAnswer\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\t" +
+      "requestId\022>\n\006status\030\002 \001(\0162\032.modl.v1.Voic" +
+      "eBufferStatusB\n\272H\007\202\001\004\020\001 \000R\006status*j\n\016Voi" +
+      "ceMutesMode\022 \n\034VOICE_MUTES_MODE_UNSPECIF" +
+      "IED\020\000\022\034\n\030VOICE_MUTES_MODE_ENFORCE\020\001\022\030\n\024V" +
+      "OICE_MUTES_MODE_OFF\020\002*\222\001\n\022VoiceContextPo" +
+      "licy\022$\n VOICE_CONTEXT_POLICY_UNSPECIFIED" +
+      "\020\000\022$\n VOICE_CONTEXT_POLICY_TARGET_ONLY\020\001" +
+      "\0220\n,VOICE_CONTEXT_POLICY_TARGET_AND_CONV" +
+      "ERSATION\020\002*\201\001\n\017VoicePluginKind\022!\n\035VOICE_" +
+      "PLUGIN_KIND_UNSPECIFIED\020\000\022\'\n#VOICE_PLUGI" +
+      "N_KIND_SIMPLE_VOICE_CHAT\020\001\022\"\n\036VOICE_PLUG" +
+      "IN_KIND_PLASMO_VOICE\020\002*\237\001\n\022VoiceCaptureR" +
+      "eason\022$\n VOICE_CAPTURE_REASON_UNSPECIFIE" +
+      "D\020\000\022\037\n\033VOICE_CAPTURE_REASON_REPORT\020\001\022\036\n\032" +
+      "VOICE_CAPTURE_REASON_STAFF\020\002\022\"\n\036VOICE_CA" +
+      "PTURE_REASON_LIVE_FLAG\020\003*\214\001\n\016VoiceTrackR" +
+      "ole\022 \n\034VOICE_TRACK_ROLE_UNSPECIFIED\020\000\022\033\n" +
+      "\027VOICE_TRACK_ROLE_TARGET\020\001\022\035\n\031VOICE_TRAC" +
+      "K_ROLE_REPORTER\020\002\022\034\n\030VOICE_TRACK_ROLE_CO" +
+      "NTEXT\020\003*\232\001\n\031VoiceCaptureRequesterKind\022,\n" +
+      "(VOICE_CAPTURE_REQUESTER_KIND_UNSPECIFIE" +
+      "D\020\000\022%\n!VOICE_CAPTURE_REQUESTER_KIND_CORE" +
+      "\020\001\022(\n$VOICE_CAPTURE_REQUESTER_KIND_BACKE" +
+      "ND\020\002*\240\001\n\020VoiceCaptureView\022\"\n\036VOICE_CAPTU" +
+      "RE_VIEW_UNSPECIFIED\020\000\022\037\n\033VOICE_CAPTURE_V" +
+      "IEW_REPORTER\020\001\022#\n\037VOICE_CAPTURE_VIEW_CON" +
+      "VERSATION\020\002\022\"\n\036VOICE_CAPTURE_VIEW_TARGET" +
+      "_ONLY\020\003*\262\004\n\023VoiceCaptureOutcome\022%\n!VOICE" +
+      "_CAPTURE_OUTCOME_UNSPECIFIED\020\000\022\"\n\036VOICE_" +
+      "CAPTURE_OUTCOME_CAPTURED\020\001\022&\n\"VOICE_CAPT" +
+      "URE_OUTCOME_NOT_BUFFERED\020\002\022#\n\037VOICE_CAPT" +
+      "URE_OUTCOME_NOT_HEARD\020\003\022 \n\034VOICE_CAPTURE" +
+      "_OUTCOME_EXEMPT\020\004\022)\n%VOICE_CAPTURE_OUTCO" +
+      "ME_NO_VOICE_PLUGIN\020\005\022\'\n#VOICE_CAPTURE_OU" +
+      "TCOME_MEMORY_BUDGET\020\006\022%\n!VOICE_CAPTURE_O" +
+      "UTCOME_WRITER_BUSY\020\007\022#\n\037VOICE_CAPTURE_OU" +
+      "TCOME_TOO_LARGE\020\010\022\'\n#VOICE_CAPTURE_OUTCO" +
+      "ME_UPLOAD_FAILED\020\t\022-\n)VOICE_CAPTURE_OUTC" +
+      "OME_NO_SERVER_CONNECTED\020\n\022\"\n\036VOICE_CAPTU" +
+      "RE_OUTCOME_DISABLED\020\013\022 \n\034VOICE_CAPTURE_O" +
+      "UTCOME_FAILED\020\014\022#\n\037VOICE_CAPTURE_OUTCOME" +
+      "_TIMED_OUT\020\r*T\n\017VoiceBufferRank\022!\n\035VOICE" +
+      "_BUFFER_RANK_UNSPECIFIED\020\000\022\036\n\032VOICE_BUFF" +
+      "ER_RANK_REPORTED\020\001*\275\001\n\021VoiceBufferStatus" +
+      "\022#\n\037VOICE_BUFFER_STATUS_UNSPECIFIED\020\000\022\033\n" +
+      "\027VOICE_BUFFER_STATUS_OFF\020\001\022\036\n\032VOICE_BUFF" +
+      "ER_STATUS_EXEMPT\020\002\022$\n VOICE_BUFFER_STATU" +
+      "S_NOT_BUFFERED\020\003\022 \n\034VOICE_BUFFER_STATUS_" +
+      "BUFFERED\020\004B`\n\025gg.modl.proto.modl.v1B\nVoi" +
+      "ceProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Mo" +
+      "dl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -473,56 +493,62 @@ public final class VoiceProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceMuteEntry_descriptor,
         new java.lang.String[] { "MinecraftUuid", "UntilMs", });
-    internal_static_modl_v1_VoiceMuteRosterEvent_descriptor =
+    internal_static_modl_v1_ChatMuteEntry_descriptor =
       getDescriptor().getMessageType(13);
+    internal_static_modl_v1_ChatMuteEntry_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_ChatMuteEntry_descriptor,
+        new java.lang.String[] { "MinecraftUuid", "UntilMs", "PunishmentId", "TypeOrdinal", "Reason", "TypeDescription", "IssuerName", "IssuedAtMs", "MutesVoice", });
+    internal_static_modl_v1_VoiceMuteRosterEvent_descriptor =
+      getDescriptor().getMessageType(14);
     internal_static_modl_v1_VoiceMuteRosterEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceMuteRosterEvent_descriptor,
-        new java.lang.String[] { "SourceInstanceId", "Epoch", "Revision", "Page", "PageCount", "Entries", });
+        new java.lang.String[] { "SourceInstanceId", "Epoch", "Revision", "Page", "PageCount", "Entries", "ChatEntries", "MutedCommands", });
     internal_static_modl_v1_VoiceExemptionQuery_descriptor =
-      getDescriptor().getMessageType(14);
+      getDescriptor().getMessageType(15);
     internal_static_modl_v1_VoiceExemptionQuery_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceExemptionQuery_descriptor,
         new java.lang.String[] { "PlayerUuids", });
     internal_static_modl_v1_VoiceExemptionAnswer_descriptor =
-      getDescriptor().getMessageType(15);
+      getDescriptor().getMessageType(16);
     internal_static_modl_v1_VoiceExemptionAnswer_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceExemptionAnswer_descriptor,
         new java.lang.String[] { "ExemptUuids", "UnplacedUuids", });
     internal_static_modl_v1_VoiceStaffCaptureRequest_descriptor =
-      getDescriptor().getMessageType(16);
+      getDescriptor().getMessageType(17);
     internal_static_modl_v1_VoiceStaffCaptureRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceStaffCaptureRequest_descriptor,
         new java.lang.String[] { "Reason", "IssuerId", "Console", "TicketId", });
     internal_static_modl_v1_VoiceOfferQuery_descriptor =
-      getDescriptor().getMessageType(17);
+      getDescriptor().getMessageType(18);
     internal_static_modl_v1_VoiceOfferQuery_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceOfferQuery_descriptor,
         new java.lang.String[] { "RequestId", "TargetUuid", "ReporterUuid", "ExpectedServer", });
     internal_static_modl_v1_VoiceOfferAnswer_descriptor =
-      getDescriptor().getMessageType(18);
+      getDescriptor().getMessageType(19);
     internal_static_modl_v1_VoiceOfferAnswer_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceOfferAnswer_descriptor,
         new java.lang.String[] { "RequestId", "Heard", });
     internal_static_modl_v1_VoiceBufferRankRequest_descriptor =
-      getDescriptor().getMessageType(19);
+      getDescriptor().getMessageType(20);
     internal_static_modl_v1_VoiceBufferRankRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceBufferRankRequest_descriptor,
         new java.lang.String[] { "TargetUuid", "ExpectedServer", "Rank", });
     internal_static_modl_v1_VoiceBufferQuery_descriptor =
-      getDescriptor().getMessageType(20);
+      getDescriptor().getMessageType(21);
     internal_static_modl_v1_VoiceBufferQuery_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceBufferQuery_descriptor,
         new java.lang.String[] { "RequestId", "TargetUuid", "ExpectedServer", });
     internal_static_modl_v1_VoiceBufferAnswer_descriptor =
-      getDescriptor().getMessageType(21);
+      getDescriptor().getMessageType(22);
     internal_static_modl_v1_VoiceBufferAnswer_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceBufferAnswer_descriptor,

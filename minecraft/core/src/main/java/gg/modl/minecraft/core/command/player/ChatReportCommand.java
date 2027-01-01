@@ -46,6 +46,8 @@ public class ChatReportCommand {
             return;
         }
 
+        if (platform.getAbstractPlayer(target.value()) == null && ticketUtil.lookupsTooFast(actor)) return;
+
         targets.withPlayer(actor, target, targetPlayer -> report(actor, reporter, targetPlayer));
     }
 

@@ -1,7 +1,11 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.player.settings.StaffNoteSettings;
 import gg.modl.backend.punishment.data.MuteStanding;
 import gg.modl.backend.support.TestServers;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,6 +15,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -42,6 +47,7 @@ import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.punishment.dto.response.PunishmentStanding;
 import gg.modl.backend.punishment.dto.response.PunishmentView;
 import gg.modl.backend.player.notification.PlayerNotification;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -65,12 +71,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class MinecraftPlayerServiceTest {
+    private static final Server SERVER = TestServers.server("server", "admin@example.com");
+    private static final UUID PLAYER = UUID.fromString("11111111-2222-3333-4444-555555555555");
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final MinecraftIssuer CONSOLE = MinecraftIssuer.of(null, true);
     private static final String NORMALISED = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -125,10 +135,42 @@ class MinecraftPlayerServiceTest {
             new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls), TestMuteChannelRules.enforcing(statusCalculator)),
             playerNotes,
+            StaffNotes.rules(new MutableClock(NOW)),
             new PlayerWarnings(playerRepository, playerNotes, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(),
                 new PlayerNotificationLinks(publicUrls), new MutableClock(NOW)),
-            new PlayerPresence(unitOfWork, playerRepository, realtimeEventPublisher)
+            new PlayerPresence(unitOfWork, playerRepository, realtimeEventPublisher),
+            new WaitingNotifications(playerRepository, new PlayerNotificationLinks(publicUrls),
+                StaffNotes.settings(StaffNoteSettings.defaults()))
         );
+    }
+
+    @Test
+    void notesAndWarningsShareOneLimitThatTheConsoleDoesNotHave() {
+        when(playerRepository.findByMinecraftUuid(PLAYER.toString()))
+            .thenReturn(Optional.of(Player.builder().id("player-id").minecraftUuid(PLAYER).build()));
+        int perMinute = StaffNoteSettings.defaults().getNotesPerMinute();
+        for (int index = 0; index < perMinute; index++) {
+            note(index % 2 == 0 ? PlayerNoteKind.NOTE : PlayerNoteKind.WARNING, "text", MinecraftIssuer.of("staff-1", false));
+        }
+
+        assertThatThrownBy(() -> note(PlayerNoteKind.NOTE, "text", MinecraftIssuer.of("staff-1", false)))
+            .isInstanceOf(TooManyRequestsException.class);
+        for (int index = 0; index <= perMinute; index++) {
+            note(PlayerNoteKind.WARNING, "text", MinecraftIssuer.of(null, true));
+        }
+        verify(playerRepository, times(2 * perMinute + 1)).addNote(eq("player-id"), any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(PlayerNoteKind.class)
+    void aNoteOfOnlySpacesIsRefused(PlayerNoteKind kind) {
+        assertThatThrownBy(() -> note(kind, " \u00A0 ", MinecraftIssuer.of(null, true))).isInstanceOf(ValidationException.class);
+
+        verify(playerRepository, never()).addNote(any(), any());
+    }
+
+    private void note(PlayerNoteKind kind, String text, MinecraftIssuer issuer) {
+        minecraftPlayerService.createNote(SERVER, PLAYER.toString(), kind, text, "Mod", issuer);
     }
 
     @Test

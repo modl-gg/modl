@@ -31,6 +31,7 @@ import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.content.TicketMessages;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -247,7 +248,7 @@ class TicketNotificationServiceTest {
         Ticket ticket = TicketHarness.ticket("A-1").creatorUuid(CREATOR).data(Map.of("creatorEmail", "stranger@example.com"))
             .replies(List.of(
                 TicketHarness.reply("1").content("buy cheap ranks").build(),
-                TicketMessages.systemReply("Mod", "Appeal status changed to Rejected.", "APPEAL_STATUS_REJECTED", NOW)))
+                TicketMessages.systemReply(new TicketAuthor("Mod", null), "Appeal status changed to Rejected.", "APPEAL_STATUS_REJECTED", NOW)))
             .notes(List.of(TicketNote.builder().text("spam").issuerName("Mod").date(NOW).build()))
             .build();
 

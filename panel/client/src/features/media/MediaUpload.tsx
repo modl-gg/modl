@@ -16,6 +16,7 @@ import { formatFileSize } from '@/lib/file-utils';
 import { toastFailure } from '@/api/failure-toast';
 import { describeError } from '@/api/http-error';
 import { refusalText } from '@/api/refusal-messages';
+import { acceptedFiles, splitBySupport } from '@/features/media/upload-endings';
 import { freeUploadSlots, withinSlots } from '@/features/media/upload-slots';
 
 interface MediaPickerProps {
@@ -84,9 +85,9 @@ export function MediaUpload({
   const freeSlots = freeUploadSlots(maxFiles, attachedCount, inFlight);
   const unavailable = disabled || rules === undefined || isUploading || freeSlots === 0;
 
-  const acceptableFiles = (files: FileList, { allowedTypes, sizeLimit }: MediaUploadRules): readonly File[] => {
-    const supported = Array.from(files).filter((file) => allowedTypes.includes(file.type));
-    if (supported.length < files.length) toast({ title: t('upload.unsupportedType'), variant: 'destructive' });
+  const acceptableFiles = (files: FileList, { endings, sizeLimit }: MediaUploadRules): readonly File[] => {
+    const { supported, unsupported } = splitBySupport(Array.from(files), endings);
+    if (unsupported.length > 0) toast({ title: t('upload.unsupportedType'), variant: 'destructive' });
     const valid: File[] = [];
     for (const file of supported) {
       if (file.size <= sizeLimit) {
@@ -168,7 +169,7 @@ export function MediaUpload({
       ref={fileInputRef}
       type="file"
       multiple={maxFiles > 1}
-      accept={rules?.allowedTypes.join(',')}
+      accept={rules && acceptedFiles(rules.endings)}
       onChange={handleFileInputChange}
       className="hidden"
       disabled={unavailable}

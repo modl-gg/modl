@@ -4,6 +4,7 @@ import { HomeLink } from '@/app/HomeLink';
 import { useLocation, useParams } from 'wouter';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { toInAppPath } from '@/lib/utils';
+import { hasVisibleText } from '@/lib/visible-text';
 import { StepSlide } from '@/components/ui/Slide';
 import { Button } from "@/components/ui/Button";
 import {
@@ -34,7 +35,7 @@ import {
 } from '@/features/ticket/public/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/features/ticket/public/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/features/form/forms';
-import { CREATOR_NAME_MAX_LENGTH } from '@/features/ticket/ticket-limits';
+import { CREATOR_NAME_MAX_LENGTH, isValidCreatorName } from '@/features/ticket/ticket-limits';
 import { ticketCategoryOfName, type TicketCategory } from '@/features/ticket/ticket-categories';
 
 const SELECTABLE_TYPES = ['support', 'bug', 'application'] as const satisfies readonly TicketCategory[];
@@ -67,6 +68,7 @@ const SubmitTicketPage = () => {
   const { formData, currentFormData, pendingFiles, setField, selectFile, removeFile } = useTicketFormDraft();
   const { reportValidationProblem, reportRefusedAnswers, reportHiddenFiles } = useTicketFormNotices();
   const [displayName, setDisplayName] = useState('');
+  const nameRefused = displayName.trim() !== '' && !isValidCreatorName(displayName.trim());
   const formUploads = useTicketFormUploads();
   const emailDelivery = useEmailDelivery();
   const createTicketMutation = useCreatePublicTicket();
@@ -121,10 +123,10 @@ const SubmitTicketPage = () => {
 
     const creatorName = displayName.trim();
     const finalSubject = isApplication
-      ? t('submitTicket.staffApplicationSubject', { name: creatorName || t('submitTicket.defaultApplicantName') })
+      ? t('submitTicket.staffApplicationSubject', { name: creatorName })
       : formSubject.trim();
 
-    if (!isApplication && !finalSubject) {
+    if (!isApplication && !hasVisibleText(finalSubject)) {
       toast({
         title: t('submitTicket.subjectRequired'),
         description: t('submitTicket.subjectRequiredDesc'),
@@ -142,10 +144,10 @@ const SubmitTicketPage = () => {
       return;
     }
 
-    if (!creatorName) {
+    if (!isValidCreatorName(creatorName)) {
       toast({
         title: t('submitTicket.nameRequired'),
-        description: t('submitTicket.nameRequiredDesc'),
+        description: creatorName === '' ? t('submitTicket.nameRequiredDesc') : t('submitTicket.nameInvalid'),
         variant: "destructive"
       });
       return;
@@ -234,12 +236,17 @@ const SubmitTicketPage = () => {
               <Input
                 id="displayName"
                 type="text"
-                autoComplete="name"
+                autoComplete="username"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={CREATOR_NAME_MAX_LENGTH}
                 required
+                aria-invalid={nameRefused}
+                aria-describedby={nameRefused ? 'displayName-problem' : undefined}
               />
+              {nameRefused && (
+                <p id="displayName-problem" role="alert" className="mt-1 text-xs text-destructive-text">{t('submitTicket.nameInvalid')}</p>
+              )}
             </div>
 
             {!isApplication && <TicketSubjectInput value={formSubject} onChange={setFormSubject} />}

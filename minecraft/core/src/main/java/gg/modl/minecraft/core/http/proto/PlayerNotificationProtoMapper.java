@@ -14,7 +14,7 @@ import java.util.Map;
 
 public final class PlayerNotificationProtoMapper {
     private static final String ISSUER = "issuer", REASON = "reason", TICKET_ID = "ticketId", TICKET_URL = "ticketUrl",
-            REPLY_AUTHOR = "replyAuthor";
+            REPLY_AUTHOR = "replyAuthor", COUNT = "count";
 
     private PlayerNotificationProtoMapper() {
     }
@@ -30,6 +30,7 @@ public final class PlayerNotificationProtoMapper {
                 ? ProtoConversions.structToMap(proto.getData()) : Collections.<String, Object>emptyMap();
         PlayerNotificationType type = PlayerNotificationType.fromWire(proto.getType());
         WarningNotice warning = type == PlayerNotificationType.PLAYER_WARNING ? warning(fields) : null;
+        Integer moreWarnings = type == PlayerNotificationType.MORE_WARNINGS ? count(fields) : null;
         TicketNotice ticket = isTicket(type) ? ticket(fields) : null;
         if (type == PlayerNotificationType.PLAYER_WARNING && warning == null) type = PlayerNotificationType.NOTICE;
         return new SyncResponse.PlayerNotification(
@@ -38,6 +39,7 @@ public final class PlayerNotificationProtoMapper {
                 type,
                 proto.hasTargetPlayerUuid() ? proto.getTargetPlayerUuid() : null,
                 warning,
+                moreWarnings,
                 ticket,
                 proto.hasTimestamp() ? proto.getTimestamp() : null);
     }
@@ -58,6 +60,11 @@ public final class PlayerNotificationProtoMapper {
         String replyAuthor = text(fields, REPLY_AUTHOR);
         return new TicketNotice(ticketId, text(fields, TICKET_URL),
                 replyAuthor == null || replyAuthor.trim().isEmpty() ? null : replyAuthor);
+    }
+
+    private static @Nullable Integer count(Map<String, Object> fields) {
+        Object value = fields.get(COUNT);
+        return value instanceof Number ? ((Number) value).intValue() : null;
     }
 
     private static @Nullable String text(Map<String, Object> fields, String key) {

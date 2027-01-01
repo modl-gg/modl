@@ -85,6 +85,29 @@ class RealtimeNetworkAdmissionTest {
     }
 
     @Test
+    void anAccountWithTooManyOpenPanelsIsRefusedAndOthersAreNot() throws Exception {
+        properties.setMaxConnectionsPerAccount(1);
+        when(authenticator.authenticate(any(), any(), any())).thenReturn(panel("helper@example.com", "first"),
+            panel("helper@example.com", "second"), panel("admin@example.com", "third"));
+        WebSocketSession first = RealtimeSockets.open("first");
+        WebSocketSession second = RealtimeSockets.open("second");
+        WebSocketSession other = RealtimeSockets.open("other");
+        for (WebSocketSession socket : List.of(first, second, other)) {
+            registry.register(socket);
+            handler.handleBinaryMessage(socket, hello());
+        }
+
+        assertThat(payloadsSentTo(first)).containsExactly(RealtimeEnvelope.PayloadCase.SERVER_HELLO);
+        assertThat(payloadsSentTo(second)).containsExactly(RealtimeEnvelope.PayloadCase.ERROR);
+        assertThat(closeCodeOf(second)).isEqualTo(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED.getNumber());
+        assertThat(payloadsSentTo(other)).containsExactly(RealtimeEnvelope.PayloadCase.SERVER_HELLO);
+    }
+
+    private static RealtimePrincipal panel(String email, String sessionId) {
+        return RealtimePrincipal.panel(TestServers.server("Server", "owner@example.com"), email, sessionId);
+    }
+
+    @Test
     void aMemberWhoseSocketClosedDuringTheHandshakeIsNeitherAuthenticatedNorAnswered() throws Exception {
         WebSocketSession socket = RealtimeSockets.open("gone");
         RealtimeConnectionState state = registry.register(socket);

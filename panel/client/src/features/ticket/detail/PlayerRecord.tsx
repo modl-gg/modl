@@ -16,7 +16,11 @@ function LoadedRecord({ uuid }: { uuid: string }) {
   const { openPlayerPunishment } = usePlayerWindow();
   if (player === undefined) return null;
 
-  const { active, past, newestId } = punishmentRecordOf(player?.punishments ?? [], now);
+  const { active, past, newestId } = punishmentRecordOf(
+    player?.punishments ?? [],
+    { all: player?.punishmentCount ?? 0, current: player?.currentPunishmentCount ?? 0 },
+    now,
+  );
   return (
     <DetailRow label={t('ticket.record.label')}>
       {newestId === undefined ? t('ticket.record.none') : (

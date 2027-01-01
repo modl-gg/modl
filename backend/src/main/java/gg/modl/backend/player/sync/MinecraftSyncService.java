@@ -3,7 +3,6 @@ package gg.modl.backend.player.sync;
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.notification.PlayerNotification;
 import gg.modl.backend.punishment.data.Punishment;
 import gg.modl.backend.punishment.data.PunishmentModificationType;
 import gg.modl.backend.punishment.data.ResolvedCategory;
@@ -27,6 +26,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +34,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import gg.modl.backend.player.notification.PlayerNotificationLinks;
+import gg.modl.backend.player.notification.WaitingNotifications;
 import gg.modl.backend.player.service.PlayerDataUtils;
 import gg.modl.backend.player.service.PlayerPresence;
 import gg.modl.backend.punishment.enforcement.EnforcedPunishmentChoice;
@@ -65,7 +65,7 @@ public class MinecraftSyncService {
     private final SyncStaffEventService syncStaffEventService;
     private final SyncActiveStaffService syncActiveStaffService;
     private final PublicUrls publicUrls;
-    private final PlayerNotificationLinks playerNotificationLinks;
+    private final WaitingNotifications waitingNotifications;
     private final PlayerPresence playerPresence;
     private final MuteChannelRules muteChannelRules;
 
@@ -93,12 +93,10 @@ public class MinecraftSyncService {
             promoteWaitingPunishments(server, players, lastSync, now);
 
             Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayers(server, players);
-            Map<String, List<PlayerNotification>> notifications =
-                playerRepository.findNotifications(players.stream().map(Player::getId).toList());
+            playerNotifications.addAll(waitingNotifications.forDelivery(server, uuidsByPlayerId(players)));
 
             for (Player player : players) {
                 collectPlayerPunishments(player, channels, lastSync, resolvedIssuers, punishments);
-                collectPlayerNotifications(player, notifications.getOrDefault(player.getId(), List.of()), playerNotifications);
             }
         }
 
@@ -220,12 +218,12 @@ public class MinecraftSyncService {
                                    List<SyncInForceView> inForce) {
     }
 
-    private void collectPlayerNotifications(Player player, List<PlayerNotification> pending,
-                                            List<PlayerNotificationView> playerNotifications) {
-        String uuid = player.getMinecraftUuid().toString();
-        for (PlayerNotification notification : pending) {
-            playerNotifications.add(playerNotificationLinks.forDelivery(notification, uuid));
+    private static Map<String, String> uuidsByPlayerId(List<Player> players) {
+        Map<String, String> uuids = new LinkedHashMap<>();
+        for (Player player : players) {
+            uuids.put(player.getId(), player.getMinecraftUuid().toString());
         }
+        return uuids;
     }
 
     private @Nullable List<Staff2faVerificationView> collectStaff2faVerifications() {

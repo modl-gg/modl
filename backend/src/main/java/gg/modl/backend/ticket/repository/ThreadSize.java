@@ -1,4 +1,6 @@
 package gg.modl.backend.ticket.repository;
 
-public record ThreadSize(int replies, boolean locked, int playerCharacters) {
+import gg.modl.backend.ticket.data.TicketStatus;
+
+public record ThreadSize(int replies, TicketStatus status, boolean locked, int playerCharacters, int staffCharacters) {
 }

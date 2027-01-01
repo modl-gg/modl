@@ -35,7 +35,9 @@ public class PanelSessionIssuer {
     }
 
     public void expire(HttpServletRequest request, HttpServletResponse response) {
-        response.addCookie(cookieUtil.createExpiredSessionCookie(request));
+        if (!cookieUtil.sessionTokens(request).isEmpty()) {
+            response.addCookie(cookieUtil.createExpiredSessionCookie(request));
+        }
     }
 
     private void recordPanelOrigin(HttpServletRequest request) {

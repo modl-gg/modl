@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -228,6 +229,112 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void vanishedStaffLeaveWithoutBeingShown() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(UUID.randomUUID(), "Observer");
+        core.applyVanish(staff, true);
+
+        core.handlePlayerQuit(staff);
+
+        assertTrue(ops.showCalls.isEmpty());
+        assertFalse(core.isVanished(staff));
+    }
+
+    @Test
+    void vanishEndingWhileTheConnectionClosesNeitherShowsNorAnnouncesTheStaffMember() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(UUID.randomUUID(), "Observer");
+        core.applyVanish(staff, true);
+        ops.closing.add(staff);
+
+        core.applyVanish(staff, false);
+
+        assertTrue(ops.showCalls.isEmpty());
+        assertTrue(core.isUnseen(staff));
+    }
+
+    @Test
+    void staffWhoLeftVanishedAreShownWhenTheyComeBackVisible() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID observer = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(observer, "Observer");
+        core.applyVanish(staff, true);
+        ops.online.remove(staff);
+        core.handlePlayerQuit(staff);
+        ops.connect(staff, "Staffer");
+
+        core.handlePlayerJoin(staff);
+
+        assertTrue(ops.showCalls.contains(observer + "<-" + staff));
+        assertFalse(core.isUnseen(staff));
+    }
+
+    @Test
+    void deathMessagesAreHiddenForVanishedVictimsAndKillers() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID player = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(player, "Observer");
+        Set<UUID> nobody = Collections.emptySet();
+        assertFalse(core.hidesDeathMessage(staff, nobody, NameMention.in("Staffer drowned")));
+        core.applyVanish(staff, true);
+
+        assertTrue(core.hidesDeathMessage(staff, nobody, NameMention.in("Staffer drowned")));
+        assertTrue(core.hidesDeathMessage(player, Collections.singleton(staff), NameMention.in("Observer was slain by Wolf")));
+        assertTrue(core.hidesDeathMessage(player, nobody, NameMention.in("Observer was doomed to fall by Staffer")));
+        assertFalse(core.hidesDeathMessage(player, nobody, NameMention.in("Observer was slain by Staffer_2")));
+        assertTrue(core.hidesDeathMessage(player, nobody, NameMention.in("§eObserver §7fell while escaping §cStaffer§7.")));
+        assertFalse(core.hidesDeathMessage(player, nobody, NameMention.in(null)));
+
+        core.hideVanishedDeaths(false);
+        assertFalse(core.hidesDeathMessage(staff, Collections.singleton(staff), NameMention.in("Staffer drowned")));
+    }
+
+    @Test
+    void aPlayerAnEarlierCoreHidIsShownAgainWhenTheyJoinVisible() throws IOException {
+        StaffModeCore beforeReload = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID observer = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(observer, "Observer");
+        beforeReload.applyVanish(staff, true);
+        beforeReload.handlePlayerQuit(staff);
+        ops.online.remove(staff);
+        beforeReload.shutdown(false);
+        StaffModeCore afterReload = newCore(config());
+        ops.showCalls.clear();
+
+        ops.connect(staff, "Staffer");
+        afterReload.handlePlayerJoin(staff);
+
+        assertTrue(ops.showCalls.contains(observer + "<-" + staff));
+    }
+
+    @Test
+    void aServerStopLeavesVanishedPlayersHiddenUntilTheyAreDisconnected() throws IOException {
+        StaffModeCore stopping = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID observer = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(observer, "Observer");
+        stopping.applyVanish(staff, true);
+
+        stopping.shutdown(true);
+        assertTrue(stopping.isUnseen(staff));
+        assertFalse(ops.showCalls.contains(observer + "<-" + staff));
+
+        stopping.shutdown(false);
+        assertTrue(ops.showCalls.contains(observer + "<-" + staff));
+    }
+
+    @Test
     void aPlayerTheNetworkHasVanishedIsKnownToArriveVanishedBeforeTheyJoin() throws IOException {
         StaffModeCore core = newCore(config());
         UUID staff = UUID.randomUUID();
@@ -283,7 +390,8 @@ class StaffModeCoreTest {
 
         core.handlePlayerJoin(viewer);
 
-        assertEquals(List.of("hide " + viewer + "<-" + hidden + " on " + hidden), ops.visibilityChangeThreads);
+        assertEquals(List.of("hide " + viewer + "<-" + hidden + " on " + hidden, "show " + hidden + "<-" + viewer + " on null"),
+                ops.visibilityChangeThreads);
     }
 
     @Test
@@ -395,7 +503,7 @@ class StaffModeCoreTest {
         core.handlePlayerQuit(staff);
         ops.online.remove(staff);
 
-        core.shutdown();
+        core.shutdown(false);
 
         assertTrue(store.saved.containsKey(staff));
         assertFalse(ops.holdsBelongings(staff));
@@ -409,7 +517,7 @@ class StaffModeCoreTest {
         UUID staff = staffInStaffModeAwayFromBase(beforeRestart);
         beforeRestart.handlePlayerQuit(staff);
         ops.online.remove(staff);
-        beforeRestart.shutdown();
+        beforeRestart.shutdown(false);
 
         StaffModeCore afterRestart = newCore(config);
         assertTrue(ops.returnedToStart.isEmpty());
@@ -441,7 +549,7 @@ class StaffModeCoreTest {
         StaffModeCore beforeReload = newCore(config);
         UUID staff = staffInStaffModeAwayFromBase(beforeReload);
         ops.teleportResult = new CompletableFuture<>();
-        beforeReload.shutdown();
+        beforeReload.shutdown(false);
         assertTrue(store.saved.containsKey(staff));
 
         ops.teleportResult = CompletableFuture.completedFuture(TeleportOutcome.MOVED);
@@ -457,7 +565,7 @@ class StaffModeCoreTest {
         StaffModeCore beforeReload = newCore(config);
         UUID staff = staffInStaffModeAwayFromBase(beforeReload);
         ops.teleportResult = CompletableFuture.completedFuture(TeleportOutcome.REFUSED);
-        beforeReload.shutdown();
+        beforeReload.shutdown(false);
         assertTrue(store.saved.containsKey(staff));
 
         ops.teleportResult = CompletableFuture.completedFuture(TeleportOutcome.MOVED);
@@ -471,7 +579,7 @@ class StaffModeCoreTest {
         StaffModeCore core = newCore(config());
         staffInStaffModeAwayFromBase(core);
 
-        core.shutdown();
+        core.shutdown(false);
 
         assertEquals(Arrays.asList("base"), ops.returnedToStart);
         assertTrue(store.saved.isEmpty());
@@ -550,7 +658,7 @@ class StaffModeCoreTest {
         core.enterStaffMode(second);
         ops.scoreboardRemovalFails = true;
 
-        core.shutdown();
+        core.shutdown(false);
 
         assertTrue(ops.restored.contains(first));
         assertTrue(ops.restored.contains(second));
@@ -619,7 +727,7 @@ class StaffModeCoreTest {
         core.exitStaffMode(staff);
         ops.restoreFails = false;
 
-        core.shutdown();
+        core.shutdown(false);
 
         assertTrue(ops.restored.contains(staff));
     }
@@ -861,7 +969,7 @@ class StaffModeCoreTest {
         StaffModeCore beforeRestart = newCore(config);
         UUID staff = staffInStaffModeAwayFromBase(beforeRestart);
         ops.restoreFails = true;
-        beforeRestart.shutdown();
+        beforeRestart.shutdown(false);
         assertFalse(custodyStore.records.get(staff).isReleased());
         ops.online.remove(staff);
         ops.restoreFails = false;
@@ -942,7 +1050,7 @@ class StaffModeCoreTest {
         ops.restoreFails = false;
         ops.online.remove(staff);
 
-        core.shutdown();
+        core.shutdown(false);
 
         assertFalse(ops.restored.contains(staff));
         assertEquals(1, logger.severe.size());

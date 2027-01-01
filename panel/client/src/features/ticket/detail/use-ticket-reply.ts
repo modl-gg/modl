@@ -13,6 +13,7 @@ import { uploadMedia } from '@/features/media/use-media-upload';
 import { useRememberedUploads } from '@/features/ticket/messages/use-remembered-uploads';
 import { toast } from '@/components/ui/use-toast';
 import { useModifyPunishment } from '@/features/punishment/punishments';
+import { hasVisibleText } from '@/lib/visible-text';
 import { randomId } from '@/lib/random-id';
 import { useOutgoingReplies, useUpdateTicket, type PanelTicket } from '@/features/ticket/tickets';
 import type { TicketAttachmentInput } from '@/features/ticket/messages/ticket-attachments';
@@ -162,7 +163,7 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
   const submit = (choice: ResolvedChoice, textWhenEmpty = '') => {
     if (isSubmitting) return;
     const sent = draft;
-    const content = sent.text.trim() || textWhenEmpty;
+    const content = hasVisibleText(sent.text) ? sent.text.trim() : textWhenEmpty;
     const decision = appealDecisionOf(quickActionOf(choice));
     const appealModification = decision === undefined
       ? undefined

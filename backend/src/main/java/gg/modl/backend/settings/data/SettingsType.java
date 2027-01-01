@@ -37,7 +37,8 @@ public enum SettingsType {
     SCREENING_PROVIDER("screeningProvider"),
     LIVE_MODERATION("liveModeration"),
     LIVE_USAGE("liveUsage"),
-    APPEALS("appeals");
+    APPEALS("appeals"),
+    STAFF_NOTES("staffNotes");
 
     private final String id;
 

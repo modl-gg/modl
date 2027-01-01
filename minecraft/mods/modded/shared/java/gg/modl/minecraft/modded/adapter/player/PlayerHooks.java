@@ -33,7 +33,7 @@ public final class PlayerHooks {
     public static boolean allowsCommand(ServerPlayer player, String command) {
         String commandLine = command.startsWith(COMMAND_PREFIX) ? command : COMMAND_PREFIX + command;
         if (!ProxyVerdictGuard.allowsCommand(player, commandLine)) return false;
-        if (!ModdedServerFeatures.allowsCommand(player)) return false;
+        if (!ModdedServerFeatures.allowsCommand(player, commandLine)) return false;
         return ModdedPlayerEvents.allowsCommand(player, commandLine);
     }
 }

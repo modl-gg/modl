@@ -83,13 +83,13 @@ class NetworkHubOverloadTest {
         RealtimeConnectionState lobby = join(ServerRole.SERVER_ROLE_MEMBER,
             MinecraftCredential.serverKey(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "lobby-instance", "lobby");
         hub.accept(core, placements());
-        hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceMuteRoster(VoiceMuteRosterEvent.newBuilder()
+        RealtimeEnvelope roster = RealtimeEnvelope.newBuilder().setVoiceMuteRoster(VoiceMuteRosterEvent.newBuilder()
             .setEpoch("e1").setRevision(1).setPage(0).setPageCount(1)
-            .addEntries(VoiceMuteEntry.newBuilder().setMinecraftUuid(TARGET))).build());
+            .addEntries(VoiceMuteEntry.newBuilder().setMinecraftUuid(TARGET))).build();
 
         rejecting.set(true);
         pauseNextClose.set(true);
-        Thread publisher = daemon(hub::publishVoiceRosters);
+        Thread publisher = daemon(() -> hub.accept(core, roster));
         publisher.start();
         assertThat(listenerStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
         Thread placements = daemon(() -> hub.accept(core, placements()));

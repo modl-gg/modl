@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -38,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -66,12 +68,14 @@ public class StaffModeCore {
     private final Set<UUID> staffModeActive = ConcurrentHashMap.newKeySet();
     private final Map<UUID, UUID> targetByStaff = new ConcurrentHashMap<>();
     private final Set<UUID> vanished = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> hiddenFromOthers = ConcurrentHashMap.newKeySet();
     private final Set<UUID> scoreboardActive = ConcurrentHashMap.newKeySet();
     private final Set<UUID> unreportedRefusals = ConcurrentHashMap.newKeySet();
     private final Set<UUID> awaitingRespawn = ConcurrentHashMap.newKeySet();
     private final Map<HotbarAction, Consumer<UUID>> localActions = buildLocalActions();
 
     private volatile Set<UUID> vanishedOnArrival = Collections.emptySet();
+    private volatile boolean hidesVanishedDeaths = true;
     private volatile Consumer<UUID> targetChanged = player -> {
     };
     private @Nullable FeatureTask timer;
@@ -104,7 +108,7 @@ public class StaffModeCore {
         timer = scheduler.runTimerAsync(this::tick, 1, 1, TimeUnit.SECONDS);
     }
 
-    public void shutdown() {
+    public void shutdown(boolean serverStopping) {
         FeatureTask running = timer;
         timer = null;
         if (running != null) running.cancel();
@@ -123,15 +127,10 @@ public class StaffModeCore {
             logger.severe("[staff-mode] Belongings could not be returned before shutdown for " + unreturned
                     + "; modl keeps them and returns them when these players join again");
         }
-        for (UUID uuid : new ArrayList<>(vanished)) {
-            if (ops.isOnline(uuid)) {
-                unvanish(uuid);
-            }
-        }
+        if (!serverStopping) showVanishedPlayers();
         awaitingRespawn.clear();
         scoreboardActive.clear();
         staffModeActive.clear();
-        vanished.clear();
         for (UUID staff : new ArrayList<>(targetByStaff.keySet())) untarget(staff);
         ops.clearScoreboards();
         custody.close();
@@ -160,6 +159,27 @@ public class StaffModeCore {
 
     public boolean isVanished(UUID uuid) {
         return vanished.contains(uuid);
+    }
+
+    public boolean isUnseen(UUID uuid) {
+        return vanished.contains(uuid) || hiddenFromOthers.contains(uuid);
+    }
+
+    public void hideVanishedDeaths(boolean hidden) {
+        hidesVanishedDeaths = hidden;
+    }
+
+    public boolean hidesDeathMessage(UUID victim, Collection<UUID> killers, Predicate<String> named) {
+        if (!hidesVanishedDeaths) return false;
+        return isUnseen(victim) || killers.stream().anyMatch(this::isUnseen) || isUnseenPlayerNamed(named);
+    }
+
+    private boolean isUnseenPlayerNamed(Predicate<String> named) {
+        for (UUID uuid : ops.onlinePlayerUuids()) {
+            String name = isUnseen(uuid) ? ops.playerName(uuid) : null;
+            if (name != null && named.test(name)) return true;
+        }
+        return false;
     }
 
     public boolean announcesAdvancements(UUID uuid) {
@@ -320,9 +340,7 @@ public class StaffModeCore {
         if (!staffModeActive.contains(uuid)) {
             hideVanishedPlayersFrom(uuid);
         }
-        if (vanished.contains(uuid)) {
-            refreshVisibility(uuid);
-        }
+        refreshVisibility(uuid);
     }
 
     public void handlePlayerQuit(UUID uuid) {
@@ -330,7 +348,7 @@ public class StaffModeCore {
         awaitingRespawn.remove(uuid);
         staffModeActive.remove(uuid);
         removeActiveScoreboard(uuid);
-        if (vanished.contains(uuid)) unvanish(uuid);
+        vanished.remove(uuid);
         custody.playerLeft(uuid);
         untarget(uuid);
         discardScoreboard(uuid);
@@ -408,6 +426,9 @@ public class StaffModeCore {
 
     private void refreshVisibility(UUID uuid) {
         boolean hidden = vanished.contains(uuid);
+        if (hidden) hiddenFromOthers.add(uuid);
+        else if (!ops.isConnected(uuid)) return;
+        else hiddenFromOthers.remove(uuid);
         for (UUID online : ops.onlinePlayerUuids()) {
             if (online.equals(uuid)) continue;
             if (!hidden) ops.showPlayer(online, uuid);
@@ -415,8 +436,17 @@ public class StaffModeCore {
         }
     }
 
+    private void showVanishedPlayers() {
+        for (UUID uuid : new ArrayList<>(vanished)) {
+            if (ops.isOnline(uuid)) unvanish(uuid);
+        }
+        vanished.clear();
+        hiddenFromOthers.clear();
+    }
+
     private void unvanish(UUID uuid) {
         vanished.remove(uuid);
+        hiddenFromOthers.remove(uuid);
         for (UUID online : ops.onlinePlayerUuids()) {
             if (!online.equals(uuid)) {
                 ops.showPlayer(online, uuid);

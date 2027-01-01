@@ -690,6 +690,7 @@ table modl_ticket_notes
   column issuer_avatar CLOB String null
   column attachments_json CLOB String null
   column created_at BIGINT Instant not null
+  column issuer_id VARCHAR(64) String null
   primary key pk_modl_ticket_notes (ticket_id, seq)
   foreign key modl_fk_ticket_notes_ticket (ticket_id) references modl_tickets (id) on delete CASCADE
 table modl_ticket_replies
@@ -706,8 +707,10 @@ table modl_ticket_replies
   column attachments_json CLOB String null
   column creator_identifier VARCHAR(256) String null
   column created_at BIGINT Instant not null
+  column author_id VARCHAR(64) String null
   primary key pk_modl_ticket_replies (ticket_id, seq)
   index modl_idx_ticket_replies_author (author_name_lower, created_at)
+  index modl_idx_ticket_replies_author_id (author_id, created_at)
   index modl_idx_ticket_replies_staff (is_staff, created_at)
   foreign key modl_fk_ticket_replies_ticket (ticket_id) references modl_tickets (id) on delete CASCADE
 table modl_ticket_tags

@@ -15,8 +15,10 @@ import { isSettingsLoadReady } from '../../layout/settings-load';
 import { SettingsDndProvider } from '../../save/SettingsDndProvider';
 import { useSavedOrder } from '../../save/use-saved-order';
 import { NewRoleDialog } from './NewRoleDialog';
+import { StaffNoteLimits } from './StaffNoteLimits';
 import { canDeleteRole } from './role-delete';
 import { editableRoleOrder } from './role-order';
+import { useStaffNoteSettings } from './staff-note-settings';
 import { useEditableRoles } from './use-editable-roles';
 import { useRoleDeletion } from './use-role-deletion';
 
@@ -82,6 +84,7 @@ export default function RolesSettings() {
   const { load, roles, editor, canEdit } = useEditableRoles();
   const { mutateAsync: reorderRoles } = useReorderRoles();
   const deletion = useRoleDeletion();
+  const noteSettings = useStaffNoteSettings();
   const [isCreating, setIsCreating] = useState(false);
   const rankedRoles = useMemo(() => roles.map((role) => ({ ...role, ordinal: role.order })), [roles]);
   const isRoleEditable = (role: StaffRole) => canModify && canEdit(role);
@@ -91,7 +94,8 @@ export default function RolesSettings() {
   }, isRoleEditable);
   const roleList = useFlipList<HTMLDivElement>(roleOrder.items.map((role) => role.id));
 
-  if (!isSettingsLoadReady([load])) return <SettingsLoadPlaceholder loads={[load]} />;
+  const loads = [load, noteSettings];
+  if (!isSettingsLoadReady(loads)) return <SettingsLoadPlaceholder loads={loads} />;
 
   return (
     <>
@@ -117,6 +121,7 @@ export default function RolesSettings() {
           </ListRows>
         </ListGroup>
       </SettingsDndProvider>
+      {noteSettings.data && <StaffNoteLimits settings={noteSettings.data} />}
 
       {isCreating && (
         <NewRoleDialog

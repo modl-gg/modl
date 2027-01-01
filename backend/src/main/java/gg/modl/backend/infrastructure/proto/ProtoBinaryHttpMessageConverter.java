@@ -1,6 +1,7 @@
 package gg.modl.backend.infrastructure.proto;
 
 import com.google.protobuf.Message;
+import gg.modl.backend.infrastructure.overload.BufferedBody;
 import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpOutputMessage;
 import org.springframework.http.converter.AbstractHttpMessageConverter;
@@ -9,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 public class ProtoBinaryHttpMessageConverter extends AbstractHttpMessageConverter<Message> {
 
@@ -27,7 +29,11 @@ public class ProtoBinaryHttpMessageConverter extends AbstractHttpMessageConverte
                                    @NonNull HttpInputMessage inputMessage) throws IOException {
         try {
             Message defaultInstance = ProtoMessages.defaultInstance(clazz);
-            return defaultInstance.getParserForType().parseFrom(inputMessage.getBody());
+            InputStream body = inputMessage.getBody();
+            if (body instanceof BufferedBody buffered) {
+                buffered.admitProto(defaultInstance.getDescriptorForType());
+            }
+            return defaultInstance.getParserForType().parseFrom(body);
         } catch (Exception e) {
             throw new HttpMessageNotReadableException("Failed to parse binary protobuf: " + e.getMessage(), e, inputMessage);
         }

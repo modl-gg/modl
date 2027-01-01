@@ -180,7 +180,6 @@ export interface EmailChangeConfirmation {
 }
 
 export interface ProfileChanges {
-  username?: string;
   language?: string;
   dateFormat?: string;
 }

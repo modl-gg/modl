@@ -13,6 +13,7 @@ import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.minecraft.features.mute.MutedCommandGuard;
 import gg.modl.minecraft.features.moderation.FeatureModerationOps;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
@@ -24,10 +25,11 @@ import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.SpigotChat;
+import gg.modl.minecraft.spigot.SpigotCommandNames;
 import gg.modl.minecraft.spigot.features.command.ModlServerCommand;
 import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
 import gg.modl.minecraft.spigot.features.handler.FreezeHandler;
-import gg.modl.minecraft.spigot.features.handler.MemberFreezeChatGuard;
+import gg.modl.minecraft.spigot.features.handler.MemberChatGuard;
 import gg.modl.minecraft.spigot.features.handler.StaffModeHandler;
 import gg.modl.minecraft.spigot.features.reporter.hook.GrimHook;
 import gg.modl.minecraft.spigot.features.reporter.hook.IntaveHook;
@@ -50,6 +52,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -60,7 +63,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private final JavaPlugin plugin;
     private @Nullable StaffModeHandler staffModeHandler;
     private @Nullable FreezeHandler freezeHandler;
-    private @Nullable MemberFreezeChatGuard memberFreezeChatGuard;
+    private @Nullable MemberChatGuard memberChatGuard;
     private final List<PluginCommand> configuredCommands = new ArrayList<>();
     private final SpigotCommandOrigins commandOrigins;
 
@@ -69,6 +72,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private static final long UPLOAD_SHUTDOWN_GRACE_SECONDS = 5L;
 
     private final LocalReplayFiles replayFiles;
+    private final SpigotCommandNames commandNames;
     private final SpigotChat chat;
     private volatile @Nullable SpigotReplays recorder;
     private volatile @Nullable FeatureTask cleanupTask;
@@ -83,6 +87,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         this.chat = chat;
         this.commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), signCommands, Bukkit::getPlayer);
         this.replayFiles = LocalReplayFiles.of(plugin);
+        this.commandNames = SpigotCommandNames.detect(plugin.getServer(), logger);
     }
 
     @Override
@@ -98,20 +103,25 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     @Override
     protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                          StaffModeConfig staffModeConfig, MemberActionSender actions,
-                                                         Supplier<String> serverName, boolean coreOnAnotherServer) {
+                                                         Supplier<String> serverName, @Nullable MutedCommandGuard mutedCommands) {
         FreezeHandler freeze = new FreezeHandler(plugin, localeManager, pluginLogger, context.getScheduler(), chat);
         StaffModeHandler staffMode = new StaffModeHandler(plugin, freeze, localeManager, pluginLogger,
                 staffModeConfig, context.getScheduler(), actions, serverName, chat);
         freezeHandler = freeze;
         freeze.register();
-        if (coreOnAnotherServer) {
-            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, freeze.getFreezeCore(), chat);
-            memberFreezeChatGuard = guard;
+        if (mutedCommands != null) {
+            MemberChatGuard guard = new MemberChatGuard(plugin, localeManager, freeze.getFreezeCore(), mutedCommands, chat);
+            memberChatGuard = guard;
             guard.register();
         }
         staffModeHandler = staffMode;
         staffMode.register();
         return new FeatureModerationOps(freeze.getFreezeCore(), staffMode.getCore());
+    }
+
+    @Override
+    protected Collection<String> commandNames(String label) {
+        return commandNames.of(label);
     }
 
     public static List<AnticheatIntegration> anticheatIntegrations(JavaPlugin plugin, boolean polarLoaderAvailable) {
@@ -274,8 +284,8 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             command.setTabCompleter(null);
         }
         configuredCommands.clear();
-        MemberFreezeChatGuard guard = memberFreezeChatGuard;
-        memberFreezeChatGuard = null;
+        MemberChatGuard guard = memberChatGuard;
+        memberChatGuard = null;
         if (guard != null) guard.unregister();
         FreezeHandler freeze = freezeHandler;
         freezeHandler = null;

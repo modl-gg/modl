@@ -1,4 +1,5 @@
 import { isMediaKindId } from '@/features/media/media-kind.ts';
+import { FILTER_VALUES_MAX, SEARCH_TEXT_MAX_LENGTH } from '../ticket-limits.ts';
 import { TICKET_CATEGORIES } from '../ticket-categories.ts';
 import { DEFAULT_TICKET_LIST_FILTERS, TICKET_SORTS, type TicketListFilters } from './ticket-list-filters.ts';
 
@@ -25,7 +26,7 @@ function knownOr(value: string | null, known: readonly string[], fallback: strin
 }
 
 function distinctValues(params: URLSearchParams, name: string): string[] {
-  return [...new Set(params.getAll(name).filter((value) => value !== ''))];
+  return [...new Set(params.getAll(name).filter((value) => value !== ''))].slice(0, FILTER_VALUES_MAX);
 }
 
 export function parseTicketListSearch(search: string): Required<TicketListFilters> {
@@ -34,7 +35,7 @@ export function parseTicketListSearch(search: string): Required<TicketListFilter
   return {
     page: PAGE_NUMBER.test(page) ? Number(page) : DEFAULT_TICKET_LIST_FILTERS.page,
     limit: DEFAULT_TICKET_LIST_FILTERS.limit,
-    search: params.get(PARAMETERS.search) ?? DEFAULT_TICKET_LIST_FILTERS.search,
+    search: (params.get(PARAMETERS.search) ?? DEFAULT_TICKET_LIST_FILTERS.search).slice(0, SEARCH_TEXT_MAX_LENGTH),
     status: knownOr(params.get(PARAMETERS.status), STATUSES, DEFAULT_TICKET_LIST_FILTERS.status),
     types: distinctValues(params, PARAMETERS.types).filter((type) => TYPES.includes(type)),
     labels: distinctValues(params, PARAMETERS.labels),

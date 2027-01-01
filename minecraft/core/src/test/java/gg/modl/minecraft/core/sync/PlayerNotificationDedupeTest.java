@@ -49,7 +49,7 @@ class PlayerNotificationDedupeTest {
         CachedProfile profile = registry.createProfile(ALEX.getUuid(), PlayerConnection.of(new Object()));
         profile.addNotification(notice(ALEX));
 
-        service.processPlayerNotification(notice(ALEX));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
         service.deliverPendingNotifications(ALEX.getUuid());
         scheduler.advance(NotificationService.NOTIFICATION_INITIAL_DELAY_MS);
         scheduler.advance(NotificationService.NOTIFICATION_INITIAL_DELAY_MS);
@@ -63,19 +63,28 @@ class PlayerNotificationDedupeTest {
     void aNoticeThatIsPushedAgainIsShownOnce() {
         platform.register(ALEX);
 
-        service.processPlayerNotification(notice(ALEX));
-        service.processPlayerNotification(notice(ALEX));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
 
         assertEquals(1, platform.sentTexts().size());
     }
 
     @Test
+    void whatOneSyncShowsAPlayerIsAcknowledgedTogether() {
+        platform.register(ALEX).register(STEVE);
+
+        service.processPlayerNotifications(Arrays.asList(notice("n-1", ALEX), notice("n-1", STEVE), notice("n-2", ALEX)));
+
+        assertEquals(Arrays.asList(Arrays.asList("n-1", "n-2"), Collections.singletonList("n-1")), client.requests);
+    }
+
+    @Test
     void aNoticeForAnOfflinePlayerIsStillShownLater() {
-        service.processPlayerNotification(notice(ALEX));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
         assertTrue(client.acknowledged.isEmpty());
 
         platform.register(ALEX);
-        service.processPlayerNotification(notice(ALEX));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
 
         assertEquals(1, platform.sentTexts().size());
         assertEquals(Collections.singletonList("n-1"), client.acknowledged);
@@ -85,22 +94,28 @@ class PlayerNotificationDedupeTest {
     void theSameNoticeReachesEveryPlayerItIsFor() {
         platform.register(ALEX).register(STEVE);
 
-        service.processPlayerNotification(notice(ALEX));
-        service.processPlayerNotification(notice(STEVE));
+        service.processPlayerNotifications(Collections.singletonList(notice(ALEX)));
+        service.processPlayerNotifications(Collections.singletonList(notice(STEVE)));
 
         assertEquals(2, platform.sentTexts().size());
     }
 
     private static SyncResponse.PlayerNotification notice(AbstractPlayer player) {
-        return TestNotifications.player("n-1", "Hello", "NOTICE", player.getUuid().toString(), null);
+        return notice("n-1", player);
+    }
+
+    private static SyncResponse.PlayerNotification notice(String id, AbstractPlayer player) {
+        return TestNotifications.player(id, "Hello", "NOTICE", player.getUuid().toString(), null);
     }
 
     private static final class AcknowledgingClient extends FakeModlHttpClient {
         private final List<String> acknowledged = new ArrayList<>();
+        private final List<List<String>> requests = new ArrayList<>();
 
         @Override
         public CompletableFuture<Void> acknowledgeNotifications(NotificationAcknowledgeRequest request) {
             acknowledged.addAll(request.getNotificationIds());
+            requests.add(request.getNotificationIds());
             return CompletableFuture.completedFuture(null);
         }
     }

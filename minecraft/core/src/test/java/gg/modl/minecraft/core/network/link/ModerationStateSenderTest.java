@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModerationStateSenderTest {
@@ -61,6 +62,17 @@ class ModerationStateSenderTest {
         sender.resend();
 
         assertEquals(3, sent.get(0).getFrozenCount());
+    }
+
+    @Test
+    void theChoiceAboutVanishedDeathsTravelsAndAnOlderProxyHidesThem() {
+        ModerationState announcing = new ModerationState(Collections.emptyMap(), Collections.emptyMap(), false);
+
+        sender.publish(new ModerationSnapshot("epoch", 1, announcing));
+
+        assertFalse(ModerationStateProtos.fromProto(sent.get(0)).getState().isVanishedDeathsHidden());
+        ModerationStateEvent fromOlderProxy = ModerationStateEvent.newBuilder().setEpoch("epoch").setRevision(1).build();
+        assertTrue(ModerationStateProtos.fromProto(fromOlderProxy).getState().isVanishedDeathsHidden());
     }
 
     private static ModerationSnapshot frozen(int players) {

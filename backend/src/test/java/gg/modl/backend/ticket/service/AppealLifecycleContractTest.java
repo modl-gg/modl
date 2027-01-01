@@ -9,8 +9,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,12 +36,15 @@ import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketAuthor;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
+import gg.modl.backend.ticket.repository.JooqTicketRepository;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,6 +54,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.InOrder;
 
 class AppealLifecycleContractTest {
     private static final String PUNISHMENT = "BANAAAAA";
@@ -106,7 +113,7 @@ class AppealLifecycleContractTest {
             harness.ticketService().updateTicket(server, APPEAL, update("open", false), "mod@example.com");
             assertThat(harness.stored(APPEAL).getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.OPEN);
 
-            harness.transitions().applyOutcomeForPunishment(server, APPEAL, PUNISHMENT, AppealWorkflowStatus.APPROVED, "Admin", null);
+            harness.transitions().applyOutcomeForPunishment(server, APPEAL, PUNISHMENT, AppealWorkflowStatus.APPROVED, new TicketAuthor("Admin", null), null);
 
             assertThat(harness.stored(APPEAL).getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.APPROVED);
             assertThat(harness.stored(APPEAL).isLocked()).isTrue();
@@ -124,6 +131,24 @@ class AppealLifecycleContractTest {
             harness.ticketService().updateTicket(server, APPEAL, update("open", false), "mod@example.com");
             verify(harness.punishments(), atLeastOnce()).lockAll(List.of(PUNISHMENT));
             assertThat(harness.stored(APPEAL).getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.OPEN);
+        }
+    }
+
+    @SqlContractTest
+    void reopeningAnAppealWithAReplyLocksThePunishmentBeforeTheTicket(DialectTarget target) {
+        try (TicketHarness stored = TicketHarness.start(target, dataDirectory)) {
+            JooqTicketRepository tickets = spy(stored.tickets());
+            TicketHarness harness = stored.withTickets(tickets);
+            harness.insert(appeal(AppealWorkflowStatus.REJECTED).status(TicketStatus.CLOSED).locked(true));
+            clearInvocations(tickets);
+
+            harness.ticketService().updateTicket(server, APPEAL, new UpdateTicketRequest("open", null,
+                new AddReplyRequest(new TicketAuthor("Mod", null), "Looking again", null, "Reopen", null), null, null, null, null,
+                new TicketAuthor("Mod", null)), "mod@example.com");
+
+            InOrder locks = inOrder(harness.punishments(), tickets);
+            locks.verify(harness.punishments()).lockAll(List.of(PUNISHMENT));
+            locks.verify(tickets).lockThreadSize(APPEAL);
         }
     }
 
@@ -231,7 +256,7 @@ class AppealLifecycleContractTest {
     }
 
     private static UpdateTicketRequest update(String status, boolean locked) {
-        return new UpdateTicketRequest(status, locked, null, null, null, null, null, "Mod");
+        return new UpdateTicketRequest(status, locked, null, null, null, null, null, new TicketAuthor("Mod", null));
     }
 
     private static CreateAppealRequest appealRequest() {

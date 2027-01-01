@@ -18,6 +18,8 @@ public class TicketReply {
     @Nullable
     private String name;
     @Nullable
+    private String authorId;
+    @Nullable
     private String avatar;
     @Nullable
     private String content;

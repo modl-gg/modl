@@ -28,6 +28,13 @@ export const ConsolePatterns = {
   panelPortInUse: /Port (\d+) is already in use, so the built-in panel cannot start/,
   panelPortIsGamePort: /embedded\.port is (\d+), the port players join on, so the built-in panel would take it/,
   embeddedNeedsJava: /modl is not running: The built-in panel needs Java (\d+) or newer\. Update Java or use mode: remote\./,
+  panelStopTimeout: /The built-in panel did not stop within \d+ seconds\./,
+  panelSilent: /The built-in panel stopped answering\. Restarting it\.\.\./,
+  panelRestartFailed: /The built-in panel did not start again after it stopped answering/,
+  panelGaveUp: /The built-in panel stopped answering again after \d+ restarts within an hour\. Restart the Minecraft server to bring it back\./,
+  panelLeftBehind: /The built-in panel still has not stopped after \d+ seconds\. modl leaves it behind\./,
+  outOfMemoryRestart: /modl ran out of memory and starts again in \d+ seconds/,
+  outOfMemoryStopped: /modl ran out of memory again after \d+ restarts within an hour and stops\. Give it more memory with -Xmx and start it again\./,
   panelStarted: /The built-in panel is listening on port (\d+)/,
   gameHostPortHint: /This server runs on a game host(?: \(its game port is \d+\))?, which only forwards the ports it allocates to the server\. Add an allocation for port \d+ in the host panel's Network tab, or set embedded\.port in \S+ to an extra port it already allocated\./,
   memberWaitsForKey:
@@ -151,8 +158,12 @@ export const ConsolePatterns = {
   voiceIntegrationFailed: /Voice chat integration failed: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? is not supported \(.+\)\./,
   moderationStateClipped:
     /\[network\] More than \d+ players are frozen or in staff mode; this modl server passes on only the first \d+ of each until it is updated/,
+  mutedCommandsNotAllSent: /\[network\] Some commands in muted_commands in config\.yml are not blocked on the other servers\./,
+  mutesNotAllSent: /\[network\] Too many online players are muted to send every mute to the other servers\./,
+  rateLimitedCommandsUnseen:
+    /\[network\] Velocity passes a player's commands that come within \d+ ms of each other straight to the server, .+ Set forward-commands-if-rate-limited = false in velocity\.toml/,
   voiceRuntimeWarnings:
-    /\[voice\] (?:More than \d+ online players are voice muted; members enforce the first \d+ until fewer are muted|Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,
+    /\[voice\] (?:Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,
   voiceClipNotDelivered:
     /\[voice\] (?:Could not capture the voice of .+|Voice clip upload failed for .+|A network voice capture failed(?:: .+)?|Could not attach a late voice clip to ticket \S+: .+)$/m,
   plasmoEncryptionUnavailable: /Plasmo Voice encryption is unavailable; voice evidence is off on this server\./,
@@ -728,6 +739,11 @@ export const ConsoleCommands = {
 
 export const Endpoints = {
   health: "/actuator/health",
+  panelHealth: "/v1/health",
+  realtime: "/v1/realtime/ws",
+  publicTickets: "/v1/public/tickets",
+  publicMediaPresign: "/v1/public/media/presign",
+  quickResponses: "/v1/panel/settings/quick-responses",
   setupStatus: "/v1/public/setup/status",
   setupClaim: "/v1/public/setup/claim",
   setupSignIn: "/v1/public/setup/sign-in",
@@ -767,6 +783,8 @@ export const Endpoints = {
   mailSettings: "/v1/panel/settings/mail",
   mailTest: "/v1/panel/settings/mail/test",
   staffInvite: "/v1/panel/staff/invite",
+  staffUsername: (email: string) => `/v1/panel/staff/${encodeURIComponent(email)}/username`,
+  minecraftTicketClaim: (ticketId: string) => `/v1/minecraft/tickets/${encodeURIComponent(ticketId)}/claim`,
   sendEmailCode: "/v1/panel/auth/send-email-code",
   verifyEmailCode: "/v1/panel/auth/verify-email-code",
   profile: "/v1/panel/auth/me",

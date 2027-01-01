@@ -2,6 +2,7 @@ package gg.modl.minecraft.modded.adapter.features;
 
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.network.MemberActionSender;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
@@ -13,6 +14,7 @@ import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.FeatureModerationOps;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
+import gg.modl.minecraft.features.mute.MutedCommandGuard;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
@@ -23,8 +25,11 @@ import gg.modl.minecraft.modded.adapter.text.ModdedText;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class ModdedServerFeatures extends AbstractServerFeatures {
@@ -32,26 +37,36 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     private static final long STAFF_FOOD_REFRESH_TICKS = 20;
 
     private static volatile @Nullable ModdedServerFeatures active;
+    private static volatile Predicate<UUID> unseenAtServerStop = player -> false;
 
     private final ModdedFeaturesContext moddedContext;
     private final ModdedLoader loader;
     private final ModdedServerCommands serverCommands;
+    private final Function<String, Collection<String>> commandNames;
     private final boolean packetEvents;
     private final Visibility visibility = new Visibility();
     private volatile @Nullable Moderation moderation;
     private long ticks;
 
     public ModdedServerFeatures(ModdedFeaturesContext context, ServerFeaturesConfig featuresConfig, PluginLogger logger,
-                                ModdedServerCommands serverCommands, boolean packetEvents, ModdedLoader loader) {
+                                ModdedServerCommands serverCommands, Function<String, Collection<String>> commandNames,
+                                boolean packetEvents, ModdedLoader loader) {
         super(context, featuresConfig, logger, new AnticheatRegistry(Collections.emptyList(), logger));
         this.loader = loader;
         this.moddedContext = context;
         this.serverCommands = serverCommands;
+        this.commandNames = commandNames;
         this.packetEvents = packetEvents;
     }
 
     static @Nullable ModdedServerFeatures active() {
         return active;
+    }
+
+    static boolean leavesUnseen(UUID player) {
+        ModdedServerFeatures running = active;
+        PlayerGuards guards = running == null ? null : running.guards();
+        return guards == null ? unseenAtServerStop.test(player) : guards.staffMode().isUnseen(player);
     }
 
     @Nullable PlayerGuards guards() {
@@ -67,7 +82,7 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     @Override
     protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                          StaffModeConfig staffModeConfig, MemberActionSender actions,
-                                                         Supplier<String> serverName, boolean coreOnAnotherServer) {
+                                                         Supplier<String> serverName, @Nullable MutedCommandGuard mutedCommands) {
         ModdedServer server = moddedContext.server();
         ModdedFreeze freezeOps = new ModdedFreeze(server);
         FreezeCore freeze = new FreezeCore(localeManager, freezeOps);
@@ -79,10 +94,16 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
                 serverName);
         PlayerGuards guards = new PlayerGuards(freeze, staffMode, visibility);
         moderation = new Moderation(guards, new Interactions(guards, localeManager), freezeOps, localeManager,
-                coreOnAnotherServer);
+                mutedCommands);
         staffMode.start();
         active = this;
+        unseenAtServerStop = player -> false;
         return new FeatureModerationOps(freeze, staffMode);
+    }
+
+    @Override
+    protected Collection<String> commandNames(String label) {
+        return commandNames.apply(label);
     }
 
     @Override
@@ -126,7 +147,9 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
         Moderation running = moderation;
         moderation = null;
         if (running != null) {
-            running.guards.staffMode().shutdown();
+            StaffModeCore staffMode = running.guards.staffMode();
+            unseenAtServerStop = staffMode::isUnseen;
+            staffMode.shutdown(true);
             running.freezeOps.clear();
         }
         visibility.clear();
@@ -170,14 +193,15 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     public static boolean allowsChat(ServerPlayer player) {
         ModdedServerFeatures features = active;
         Moderation running = features == null ? null : features.moderation;
-        return running == null || !running.coreOnAnotherServer || !running.guards.isFrozen(player.getUUID());
+        return running == null || running.mutedCommands == null || !running.guards.isFrozen(player.getUUID());
     }
 
-    public static boolean allowsCommand(ServerPlayer player) {
+    public static boolean allowsCommand(ServerPlayer player, String commandLine) {
         ModdedServerFeatures features = active;
         Moderation running = features == null ? null : features.moderation;
-        if (running == null || !running.coreOnAnotherServer || !running.guards.isFrozen(player.getUUID())) return true;
-        player.sendSystemMessage(ModdedText.colored(running.localeManager.text("freeze.no_commands")));
+        ChatText refusal = running == null ? null : running.commandRefusal(player.getUUID(), commandLine);
+        if (refusal == null) return true;
+        player.sendSystemMessage(ModdedText.colored(refusal));
         return false;
     }
 
@@ -203,15 +227,21 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
         private final Interactions interactions;
         private final ModdedFreeze freezeOps;
         private final FeaturesLocaleManager localeManager;
-        private final boolean coreOnAnotherServer;
+        private final @Nullable MutedCommandGuard mutedCommands;
 
         private Moderation(PlayerGuards guards, Interactions interactions, ModdedFreeze freezeOps,
-                           FeaturesLocaleManager localeManager, boolean coreOnAnotherServer) {
+                           FeaturesLocaleManager localeManager, @Nullable MutedCommandGuard mutedCommands) {
             this.guards = guards;
             this.interactions = interactions;
             this.freezeOps = freezeOps;
             this.localeManager = localeManager;
-            this.coreOnAnotherServer = coreOnAnotherServer;
+            this.mutedCommands = mutedCommands;
+        }
+
+        private @Nullable ChatText commandRefusal(UUID player, String commandLine) {
+            MutedCommandGuard muted = mutedCommands;
+            if (muted == null) return null;
+            return guards.isFrozen(player) ? localeManager.text("freeze.no_commands") : muted.refusal(player, commandLine);
         }
     }
 }

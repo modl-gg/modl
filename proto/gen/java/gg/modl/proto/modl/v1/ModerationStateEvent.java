@@ -256,6 +256,17 @@ private static final long serialVersionUID = 0L;
     return pageCount_;
   }
 
+  public static final int ANNOUNCE_VANISHED_DEATHS_FIELD_NUMBER = 9;
+  private boolean announceVanishedDeaths_ = false;
+  /**
+   * <code>bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];</code>
+   * @return The announceVanishedDeaths.
+   */
+  @java.lang.Override
+  public boolean getAnnounceVanishedDeaths() {
+    return announceVanishedDeaths_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -293,6 +304,9 @@ private static final long serialVersionUID = 0L;
     }
     if (pageCount_ != 0) {
       output.writeUInt32(8, pageCount_);
+    }
+    if (announceVanishedDeaths_ != false) {
+      output.writeBool(9, announceVanishedDeaths_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -338,6 +352,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(8, pageCount_);
     }
+    if (announceVanishedDeaths_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, announceVanishedDeaths_);
+    }
     return size;
   }
   @java.lang.Override
@@ -378,6 +396,8 @@ private static final long serialVersionUID = 0L;
         != other.getPage()) return false;
     if (getPageCount()
         != other.getPageCount()) return false;
+    if (getAnnounceVanishedDeaths()
+        != other.getAnnounceVanishedDeaths()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -411,6 +431,9 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getPage();
     hash = (37 * hash) + PAGE_COUNT_FIELD_NUMBER;
     hash = (53 * hash) + getPageCount();
+    hash = (37 * hash) + ANNOUNCE_VANISHED_DEATHS_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAnnounceVanishedDeaths());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -562,6 +585,7 @@ private static final long serialVersionUID = 0L;
       retired_ = false;
       page_ = 0;
       pageCount_ = 0;
+      announceVanishedDeaths_ = false;
       return this;
     }
 
@@ -634,6 +658,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.pageCount_ = pageCount_;
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.announceVanishedDeaths_ = announceVanishedDeaths_;
       }
     }
 
@@ -723,6 +750,9 @@ private static final long serialVersionUID = 0L;
       if (other.getPageCount() != 0) {
         setPageCount(other.getPageCount());
       }
+      if (other.getAnnounceVanishedDeaths() != false) {
+        setAnnounceVanishedDeaths(other.getAnnounceVanishedDeaths());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -803,6 +833,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
+            case 72: {
+              announceVanishedDeaths_ = input.readBool();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1556,6 +1591,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearPageCount() {
       bitField0_ = (bitField0_ & ~0x00000080);
       pageCount_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean announceVanishedDeaths_ ;
+    /**
+     * <code>bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];</code>
+     * @return The announceVanishedDeaths.
+     */
+    @java.lang.Override
+    public boolean getAnnounceVanishedDeaths() {
+      return announceVanishedDeaths_;
+    }
+    /**
+     * <code>bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];</code>
+     * @param value The announceVanishedDeaths to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAnnounceVanishedDeaths(boolean value) {
+
+      announceVanishedDeaths_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool announce_vanished_deaths = 9 [json_name = "announceVanishedDeaths"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAnnounceVanishedDeaths() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      announceVanishedDeaths_ = false;
       onChanged();
       return this;
     }

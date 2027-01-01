@@ -26,6 +26,8 @@ public class StorageLimitPolicy {
     public static final Duration CONFIRMATION_GRACE = Duration.ofMinutes(15);
     static final int MAX_PUBLIC_FILES_PER_RECORD = 25;
     static final long MAX_PUBLIC_BYTES_PER_RECORD = 512L * 1024 * 1024;
+    static final int MAX_UNCONFIRMED_FILES_PER_STAFF = 25;
+    static final int MAX_UNCONFIRMED_LARGEST_FILES_PER_STAFF = 5;
     static final int PUBLIC_CLIENT_MEGABYTES = 64;
     static final BucketSpec PUBLIC_CLIENT_BUDGET = publicMegabytes("PUBLIC_UPLOAD_MEGABYTES", PUBLIC_CLIENT_MEGABYTES);
     static final BucketSpec PUBLIC_IPV6_SITE_BUDGET = publicMegabytes("PUBLIC_UPLOAD_SITE_MEGABYTES", 192);
@@ -46,6 +48,7 @@ public class StorageLimitPolicy {
     private final DataSize temporaryUploadCap;
     private final Duration temporaryUploadWindow;
     private final BucketPool bucketPool;
+    private final UnconfirmedStaffUploads unconfirmedStaffUploads;
     private final ReentrantLock admissionLock = new ReentrantLock();
 
     public StorageLimitPolicy(
@@ -68,6 +71,7 @@ public class StorageLimitPolicy {
         this.unitOfWork = unitOfWork;
         this.clock = clock;
         this.bucketPool = bucketPool;
+        this.unconfirmedStaffUploads = new UnconfirmedStaffUploads(reservationRepository);
         this.temporaryUploadCap = temporaryUploadCap;
         this.temporaryUploadWindow = temporaryUploadWindow;
     }
@@ -106,6 +110,30 @@ public class StorageLimitPolicy {
 
     public void reserve(String key, long bytes, Instant uploadDeadline) {
         admit(key, bytes, uploadDeadline, new AuthenticatedUpload(0));
+    }
+
+    public void reserveForStaff(String key, long bytes, Instant uploadDeadline, String account) {
+        admit(key, bytes, uploadDeadline, new Admission() {
+            @Override
+            public UploadOrigin origin() {
+                return UploadOrigin.AUTHENTICATED;
+            }
+
+            @Override
+            public long growth(long requested) {
+                return requested;
+            }
+
+            @Override
+            public void require(long requested) {
+                requireStaffBudget(account, requested);
+            }
+
+            @Override
+            public void charge(long requested) {
+                unconfirmedStaffUploads.add(account, key);
+            }
+        });
     }
 
     public void reserveRewrite(String key, long bytes, long replacedBytes, Instant uploadDeadline) {
@@ -214,6 +242,14 @@ public class StorageLimitPolicy {
             .plus(reservationRepository.usageUnder(recordPrefix)));
         if (used.files() >= MAX_PUBLIC_FILES_PER_RECORD || used.bytes() + requested > MAX_PUBLIC_BYTES_PER_RECORD) {
             throw new RecordUploadLimitExceededException();
+        }
+    }
+
+    private void requireStaffBudget(String account, long requested) {
+        PrefixUsage unconfirmed = unconfirmedStaffUploads.of(account);
+        if (unconfirmed.files() >= MAX_UNCONFIRMED_FILES_PER_STAFF
+            || unconfirmed.bytes() + requested > MAX_UNCONFIRMED_LARGEST_FILES_PER_STAFF * uploadLimits.maxUploadBytes()) {
+            throw new StaffUploadLimitExceededException();
         }
     }
 

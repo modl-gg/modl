@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.network.link;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
+import gg.modl.minecraft.core.mute.ChatMuteRoster;
 import gg.modl.minecraft.core.network.ActionOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionExecutor;
@@ -32,8 +33,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
@@ -54,6 +57,8 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private final VoiceRosterPublisher voiceRoster;
     private final ModerationStateSender moderationState;
     private final PluginLogger logger;
+    private final ChatMuteRoster chatMutes;
+    private final AtomicBoolean mutesDue = new AtomicBoolean();
     private final BooleanSupplier replaysEnabled;
     private final BooleanSupplier voiceEvidence;
     private final RecentPlacements placements;
@@ -64,9 +69,10 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
                             SwitchableNetworkAvailability availability, Platform platform,
                             FeatureSettingsChannel featureSettings, BooleanSupplier replaysEnabled,
-                            VoiceMuteRoster voiceMutes, BooleanSupplier voiceEvidence, LongSupplier voiceWindowMillis,
+                            VoiceMuteRoster voiceMutes, ChatMuteRoster chatMutes, BooleanSupplier voiceEvidence, LongSupplier voiceWindowMillis,
                             PluginLogger logger) {
         this.connection = connection;
+        this.chatMutes = chatMutes;
         this.replaysEnabled = replaysEnabled;
         this.voiceEvidence = voiceEvidence;
         this.placements = new RecentPlacements(voiceWindowMillis);
@@ -87,7 +93,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger,
                 System::currentTimeMillis, placements);
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
-        this.voiceRoster = new VoiceRosterPublisher(voiceMutes, connection::send,
+        this.voiceRoster = new VoiceRosterPublisher(voiceMutes, chatMutes, connection::send,
                 () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), System::currentTimeMillis, logger);
         this.moderationState = new ModerationStateSender(connection::send,
                 () -> connection.accepts(Topic.TOPIC_NETWORK_MODERATION_PAGES), logger);
@@ -96,7 +102,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     public Runnable install(SyncService syncService, PluginServices services) {
         Runnable detach = attach();
         NetworkReplayService replays = new NetworkReplayService(platform, roster, connection::send, replaysEnabled,
-                scheduler, logger);
+                scheduler, System::currentTimeMillis, logger);
         replayService = replays;
         services.setReplayService(replays);
         NetworkVoiceCaptureService voice = new NetworkVoiceCaptureService(roster, placements, connection::send,
@@ -113,7 +119,9 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
                 ProxyServersReporter.CHECK_INTERVAL_SECONDS, TimeUnit.SECONDS, logger);
         Scheduling.withFixedDelay(scheduler, voiceRoster::tick, VoiceRosterPublisher.COALESCE_MILLIS,
                 VoiceRosterPublisher.COALESCE_MILLIS, TimeUnit.MILLISECONDS, logger);
+        chatMutes.onChange(this::publishMutesSoon);
         return () -> {
+            chatMutes.onChange(() -> { });
             publisher.removeSink(this);
             stopUsingRoster.run();
             syncService.setStatWipeExecutor(null);
@@ -214,6 +222,18 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private String placementOf(UUID player) {
         String server = platform.getPlayerServer(player);
         return server == null ? "" : server;
+    }
+
+    private void publishMutesSoon() {
+        if (!mutesDue.compareAndSet(false, true)) return;
+        try {
+            ScheduledFuture<?> ignored = scheduler.schedule(() -> {
+                mutesDue.set(false);
+                voiceRoster.tick();
+            }, voiceRoster.millisUntilNextRound(), TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException stopped) {
+            return;
+        }
     }
 
     private void submit(Runnable task) {

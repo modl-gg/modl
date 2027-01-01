@@ -1,9 +1,11 @@
 package gg.modl.backend.realtime.state;
 
+import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.config.RealtimeProperties;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -56,6 +58,14 @@ public class RealtimeConnectionRegistry {
     public boolean isTerminal(WebSocketSession session) {
         Map<String, Object> attributes = session.getAttributes();
         return attributes != null && Boolean.TRUE.equals(attributes.get(TERMINAL_ATTRIBUTE));
+    }
+
+    public long countOf(RealtimePrincipal principal) {
+        return connections.values().stream()
+            .map(ConnectionEntry::state)
+            .filter(RealtimeConnectionState::isAuthenticated)
+            .filter(state -> Objects.equals(state.getPrincipal().email(), principal.email()))
+            .count();
     }
 
     public List<RealtimeConnectionSnapshot> snapshot() {

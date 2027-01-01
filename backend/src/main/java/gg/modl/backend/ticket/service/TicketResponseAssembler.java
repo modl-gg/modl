@@ -16,8 +16,8 @@ import gg.modl.backend.ticket.media.TicketMediaViews;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -33,13 +33,13 @@ public class TicketResponseAssembler {
     private final AutomodTicketIndex automodTickets;
 
     public TicketResponse toTicketResponse(Server server, Ticket ticket) {
-        return toTicketResponse(ticket, staffAvatars(List.of(ticket)), mediaViews.of(ticket.getId()),
+        return toTicketResponse(ticket, staffByName(ticket), mediaViews.of(ticket.getId()),
             automodTickets.automodAmong(List.of(ticket)));
     }
 
-    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars, List<TicketMediaView> media,
+    private TicketResponse toTicketResponse(Ticket ticket, Map<String, Staff> staffByName, List<TicketMediaView> media,
                                             Set<String> automod) {
-        List<TicketReply> processedReplies = processRepliesWithNames(ticket, staffAvatars);
+        List<TicketReply> processedReplies = processRepliesWithNames(ticket, staffByName);
         String creatorName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown";
 
         return new TicketResponse(
@@ -67,7 +67,6 @@ public class TicketResponseAssembler {
             ticket.isHidden(),
             ticketPublicLinks.replay(media),
             ticket.getAssignedTo(),
-            automod.contains(ticket.getId()) ? null : ticketPublicLinks.of(ticket),
             media,
             automod.contains(ticket.getId()),
             automod.contains(ticket.getId()) || ticket.filedWithoutPlayer()
@@ -82,22 +81,28 @@ public class TicketResponseAssembler {
         return ticket.getType() == TicketCategory.APPEAL ? AppealWorkflowStatus.OPEN.getId() : null;
     }
 
-    private Map<String, String> staffAvatars(List<Ticket> tickets) {
-        Set<String> staffUsernames = tickets.stream()
-            .flatMap(ticket -> ticket.getReplies() == null ? Stream.empty() : ticket.getReplies().stream())
-            .filter(reply -> reply.isStaff() && (reply.getAvatar() == null || reply.getAvatar().isBlank()))
-            .map(TicketReply::getName)
-            .filter(name -> name != null && !name.isBlank())
-            .collect(Collectors.toSet());
-        if (staffUsernames.isEmpty()) {
+    private Map<String, Staff> staffByName(Ticket ticket) {
+        if (ticket.getReplies() == null) {
             return Map.of();
         }
-        return staffRepository.findByUsernames(staffUsernames).stream()
-            .filter(staff -> staff.getAssignedMinecraftUuid() != null && !staff.getAssignedMinecraftUuid().isBlank())
-            .collect(Collectors.toMap(
-                Staff::getUsername,
-                staff -> headOf(staff.getAssignedMinecraftUuid()),
-                (first, second) -> first));
+        Set<String> names = ticket.getReplies().stream()
+            .filter(TicketResponseAssembler::needsStaffHead)
+            .map(TicketReply::getName)
+            .filter(StringUtils::hasText)
+            .collect(Collectors.toSet());
+        return names.isEmpty() ? Map.of() : staffRepository.findByUsernames(names).stream()
+            .collect(Collectors.toMap(Staff::getUsername, Function.identity(), (first, second) -> first));
+    }
+
+    private static boolean needsStaffHead(TicketReply reply) {
+        return reply.isStaff() && !StringUtils.hasText(reply.getAvatar());
+    }
+
+    private static @Nullable String staffHead(TicketReply reply, @Nullable Staff staff) {
+        if (staff == null || (reply.getAuthorId() != null && !reply.getAuthorId().equals(staff.getId()))) {
+            return reply.getAvatar();
+        }
+        return headOf(staff.getAssignedMinecraftUuid());
     }
 
     private static @Nullable String headOf(@Nullable String minecraftUuid) {
@@ -116,7 +121,7 @@ public class TicketResponseAssembler {
             .toList();
     }
 
-    private List<TicketReply> processRepliesWithNames(Ticket ticket, Map<String, String> staffAvatars) {
+    private List<TicketReply> processRepliesWithNames(Ticket ticket, Map<String, Staff> staffByName) {
         if (ticket.getReplies() == null || ticket.getReplies().isEmpty()) {
             return ticket.getReplies();
         }
@@ -133,13 +138,7 @@ public class TicketResponseAssembler {
                 if (type == null || type.isBlank()) {
                     type = reply.isStaff() ? "staff" : "user";
                 }
-                String avatar = reply.getAvatar();
-                if (reply.isStaff() && (avatar == null || avatar.isBlank()) && name != null) {
-                    String staffAvatar = staffAvatars.get(name);
-                    if (staffAvatar != null) {
-                        avatar = staffAvatar;
-                    }
-                }
+                String avatar = needsStaffHead(reply) ? staffHead(reply, staffByName.get(name)) : reply.getAvatar();
                 if (!reply.isStaff() && !TicketMessages.SYSTEM_TYPE.equals(type)) {
                     avatar = creatorHead;
                 }

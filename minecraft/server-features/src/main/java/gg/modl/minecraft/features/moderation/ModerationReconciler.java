@@ -133,6 +133,7 @@ public final class ModerationReconciler implements ModerationSnapshotListener {
     private void applySources() {
         Map<UUID, DesiredModeration> desired = desiredState();
         ops.expectVanishedOnArrival(vanishedIn(desired));
+        ops.hideVanishedDeaths(hidesVanishedDeaths());
         Set<UUID> players = new HashSet<>(desired.keySet());
         players.addAll(ops.moderatedPlayers());
         players.retainAll(onlinePlayers);
@@ -189,6 +190,10 @@ public final class ModerationReconciler implements ModerationSnapshotListener {
             }
         }
         return desired;
+    }
+
+    private boolean hidesVanishedDeaths() {
+        return sources.isEmpty() || sources.values().stream().anyMatch(source -> source.state.isVanishedDeathsHidden());
     }
 
     private static Set<UUID> vanishedIn(Map<UUID, DesiredModeration> desired) {
@@ -252,7 +257,8 @@ public final class ModerationReconciler implements ModerationSnapshotListener {
                 }
             }
             return changed
-                    ? new SourceState(epoch, revision, receivedAtNanos, new ModerationState(state.getFrozen(), staff))
+                    ? new SourceState(epoch, revision, receivedAtNanos,
+                            new ModerationState(state.getFrozen(), staff, state.isVanishedDeathsHidden()))
                     : this;
         }
     }

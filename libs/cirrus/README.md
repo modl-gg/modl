@@ -11,6 +11,7 @@ Local changes:
 - Unused schematic helpers removed: rows, add, copy, center slot, and placeholder items.
 - Item glint is an item property, written per client version (glint override from 1.20.5, hidden enchantments before).
 - On proxies the menu sound plays at the player's entity (1.14 and newer clients).
+- On proxies a player's clicks above 20 a second in a menu are dropped.
 - No periodic menu update task, and a menu registers its action handlers once, on its first display.
 
 | Module | Platform |

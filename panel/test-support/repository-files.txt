@@ -5,6 +5,7 @@ backend/src/main/java/gg/modl/backend/auth/password/PasswordPolicy.java
 backend/src/main/java/gg/modl/backend/database/failure/DatabaseUnavailableException.java
 backend/src/main/java/gg/modl/backend/homepage/service/HomepageSettingsValues.java
 backend/src/main/java/gg/modl/backend/infrastructure/validation/RequestValidationLimits.java
+backend/src/main/java/gg/modl/backend/player/service/StaffNoteRules.java
 backend/src/main/java/gg/modl/backend/punishment/service/EvidenceFileAttachments.java
 backend/src/main/java/gg/modl/backend/role/service/PermissionService.java
 backend/src/main/java/gg/modl/backend/role/service/RoleErrors.java
@@ -13,6 +14,7 @@ backend/src/main/java/gg/modl/backend/staff/service/InvitationRefusal.java
 backend/src/main/java/gg/modl/backend/status/StatusItem.java
 backend/src/main/java/gg/modl/backend/status/StatusSection.java
 backend/src/main/java/gg/modl/backend/storage/RecordUploadLimitExceededException.java
+backend/src/main/java/gg/modl/backend/storage/StaffUploadLimitExceededException.java
 backend/src/main/java/gg/modl/backend/storage/StorageLimitExceededException.java
 backend/src/main/java/gg/modl/backend/storage/TemporaryUploadLimitExceededException.java
 backend/src/main/java/gg/modl/backend/storage/VisitorStorageFullException.java
@@ -25,6 +27,7 @@ backend/src/main/java/gg/modl/backend/storage/service/UploadOrchestrationService
 backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java
 backend/src/main/java/gg/modl/backend/ticket/access/TicketEmailVerificationService.java
 backend/src/main/java/gg/modl/backend/ticket/assignment/TicketAssigneeReplacement.java
+backend/src/main/java/gg/modl/backend/ticket/content/TicketContentService.java
 backend/src/main/java/gg/modl/backend/ticket/content/TicketInputLimits.java
 backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java
 backend/src/main/java/gg/modl/backend/ticket/service/AppealWorkflowTransitionService.java

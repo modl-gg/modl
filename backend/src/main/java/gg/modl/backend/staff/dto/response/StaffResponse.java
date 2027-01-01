@@ -23,6 +23,7 @@ public record StaffResponse(
 
     public enum Action {
         CHANGE_ROLE,
+        RENAME,
         REMOVE,
         ASSIGN_MINECRAFT_PLAYER,
         RESEND_INVITATION,

@@ -9,6 +9,7 @@ import gg.modl.update.version.CompatibilityHeaders;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
 import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -181,6 +182,15 @@ public final class ApiClient {
             }
             return Integer.parseInt(statusLine.split(" ")[1]);
         }
+    }
+
+    public HttpURLConnection minecraftPostFromJava8(String path) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) URI.create(baseUrl + path).toURL().openConnection();
+        connection.setRequestMethod("POST");
+        connection.setRequestProperty(RequestHeader.API_KEY, apiKey);
+        connection.setRequestProperty(CompatibilityHeaders.PLUGIN_VERSION, PLUGIN_VERSION);
+        connection.setDoOutput(true);
+        return connection;
     }
 
     private HttpRequest.Builder minecraftBuilder(String path) {

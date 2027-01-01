@@ -31,6 +31,8 @@ await test("a heap failure and a budget failure are both named", () => {
 await test("failed checks are named beside the error that ended the step", () => {
   assert.deepEqual(stepVerdict(step({ ok: false, error: "tick times could not be read", checks: [{ name: HEAP, ok: false }] }), null),
     { kind: "failed", error: `failed checks: ${HEAP}; tick times could not be read` });
+  assert.deepEqual(stepVerdict(step({ ok: false, error: "no answer", diedServers: ["paper exited (code 137, OOM killed)"] }), null),
+    { kind: "failed", error: "no answer; paper exited (code 137, OOM killed)" });
   assert.deepEqual(stepVerdict(step({ ok: false }), null), { kind: "failed", error: "the step failed" });
   assert.deepEqual(stepVerdict(step(), null), { kind: "failed", error: "the step failed" });
 });

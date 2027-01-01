@@ -50,6 +50,10 @@ The modl.gg import does not bring a theme or custom CSS.
 
 Panel > Settings > Public site > Theme > Custom CSS (owner only) changes anything the homepage and theme settings do not. It comes with four examples, one of them a Minecraft theme. The examples, what CSS can do, what is refused, and safe mode are on [Custom CSS](Custom-CSS).
 
+## Ticket page
+
+Visitors type a name on `/submit-ticket`, written like a Minecraft name: 1 to 16 letters (A-Z), numbers, or underscores. A subject, name, or required answer of only spaces or invisible characters counts as empty.
+
 ## Styling hooks
 
 Select elements only by these attributes. Class names and markup change between releases; the hooks are contract version 1: new hooks can arrive in any release, and a hook is renamed or removed only in a new major version, named in its release notes.

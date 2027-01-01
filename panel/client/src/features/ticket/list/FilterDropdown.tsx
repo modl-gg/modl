@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { FILTER_VALUES_MAX } from '@/features/ticket/ticket-limits';
 
 interface FilterOption {
   value: string;
@@ -30,7 +31,7 @@ export function FilterDropdown({
   multiSelect = false,
   placeholder,
   searchable = false,
-  maxSelected = Number.POSITIVE_INFINITY,
+  maxSelected = FILTER_VALUES_MAX,
 }: FilterDropdownProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);

@@ -68,8 +68,11 @@ public class RealtimeProperties {
     private long terminalGraceMs = 45_000;
 
     @Min(1)
-    private int maxUnauthenticatedConnections = 512;
+    private int maxUnauthenticatedConnections = 48;
 
     @Min(1)
-    private int maxUnauthenticatedConnectionsPerIp = 32;
+    private int maxUnauthenticatedConnectionsPerIp = 12;
+
+    @Min(1)
+    private int maxConnectionsPerAccount = 32;
 }

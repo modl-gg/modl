@@ -12,6 +12,7 @@ import gg.modl.backend.infrastructure.proto.PublicDataRedactor;
 import gg.modl.backend.ticket.controller.PanelTicketProtoMapper;
 import gg.modl.backend.ticket.controller.PublicTicketProtoMapper;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
 import gg.modl.proto.modl.v1.CreatePublicAppealResponse;
@@ -63,7 +64,8 @@ final class PublicAppealProtoMapper {
             .build();
     }
 
-    static CreatePublicAppealResponse toCreateAppealResponse(TicketResponse appeal) {
+    static CreatePublicAppealResponse toCreateAppealResponse(OpenedTicket opened) {
+        TicketResponse appeal = opened.ticket();
         String workflowStatus = appeal.appealWorkflowStatus() != null
             ? appeal.appealWorkflowStatus()
             : appeal.status();
@@ -81,7 +83,7 @@ final class PublicAppealProtoMapper {
                 .setStatus(stringValue(workflowStatus))
                 .setAppealWorkflowStatus(stringValue(workflowStatus))
                 .setCreated(created))
-            .setPublicUrl(stringValue(appeal.publicUrl()))
+            .setPublicUrl(stringValue(opened.publicUrl()))
             .build();
     }
 

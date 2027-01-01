@@ -30,6 +30,8 @@ realtime:
 staff_mode:
   # Vanish on entering staff mode.
   vanish_on_enable: true
+  # Hide the death message when the player who died or the one who killed them is vanished.
+  hide_vanished_deaths: true
 
 panel_login:
   # /modl panel is refused on offline-mode servers without proxy forwarding. Set true only if you trust every player name.

@@ -405,6 +405,36 @@ message VoiceMuteEntry {
   ];
 }
 
+message ChatMuteEntry {
+  string minecraft_uuid = 1 [
+    json_name = "minecraftUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  optional int64 until_ms = 2 [
+    json_name = "untilMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+  string punishment_id = 3 [
+    json_name = "punishmentId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  int32 type_ordinal = 4 [json_name = "typeOrdinal"];
+  string reason = 5 [(buf.validate.field).string.max_len = 256];
+  string type_description = 6 [
+    json_name = "typeDescription",
+    (buf.validate.field).string.max_len = 256
+  ];
+  string issuer_name = 7 [
+    json_name = "issuerName",
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional int64 issued_at_ms = 8 [
+    json_name = "issuedAtMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+  bool mutes_voice = 9 [json_name = "mutesVoice"];
+}
+
 message VoiceMuteRosterEvent {
   option (buf.validate.message).cel = {
     id: "voice_mute_roster.page_in_range"
@@ -432,6 +462,22 @@ message VoiceMuteRosterEvent {
     }
   ];
   repeated VoiceMuteEntry entries = 6 [(buf.validate.field).repeated.max_items = 512];
+  repeated ChatMuteEntry chat_entries = 8 [
+    json_name = "chatEntries",
+    (buf.validate.field).repeated.max_items = 512
+  ];
+  repeated string muted_commands = 9 [
+    json_name = "mutedCommands",
+    (buf.validate.field).repeated = {
+      max_items: 256
+      items: {
+        string: {
+          min_len: 1
+          max_len: 64
+        }
+      }
+    }
+  ];
 }
 
 message VoiceExemptionQuery {

@@ -18,6 +18,8 @@ public class TicketNote {
     @Nullable
     private String issuerName;
     @Nullable
+    private String issuerId;
+    @Nullable
     private String issuerAvatar;
     private Instant date;
     @Builder.Default

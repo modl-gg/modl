@@ -26,16 +26,16 @@ export const MAIL_REFUSED: Flow = {
 };
 
 export const DRAFT_ACROSS_LAYOUTS: Flow = {
-  name: "settings/profile: an unsaved draft survives the switch to the mobile layout",
+  name: "settings/homepage: an unsaved draft survives the switch to the mobile layout",
   async run(context) {
     const page = await context.page(true);
-    await context.open(page, "/panel/settings/profile");
-    const field = page.getByRole("textbox", { name: context.t("settings.panelDisplayName"), exact: true }).first();
-    await field.fill("Draft Admin");
+    await context.open(page, "/panel/settings/homepage");
+    const field = page.getByRole("textbox", { name: context.t("settings.homepage.tagline"), exact: true }).first();
+    await field.fill("Draft tagline");
     await visible(page.getByText(context.t("settings.saveBar.unsaved")));
     await page.setViewportSize(MOBILE);
     await visible(page.locator('a[href="/panel/settings"]', { hasText: context.t("settings.page.title") }));
-    expect((await field.inputValue()) === "Draft Admin", `the draft reads "${await field.inputValue()}" after the layout switch`);
+    expect((await field.inputValue()) === "Draft tagline", `the draft reads "${await field.inputValue()}" after the layout switch`);
     await visible(page.getByText(context.t("settings.saveBar.unsaved")));
   },
 };
@@ -434,7 +434,6 @@ type SettingsEdit =
   | { page: string; role: "dialog"; open: string; label: string; value: string };
 
 export const SETTINGS_EDITS: readonly SettingsEdit[] = [
-  { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
   { page: "webhooks", item: "newTickets", role: "textbox", label: "settings.webhook.embedTitle", value: "Flow ticket" },
   { page: "roles", item: "moderator", role: "textbox", label: "settings.tickets.descriptionOptional", value: "Flow role description" },
@@ -459,6 +458,7 @@ export const SETTINGS_EDITS: readonly SettingsEdit[] = [
 ];
 
 export const SETTINGS_WITHOUT_AN_EDIT: Readonly<Record<string, string>> = {
+  profile: "only the language and date format are saved there; the default language flow covers the language",
   security: "every control there changes how the owner signs in; the passkey and session flows open it",
   panel: "the default language flow edits it and puts the language back",
   "minecraft-servers": "a new server key is shown once, so nothing there is saved and read back",

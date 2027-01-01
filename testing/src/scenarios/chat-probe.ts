@@ -28,12 +28,12 @@ export async function awaitChatFence(t: ScenarioContext, sender: TestBot, observ
   await t.sleep(REORDER_GRACE_MS);
 }
 
-export async function probeChat(t: ScenarioContext, speaker: TestBot, observer: TestBot): Promise<ChatOutcome> {
+export async function probeChat(t: ScenarioContext, speaker: TestBot, observer: TestBot, padding = ""): Promise<ChatOutcome> {
   const id = Date.now().toString(36);
   const marker = `probe-${id}`;
   const observerSince = observer.lastSeq;
   const speakerSince = speaker.lastSeq;
-  speaker.chat(marker);
+  speaker.chat(`${padding}${marker}${padding}`);
   const deadline = Date.now() + ANSWER_TIMEOUT_MS;
   while (Date.now() < deadline) {
     if (hasReceived(observer, observerSince, marker)) return "delivered";

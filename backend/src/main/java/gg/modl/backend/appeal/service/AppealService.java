@@ -3,6 +3,7 @@ package gg.modl.backend.appeal.service;
 import gg.modl.backend.appeal.data.TypedAppealCode;
 import gg.modl.backend.appeal.dto.request.CreateAppealRequest;
 import gg.modl.backend.database.EntityIds;
+import gg.modl.backend.database.text.VisibleText;
 import gg.modl.backend.database.unit.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
@@ -16,6 +17,7 @@ import gg.modl.backend.punishment.service.PunishmentMutationService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.punishment.type.PunishmentType;
 import gg.modl.backend.punishment.type.PunishmentTypeService;
+import gg.modl.backend.ticket.dto.response.OpenedTicket;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import gg.modl.backend.ticket.data.AppealSubject;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
@@ -31,11 +33,13 @@ import gg.modl.backend.ticket.content.TicketInputLimits;
 import gg.modl.backend.ticket.service.TicketInserter;
 import gg.modl.backend.ticket.notification.TicketOpenedAnnouncer;
 import gg.modl.backend.ticket.content.TicketMessages;
+import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketReplyAppender;
 import gg.modl.backend.ticket.service.TicketResponseAssembler;
 import gg.modl.backend.ticket.form.AcceptedForm;
 import gg.modl.backend.ticket.form.FormIntake;
 import gg.modl.backend.ticket.form.OfferedForm;
+import gg.modl.backend.ticket.media.VisitorUploadFolders;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -66,6 +70,7 @@ public class AppealService {
     private final TicketReplyAppender replyAppender;
     private final FormIntake formIntake;
     private final TicketResponseAssembler ticketResponseAssembler;
+    private final TicketPublicLinks publicLinks;
     private final ContactEmailPolicy contactEmailPolicy;
     private final PunishmentTypeService punishmentTypeService;
     private final UnitOfWork unitOfWork;
@@ -79,12 +84,12 @@ public class AppealService {
         return ticketResponseAssembler.toTicketResponse(server, appeal);
     }
 
-    public TicketResponse createAppeal(Server server, CreateAppealRequest request, TypedAppealCode code) {
+    public OpenedTicket createAppeal(Server server, CreateAppealRequest request, TypedAppealCode code) {
         requireWithinLimits(request);
         String punishmentId = requireAppealed(request).punishment().getId();
         Ticket created = appealCodes.countingWrongCodes(server, punishmentId, code,
             () -> unitOfWork.write(() -> submitAppeal(server, request, code)));
-        return ticketResponseAssembler.toTicketResponse(server, created);
+        return new OpenedTicket(ticketResponseAssembler.toTicketResponse(server, created), publicLinks.of(created));
     }
 
     private static void requireWithinLimits(CreateAppealRequest request) {
@@ -108,7 +113,8 @@ public class AppealService {
 
         Instant now = clock.instant();
         AcceptedForm form = formIntake.accept(
-            offeredForm(server, appealed.punishment().getTypeOrdinal()), request.additionalData(), request.attachments());
+            offeredForm(server, appealed.punishment().getTypeOrdinal()), request.additionalData(), request.attachments(),
+            VisitorUploadFolders.forOpening(TicketCategory.APPEAL));
         String username = appealed.playerUsername() != null ? appealed.playerUsername() : UNKNOWN_PLAYER;
 
         Map<String, Object> data = new LinkedHashMap<>();
@@ -164,11 +170,11 @@ public class AppealService {
     private String buildInitialContent(CreateAppealRequest request, String formMessage) {
         StringBuilder content = new StringBuilder();
 
-        if (request.reason() != null && !request.reason().isBlank()) {
+        if (VisibleText.isIn(request.reason())) {
             content.append(request.reason()).append("\n");
         }
 
-        if (request.evidence() != null && !request.evidence().isBlank()) {
+        if (VisibleText.isIn(request.evidence())) {
             content.append("Evidence: ").append(request.evidence()).append("\n");
         }
 
@@ -190,7 +196,8 @@ public class AppealService {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND_MESSAGE));
             Instant now = clock.instant();
-            TicketReply reply = ticketMessages.playerReply(appeal.getCreatorName(), content, attachments, now);
+            TicketReply reply = ticketMessages.playerReply(appeal.getCreatorName(), content, attachments,
+                VisitorUploadFolders.forReply(appeal.getType(), appeal.getId()), now);
             return replyAppender.appendPlayerReply(appeal.getId(), reply, LOCKED_MESSAGE, now);
         });
     }

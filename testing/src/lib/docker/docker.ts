@@ -270,17 +270,28 @@ export interface OneShotRun {
   timeoutMs: number;
   allowFailure?: boolean;
   processesOf?: string;
+  networkAdminOf?: string;
+  network?: string;
+  sysctls?: readonly string[];
+  onOutput?: () => void;
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   const name = `modl-oneshot-${CHECKOUT_ID}-${LANE_VALUE}-${randomSecret(6)}`;
   const args = ["run", "--rm", "--name", name, ...runLabelArguments(), "--user", run.user, "-w", run.workdir];
   if (run.processesOf !== undefined) args.push("--pid", `container:${run.processesOf}`);
+  if (run.networkAdminOf !== undefined) args.push("--network", `container:${run.networkAdminOf}`, "--cap-add", "NET_ADMIN");
+  if (run.network !== undefined) args.push("--network", run.network);
+  for (const sysctl of run.sysctls ?? []) args.push("--sysctl", sysctl);
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
   try {
-    const result = await runDocker(args, { timeoutMs: run.timeoutMs, allowFailure: run.allowFailure ?? false });
+    const result = await runDocker(args, {
+      timeoutMs: run.timeoutMs,
+      allowFailure: run.allowFailure ?? false,
+      ...(run.onOutput === undefined ? {} : { onOutput: run.onOutput }),
+    });
     if (result.timedOut) {
       const output = (result.stderr || result.stdout).trim().slice(-ONE_SHOT_OUTPUT_CHARS);
       throw new ProcessTimeoutError(`${run.image} did not end within ${String(run.timeoutMs)} ms: ${output}`);

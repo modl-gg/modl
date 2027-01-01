@@ -27,6 +27,7 @@ import gg.modl.backend.storage.repository.StorageFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +37,7 @@ public class EvidenceUploadService {
     public static final String TOKEN_INVALID_CODE = "EVIDENCE_TOKEN_INVALID";
     public static final String KEY_MISMATCH_CODE = "UPLOAD_KEY_MISMATCH";
     public static final String URL_INVALID_CODE = "EVIDENCE_URL_INVALID";
+    private static final String UNKNOWN_ISSUER_ACCOUNT = "console";
     private static final String UNKNOWN_PLAYER = "Unknown";
 
     private final EvidenceUploadTokenService tokenService;
@@ -71,8 +73,12 @@ public class EvidenceUploadService {
                 request.contentType(),
                 request.fileSize(),
                 upload.token().punishmentId(),
-                null
+                new Uploader.Staff(accountOf(upload.token()))
             )));
+    }
+
+    private static String accountOf(EvidenceUploadTokenService.UploadToken token) {
+        return Objects.requireNonNullElse(token.issuerId(), UNKNOWN_ISSUER_ACCOUNT);
     }
 
     public UploadResponse confirmUpload(String token, EvidenceConfirmUploadRequest request) {

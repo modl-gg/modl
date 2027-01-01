@@ -96,6 +96,7 @@ async function writeVelocityConfig(dir: string, profile: VelocityProfile, secret
       bind: `"0.0.0.0:${MINECRAFT_PORT}"`,
       motd: `"${profile.motd}"`,
       "show-max-players": "100",
+      "forward-commands-if-rate-limited": "false",
       "online-mode": String(profile.onlineMode),
       "force-key-authentication": String(profile.onlineMode),
       "player-info-forwarding-mode": '"legacy"',

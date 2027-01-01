@@ -37,6 +37,8 @@ private static final long serialVersionUID = 0L;
     social_ = "";
     gameplay_ = "";
     lastServer_ = "";
+    nextNotesCursor_ = "";
+    nextPunishmentsCursor_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -510,6 +512,106 @@ private static final long serialVersionUID = 0L;
     return playtimeHours_;
   }
 
+  public static final int NEXT_NOTES_CURSOR_FIELD_NUMBER = 15;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object nextNotesCursor_ = "";
+  /**
+   * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+   * @return The nextNotesCursor.
+   */
+  @java.lang.Override
+  public java.lang.String getNextNotesCursor() {
+    java.lang.Object ref = nextNotesCursor_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      nextNotesCursor_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+   * @return The bytes for nextNotesCursor.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getNextNotesCursorBytes() {
+    java.lang.Object ref = nextNotesCursor_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      nextNotesCursor_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int NEXT_PUNISHMENTS_CURSOR_FIELD_NUMBER = 16;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object nextPunishmentsCursor_ = "";
+  /**
+   * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+   * @return The nextPunishmentsCursor.
+   */
+  @java.lang.Override
+  public java.lang.String getNextPunishmentsCursor() {
+    java.lang.Object ref = nextPunishmentsCursor_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      nextPunishmentsCursor_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+   * @return The bytes for nextPunishmentsCursor.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getNextPunishmentsCursorBytes() {
+    java.lang.Object ref = nextPunishmentsCursor_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      nextPunishmentsCursor_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int PUNISHMENT_COUNT_FIELD_NUMBER = 17;
+  private int punishmentCount_ = 0;
+  /**
+   * <code>int32 punishment_count = 17 [json_name = "punishmentCount"];</code>
+   * @return The punishmentCount.
+   */
+  @java.lang.Override
+  public int getPunishmentCount() {
+    return punishmentCount_;
+  }
+
+  public static final int CURRENT_PUNISHMENT_COUNT_FIELD_NUMBER = 18;
+  private int currentPunishmentCount_ = 0;
+  /**
+   * <code>int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];</code>
+   * @return The currentPunishmentCount.
+   */
+  @java.lang.Override
+  public int getCurrentPunishmentCount() {
+    return currentPunishmentCount_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -565,6 +667,18 @@ private static final long serialVersionUID = 0L;
     }
     if (java.lang.Double.doubleToRawLongBits(playtimeHours_) != 0) {
       output.writeDouble(14, playtimeHours_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(nextNotesCursor_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 15, nextNotesCursor_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(nextPunishmentsCursor_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 16, nextPunishmentsCursor_);
+    }
+    if (punishmentCount_ != 0) {
+      output.writeInt32(17, punishmentCount_);
+    }
+    if (currentPunishmentCount_ != 0) {
+      output.writeInt32(18, currentPunishmentCount_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -641,6 +755,20 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeDoubleSize(14, playtimeHours_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(nextNotesCursor_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(15, nextNotesCursor_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(nextPunishmentsCursor_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(16, nextPunishmentsCursor_);
+    }
+    if (punishmentCount_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(17, punishmentCount_);
+    }
+    if (currentPunishmentCount_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(18, currentPunishmentCount_);
+    }
     return size;
   }
   @java.lang.Override
@@ -703,6 +831,14 @@ private static final long serialVersionUID = 0L;
     if (java.lang.Double.doubleToLongBits(getPlaytimeHours())
         != java.lang.Double.doubleToLongBits(
             other.getPlaytimeHours())) return false;
+    if (!getNextNotesCursor()
+        .equals(other.getNextNotesCursor())) return false;
+    if (!getNextPunishmentsCursor()
+        .equals(other.getNextPunishmentsCursor())) return false;
+    if (getPunishmentCount()
+        != other.getPunishmentCount()) return false;
+    if (getCurrentPunishmentCount()
+        != other.getCurrentPunishmentCount()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -757,6 +893,14 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + PLAYTIME_HOURS_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         java.lang.Double.doubleToLongBits(getPlaytimeHours()));
+    hash = (37 * hash) + NEXT_NOTES_CURSOR_FIELD_NUMBER;
+    hash = (53 * hash) + getNextNotesCursor().hashCode();
+    hash = (37 * hash) + NEXT_PUNISHMENTS_CURSOR_FIELD_NUMBER;
+    hash = (53 * hash) + getNextPunishmentsCursor().hashCode();
+    hash = (37 * hash) + PUNISHMENT_COUNT_FIELD_NUMBER;
+    hash = (53 * hash) + getPunishmentCount();
+    hash = (37 * hash) + CURRENT_PUNISHMENT_COUNT_FIELD_NUMBER;
+    hash = (53 * hash) + getCurrentPunishmentCount();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -945,6 +1089,10 @@ private static final long serialVersionUID = 0L;
       }
       lastServer_ = "";
       playtimeHours_ = 0D;
+      nextNotesCursor_ = "";
+      nextPunishmentsCursor_ = "";
+      punishmentCount_ = 0;
+      currentPunishmentCount_ = 0;
       return this;
     }
 
@@ -1055,6 +1203,18 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00002000) != 0)) {
         result.playtimeHours_ = playtimeHours_;
+      }
+      if (((from_bitField0_ & 0x00004000) != 0)) {
+        result.nextNotesCursor_ = nextNotesCursor_;
+      }
+      if (((from_bitField0_ & 0x00008000) != 0)) {
+        result.nextPunishmentsCursor_ = nextPunishmentsCursor_;
+      }
+      if (((from_bitField0_ & 0x00010000) != 0)) {
+        result.punishmentCount_ = punishmentCount_;
+      }
+      if (((from_bitField0_ & 0x00020000) != 0)) {
+        result.currentPunishmentCount_ = currentPunishmentCount_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1215,6 +1375,22 @@ private static final long serialVersionUID = 0L;
       if (java.lang.Double.doubleToRawLongBits(other.getPlaytimeHours()) != 0) {
         setPlaytimeHours(other.getPlaytimeHours());
       }
+      if (!other.getNextNotesCursor().isEmpty()) {
+        nextNotesCursor_ = other.nextNotesCursor_;
+        bitField0_ |= 0x00004000;
+        onChanged();
+      }
+      if (!other.getNextPunishmentsCursor().isEmpty()) {
+        nextPunishmentsCursor_ = other.nextPunishmentsCursor_;
+        bitField0_ |= 0x00008000;
+        onChanged();
+      }
+      if (other.getPunishmentCount() != 0) {
+        setPunishmentCount(other.getPunishmentCount());
+      }
+      if (other.getCurrentPunishmentCount() != 0) {
+        setCurrentPunishmentCount(other.getCurrentPunishmentCount());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1345,6 +1521,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00002000;
               break;
             } // case 113
+            case 122: {
+              nextNotesCursor_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00004000;
+              break;
+            } // case 122
+            case 130: {
+              nextPunishmentsCursor_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00008000;
+              break;
+            } // case 130
+            case 136: {
+              punishmentCount_ = input.readInt32();
+              bitField0_ |= 0x00010000;
+              break;
+            } // case 136
+            case 144: {
+              currentPunishmentCount_ = input.readInt32();
+              bitField0_ |= 0x00020000;
+              break;
+            } // case 144
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2995,6 +3191,214 @@ private static final long serialVersionUID = 0L;
     public Builder clearPlaytimeHours() {
       bitField0_ = (bitField0_ & ~0x00002000);
       playtimeHours_ = 0D;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object nextNotesCursor_ = "";
+    /**
+     * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+     * @return The nextNotesCursor.
+     */
+    public java.lang.String getNextNotesCursor() {
+      java.lang.Object ref = nextNotesCursor_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        nextNotesCursor_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+     * @return The bytes for nextNotesCursor.
+     */
+    public com.google.protobuf.ByteString
+        getNextNotesCursorBytes() {
+      java.lang.Object ref = nextNotesCursor_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        nextNotesCursor_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+     * @param value The nextNotesCursor to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNextNotesCursor(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      nextNotesCursor_ = value;
+      bitField0_ |= 0x00004000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNextNotesCursor() {
+      nextNotesCursor_ = getDefaultInstance().getNextNotesCursor();
+      bitField0_ = (bitField0_ & ~0x00004000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string next_notes_cursor = 15 [json_name = "nextNotesCursor"];</code>
+     * @param value The bytes for nextNotesCursor to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNextNotesCursorBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      nextNotesCursor_ = value;
+      bitField0_ |= 0x00004000;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object nextPunishmentsCursor_ = "";
+    /**
+     * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+     * @return The nextPunishmentsCursor.
+     */
+    public java.lang.String getNextPunishmentsCursor() {
+      java.lang.Object ref = nextPunishmentsCursor_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        nextPunishmentsCursor_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+     * @return The bytes for nextPunishmentsCursor.
+     */
+    public com.google.protobuf.ByteString
+        getNextPunishmentsCursorBytes() {
+      java.lang.Object ref = nextPunishmentsCursor_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        nextPunishmentsCursor_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+     * @param value The nextPunishmentsCursor to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNextPunishmentsCursor(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      nextPunishmentsCursor_ = value;
+      bitField0_ |= 0x00008000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNextPunishmentsCursor() {
+      nextPunishmentsCursor_ = getDefaultInstance().getNextPunishmentsCursor();
+      bitField0_ = (bitField0_ & ~0x00008000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string next_punishments_cursor = 16 [json_name = "nextPunishmentsCursor"];</code>
+     * @param value The bytes for nextPunishmentsCursor to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNextPunishmentsCursorBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      nextPunishmentsCursor_ = value;
+      bitField0_ |= 0x00008000;
+      onChanged();
+      return this;
+    }
+
+    private int punishmentCount_ ;
+    /**
+     * <code>int32 punishment_count = 17 [json_name = "punishmentCount"];</code>
+     * @return The punishmentCount.
+     */
+    @java.lang.Override
+    public int getPunishmentCount() {
+      return punishmentCount_;
+    }
+    /**
+     * <code>int32 punishment_count = 17 [json_name = "punishmentCount"];</code>
+     * @param value The punishmentCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPunishmentCount(int value) {
+
+      punishmentCount_ = value;
+      bitField0_ |= 0x00010000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 punishment_count = 17 [json_name = "punishmentCount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPunishmentCount() {
+      bitField0_ = (bitField0_ & ~0x00010000);
+      punishmentCount_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int currentPunishmentCount_ ;
+    /**
+     * <code>int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];</code>
+     * @return The currentPunishmentCount.
+     */
+    @java.lang.Override
+    public int getCurrentPunishmentCount() {
+      return currentPunishmentCount_;
+    }
+    /**
+     * <code>int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];</code>
+     * @param value The currentPunishmentCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCurrentPunishmentCount(int value) {
+
+      currentPunishmentCount_ = value;
+      bitField0_ |= 0x00020000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 current_punishment_count = 18 [json_name = "currentPunishmentCount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCurrentPunishmentCount() {
+      bitField0_ = (bitField0_ & ~0x00020000);
+      currentPunishmentCount_ = 0;
       onChanged();
       return this;
     }

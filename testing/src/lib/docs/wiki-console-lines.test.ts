@@ -70,6 +70,10 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   { quote: "The built-in panel could not download <library> from Maven Central" },
   { quote: "The built-in panel could not save" },
   {
+    quote: "The built-in panel did not start again after it stopped answering (<reason>).",
+    printedBy: [["The built-in panel did not start again after it stopped answering"]],
+  },
+  {
     quote: "modl-embedded-<version>.zip does not match this modl plugin jar",
     printedBy: [["does not match this modl plugin jar"]],
   },
