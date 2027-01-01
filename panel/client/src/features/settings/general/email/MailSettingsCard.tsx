@@ -259,6 +259,7 @@ function MailSettingsForm({ state, inPageHeader }: MailSettingsFormProps) {
       label={t('settings.mail.sendTest')}
       pending={sendTest.isPending}
       disabled={busy}
+      lockedReason={managed || isValid ? undefined : t('settings.needs.fields')}
       passed={checkPassed(check.outcome, (result) => result.outcome === 'delivered')}
       inPageHeader={inPageHeader}
       onClick={testMail}
