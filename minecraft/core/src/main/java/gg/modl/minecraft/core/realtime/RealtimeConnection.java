@@ -411,13 +411,15 @@ public final class RealtimeConnection {
     }
 
     private void reconnectWithoutWaiting() {
+        boolean attached;
         synchronized (stateLock) {
             if (!started || state == State.TERMINAL) return;
+            attached = client != null;
             reconnectAttempt = 0;
             reconnectDelayOverrideMs = null;
             cancelReconnectLocked();
         }
-        teardown();
+        if (attached) teardown();
         connectOnce();
     }
 
@@ -459,7 +461,6 @@ public final class RealtimeConnection {
             open = detachClientLocked();
             state = State.DISCONNECTED;
         }
-        if (open == null) return;
         safeClose(open);
         notifyListeners(ConnectionListener::onDisconnected);
     }

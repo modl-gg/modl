@@ -48,7 +48,7 @@ class EmbeddedSwapTest {
     private final List<Boolean> closedBeforeUnload = new CopyOnWriteArrayList<>();
     private final List<Integer> launchesBeforeUnload = new CopyOnWriteArrayList<>();
     private final List<WeakReference<ClassLoader>> unloaded = new CopyOnWriteArrayList<>();
-    private final AtomicReference<String> unloadThread = new AtomicReference<>();
+    private final AtomicReference<Thread> unloadThread = new AtomicReference<>();
     private CompletableFuture<Void> unloading = CompletableFuture.completedFuture(null);
     private FakePanelLauncher launcher;
     private EmbeddedBackendSource source;
@@ -116,18 +116,18 @@ class EmbeddedSwapTest {
 
         assertEquals(Collections.singletonList(true), closedBeforeUnload);
         assertEquals(Collections.singletonList(1), launchesBeforeUnload);
-        assertEquals(EmbeddedBackendSource.RESTART_THREAD, unloadThread.get());
+        assertEquals(EmbeddedBackendSource.RESTART_THREAD, unloadThread.get().getName());
     }
 
     @Test
     void stoppingTheServerDoesNotWaitForTheUnloadAndStartsNoReplacement() throws Exception {
         unloading = new CompletableFuture<>();
         launcher.restarts.request(PanelRestartReason.UPDATE);
-        await(() -> launchesBeforeUnload.size() == 1);
+        await(() -> unloadThread.get() != null);
 
         assertTimeoutPreemptively(Duration.ofSeconds(WAIT_SECONDS), source::shutdown);
         unloading.complete(null);
-        await(() -> !restartThreadRuns());
+        await(() -> !unloadThread.get().isAlive());
 
         assertEquals(1, launcher.launches.get());
     }
@@ -253,7 +253,7 @@ class EmbeddedSwapTest {
         unloaded.add(closed);
         closedBeforeUnload.add(firstClosed.get());
         launchesBeforeUnload.add(launcher.launches.get());
-        unloadThread.set(Thread.currentThread().getName());
+        unloadThread.set(Thread.currentThread());
         unloading.join();
     }
 
@@ -264,10 +264,6 @@ class EmbeddedSwapTest {
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
         }
-    }
-
-    private static boolean restartThreadRuns() {
-        return Thread.getAllStackTraces().keySet().stream().anyMatch(thread -> thread.getName().equals(EmbeddedBackendSource.RESTART_THREAD));
     }
 
     private static boolean isUnloaded(WeakReference<ClassLoader> loader) {

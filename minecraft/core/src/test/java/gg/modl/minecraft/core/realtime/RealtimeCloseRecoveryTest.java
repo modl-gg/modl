@@ -190,6 +190,17 @@ class RealtimeCloseRecoveryTest {
     }
 
     @Test
+    void everyRetryThatCannotEvenStartReportsTheLoss() throws Exception {
+        RecordingListener listener = new RecordingListener(1);
+        start(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED, null, Closes.NO_CONNECTION, listener);
+        assertTrue(listener.connections.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the plugin never connected");
+
+        connections.restartedAt(BackendEndpoint.of("http://modl_backend.invalid:8080", "key"));
+
+        assertTrue(listener.lostAgain.await(RECONNECT_WAIT_SECONDS, TimeUnit.SECONDS), "the failed retry was not reported");
+    }
+
+    @Test
     void aRestartedPanelAtAnotherAddressReplacesAConnectionThatIsStillOpen() throws Exception {
         RecordingListener listener = new RecordingListener(1);
         start(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED, null, Closes.NO_CONNECTION, listener);
@@ -357,6 +368,7 @@ class RealtimeCloseRecoveryTest {
         private final CountDownLatch terminated = new CountDownLatch(1);
         private final CountDownLatch replaced = new CountDownLatch(1);
         private final CountDownLatch disconnected = new CountDownLatch(1);
+        private final CountDownLatch lostAgain = new CountDownLatch(2);
         private final AtomicInteger losses = new AtomicInteger();
         private final List<Boolean> connects = new CopyOnWriteArrayList<>();
         private final List<TerminationReason> terminations = new CopyOnWriteArrayList<>();
@@ -375,6 +387,7 @@ class RealtimeCloseRecoveryTest {
         public void onDisconnected() {
             losses.incrementAndGet();
             disconnected.countDown();
+            lostAgain.countDown();
         }
 
         @Override
