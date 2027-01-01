@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -41,17 +41,19 @@ const databasesOutput = z.array(z.object({ name: z.string(), suffix: z.string() 
 
 const JOBS = new Map(Object.entries(workflowSchema.parse(parse(readFileSync(join(REPO_ROOT, ".github", "workflows", "build.yml"), "utf8"))).jobs));
 
-const AREA_OUTPUTS = ["JAVA", "PANEL", "SQL", "IMAGE", "HARNESS", "WIKI"] as const;
+const AREA_OUTPUTS = ["JAVA", "PANEL", "SQL", "IMAGE", "HARNESS", "WIKI", "PROTO"] as const;
 type AreaOutput = (typeof AREA_OUTPUTS)[number];
 
 interface BuildKind {
   pullRequest: boolean;
   imageCheck: boolean;
+  tested: boolean;
 }
 
-const PULL_REQUEST: BuildKind = { pullRequest: true, imageCheck: true };
-const PUSH: BuildKind = { pullRequest: false, imageCheck: true };
-const RELEASE: BuildKind = { pullRequest: false, imageCheck: false };
+const PULL_REQUEST: BuildKind = { pullRequest: true, imageCheck: true, tested: false };
+const PUSH: BuildKind = { pullRequest: false, imageCheck: true, tested: false };
+const RELEASE: BuildKind = { pullRequest: false, imageCheck: false, tested: false };
+const TESTED_RELEASE: BuildKind = { ...RELEASE, tested: true };
 
 const JAVA_JOBS = ["java", "backend-tests", "mods"];
 const DIST_JOBS = ["dist", "scenarios", "panel-e2e"];
@@ -69,8 +71,11 @@ const SELECTIONS: readonly (readonly [readonly AreaOutput[], BuildKind, readonly
   [["IMAGE"], RELEASE, []],
   [["HARNESS"], PULL_REQUEST, ["harness"]],
   [["HARNESS"], PUSH, ["harness", "fabric-loader", ...DIST_JOBS]],
+  [["PROTO"], PULL_REQUEST, ["proto"]],
+  [["PROTO"], PUSH, ["proto"]],
   [["WIKI"], PULL_REQUEST, ["panel", "harness"]],
   [["WIKI"], PUSH, ["panel", "harness"]],
+  [AREA_OUTPUTS, TESTED_RELEASE, ["dist"]],
 ];
 
 interface ScriptResult {
@@ -92,7 +97,7 @@ function outputOf(result: ScriptResult, key: string): unknown {
 
 function selectedJobs(areas: readonly AreaOutput[], kind: BuildKind): string[] {
   const outputs = Object.fromEntries(AREA_OUTPUTS.map((area) => [area, String(areas.includes(area))]));
-  const result = runScript("selected-jobs.sh", { ...outputs, PULL_REQUEST: String(kind.pullRequest), IMAGE_CHECK: String(kind.imageCheck) });
+  const result = runScript("selected-jobs.sh", { ...outputs, PULL_REQUEST: String(kind.pullRequest), IMAGE_CHECK: String(kind.imageCheck), TESTED: String(kind.tested) });
   return jobsOutput.parse(outputOf(result, "jobs")).sort();
 }
 
@@ -122,16 +127,65 @@ await test("all areas together select every job of build.yml, and no job is sele
   }
 });
 
-await test("a wiki edit on main runs the panel and harness checks and nothing else", () => {
-  const changed = runScript("changed-areas.sh", {}, ["--files", "wiki/Home.md"]);
+function jobsOnMain(file: string): string[] {
+  const changed = runScript("changed-areas.sh", {}, ["--files", file]);
   assert.equal(changed.status, 0, changed.output);
   const selection = changed.output.trimEnd().split("\n").at(-1) ?? "";
-  const outputs = Object.fromEntries(selection.split(" ").map((entry) => {
-    const [area = "", value = ""] = entry.split("=");
-    return [area.toUpperCase(), value];
-  }));
-  const selected = runScript("selected-jobs.sh", { ...outputs, PULL_REQUEST: "false", IMAGE_CHECK: "true" });
-  assert.deepEqual(jobsOutput.parse(outputOf(selected, "jobs")).sort(), ["harness", "panel"]);
+  const areas = selection.split(" ").filter((entry) => entry.endsWith("=true")).map((entry) => entry.slice(0, entry.indexOf("=")).toUpperCase());
+  return selectedJobs(AREA_OUTPUTS.filter((area) => areas.includes(area)), PUSH);
+}
+
+await test("a wiki edit on main runs the panel and harness checks and nothing else", () => {
+  assert.deepEqual(jobsOnMain("wiki/Home.md"), ["harness", "panel"]);
+});
+
+await test("a commit that adds a release file runs every job on main", () => {
+  assert.deepEqual(jobsOnMain("releases/3.0.0.properties"), [...selectableJobs].sort());
+});
+
+interface MainBuild {
+  event: string;
+  jobs: Readonly<Record<string, string>>;
+}
+
+function testedOnMain(builds: readonly MainBuild[], unreadable = "none"): unknown {
+  const directory = mkdtempSync(join(tmpdir(), "modl-tested-"));
+  try {
+    const runs = builds.map(({ event }, id) => ({ id, event }));
+    writeFileSync(join(directory, "runs.json"), JSON.stringify({ workflow_runs: runs }));
+    builds.forEach(({ jobs }, id) => {
+      writeFileSync(join(directory, `jobs-${String(id)}.json`), JSON.stringify({ jobs: Object.entries(jobs).map(([name, conclusion]) => ({ name, conclusion })) }));
+    });
+    const gh = join(directory, "gh");
+    writeFileSync(gh, `#!/usr/bin/env bash
+set -euo pipefail
+for argument in "$@"; do
+  case "$argument" in
+    */workflows/build.yml/runs\\?head_sha=abc\\&branch=main\\&status=success*) file=runs.json ;;
+    */actions/runs/*/jobs*) id="\${argument#*/actions/runs/}"; file="jobs-\${id%%/*}.json" ;;
+  esac
+  filter="$argument"
+done
+[ "$file" != "${unreadable}" ] || exit 1
+jq -r "$filter" "${directory}/$file"
+`);
+    chmodSync(gh, 0o755);
+    return outputOf(runScript("tested-on-main.sh", { PATH: `${directory}:${process.env["PATH"] ?? ""}`, COMMIT: "abc", GH_REPO: "modl-gg/modl" }), "tested");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+await test("a release skips its checks only when one build on main ran all of them on that commit", () => {
+  const full = { java: "success", panel: "success", optional: "failure" };
+  const partial = { java: "skipped", panel: "success" };
+  assert.equal(testedOnMain([{ event: "push", jobs: full }]), true);
+  assert.equal(testedOnMain([{ event: "push", jobs: partial }, { event: "workflow_dispatch", jobs: full }]), true);
+  assert.equal(testedOnMain([{ event: "push", jobs: partial }]), false);
+  assert.equal(testedOnMain([{ event: "pull_request", jobs: full }]), false);
+  assert.equal(testedOnMain([]), false);
+  assert.equal(testedOnMain([{ event: "push", jobs: full }], "runs.json"), false);
+  assert.equal(testedOnMain([{ event: "push", jobs: full }], "jobs-0.json"), false);
 });
 
 await test("every check against an earlier release runs in a job that checks out the whole history", () => {
@@ -153,6 +207,12 @@ await test("every job of build.yml runs exactly when it is selected", () => {
   for (const job of selectableJobs) {
     assert.equal(jobNamed(job).if, `\${{ contains(fromJSON(needs.${CHANGES}.outputs.jobs), '${job}') }}`, job);
     assert.ok(jobNamed(job).needs.includes(CHANGES), `${job} does not need ${CHANGES}`);
+  }
+});
+
+await test("no step is left out for the changed areas, so a job that passed ran all of its checks", () => {
+  for (const [name, job] of JOBS) {
+    for (const step of job.steps) assert.ok(!step.if.includes(`needs.${CHANGES}`), `${name} has a step with if: ${step.if}`);
   }
 });
 

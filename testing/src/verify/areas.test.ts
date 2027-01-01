@@ -45,7 +45,7 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "build-logic/src/main/kotlin/modl.java.gradle.kts": "build-logic harness",
   "gradle/wrapper/gradle-wrapper.properties": "build-logic harness",
   "gradle/gradle-daemon-jvm.properties": "build-logic harness sql",
-  "releases/3.0.0.properties": "build-logic harness image",
+  "releases/3.0.0.properties": "all build-logic harness image",
   "releases/README.md": "compatibility-shims",
   "releases/rc9-compat.txt": "build-logic harness image",
   ".github/compatibility-shim-markers.txt": "build-logic harness",

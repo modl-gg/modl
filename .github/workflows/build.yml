@@ -11,6 +11,10 @@ on:
         description: Build the Docker image without pushing it
         type: boolean
         default: true
+      tested:
+        description: This commit already passed every check, so only build the release artifacts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,8 +32,6 @@ jobs:
       jobs: ${{ steps.jobs.outputs.jobs }}
       databases: ${{ steps.databases.outputs.databases }}
       loaders: ${{ steps.loaders.outputs.loaders }}
-      panel: ${{ steps.areas.outputs.panel }}
-      proto: ${{ steps.areas.outputs.proto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,8 +58,10 @@ jobs:
           IMAGE: ${{ steps.areas.outputs.image }}
           HARNESS: ${{ steps.areas.outputs.harness }}
           WIKI: ${{ steps.areas.outputs.wiki }}
+          PROTO: ${{ steps.areas.outputs.proto }}
           PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
           IMAGE_CHECK: ${{ format('{0}', inputs.image-check) != 'false' }}
+          TESTED: ${{ inputs.tested == true }}
         run: .github/scripts/selected-jobs.sh >> "$GITHUB_OUTPUT"
 
       - name: List the external test databases
@@ -238,21 +242,35 @@ jobs:
         run: npm run check
 
       - name: Build the panel
-        if: ${{ needs.changes.outputs.panel == 'true' }}
         run: npm run build
 
+  proto:
+    name: Proto checks
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.jobs), 'proto') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: proto/package-lock.json
+
       - name: Lint the proto sources
-        if: ${{ needs.changes.outputs.proto == 'true' }}
         run: |
           npm ci --prefix proto --no-audit --no-fund
           npm --prefix proto run lint
 
       - name: Check that the wire contract only gains fields
-        if: ${{ needs.changes.outputs.proto == 'true' }}
         run: .github/scripts/proto-breaking.sh
 
       - name: Check the generated proto code
-        if: ${{ needs.changes.outputs.proto == 'true' }}
         run: |
           npm --prefix proto run generate
           if ! git diff --exit-code --stat -- proto/gen || [ -n "$(git status --porcelain -- proto/gen)" ]; then
@@ -581,6 +599,7 @@ jobs:
       - mods
       - dialects
       - panel
+      - proto
       - harness
       - dist
       - release-selftest

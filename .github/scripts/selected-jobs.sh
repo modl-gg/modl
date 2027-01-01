@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for name in JAVA PANEL SQL IMAGE HARNESS WIKI PULL_REQUEST IMAGE_CHECK; do
+for name in JAVA PANEL SQL IMAGE HARNESS WIKI PROTO PULL_REQUEST IMAGE_CHECK TESTED; do
   case "${!name:-}" in
     true | false) ;;
     *) echo "::error::$name must be true or false, not '${!name:-}'" >&2; exit 1 ;;
   esac
 done
+
+if [ "$TESTED" = true ]; then
+  echo 'jobs=["dist"]'
+  exit 0
+fi
 
 any() {
   local value
@@ -19,6 +24,7 @@ any() {
 jobs=()
 if any "$JAVA"; then jobs+=(java backend-tests mods); fi
 if any "$PANEL" "$WIKI"; then jobs+=(panel); fi
+if any "$PROTO"; then jobs+=(proto); fi
 if any "$HARNESS" "$WIKI"; then jobs+=(harness); fi
 if any "$IMAGE" && any "$IMAGE_CHECK"; then jobs+=(docker); fi
 

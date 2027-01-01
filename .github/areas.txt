@@ -30,7 +30,7 @@ path gradlew.bat build-logic harness
 path build-logic/* build-logic harness
 path gradle/* build-logic harness
 path gradle/gradle-daemon-jvm.properties sql
-path releases/*.properties build-logic image harness
+path releases/*.properties all build-logic image harness
 path releases/*-compat.txt build-logic image harness
 path releases/README.md
 path backend/* backend sql harness

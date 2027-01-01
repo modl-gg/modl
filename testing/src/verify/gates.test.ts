@@ -83,6 +83,11 @@ await test("a file whose build only CI runs still needs a check by hand, althoug
   assert.deepEqual(names(plan("full", "dev/server.sh")), ["harness check"]);
 });
 
+await test("a release file runs the full Java build and the image build", () => {
+  assert.deepEqual(gradleArgs("releases/3.0.0.properties"), gradleArgs("build-logic/build.gradle.kts"));
+  assert.ok(names(plan("full", "releases/3.0.0.properties")).includes("image build"));
+});
+
 await test("a wiki edit runs the panel and harness checks, because both read the wiki", () => {
   assert.deepEqual(names(plan("full", WIKI_FILE)), ["panel check", "harness check"]);
   assert.deepEqual(plan("quick", WIKI_FILE).leftOut, ["panel check", "harness check"]);

@@ -10,7 +10,7 @@ The `modl-dist` files of a build outside a tag are unsigned, are uploaded even w
 
 1. On `main`, `modl.version` in `gradle.properties` is the version to release, `releases/<version>.properties` exists, and the last build is green.
 2. Publish the wiki: copy `wiki/` into a fresh clone of `modl-gg/modl.wiki.git`, commit, and push.
-3. Push the tag `v<version>` on that `main` commit. The tag alone builds, signs, and publishes the Docker image and the GitHub release, so push it only when everything is ready.
+3. Push the tag `v<version>` on that `main` commit. The tag alone builds, signs, and publishes the Docker image and the GitHub release, so push it only when everything is ready. It skips the checks when one build on `main` already ran all of them on that commit. The commit that adds `releases/<version>.properties` gets such a build by itself. To tag a later commit without running the checks again, start the Build workflow on `main` by hand first.
 4. Right after, set `modl.version` on `main` to the next prerelease and add its properties file. Until then every later build fails, because the version is already published.
 5. Paste `listings/` into the marketplace pages and upload the jars (`listings/README.md`).
 

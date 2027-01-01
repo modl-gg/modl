@@ -18,12 +18,14 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     outputs:
       version: ${{ steps.preflight.outputs.version }}
       line: ${{ steps.preflight.outputs.line }}
       major: ${{ steps.preflight.outputs.major }}
       prerelease: ${{ steps.preflight.outputs.prerelease }}
+      tested: ${{ steps.tested.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +48,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/release-preflight.sh
 
+      - name: Look for a full build of this commit on main
+        id: tested
+        env:
+          COMMIT: ${{ github.sha }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/tested-on-main.sh >> "$GITHUB_OUTPUT"
+
   build:
     needs: verify
     permissions:
@@ -53,6 +63,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       image-check: false
+      tested: ${{ needs.verify.outputs.tested == 'true' }}
 
   image:
     needs: [verify, build]
