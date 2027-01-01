@@ -77,7 +77,7 @@ By default, Velocity passes a command that comes within 50 ms of the player's la
 forward-commands-if-rate-limited = false
 ```
 
-Velocity then drops such a command instead.
+Velocity then handles such a command like any other. It also keeps servers on some older versions, like 1.20.1, from kicking a player with "Out-of-order chat packet received" when two commands come right after each other.
 
 ## Voice chat
 

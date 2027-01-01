@@ -30,7 +30,8 @@ import { releaseFixture } from "../release-fixtures";
 import { REPORT_RETENTION_MS, removeOlderThan } from "../retention";
 import { settings } from "../settings";
 import { isMinecraftKind, requireServer, requireState, saveState, type EnvironmentState, type MinecraftKind, type ServerState } from "./state";
-import { CONTAINER_DATA_DIR } from "../topology/compose";
+import { CONTAINER_DATA_DIR, containerName } from "../topology/compose";
+import { helperContainers } from "../topology/cpu-budget";
 import { TOPOLOGIES } from "../topology/index";
 import { modlFolderOf, pluginLibraryDir } from "../topology/server-files";
 import type { BootContext, BootStep, ModlReadiness } from "../topology/types";
@@ -516,14 +517,18 @@ export class Environment {
     removeOlderThan(archive, REPORT_RETENTION_MS);
     const directory = join(archive, `${this.state.topology}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
     for (const name of this.serverNames()) {
-      writeText(join(directory, `${name}.log`), await this.archivedConsole(name));
+      writeText(join(directory, `${name}.log`), await this.archivedConsole(name, async () => this.consoleText(name)));
+    }
+    for (const { name } of helperContainers(this.state.options)) {
+      const container = containerName(this.state.topology, name);
+      writeText(join(directory, `${name}.log`), await this.archivedConsole(name, async () => containerLogs(container)));
     }
     return directory;
   }
 
-  private async archivedConsole(name: string): Promise<string> {
+  private async archivedConsole(name: string, read: () => Promise<string>): Promise<string> {
     try {
-      return await this.consoleText(name);
+      return await read();
     } catch (error) {
       this.logger.warn(`${name}: its console could not be archived: ${errorMessage(error)}`);
       return `${errorMessage(error)}\n`;

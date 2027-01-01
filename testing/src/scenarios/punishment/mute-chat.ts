@@ -95,7 +95,7 @@ export const muteChat = defineScenario({
       const observerSince = observer.lastSeq;
       const targetSince = target.lastSeq;
       const markers = Array.from({ length: COMMANDS_AT_ONCE }, (_, index) => `burst-${id}-${String(index)}`);
-      for (const marker of markers) target.chat(`${MUTED_COMMAND}${marker}`);
+      target.chatInTheSameMillisecond(markers.map((marker) => `${MUTED_COMMAND}${marker}`));
       await awaitMuteNotices(t, target, targetSince, COMMANDS_AT_ONCE);
       await awaitChatFence(t, observer, observer, observerSince, `fence-${id}`);
       const leaked = markers.filter((marker) => hasReceived(observer, observerSince, marker));

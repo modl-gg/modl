@@ -12,6 +12,7 @@ const GATEWAY_JAR = "/gateway/ViaProxy.jar";
 const GATEWAY_WORK_DIR = "/tmp";
 const GATEWAY_LISTENING = "Binding proxy server to ";
 const GATEWAY_START_TIMEOUT_MS = 60_000;
+const NO_COMPRESSION = "--compression-threshold=-1";
 
 export interface GatewayRoute {
   container: string;
@@ -38,6 +39,7 @@ export function botGatewayService(route: GatewayRoute, backendVersion: string, c
       "--backend-address", `${route.backendHost}:${String(route.backendPort)}`,
       "--backend-version", JSON.stringify(backendVersion),
       "--auth-method", "NONE",
+      NO_COMPRESSION,
     ],
     volumes: [`${artifactPath(ARTIFACTS.viaProxy)}:${GATEWAY_JAR}:ro`],
     ports: [`127.0.0.1:${String(route.hostPort)}:${String(route.listenPort)}`],

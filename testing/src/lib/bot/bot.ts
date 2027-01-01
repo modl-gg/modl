@@ -371,6 +371,12 @@ export class TestBot {
     this.require().chat(message);
   }
 
+  chatInTheSameMillisecond(messages: readonly string[]): void {
+    const client = this.require()._client;
+    const timestamp = BigInt(Date.now());
+    for (const message of messages) client.chat(message, { timestamp });
+  }
+
   async tabComplete(text: string): Promise<string[]> {
     const matches: unknown = await this.require().tabComplete(text, true, false, TAB_COMPLETE_TIMEOUT_MS);
     return TAB_COMPLETE_MATCHES.parse(matches).map((match) => (typeof match === "string" ? match : match.match));
