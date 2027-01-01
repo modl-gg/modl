@@ -196,7 +196,9 @@ class EmbeddedSwapTest {
         assertTrue(logger.infos().contains("The built-in panel stopped answering. Restarting it..."), logger.infos().toString());
         assertFalse(source.shouldAnswer());
         replacement.complete(TestEmbeddedHandles.running(folder.resolve("second"), ENDPOINT, logger, () -> { }));
-        await(source::shouldAnswer);
+        await(() -> availability.size() == 2);
+
+        assertTrue(source.shouldAnswer());
         assertEquals(Arrays.asList("restarting", "restarted"), availability);
     }
 
@@ -285,8 +287,8 @@ class EmbeddedSwapTest {
 
         @Override
         public void restarted(BackendEndpoint endpoint) {
-            availability.add("restarted");
             adopted.add(endpoint);
+            availability.add("restarted");
         }
 
         @Override
