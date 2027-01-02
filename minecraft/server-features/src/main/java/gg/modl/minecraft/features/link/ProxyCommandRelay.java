@@ -50,10 +50,6 @@ public final class ProxyCommandRelay {
                 outcome -> scheduler.runOnMainThread(() -> answerTo.accept(reply(outcome, commandLine))));
     }
 
-    public ChatText usage() {
-        return localeManager.text("command.proxycmd.usage");
-    }
-
     private ChatText reply(MemberActionOutcome outcome, String commandLine) {
         switch (outcome) {
             case ACCEPTED:

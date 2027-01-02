@@ -30,7 +30,7 @@ public final class TestPluginServices {
     public static PluginServices install(Cache cache, LocaleManager localeManager, StaffActionGate gate,
                                          ChatInputManager chatInput) {
         PluginServices services = new PluginServices(
-                cache, localeManager, null, gate, null, chatInput, null, null, new PunishmentTypeCacheManager(),
+                cache, localeManager, null, gate, null, chatInput, null, new PunishmentTypeCacheManager(),
                 PanelUrl.of("https://panel.example.com"),
                 null, new ConfigurationReload(Runnable::run, localeManager, () -> { }, () -> { }), EVIDENCE,
                 new VoiceCaptureLimiter(System::currentTimeMillis));

@@ -6,8 +6,7 @@ import { MediaProbe } from "./audio/probe";
 import type { Ffmpeg } from "./ffmpeg";
 import type { FrameSegment, Segment } from "./studio/segment";
 import type { CaptionBand } from "./studio/stage";
-import { LANDSCAPE, type VideoProfile } from "./studio/profile";
-import { CROSSFADE_SECONDS, FRAME_RATE, THEME } from "./studio/theme";
+import { CROSSFADE_SECONDS, FRAME_RATE, THEME, VIDEO_SIZE } from "./studio/theme";
 
 const MAX_VIDEO_BYTES = 9_500_000;
 const FADE_OUT_SECONDS = 0.6;
@@ -17,6 +16,7 @@ const AUDIO_ENCODING = ["-c:a", "aac", "-b:a", "160k", "-ar", String(AUDIO_SAMPL
 const SHEET_FRAMES_PER_SECOND = "2/3";
 const SHEET_COLUMNS = 4;
 const SHEET_ROWS = 4;
+const SHEET_TILE_WIDTH = 480;
 
 export interface VideoFile {
   path: string;
@@ -60,16 +60,7 @@ export function ffmpegColor(hex: string): string {
   return `0x${hex.replace("#", "")}`;
 }
 
-function displayFilter(profile: VideoProfile): string {
-  return `fps=${String(FRAME_RATE)},scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos:out_range=tv,pad=${String(profile.width)}:${String(profile.height)}:(ow-iw)/2:0:color=${ffmpegColor(THEME.background)},setsar=1,format=yuv420p`;
-}
-
-const SHEET_TILE_LONG_SIDE = 480;
-
-function sheetTile(profile: VideoProfile): string {
-  const scale = SHEET_TILE_LONG_SIDE / Math.max(profile.width, profile.height);
-  return `${String(Math.round(profile.width * scale))}:${String(Math.round(profile.height * scale))}`;
-}
+const DISPLAY_FILTER = `fps=${String(FRAME_RATE)},scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos:out_range=tv,pad=${String(VIDEO_SIZE.width)}:${String(VIDEO_SIZE.height)}:(ow-iw)/2:0:color=${ffmpegColor(THEME.background)},setsar=1,format=yuv420p`;
 
 function constantRateSequence(segment: FrameSegment, directory: string): number {
   removePath(directory);
@@ -130,13 +121,11 @@ export class Composer {
   private readonly ffmpeg: Ffmpeg;
   private readonly probe: MediaProbe;
   private readonly workDir: string;
-  private readonly profile: VideoProfile;
 
-  constructor(ffmpeg: Ffmpeg, workDir: string, profile: VideoProfile = LANDSCAPE) {
+  constructor(ffmpeg: Ffmpeg, workDir: string) {
     this.ffmpeg = ffmpeg;
     this.probe = new MediaProbe(ffmpeg);
     this.workDir = workDir;
-    this.profile = profile;
   }
 
   async prepare(segments: readonly Segment[]): Promise<PreparedVideo> {
@@ -172,22 +161,6 @@ export class Composer {
     ]);
   }
 
-  async encodeSequence(directory: string, seconds: number, audio: string, output: string, maxSeconds: number): Promise<VideoFile> {
-    if (seconds > maxSeconds) throw new Error(`${basename(output)} would run ${seconds.toFixed(1)} s, above ${String(maxSeconds)} s`);
-    const fadeOut = `fade=t=out:st=${(seconds - FADE_OUT_SECONDS).toFixed(3)}:d=${String(FADE_OUT_SECONDS)}:color=black`;
-    return this.encodeWithinBudget(output, (crf) => [
-      "-framerate", String(FRAME_RATE), "-i", this.ffmpeg.path(join(directory, "%06d.jpg")),
-      "-i", this.ffmpeg.path(audio),
-      "-vf", `scale=out_range=tv,${fadeOut},format=yuv420p`,
-      "-map", "0:v", "-map", "1:a",
-      "-c:v", "libx264", "-preset", "slow", "-crf", String(crf),
-      "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", String(FRAME_RATE), "-g", String(FRAME_RATE),
-      ...AUDIO_ENCODING,
-      "-t", seconds.toFixed(3),
-      "-movflags", "+faststart",
-    ]);
-  }
-
   private async encodeWithinBudget(output: string, args: (crf: number) => readonly string[]): Promise<VideoFile> {
     const partial = join(this.workDir, "encoded.mp4");
     for (const crf of QUALITY_LADDER) {
@@ -206,7 +179,7 @@ export class Composer {
     const pattern = `${prefix}-%02d.png`;
     await this.ffmpeg.ffmpeg([
       "-i", this.ffmpeg.path(video),
-      "-vf", `fps=${SHEET_FRAMES_PER_SECOND},scale=${sheetTile(this.profile)}:flags=lanczos,tile=${SHEET_COLUMNS}x${SHEET_ROWS}:padding=8:margin=8:color=${ffmpegColor(THEME.background)}`,
+      "-vf", `fps=${SHEET_FRAMES_PER_SECOND},scale=${String(SHEET_TILE_WIDTH)}:-1:flags=lanczos,tile=${SHEET_COLUMNS}x${SHEET_ROWS}:padding=8:margin=8:color=${ffmpegColor(THEME.background)}`,
       "-fps_mode", "passthrough",
       this.ffmpeg.path(pattern),
     ]);
@@ -229,14 +202,14 @@ export class Composer {
       case "frames": {
         const sequence = join(this.workDir, "sequences", segment.name);
         constantRateSequence(segment, sequence);
-        await this.ffmpeg.ffmpeg(["-framerate", String(FRAME_RATE), "-i", this.ffmpeg.path(join(sequence, "%06d.jpg")), "-vf", displayFilter(this.profile), ...intermediate]);
+        await this.ffmpeg.ffmpeg(["-framerate", String(FRAME_RATE), "-i", this.ffmpeg.path(join(sequence, "%06d.jpg")), "-vf", DISPLAY_FILTER, ...intermediate]);
         removePath(sequence);
         break;
       }
       case "still":
         await this.ffmpeg.ffmpeg([
           "-loop", "1", "-framerate", String(FRAME_RATE), "-t", segment.seconds.toFixed(3), "-i", this.ffmpeg.path(segment.image),
-          "-vf", displayFilter(this.profile), ...intermediate,
+          "-vf", DISPLAY_FILTER, ...intermediate,
         ]);
         break;
     }

@@ -79,7 +79,6 @@ const VENDOR_CHUNK_RULES: readonly VendorChunkRule[] = [
   { chunk: "dnd-vendor", matches: fromAnyPackage("react-dnd", "dnd-core", "@react-dnd/", "redux/") },
   { chunk: "form-vendor", matches: fromAnyPackage("react-hook-form", "@hookform/", "zod") },
   { chunk: "i18n-vendor", matches: fromAnyPackage("i18next", "react-i18next") },
-  { chunk: "date-vendor", matches: fromAnyPackage("date-fns") },
   { chunk: "react-vendor", matches: (moduleId) => REACT_CORE_MODULE.test(moduleId) },
   { chunk: "icons-vendor", matches: fromAnyPackage("lucide-react") },
   { chunk: "query-vendor", matches: fromAnyPackage("@tanstack/") },

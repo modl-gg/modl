@@ -126,10 +126,6 @@ public class VoiceClipService {
             .build();
     }
 
-    public Optional<VoiceClip> find(String clipId) {
-        return clips.findById(clipId);
-    }
-
     public StoredMediaFile completedFile(String clipId, String revision) {
         return requireRevision(clipId, revision).completedStorageKey()
             .flatMap(objectStorage::stat)

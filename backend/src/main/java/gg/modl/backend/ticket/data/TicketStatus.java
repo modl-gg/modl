@@ -7,12 +7,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 public enum TicketStatus {
-    UNFINISHED("unfinished", "Unfinished"),
-    OPEN("open", "Open"),
-    CLOSED("closed", "Closed");
+    UNFINISHED("unfinished"),
+    OPEN("open"),
+    CLOSED("closed");
 
     private final String id;
-    private final String displayName;
     private static final CanonicalAliasIndex<TicketStatus> INDEX = CanonicalAliasIndex
         .of("ticket status", values(), TicketStatus::getId)
         .alias(UNFINISHED, "draft")
@@ -26,9 +25,8 @@ public enum TicketStatus {
         .alias(CLOSED, "completed")
         .alias(CLOSED, "done");
 
-    TicketStatus(String id, String displayName) {
+    TicketStatus(String id) {
         this.id = id;
-        this.displayName = displayName;
     }
 
     @JsonCreator
@@ -51,10 +49,6 @@ public enum TicketStatus {
     @JsonValue
     public String getId() {
         return id;
-    }
-
-    public String getDisplayName() {
-        return displayName;
     }
 
     public boolean isTerminal() {

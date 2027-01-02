@@ -4,7 +4,7 @@ import { MediaProbe, type Loudness } from "./audio/probe";
 import { MixInspector, windowTable, type MixQa } from "./audio/mix-qa";
 import { MIX_TARGET, narratedQaSections, SoundtrackMixer } from "./audio/soundtrack";
 import type { Composer, PreparedVideo, VideoFile } from "./composer";
-import type { NarratedVideo, TutorialVideo } from "./definition";
+import type { NarratedVideo, VideoDefinition } from "./definition";
 import type { Ffmpeg } from "./ffmpeg";
 import type { AudioCredits } from "./manifest";
 import { captionOverlays, placedVoices, requireNoOverlap, voiceTimings, type VoiceTiming } from "./narration-plan";
@@ -67,7 +67,7 @@ function audioCredits(): AudioCredits {
   };
 }
 
-export function requireCleanMix(id: string, qa: MixQa): void {
+function requireCleanMix(id: string, qa: MixQa): void {
   if (qa.problems.length > 0) throw new Error(`the ${id} mix fails its loudness check: ${qa.problems.join("; ")}\n${windowTable(qa)}`);
 }
 
@@ -132,7 +132,7 @@ class NarratedProduction implements Production {
   }
 }
 
-export function productionFor(video: TutorialVideo, ffmpeg: Ffmpeg, workDir: string, logger: Logger, keptNarration: readonly string[]): Production {
+export function productionFor(video: VideoDefinition, ffmpeg: Ffmpeg, workDir: string, logger: Logger, keptNarration: readonly string[]): Production {
   switch (video.presentation) {
     case "labels":
       return new LabelledProduction();

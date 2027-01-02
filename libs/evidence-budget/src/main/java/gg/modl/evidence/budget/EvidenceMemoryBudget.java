@@ -24,7 +24,7 @@ public final class EvidenceMemoryBudget {
     public synchronized EvidenceShare share(EvidenceKind kind, long requestedBytes) {
         EvidenceShare share = shares.get(kind);
         if (share == null) {
-            share = new EvidenceShare(this, kind);
+            share = new EvidenceShare(this);
             shares.put(kind, share);
         }
         share.requested(Math.max(0L, requestedBytes));

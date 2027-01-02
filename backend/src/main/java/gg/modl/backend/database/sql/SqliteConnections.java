@@ -35,10 +35,6 @@ final class SqliteConnections {
         return directory;
     }
 
-    Path temporaryDirectory() {
-        return temporaryDirectory;
-    }
-
     SQLiteDataSource bootstrap() {
         return dataSource(new SQLiteConfig());
     }

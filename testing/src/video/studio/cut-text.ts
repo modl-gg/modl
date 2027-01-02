@@ -46,18 +46,14 @@ const TEXT_BOXES_SCRIPT = `(() => {
 
 const TEXT_BOXES = z.array(z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number(), text: z.string() }));
 
-export type TextBox = z.infer<typeof TEXT_BOXES>[number];
+type TextBox = z.infer<typeof TEXT_BOXES>[number];
 
-export async function visibleTextBoxes(page: Page): Promise<TextBox[]> {
+async function visibleTextBoxes(page: Page): Promise<TextBox[]> {
   return TEXT_BOXES.parse(await page.evaluate(TEXT_BOXES_SCRIPT));
 }
 
-export function crossesHorizontalLine(box: TextBox, line: number): boolean {
+function crossesHorizontalLine(box: TextBox, line: number): boolean {
   return box.y < line - 1 && box.y + box.height > line + 1;
-}
-
-export function crossesVerticalLine(box: TextBox, line: number): boolean {
-  return box.x < line - 1 && box.x + box.width > line + 1;
 }
 
 export async function requireNothingCut(page: Page, moment: string): Promise<void> {

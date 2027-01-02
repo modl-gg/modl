@@ -24,7 +24,7 @@ export interface Soundtrack {
 }
 
 const MUSIC_LUFS = -19;
-const BED_LEVEL: BedLevel = { lufsAt: () => MUSIC_LUFS, ceilingDb: -10 };
+const BED_LEVEL: BedLevel = { lufs: MUSIC_LUFS, ceilingDb: -10 };
 export const MIX_TARGET = { integratedLufs: -16, toleranceLu: 1, truePeakCeilingDbtp: -1.5 } as const;
 const MIX_LUFS = MIX_TARGET.integratedLufs;
 const MIX_TRUE_PEAK = -2;
@@ -38,9 +38,6 @@ export function narratedQaSections(seconds: number): QaSection[] {
   return [{ name: "narrated mix", from: FADE_IN_SECONDS, to: seconds - FADE_OUT_SECONDS, lowLufs: MIX_LUFS - QA_LOW_LU, highLufs: MIX_LUFS + QA_HIGH_LU }];
 }
 
-export function mixQaRange(): { lowLufs: number; highLufs: number } {
-  return { lowLufs: MIX_LUFS - QA_LOW_LU, highLufs: MIX_LUFS + QA_HIGH_LU };
-}
 export const DUCKING = { depthDb: -11, leadSeconds: 0.3, rampSeconds: 0.25, tailSeconds: 0.1, holdAcrossSeconds: 1.5, stepSamples: 480 } as const;
 
 export function speechSpans(voices: readonly PlacedVoice[]): Interval[] {
@@ -143,15 +140,6 @@ export class SoundtrackMixer {
     }
     return output;
   }
-}
-
-export async function normalizeWithinPeak(ffmpeg: Ffmpeg, premix: string, output: string): Promise<number> {
-  const measured = loudnormReport(
-    await ffmpeg.measure(["-i", ffmpeg.path(premix), "-af", `loudnorm=${loudnormTarget(MIX_RANGE)}:print_format=json`, "-f", "null", "-"]),
-  );
-  const gain = Math.min(MIX_LUFS - Number(measured.input_i), MIX_TRUE_PEAK - Number(measured.input_tp));
-  await ffmpeg.ffmpeg(["-i", ffmpeg.path(premix), "-af", `volume=${gain.toFixed(2)}dB,aresample=${String(SAMPLE_RATE)}`, "-ac", "2", ffmpeg.path(output)]);
-  return Number(measured.input_i) + gain;
 }
 
 export async function normalizeToMixTarget(ffmpeg: Ffmpeg, premix: string, output: string, range = MIX_RANGE): Promise<void> {

@@ -24,7 +24,7 @@ function FileIcon({ type }: { type: string }) {
   return <File className="h-4 w-4" />;
 }
 
-export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove, onUploadingChange }: TicketAttachmentsProps) {
+function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove, onUploadingChange }: TicketAttachmentsProps) {
   const { t } = useTranslation();
 
   const handleUploadComplete = (result: { url: string; key: string }, file?: File) => {

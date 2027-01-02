@@ -2,7 +2,6 @@ package gg.modl.backend.transcription.settings;
 
 import static gg.modl.backend.database.jooq.Tables.VOICE_TRANSCRIPTS;
 
-import gg.modl.backend.ai.connection.AiCredentialRules;
 import gg.modl.backend.ai.protocol.GeminiGenerateContentClient;
 import gg.modl.backend.database.text.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -21,10 +20,6 @@ public final class TranscriptionCredentialRules {
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
 
     private TranscriptionCredentialRules() {
-    }
-
-    public static boolean validKey(@Nullable String key) {
-        return AiCredentialRules.validKey(key);
     }
 
     public static boolean validModel(TranscriptionProviderDefinition provider, @Nullable String model) {

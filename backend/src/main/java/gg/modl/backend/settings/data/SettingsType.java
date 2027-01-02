@@ -1,8 +1,5 @@
 package gg.modl.backend.settings.data;
 
-import java.util.Arrays;
-import java.util.Optional;
-
 public enum SettingsType {
     GENERAL("general"),
     PUNISHMENT_TYPES("punishmentTypes"),
@@ -48,9 +45,5 @@ public enum SettingsType {
 
     public String id() {
         return id;
-    }
-
-    public static Optional<SettingsType> ofId(String id) {
-        return Arrays.stream(values()).filter(type -> type.id.equals(id)).findFirst();
     }
 }

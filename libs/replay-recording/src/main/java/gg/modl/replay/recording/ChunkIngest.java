@@ -78,10 +78,6 @@ final class ChunkIngest {
         return pendingBytes.get() > maxPendingBytes() / 8;
     }
 
-    long pendingBytes() {
-        return pendingBytes.get();
-    }
-
     private byte @Nullable [] copy(PacketSendEvent event) {
         byte[] raw = SentPacketBytes.of(event, MAX_PACKET_BYTES);
         return raw == null || pendingBytes.get() + raw.length > maxPendingBytes() ? null : raw;

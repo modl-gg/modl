@@ -9,7 +9,7 @@ import { upOptions } from "../lib/environment/up-request";
 import { errorMessage, removePath } from "../lib/util";
 import { VIDEOS } from "./catalog";
 import { Composer } from "./composer";
-import type { TeaserVideo, TutorialVideo, VideoContext, VideoDefinition } from "./definition";
+import type { VideoContext, VideoDefinition } from "./definition";
 import { resolveFfmpeg, type Ffmpeg } from "./ffmpeg";
 import { requireRealClientReady } from "./footage/real-client";
 import { labelProblems, labelText } from "./labels";
@@ -19,9 +19,8 @@ import { productionFor, type Production } from "./production";
 import type { VideoReport } from "./report";
 import { titleScene } from "./scenes/title";
 import type { Segment } from "./studio/segment";
-import { FOOTAGE_STAGE, type StageLayout } from "./studio/stage";
+import type { StageLayout } from "./studio/stage";
 import { Studio } from "./studio/studio";
-import { TeaserProducer } from "./teaser/production";
 
 export type { VideoReport } from "./report";
 
@@ -31,8 +30,8 @@ const FAILURE_DIR = "failure";
 
 const NARRATION_IN_USE: readonly string[] = VIDEOS.flatMap((video) => (video.presentation === "narrated" ? video.narration : []));
 
-interface Recording<T extends VideoDefinition> {
-  video: T;
+interface Recording {
+  video: VideoDefinition;
   workDir: string;
   version: string;
   signal: AbortSignal;
@@ -49,18 +48,8 @@ function selectVideos(selection: readonly string[]): VideoDefinition[] {
   });
 }
 
-function stepLabelProblems(video: VideoDefinition): string[] {
-  switch (video.presentation) {
-    case "labels":
-    case "narrated":
-      return labelProblems(video.labels).map((problem) => `${video.id}: ${problem}`);
-    case "teaser":
-      return [];
-  }
-}
-
 function requireLabels(videos: readonly VideoDefinition[]): void {
-  const problems = videos.flatMap(stepLabelProblems);
+  const problems = videos.flatMap((video) => labelProblems(video.labels).map((problem) => `${video.id}: ${problem}`));
   if (problems.length > 0) throw new Error(`step labels do not match the wiki:\n${problems.join("\n")}`);
 }
 
@@ -76,11 +65,11 @@ async function requireRealClient(videos: readonly VideoDefinition[]): Promise<vo
   }
 }
 
-async function onTopology<T>(recording: Recording<VideoDefinition>, work: () => Promise<T>): Promise<T> {
+async function onTopology<T>(recording: Recording, work: () => Promise<T>): Promise<T> {
   const { video, logger, signal } = recording;
   try {
     return await cancellable(signal, async () => {
-      await up(upOptions({ topology: video.topology, fresh: true, deferSetup: true, realClient: video.realClient === true, voice: video.voice }), logger);
+      await up(upOptions({ topology: video.topology, fresh: true, deferSetup: true, realClient: video.realClient === true }), logger);
       return work();
     });
   } finally {
@@ -89,7 +78,7 @@ async function onTopology<T>(recording: Recording<VideoDefinition>, work: () => 
   }
 }
 
-async function inStudio<T>(recording: Recording<VideoDefinition>, stage: StageLayout, work: (studio: Studio) => Promise<T>): Promise<T> {
+async function inStudio<T>(recording: Recording, stage: StageLayout, work: (studio: Studio) => Promise<T>): Promise<T> {
   const studio = await Studio.open(recording.workDir, stage);
   try {
     return await work(studio);
@@ -102,7 +91,7 @@ async function inStudio<T>(recording: Recording<VideoDefinition>, stage: StageLa
   }
 }
 
-async function recordSegments(recording: Recording<TutorialVideo>, production: Production, studio: Studio, ffmpeg: Ffmpeg): Promise<Segment[]> {
+async function recordSegments(recording: Recording, production: Production, studio: Studio, ffmpeg: Ffmpeg): Promise<Segment[]> {
   const { video, workDir, version, logger } = recording;
   const title = await studio.still("title", titleScene(video.title), TITLE_SECONDS);
   const scenes = await onTopology(recording, async () => {
@@ -126,7 +115,7 @@ function keepOnlyFailureEvidence(workDir: string): void {
   }
 }
 
-async function inWorkDir<T>(recording: Recording<VideoDefinition>, work: () => Promise<T>): Promise<T> {
+async function inWorkDir<T>(recording: Recording, work: () => Promise<T>): Promise<T> {
   const { video, workDir, logger } = recording;
   removePath(workDir);
   mkdirSync(workDir, { recursive: true });
@@ -141,7 +130,7 @@ async function inWorkDir<T>(recording: Recording<VideoDefinition>, work: () => P
   }
 }
 
-async function recordTutorial(recording: Recording<TutorialVideo>, ffmpeg: Ffmpeg): Promise<VideoReport[]> {
+async function recordVideo(recording: Recording, ffmpeg: Ffmpeg): Promise<VideoReport> {
   const { video, workDir, version, logger, signal } = recording;
   const production = productionFor(video, ffmpeg, workDir, logger, NARRATION_IN_USE);
   return inWorkDir(recording, async () => {
@@ -167,33 +156,8 @@ async function recordTutorial(recording: Recording<TutorialVideo>, ffmpeg: Ffmpe
       ...(file.seconds < SHORTEST_EXPECTED_SECONDS ? [`${file.seconds.toFixed(1)} s is shorter than ${String(SHORTEST_EXPECTED_SECONDS)} s`] : []),
       ...(result.audioQa?.warnings ?? []),
     ];
-    return [{ ...file, id: video.id, title: video.title, wikiPage: video.wikiPage, contactSheets, warnings, timing: result.timing, loudness: result.loudness, cuts: [], audioQa: result.audioQa }];
+    return { ...file, id: video.id, title: video.title, wikiPage: video.wikiPage, contactSheets, warnings, timing: result.timing, loudness: result.loudness, audioQa: result.audioQa };
   });
-}
-
-async function recordTeaser(recording: Recording<TeaserVideo>, ffmpeg: Ffmpeg): Promise<VideoReport[]> {
-  const { video, workDir, version, logger, signal } = recording;
-  const producer = new TeaserProducer(video, ffmpeg, workDir, logger);
-  return inWorkDir(recording, async () => {
-    const prepared = await cancellable(signal, async () => producer.prepare());
-    const produced = await inStudio(recording, FOOTAGE_STAGE, async (studio) => {
-      const edit = await onTopology(recording, async () => video.record({ environment: Environment.current(logger), studio, logger, workDir, clock: prepared.clock }));
-      return cancellable(signal, async () => producer.produce(prepared, edit, studio, version));
-    });
-    for (const cut of produced) recordInManifest(cut.manifest);
-    return produced.map((cut) => cut.report);
-  });
-}
-
-async function recordVideo(video: VideoDefinition, ffmpeg: Ffmpeg, base: Omit<Recording<VideoDefinition>, "video" | "workDir">): Promise<VideoReport[]> {
-  const workDir = workDirFor(video.id);
-  switch (video.presentation) {
-    case "labels":
-    case "narrated":
-      return recordTutorial({ ...base, video, workDir }, ffmpeg);
-    case "teaser":
-      return recordTeaser({ ...base, video, workDir }, ffmpeg);
-  }
 }
 
 export async function recordVideos(selection: readonly string[], signal: AbortSignal, logger: Logger): Promise<VideoReport[]> {
@@ -207,7 +171,7 @@ export async function recordVideos(selection: readonly string[], signal: AbortSi
   const reports: VideoReport[] = [];
   for (const video of videos) {
     if (signal.aborted) throw cancellationError(signal);
-    reports.push(...(await recordVideo(video, ffmpeg, { version, signal, logger })));
+    reports.push(await recordVideo({ video, workDir: workDirFor(video.id), version, signal, logger }, ffmpeg));
   }
   return reports;
 }

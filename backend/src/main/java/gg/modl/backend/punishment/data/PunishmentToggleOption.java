@@ -3,26 +3,20 @@ package gg.modl.backend.punishment.data;
 import gg.modl.backend.punishment.type.PunishmentType;
 import org.jspecify.annotations.Nullable;
 import java.util.Locale;
-import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 public enum PunishmentToggleOption {
-    ALT_BLOCKING(PunishmentData.ALT_BLOCKING, "alt-blocking", PunishmentDataView::setAltBlocking,
-        PunishmentType::isCanBeAltBlocking),
-    STAT_WIPE(PunishmentData.WIPE_AFTER_EXPIRY, "stat wipe", PunishmentDataView::setWipeAfterExpiry,
-        PunishmentType::isCanBeStatWiping),
-    VOICE(PunishmentData.VOICE_MUTE, "voice", PunishmentDataView::setVoiceMute, PunishmentType::offersVoiceToggle);
+    ALT_BLOCKING(PunishmentData.ALT_BLOCKING, "alt-blocking", PunishmentType::isCanBeAltBlocking),
+    STAT_WIPE(PunishmentData.WIPE_AFTER_EXPIRY, "stat wipe", PunishmentType::isCanBeStatWiping),
+    VOICE(PunishmentData.VOICE_MUTE, "voice", PunishmentType::offersVoiceToggle);
 
     private final String dataKey;
     private final String displayName;
-    private final BiConsumer<PunishmentDataView, Boolean> mutator;
     private final Predicate<PunishmentType> offeredBy;
 
-    PunishmentToggleOption(String dataKey, String displayName, BiConsumer<PunishmentDataView, Boolean> mutator,
-                           Predicate<PunishmentType> offeredBy) {
+    PunishmentToggleOption(String dataKey, String displayName, Predicate<PunishmentType> offeredBy) {
         this.dataKey = dataKey;
         this.displayName = displayName;
-        this.mutator = mutator;
         this.offeredBy = offeredBy;
     }
 
@@ -36,10 +30,6 @@ public enum PunishmentToggleOption {
 
     public String displayName() {
         return displayName;
-    }
-
-    public void apply(PunishmentDataView data, boolean enabled) {
-        mutator.accept(data, enabled);
     }
 
     @Nullable

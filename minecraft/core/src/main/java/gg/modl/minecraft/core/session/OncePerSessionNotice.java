@@ -19,10 +19,6 @@ public final class OncePerSessionNotice {
         this.message = message;
     }
 
-    public boolean active() {
-        return active;
-    }
-
     public boolean noticed(UUID player) {
         return noticed.contains(player);
     }

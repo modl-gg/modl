@@ -23,10 +23,6 @@ public enum SetupStep {
         this.pathName = pathName;
     }
 
-    public String pathName() {
-        return pathName;
-    }
-
     public static Optional<SetupStep> fromPathName(String pathName) {
         return Arrays.stream(values()).filter(step -> step.pathName.equals(pathName)).findFirst();
     }

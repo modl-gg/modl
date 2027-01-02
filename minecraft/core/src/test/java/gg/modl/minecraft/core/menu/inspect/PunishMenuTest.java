@@ -54,7 +54,7 @@ class PunishMenuTest {
 
     @BeforeEach
     void install() {
-        services = new PluginServices(cache, locale, null, TestPluginServices.runningGate(cache, locale), null, null, null, null,
+        services = new PluginServices(cache, locale, null, TestPluginServices.runningGate(cache, locale), null, null, null,
                 new PunishmentTypeCacheManager(), PanelUrl.of("https://panel.example.com"), new PackagedGuiConfigs(),
                 new ConfigurationReload(Runnable::run, locale, () -> { }, () -> { }), TestPluginServices.EVIDENCE,
                 new VoiceCaptureLimiter(System::currentTimeMillis));

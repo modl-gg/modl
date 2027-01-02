@@ -7,12 +7,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 public enum TicketPriority {
-    LOW("low", "Low"),
-    NORMAL("normal", "Normal"),
-    HIGH("high", "High");
+    LOW("low"),
+    NORMAL("normal"),
+    HIGH("high");
 
     private final String id;
-    private final String displayName;
     private static final CanonicalAliasIndex<TicketPriority> INDEX = CanonicalAliasIndex
         .of("ticket priority", values(), TicketPriority::getId)
         .alias(LOW, "minor")
@@ -23,9 +22,8 @@ public enum TicketPriority {
         .alias(HIGH, "critical")
         .alias(HIGH, "highest");
 
-    TicketPriority(String id, String displayName) {
+    TicketPriority(String id) {
         this.id = id;
-        this.displayName = displayName;
     }
 
     public static TicketPriority resolveOrDefault(@Nullable String priority) {
@@ -52,9 +50,5 @@ public enum TicketPriority {
     @JsonValue
     public String getId() {
         return id;
-    }
-
-    public String getDisplayName() {
-        return displayName;
     }
 }

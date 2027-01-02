@@ -27,10 +27,6 @@ public final class AcceptedAcknowledgements {
         return new AcceptedAcknowledgements(kinds, Map.copyOf(next));
     }
 
-    public Set<AcknowledgementKind> kinds() {
-        return kinds;
-    }
-
     boolean accepts(AcknowledgementInput input) {
         AcknowledgementKind kind = input.kind();
         String subject = input.subject();

@@ -38,9 +38,8 @@ export class MediaProbe {
     this.ffmpeg = ffmpeg;
   }
 
-  async loudness(file: string, range: Interval | null = null): Promise<Loudness> {
-    const window = range === null ? [] : ["-ss", range.start.toFixed(3), "-t", (range.end - range.start).toFixed(3)];
-    const log = await this.ffmpeg.measure([...window, "-i", this.ffmpeg.path(file), "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-"]);
+  async loudness(file: string): Promise<Loudness> {
+    const log = await this.ffmpeg.measure(["-i", this.ffmpeg.path(file), "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-"]);
     return loudnessFromLog(log);
   }
 

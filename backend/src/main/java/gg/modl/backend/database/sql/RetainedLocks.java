@@ -34,8 +34,4 @@ final class RetainedLocks {
     private static void keepReachableUntil(CompletableFuture<Void> period) {
         period.join();
     }
-
-    static synchronized int size() {
-        return RETAINED.size();
-    }
 }

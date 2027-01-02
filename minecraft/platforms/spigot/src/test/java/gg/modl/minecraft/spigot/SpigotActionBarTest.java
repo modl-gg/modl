@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -126,7 +125,7 @@ class SpigotActionBarTest {
     }
 
     private SpigotPlatform platform() {
-        return new SpigotPlatform(plugin, Logger.getLogger(SpigotActionBarTest.class.getName()), new File("build"), "test",
+        return new SpigotPlatform(plugin, Logger.getLogger(SpigotActionBarTest.class.getName()), "test",
                 ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects(), SignCommands.byFrames());
     }
 

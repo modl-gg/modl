@@ -89,7 +89,7 @@ export class Take {
         }),
       );
     });
-    if (this.stage.requireUncut) await requireNothingCut(this.page, `when take ${this.name} starts`);
+    await requireNothingCut(this.page, `when take ${this.name} starts`);
     const pixels = framePixels(this.stage);
     await cdp.send("Page.startScreencast", { format: "jpeg", quality: JPEG_QUALITY, maxWidth: pixels.width, maxHeight: pixels.height, everyNthFrame: 1 });
   }
@@ -98,7 +98,7 @@ export class Take {
     const cdp = this.cdp;
     if (!cdp) throw new Error(`take ${this.name} was never started`);
     const spoken = await this.voice.finish();
-    if (this.stage.requireUncut) await requireNothingCut(this.page, `when take ${this.name} ends`);
+    await requireNothingCut(this.page, `when take ${this.name} ends`);
     const stoppedMs = Date.now();
     this.stopped = true;
     await cdp.send("Page.stopScreencast");

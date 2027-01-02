@@ -90,13 +90,14 @@ class PunishmentDataViewTest {
     }
 
     @Test
-    void toggleOptionAppliesTypedMutationAndExposesPersistenceKey() {
+    void typedMutationIsStoredUnderThePersistenceKeyOfItsToggleOption() {
         Map<String, Object> stored = new HashMap<>();
         PunishmentDataView view = PunishmentDataView.ofMap(stored);
 
-        PunishmentToggleOption.STAT_WIPE.apply(view, true);
+        view.setWipeAfterExpiry(true);
 
         assertTrue(view.wipeAfterExpiry());
+        assertEquals(true, stored.get(PunishmentToggleOption.STAT_WIPE.dataKey()));
         assertEquals(PunishmentData.WIPE_AFTER_EXPIRY, PunishmentToggleOption.STAT_WIPE.dataKey());
         assertEquals(PunishmentToggleOption.ALT_BLOCKING, PunishmentToggleOption.from("alt_blocking"));
         assertNull(PunishmentToggleOption.from("nonsense"));

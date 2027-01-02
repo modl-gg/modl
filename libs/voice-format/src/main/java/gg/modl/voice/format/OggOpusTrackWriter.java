@@ -135,10 +135,6 @@ public final class OggOpusTrackWriter {
             return invalidPackets;
         }
 
-        public long samples() {
-            return samples;
-        }
-
         public long durationMs() {
             return VoiceClipFormat.samplesToMs(samples);
         }

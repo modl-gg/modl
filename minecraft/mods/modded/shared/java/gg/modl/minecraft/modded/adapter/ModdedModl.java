@@ -13,7 +13,6 @@ import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.chat.ChatMessageCache;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
-import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.connection.config.ConnectionConfig;
 import gg.modl.minecraft.core.connection.config.ConnectionConfigException;
 import gg.modl.minecraft.core.login.LoginCheck;
@@ -116,9 +115,8 @@ final class ModdedModl implements ServerEvents {
         CoreConfigBootstrap.updateRuntimeConfigs(start.dataFolder(), start.logger());
         Map<String, Object> configuration = RuntimeConfigSource.readOrEmpty(start.dataFolder()).root();
         ServerFeaturesConfig featuresConfig = loadFeaturesConfig();
-        ModdedPlatform platform = new ModdedPlatform(start.server(), commands, menus, start.logger(), start.dataFolder().toFile(),
-                PluginConfiguration.configuredServerName(start.dataFolder(), start.logger()), start.loader(),
-                ServerPropertiesFile.in(start.serverDirectory()).maxPlayers(), start.forwarding());
+        ModdedPlatform platform = new ModdedPlatform(start.server(), commands, menus, start.logger(),
+                PluginConfiguration.configuredServerName(start.dataFolder(), start.logger()), start.loader(), start.forwarding());
         PluginLoader loader = PluginLoader.create(platform, start.dataFolder(), new ChatMessageCache(), availability,
                 start.driverLibraries(), YamlValues.nestedBool(configuration, "debug", false),
                 YamlValues.nestedBool(configuration, "server.query_mojang", false));

@@ -29,7 +29,6 @@ public final class PunishmentTypesFixture {
     static final int SKIN_RESTRICTED = 35;
     static final int CHAT_MUTE = 36;
     static final int VOICE_MUTE = 37;
-    static final long LENIENT_FIRST = 24L * 3_600_000L;
     static final long SEVERE_FIRST = 7L * 24L * 3_600_000L;
     static final long SINGLE_FIRST = 3L * 24L * 3_600_000L;
     static final long SINGLE_MEDIUM = 14L * 24L * 3_600_000L;

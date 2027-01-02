@@ -96,8 +96,4 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     public void staffTargetChanged(UUID player) {
         evidence.staffTargetChanged(player);
     }
-
-    public VoiceRuntime runtime() {
-        return runtime;
-    }
 }

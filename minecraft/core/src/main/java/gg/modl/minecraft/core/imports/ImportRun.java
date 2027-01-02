@@ -71,10 +71,6 @@ final class ImportRun {
         signal.set();
     }
 
-    String sourceName() {
-        return source.displayName();
-    }
-
     void execute() {
         SourceReader opened = readerFor(previewed.take(source.id()));
         reader.set(opened);

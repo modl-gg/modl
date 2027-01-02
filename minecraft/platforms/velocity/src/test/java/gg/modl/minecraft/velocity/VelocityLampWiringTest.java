@@ -15,7 +15,6 @@ import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.Logger;
 import revxrsal.commands.Lamp;
@@ -23,7 +22,6 @@ import revxrsal.commands.annotation.Command;
 import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 
-import java.io.File;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -49,14 +47,11 @@ class VelocityLampWiringTest {
     private StackTraceElement[] consoleThread = new StackTraceElement[0];
     private final VelocityConsoleInput consoleInput = new VelocityConsoleInput(() -> true, () -> consoleThread, () -> consoleThread);
 
-    @TempDir
-    File dataFolder;
-
     @BeforeEach
     void registerProbeCommandsThroughThePlatform() {
         when(server.getCommandManager()).thenReturn(commandManager);
         when(commandManager.metaBuilder(anyString())).thenReturn(mock(CommandMeta.Builder.class, RETURNS_SELF));
-        VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), dataFolder, "proxy",
+        VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), "proxy",
                 mock(PluginLogger.class), false, consoleInput);
 
         Lamp<VelocityCommandActor> lamp = platform.buildLamp(builder -> {

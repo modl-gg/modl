@@ -76,15 +76,10 @@ export interface MeasuredMix {
   readonly truePeakDbtp: number;
 }
 
-export function medianShortTerm(mix: MeasuredMix, from: number, to: number): number {
-  const values = mix.frames.filter((frame) => frame.time >= from && frame.time <= to && frame.shortTerm > SILENT_LUFS).map((frame) => frame.shortTerm).sort((left, right) => left - right);
-  return values[Math.floor(values.length / 2)] ?? Number.NEGATIVE_INFINITY;
-}
-
-export function judgeMix(mix: MeasuredMix, sections: readonly QaSection[], truePeakCeilingDbtp: number, hopSeconds = SHORT_TERM_SECONDS): MixQa {
+function judgeMix(mix: MeasuredMix, sections: readonly QaSection[], truePeakCeilingDbtp: number): MixQa {
   const { frames: all, seconds, truePeakDbtp: truePeak } = mix;
   const windows: LoudnessWindow[] = [];
-  for (let end = SHORT_TERM_SECONDS; end <= seconds + 0.05; end += hopSeconds) {
+  for (let end = SHORT_TERM_SECONDS; end <= seconds + 0.05; end += SHORT_TERM_SECONDS) {
     const start = end - SHORT_TERM_SECONDS;
     const shortTerm = nearest(all, end)?.shortTerm ?? Number.NEGATIVE_INFINITY;
     const section = sectionOf(sections, start, end);

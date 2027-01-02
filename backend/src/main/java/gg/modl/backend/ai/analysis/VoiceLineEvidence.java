@@ -32,8 +32,4 @@ public record VoiceLineEvidence(
     public boolean uncertain() {
         return trust.lowConfidence();
     }
-
-    public boolean modelTranscript() {
-        return trust.modelTranscriber();
-    }
 }

@@ -13,10 +13,6 @@ final class HeuristicRule {
         this.windowSeconds = windowSeconds;
     }
 
-    Heuristic heuristic() {
-        return heuristic;
-    }
-
     RuleAction action() {
         return action;
     }

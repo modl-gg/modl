@@ -10,7 +10,7 @@ const CHANNELS = 2;
 const LEVELING = { boostDb: 10, cutDb: 8, smoothingSeconds: 1.2, lookaheadSeconds: 1.5, silentLufs: -70 } as const;
 
 export interface BedLevel {
-  readonly lufsAt: (time: number) => number;
+  readonly lufs: number;
   readonly ceilingDb: number;
 }
 
@@ -45,10 +45,10 @@ export class MusicBed {
     this.workDir = workDir;
   }
 
-  async level(music: string, seconds: number, target: BedLevel, name = "bed"): Promise<string> {
-    const trimmed = join(this.workDir, `${name}-trimmed.wav`);
-    const raw = join(this.workDir, `${name}.f32`);
-    const output = join(this.workDir, `${name}.wav`);
+  async level(music: string, seconds: number, target: BedLevel): Promise<string> {
+    const trimmed = join(this.workDir, "bed-trimmed.wav");
+    const raw = join(this.workDir, "bed.f32");
+    const output = join(this.workDir, "bed.wav");
     try {
       await this.ffmpeg.ffmpeg([
         "-stream_loop", "-1", "-i", this.ffmpeg.path(music), "-t", seconds.toFixed(3),
@@ -58,9 +58,9 @@ export class MusicBed {
       const audible = measured.frames.filter((frame) => frame.shortTerm > LEVELING.silentLufs);
       const times = audible.map((frame) => frame.time - LEVELING.lookaheadSeconds);
       const step = audible.length > 1 ? ((audible.at(-1)?.time ?? 0) - (audible[0]?.time ?? 0)) / (audible.length - 1) : 0.1;
-      const baseline = target.lufsAt(seconds / 2) - (await new MediaProbe(this.ffmpeg).loudness(trimmed)).integratedLufs;
+      const baseline = target.lufs - (await new MediaProbe(this.ffmpeg).loudness(trimmed)).integratedLufs;
       const gains = smoothed(
-        audible.map((frame) => baseline + Math.min(LEVELING.boostDb, Math.max(-LEVELING.cutDb, target.lufsAt(frame.time - LEVELING.lookaheadSeconds) - (frame.shortTerm + baseline)))),
+        audible.map((frame) => baseline + Math.min(LEVELING.boostDb, Math.max(-LEVELING.cutDb, target.lufs - (frame.shortTerm + baseline)))),
         Math.max(1, Math.round(LEVELING.smoothingSeconds / step)),
       );
       await this.ffmpeg.ffmpeg(["-i", this.ffmpeg.path(trimmed), "-f", "f32le", "-c:a", "pcm_f32le", this.ffmpeg.path(raw)]);

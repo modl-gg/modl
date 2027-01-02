@@ -34,10 +34,6 @@ final class DecodedColumn {
         return minSection;
     }
 
-    int sectionCount() {
-        return sectionCount;
-    }
-
     void put(DecodedSection section) {
         sections.put(section.getSectionY(), section);
     }

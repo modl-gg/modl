@@ -22,7 +22,7 @@ Open http://localhost:3000. The backend log prints the setup code and the `/setu
 
 `bootRun` runs in `backend/`, and a `.env` there overrides the environment, so remove any `backend/.env`.
 
-Reset with `rm -rf dev/.data`. A `dev/.data` from before the SQL storage, or before uploads had `.meta` files, needs this reset.
+Reset with `rm -rf dev/.data`.
 
 ## Building from source
 

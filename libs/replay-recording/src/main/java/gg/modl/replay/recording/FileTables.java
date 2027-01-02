@@ -66,10 +66,6 @@ final class FileTables {
         return index;
     }
 
-    int stateCount() {
-        return nextState;
-    }
-
     void flush(BoundedReplayWriter writer) throws IOException {
         if (!pendingStrings.isEmpty()) {
             writer.write(ReplayFrame.newBuilder().setStrings(ReplayStringTable.newBuilder().addAllValues(pendingStrings)).build());

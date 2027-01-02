@@ -98,8 +98,6 @@ export type Judgement =
   | { kind: "known-broken"; status: "known-broken"; reason: string | undefined; breakage: KnownBreakage }
   | { kind: "breakage-gone"; status: "failed"; reason: string; breakage: KnownBreakage };
 
-export type JudgedStatus = Judgement["status"];
-
 export type PinnedVersion = (key: PinKey, run?: LineChoice) => string;
 
 function harnessPin(key: PinKey, run?: LineChoice): string {

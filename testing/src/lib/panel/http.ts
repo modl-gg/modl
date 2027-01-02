@@ -102,10 +102,6 @@ export class HttpSession {
     this.sessionKey = null;
   }
 
-  absolute(path: string): string {
-    return this.resolve(path).toString();
-  }
-
   private resolve(path: string): URL {
     return new URL(path, `${this.baseUrl}/`);
   }

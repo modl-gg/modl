@@ -17,10 +17,6 @@ public final class MemoryLeases {
         this.share = share;
     }
 
-    public EvidenceShare share() {
-        return share;
-    }
-
     public void charge(long bytes) {
         share.charge(bytes);
     }

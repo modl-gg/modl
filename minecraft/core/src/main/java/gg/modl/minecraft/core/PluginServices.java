@@ -11,7 +11,6 @@ import gg.modl.minecraft.core.ticket.TicketService;
 import gg.modl.minecraft.core.chat.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentActionMessageService;
-import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.replay.ReplayService;
 import gg.modl.minecraft.core.staff.Staff2faService;
@@ -36,7 +35,6 @@ public final class PluginServices implements StaffAudience {
     private final StaffActionGate staffActionGate;
     private final TargetActions targetActions;
     private final ChatInputManager chatInputManager;
-    private final PunishmentMessageService punishmentMessageService;
     private final PunishmentActionMessageService punishmentActionMessageService;
     private final PunishmentTypeCacheManager punishmentTypeCacheManager;
     private final PanelUrl panelUrl;
@@ -77,10 +75,6 @@ public final class PluginServices implements StaffAudience {
 
     public static ChatInputManager chatInput() {
         return get().chatInputManager;
-    }
-
-    public static PunishmentMessageService punishmentMessages() {
-        return get().punishmentMessageService;
     }
 
     public static PunishmentActionMessageService punishmentActions() {

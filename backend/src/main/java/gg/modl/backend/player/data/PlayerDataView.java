@@ -108,17 +108,9 @@ public final class PlayerDataView {
         return data != null && data.get(PlayerDataKeys.LAST_SKIN_HASH) instanceof String value ? value : null;
     }
 
-    public void setLastSkinHash(String lastSkinHash) {
-        mutable().put(PlayerDataKeys.LAST_SKIN_HASH, lastSkinHash);
-    }
-
     @Nullable
     public Instant firstJoin() {
         return data != null ? StoredInstants.of(data.get(PlayerDataKeys.FIRST_JOIN)) : null;
-    }
-
-    public boolean hasFirstJoin() {
-        return data != null && data.containsKey(PlayerDataKeys.FIRST_JOIN);
     }
 
     public void setFirstJoin(Instant firstJoin) {

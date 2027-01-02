@@ -9,9 +9,6 @@ import java.util.UUID;
 
 @Value
 public class ModerationState {
-    public static final ModerationState EMPTY =
-            new ModerationState(Collections.<UUID, Freeze>emptyMap(), Collections.<UUID, StaffSessionState>emptyMap());
-
     Map<UUID, Freeze> frozen;
     Map<UUID, StaffSessionState> staff;
     boolean vanishedDeathsHidden;

@@ -159,10 +159,6 @@ public class VoiceClipRewriter {
     }
 
     public record Marks(@Nullable Instant minimizedAt, @Nullable String forgottenRequester) {
-        public static Marks none() {
-            return new Marks(null, null);
-        }
-
         public static Marks minimized(Instant at) {
             return new Marks(at, null);
         }

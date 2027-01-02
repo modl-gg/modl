@@ -303,14 +303,6 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
-    public long usedBytes() {
-        return share.usedBytes();
-    }
-
-    public long limitBytes() {
-        return share.limitBytes();
-    }
-
     public boolean ranOutOfRoomSince(long sinceMs) {
         synchronized (admission) {
             return outOfRoomAtMs >= sinceMs;

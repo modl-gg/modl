@@ -45,7 +45,7 @@ interface DeferredUploadProps extends MediaPickerProps {
 
 type MediaUploadProps = ImmediateUploadProps | DeferredUploadProps;
 
-export function MediaUpload({
+function MediaUpload({
   uploadType,
   attachedCount,
   onUploadComplete,

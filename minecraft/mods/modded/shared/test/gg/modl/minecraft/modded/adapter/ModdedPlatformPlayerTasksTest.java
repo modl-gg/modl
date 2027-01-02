@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,7 +36,7 @@ class ModdedPlatformPlayerTasksTest {
     private final MinecraftServer running = mock(MinecraftServer.class);
     private final ModdedServer server = new ModdedServer(LOGGER);
     private final ModdedPlatform platform = new ModdedPlatform(server, mock(ModdedCommands.class), mock(ModdedMenus.class),
-            LOGGER, new File("build"), "test", mock(ModdedLoader.class), 20, ProxyForwarding.NONE);
+            LOGGER, "test", mock(ModdedLoader.class), ProxyForwarding.NONE);
 
     @BeforeAll
     static void bootstrapTheGame() {

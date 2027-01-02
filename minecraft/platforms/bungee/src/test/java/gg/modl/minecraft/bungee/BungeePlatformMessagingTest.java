@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +32,7 @@ class BungeePlatformMessagingTest {
     private final ProxyServer proxy = mock(ProxyServer.class);
     private final ProxiedPlayer player = mock(ProxiedPlayer.class);
     private final UUID playerId = UUID.randomUUID();
-    private final BungeePlatform platform = new BungeePlatform(mock(Plugin.class), LOGGER, new File("build"), "proxy", false,
+    private final BungeePlatform platform = new BungeePlatform(mock(Plugin.class), LOGGER, "proxy", false,
             mock(BungeeSkinResolver.class), BungeeChat.detect(PluginLogger.fromJul(LOGGER)));
 
     BungeePlatformMessagingTest() {

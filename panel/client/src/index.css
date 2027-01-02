@@ -35,7 +35,6 @@
   --ring: 207 90% 37%;
   --radius: 0.75rem;
   --surface-2: 220 6% 95%;
-  --surface-3: 220 6% 91%;
   --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-card-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --shadow-floating: 0 4px 24px rgb(0 0 0 / 0.2), 0 1px 6px rgb(0 0 0 / 0.12);
@@ -47,7 +46,6 @@
   --chart-5: 199 89% 48%;
 
   --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 222.2 84% 4.9%;
   --sidebar-primary: 207 90% 37%;
   --sidebar-primary-foreground: 210 40% 98%;
 }
@@ -63,7 +61,6 @@
   --card-foreground: 0 0% 98%;
   --border: 240 3.7% 18%;
   --surface-2: 240 8% 16%;
-  --surface-3: 240 6% 21%;
 
   --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.25);
   --shadow-card-elevated: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.35);
@@ -87,7 +84,6 @@
   --ring: 207 90% 56%;
 
   --sidebar-background: 240 11% 8%;
-  --sidebar-foreground: 0 0% 98%;
   --sidebar-primary: 207 90% 56%;
   --sidebar-primary-foreground: 222.2 84% 4.9%;
 }
@@ -121,7 +117,6 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-info: hsl(var(--info));
   --color-surface-2: hsl(var(--surface-2));
-  --color-surface-3: hsl(var(--surface-3));
   --color-border: hsl(var(--border));
   --color-field: hsl(var(--field));
   --color-field-hover: hsl(var(--field-hover));
@@ -133,7 +128,6 @@
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
   --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
   --color-sidebar-primary: hsl(var(--sidebar-primary));
   --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
 }

@@ -23,7 +23,6 @@ import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -39,25 +38,20 @@ public final class ModdedPlatform implements Platform {
     private final ModdedCommands commands;
     private final ModdedMenus menus;
     private final PluginLogger logger;
-    private final File dataFolder;
     private final String serverName;
     private final ModdedLoader loader;
-    private final int configuredMaxPlayers;
     private final ProxyForwarding proxyForwarding;
     private volatile @Nullable StaffAudience staffAudience;
 
     public ModdedPlatform(ModdedServer server, ModdedCommands commands, ModdedMenus menus, PluginLogger logger,
-                          File dataFolder, String serverName, ModdedLoader loader, int configuredMaxPlayers,
-                          ProxyForwarding proxyForwarding) {
+                          String serverName, ModdedLoader loader, ProxyForwarding proxyForwarding) {
         this.server = server;
         this.messages = new ModdedPlayerMessages(server);
         this.commands = commands;
         this.menus = menus;
         this.logger = logger;
-        this.dataFolder = dataFolder;
         this.serverName = serverName;
         this.loader = loader;
-        this.configuredMaxPlayers = configuredMaxPlayers;
         this.proxyForwarding = proxyForwarding;
     }
 
@@ -150,12 +144,6 @@ public final class ModdedPlatform implements Platform {
     @Override
     public boolean areMenusAvailable() {
         return menus.available();
-    }
-
-    @Override
-    public int getMaxPlayers() {
-        MinecraftServer running = server.current();
-        return running == null ? configuredMaxPlayers : running.getPlayerList().getMaxPlayers();
     }
 
     @Override
@@ -253,11 +241,6 @@ public final class ModdedPlatform implements Platform {
     @Override
     public String getServerName() {
         return serverName;
-    }
-
-    @Override
-    public File getDataFolder() {
-        return dataFolder;
     }
 
     @Override

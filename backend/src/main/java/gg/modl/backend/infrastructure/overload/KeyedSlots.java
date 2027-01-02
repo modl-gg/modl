@@ -46,10 +46,6 @@ final class KeyedSlots<K> {
         }
     }
 
-    int trackedKeys() {
-        return byKey.size();
-    }
-
     private void leave(K key) {
         byKey.computeIfPresent(key, (ignored, current) -> current.left());
     }

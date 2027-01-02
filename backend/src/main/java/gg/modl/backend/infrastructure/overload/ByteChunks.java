@@ -2,7 +2,6 @@ package gg.modl.backend.infrastructure.overload;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,12 +42,6 @@ final class ByteChunks {
         System.arraycopy(source, offset, last, lastLength, copied);
         filled(copied);
         return copied;
-    }
-
-    void writeTo(OutputStream target) throws IOException {
-        for (int index = 0; index < count(); index++) {
-            target.write(chunk(index), 0, lengthOf(index));
-        }
     }
 
     void clear() {

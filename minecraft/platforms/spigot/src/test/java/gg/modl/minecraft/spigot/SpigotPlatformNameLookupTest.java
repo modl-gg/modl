@@ -10,7 +10,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import java.io.File;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -26,7 +25,7 @@ import static org.mockito.Mockito.when;
 class SpigotPlatformNameLookupTest {
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
-            Logger.getLogger(SpigotPlatformNameLookupTest.class.getName()), new File("build"), "test",
+            Logger.getLogger(SpigotPlatformNameLookupTest.class.getName()), "test",
             ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects(), SignCommands.byFrames());
     private final Player steve = mock(Player.class);
     private final UUID steveId = UUID.randomUUID();

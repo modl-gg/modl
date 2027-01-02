@@ -87,11 +87,6 @@ public final class NetworkSession {
         return principal.credential() != null && principal.credential().source() == MinecraftCredential.Source.INSTANCE_KEY;
     }
 
-    @Nullable
-    public String keyName() {
-        return principal.credential() != null ? principal.credential().keyName() : null;
-    }
-
     public String pluginVersion() {
         return principal.pluginVersion() != null ? principal.pluginVersion() : "";
     }
@@ -144,10 +139,6 @@ public final class NetworkSession {
 
     void reportUpdate(PluginUpdateReport reported) {
         update = reported;
-    }
-
-    public Instant connectedAt() {
-        return connectedAt;
     }
 
     SessionRates rates() {

@@ -45,10 +45,6 @@ public final class CachedSettingsDocument<T> {
         return write(encoded -> documents.updateLatest(type.id(), encoded), change);
     }
 
-    public VersionedSettings<T> updateExpecting(long expectedVersion, UnaryOperator<T> change) {
-        return changeExpecting(expectedVersion, change).after();
-    }
-
     public SettingsWrite<T> changeExpecting(long expectedVersion, UnaryOperator<T> change) {
         return write(encoded -> documents.updateExpecting(type.id(), expectedVersion, encoded), change);
     }

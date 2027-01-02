@@ -7,7 +7,7 @@ import { jsonArray, jsonField, jsonString } from "../../lib/panel/http";
 import { HARNESS_OWNER_PASSWORD } from "../../lib/panel/sign-in";
 import { sleep } from "../../lib/util";
 import { CONTAINER_PORTS } from "../../lib/topology/compose";
-import type { TeaserContext, VideoContext } from "../definition";
+import type { VideoContext } from "../definition";
 import type { ConsolePick } from "../scenes/console";
 import type { FolderEntry } from "../scenes/files";
 import { megabytes } from "../scenes/files";
@@ -28,7 +28,7 @@ async function containerAddress(container: string, network: string): Promise<str
   return address;
 }
 
-type StagedContext = Pick<VideoContext | TeaserContext, "environment" | "studio">;
+type StagedContext = Pick<VideoContext, "environment" | "studio">;
 
 function panelPort(context: StagedContext): { container: string; port: number } {
   const host = context.environment.server(context.environment.state.dataServer);
@@ -74,26 +74,21 @@ export function harnessOwner(environment: Environment): WizardOwner {
 
 const FEATURES_TIMEOUT_MS = 60_000;
 
-async function awaitServerFeature(environment: Environment, server: string, feature: string, ready: (features: unknown) => boolean): Promise<void> {
+async function awaitReplays(environment: Environment, server: string): Promise<void> {
   const deadline = Date.now() + FEATURES_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const result = await environment.instance.apiWithCredentials(Endpoints.connectedServers);
     const entry = jsonArray(result.json, "servers").find((candidate) => jsonString(candidate, "name")?.toLowerCase() === server.toLowerCase());
-    if (ready(jsonField(entry, "features"))) return;
+    if (jsonField(jsonField(entry, "features"), "replaysActive") === true) return;
     await sleep(1000);
   }
-  throw new Error(`${server} did not report ${feature} active within ${String(FEATURES_TIMEOUT_MS / 1000)} s`);
+  throw new Error(`${server} did not report replays active within ${String(FEATURES_TIMEOUT_MS / 1000)} s`);
 }
 
 export async function recordEveryPlayer(environment: Environment, server: string): Promise<void> {
   await environment.instance.ensureOwnerSession();
   await environment.instance.updateReplaySettings(RECORD_EVERY_PLAYER);
-  await awaitServerFeature(environment, server, "replays", (features) => jsonField(features, "replaysActive") === true);
-}
-
-export async function awaitVoiceEvidence(environment: Environment, server: string): Promise<void> {
-  await environment.instance.ensureOwnerSession();
-  await awaitServerFeature(environment, server, "voice evidence", (features) => jsonField(jsonField(features, "voice"), "voiceEvidenceActive") === true);
+  await awaitReplays(environment, server);
 }
 
 export async function claimOffCamera(context: StagedContext, browser: PanelBrowser, origin: string, options: ClaimOptions = {}): Promise<void> {

@@ -31,8 +31,4 @@ public record LiveSegment(
     public long speechMs() {
         return SpeechSpans.totalMs(spans);
     }
-
-    public Instant endedAt() {
-        return startedAt.plusMillis(durationMs);
-    }
 }

@@ -187,66 +187,6 @@
       }
     },
     {
-      "id": "teaser-v3",
-      "title": "modl v3",
-      "wikiPage": null,
-      "modlVersion": "3.0.0-rc.1",
-      "seconds": 60,
-      "bytes": 9205750,
-      "sha256": "c35e2b475fc94d62dc603fb2c991af23fb6d12785aaf86e4de11b29dc0057737",
-      "audio": {
-        "narration": null,
-        "music": [
-          {
-            "title": "Sweden",
-            "author": "C418",
-            "licence": "Minecraft soundtrack (Mojang), used with the acceptance of the modl owner",
-            "source": "https://piston-meta.mojang.com/v1/packages/afea8bb2aeb664d53f219ae248248a264afa27c8/34.json (Minecraft 26.3 asset index 34, minecraft/sounds/music/game/sweden.ogg)",
-            "file": "https://resources.download.minecraft.net/be/be9b14926936c4509f7fe5002cdfbba3b2752d82",
-            "sha256": "f5169a831c71ecf5079cc74ba0283b95c068c3324b976e39037faecc7f51cb04"
-          },
-          {
-            "title": "Pigstep",
-            "author": "Lena Raine",
-            "licence": "Minecraft soundtrack (Mojang), used with the acceptance of the modl owner",
-            "source": "https://piston-meta.mojang.com/v1/packages/afea8bb2aeb664d53f219ae248248a264afa27c8/34.json (Minecraft 26.3 asset index 34, minecraft/sounds/records/pigstep.ogg)",
-            "file": "https://resources.download.minecraft.net/12/12174a8a8332a4156d57d57f370932ad28789df0",
-            "sha256": "dcb9467b78c3d635f849306e2068ae7d1b3e22c057baa683b86373da3ffc56a3"
-          }
-        ]
-      }
-    },
-    {
-      "id": "teaser-v3-vertical",
-      "title": "modl v3 (vertical)",
-      "wikiPage": null,
-      "modlVersion": "3.0.0-rc.1",
-      "seconds": 60,
-      "bytes": 8762974,
-      "sha256": "44f858f348583dff60d2a4c698aac2492c8cd34623ac64d380a493e2a5f3ee77",
-      "audio": {
-        "narration": null,
-        "music": [
-          {
-            "title": "Sweden",
-            "author": "C418",
-            "licence": "Minecraft soundtrack (Mojang), used with the acceptance of the modl owner",
-            "source": "https://piston-meta.mojang.com/v1/packages/afea8bb2aeb664d53f219ae248248a264afa27c8/34.json (Minecraft 26.3 asset index 34, minecraft/sounds/music/game/sweden.ogg)",
-            "file": "https://resources.download.minecraft.net/be/be9b14926936c4509f7fe5002cdfbba3b2752d82",
-            "sha256": "f5169a831c71ecf5079cc74ba0283b95c068c3324b976e39037faecc7f51cb04"
-          },
-          {
-            "title": "Pigstep",
-            "author": "Lena Raine",
-            "licence": "Minecraft soundtrack (Mojang), used with the acceptance of the modl owner",
-            "source": "https://piston-meta.mojang.com/v1/packages/afea8bb2aeb664d53f219ae248248a264afa27c8/34.json (Minecraft 26.3 asset index 34, minecraft/sounds/records/pigstep.ogg)",
-            "file": "https://resources.download.minecraft.net/12/12174a8a8332a4156d57d57f370932ad28789df0",
-            "sha256": "dcb9467b78c3d635f849306e2068ae7d1b3e22c057baa683b86373da3ffc56a3"
-          }
-        ]
-      }
-    },
-    {
       "id": "velocity-network",
       "title": "Connect a Velocity network",
       "wikiPage": "Proxy-Network",

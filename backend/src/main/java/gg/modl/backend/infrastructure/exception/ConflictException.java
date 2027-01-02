@@ -10,8 +10,4 @@ public class ConflictException extends BaseApplicationException {
     public ConflictException(String message, String machineCode) {
         super(message, HttpStatus.CONFLICT, machineCode);
     }
-
-    public ConflictException(String message, Throwable cause) {
-        super(message, HttpStatus.CONFLICT, cause);
-    }
 }

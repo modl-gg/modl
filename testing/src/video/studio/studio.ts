@@ -6,7 +6,7 @@ import { OVERLAY_SCRIPT } from "./overlay";
 import { captionScene } from "../scenes/caption";
 import { launchChromium } from "./chromium";
 import type { StillSegment } from "./segment";
-import type { StageLayout, Viewport } from "./stage";
+import type { StageLayout } from "./stage";
 import { Take } from "./take";
 import { CSS_VIEWPORT, DEVICE_SCALE } from "./theme";
 
@@ -57,7 +57,6 @@ export class Studio {
   private sceneContext: BrowserContext | null = null;
   private stillContext: BrowserContext | null = null;
   private panelBrowserInstance: Browser | null = null;
-  private canvasBrowser: Browser | null = null;
   private captionCount = 0;
 
   private constructor(browser: Browser, workDir: string, stage: StageLayout) {
@@ -130,14 +129,7 @@ export class Studio {
     return files;
   }
 
-  async canvas(viewport: Viewport): Promise<Page> {
-    this.canvasBrowser ??= await launchChromium({ args: ["--hide-scrollbars"] });
-    const context = await this.canvasBrowser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: "dark" });
-    return context.newPage();
-  }
-
   async close(): Promise<void> {
-    await this.canvasBrowser?.close();
     await this.panelBrowserInstance?.close();
     await this.browser.close();
     await this.proxy.close();

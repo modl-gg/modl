@@ -6,19 +6,13 @@ public final class EvidenceShare {
     private static final long LOW_WATER_PERCENT = 90;
 
     private final EvidenceMemoryBudget budget;
-    private final EvidenceKind kind;
     private final AtomicLong liveBytes = new AtomicLong();
     private final AtomicLong reservedBytes = new AtomicLong();
     private volatile long requestedBytes;
     private volatile long limitBytes;
 
-    EvidenceShare(EvidenceMemoryBudget budget, EvidenceKind kind) {
+    EvidenceShare(EvidenceMemoryBudget budget) {
         this.budget = budget;
-        this.kind = kind;
-    }
-
-    public EvidenceKind kind() {
-        return kind;
     }
 
     public void request(long bytes) {

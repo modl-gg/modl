@@ -28,16 +28,16 @@ const MUSIC = z.strictObject({
 const MANIFEST_ENTRY = z.strictObject({
   id: z.string(),
   title: z.string(),
-  wikiPage: z.string().nullable(),
+  wikiPage: z.string(),
   modlVersion: z.string(),
   seconds: z.number(),
   bytes: z.number(),
   sha256: z.string(),
-  audio: z.strictObject({ narration: NARRATION.nullable(), music: z.array(MUSIC) }).optional(),
+  audio: z.strictObject({ narration: NARRATION, music: z.array(MUSIC) }).optional(),
 });
 const MANIFEST = z.strictObject({ videos: z.array(MANIFEST_ENTRY) });
 
-export type ManifestEntry = z.infer<typeof MANIFEST_ENTRY>;
+type ManifestEntry = z.infer<typeof MANIFEST_ENTRY>;
 export type AudioCredits = NonNullable<ManifestEntry["audio"]>;
 
 export function recordInManifest(entry: ManifestEntry): void {

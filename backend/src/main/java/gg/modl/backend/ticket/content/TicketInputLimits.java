@@ -14,7 +14,6 @@ import java.util.Collection;
 import java.util.Map;
 
 public final class TicketInputLimits {
-    public static final int MAX_TEXT_BYTES = 256 * 1024;
     public static final int MAX_LINE_BYTES = 4 * 1024;
     public static final int MAX_FORM_BYTES = 512 * 1024;
     public static final int MAX_FORM_ENTRIES = 120;
@@ -34,10 +33,6 @@ public final class TicketInputLimits {
     private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
 
     private TicketInputLimits() {
-    }
-
-    public static void requireText(String field, @Nullable String value) {
-        requireBytes(field, value, MAX_TEXT_BYTES);
     }
 
     public static void requireLine(String field, @Nullable String value) {

@@ -4,7 +4,6 @@ import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
-import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.potion.PotionType;
 import lombok.Getter;
 
@@ -16,7 +15,6 @@ import java.util.TreeMap;
 @Getter
 final class TranslationContext {
     private final ServerVersion serverVersion;
-    private final ClientVersion version;
     private final NameTable names;
     private final ItemConverter items;
     private final MetadataTranslator metadata;
@@ -24,7 +22,6 @@ final class TranslationContext {
 
     TranslationContext(ServerVersion serverVersion, NameTable names) {
         this.serverVersion = serverVersion;
-        this.version = serverVersion.toClientVersion();
         this.names = names;
         this.items = new ItemConverter(names, serverVersion);
         this.metadata = new MetadataTranslator(items, serverVersion);

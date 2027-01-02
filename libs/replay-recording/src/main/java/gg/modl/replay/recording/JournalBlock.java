@@ -3,17 +3,15 @@ package gg.modl.replay.recording;
 final class JournalBlock {
     private final byte[] data;
     private int length;
-    private long firstTime = Long.MAX_VALUE;
     private long lastTime = Long.MIN_VALUE;
 
     JournalBlock(int capacity) {
         this.data = new byte[capacity];
     }
 
-    private JournalBlock(byte[] data, int length, long firstTime, long lastTime) {
+    private JournalBlock(byte[] data, int length, long lastTime) {
         this.data = data;
         this.length = length;
-        this.firstTime = firstTime;
         this.lastTime = lastTime;
     }
 
@@ -24,7 +22,6 @@ final class JournalBlock {
     void append(byte[] source, int size, long time) {
         System.arraycopy(source, 0, data, length, size);
         length += size;
-        if (time < firstTime) firstTime = time;
         if (time > lastTime) lastTime = time;
     }
 
@@ -36,10 +33,6 @@ final class JournalBlock {
         return lastTime;
     }
 
-    long firstTime() {
-        return firstTime;
-    }
-
     boolean isEmpty() {
         return length == 0;
     }
@@ -47,7 +40,7 @@ final class JournalBlock {
     JournalBlock frozenCopy() {
         byte[] copy = new byte[length];
         System.arraycopy(data, 0, copy, 0, length);
-        return new JournalBlock(copy, length, firstTime, lastTime);
+        return new JournalBlock(copy, length, lastTime);
     }
 
     void replay(RecordVisitor visitor) {

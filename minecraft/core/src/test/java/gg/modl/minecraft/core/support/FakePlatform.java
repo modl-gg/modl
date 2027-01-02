@@ -13,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -48,7 +47,6 @@ public class FakePlatform implements Platform {
     private final List<String> staffBroadcasts = new CopyOnWriteArrayList<>();
     private final List<ChatText> staffTextBroadcasts = new CopyOnWriteArrayList<>();
     private final List<TextMessage> sentTexts = new CopyOnWriteArrayList<>();
-    private final List<TextMessage> sentActionBars = new CopyOnWriteArrayList<>();
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
     private final FakeNetworkConsole console = new FakeNetworkConsole();
@@ -56,7 +54,6 @@ public class FakePlatform implements Platform {
     private final Set<String> backends = new HashSet<>();
     private final List<String> connections = new CopyOnWriteArrayList<>();
     private String serverName = "test-server";
-    private boolean onlineModeAuthenticated = true;
     private Lamp<CommandActor> lamp;
     private @Nullable String commandBlockLimitation;
 
@@ -188,11 +185,6 @@ public class FakePlatform implements Platform {
 
     @Override
     public void sendActionBar(UUID uuid, ChatText message) {
-        sentActionBars.add(new TextMessage(uuid, message));
-    }
-
-    public List<TextMessage> getSentActionBars() {
-        return sentActionBars;
     }
 
     @Override
@@ -202,11 +194,6 @@ public class FakePlatform implements Platform {
     @Override
     public CirrusPlayerWrapper getPlayerWrapper(UUID uuid) {
         return wrappersByUuid.get(uuid);
-    }
-
-    @Override
-    public int getMaxPlayers() {
-        return 0;
     }
 
     @Override
@@ -354,11 +341,6 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public File getDataFolder() {
-        return null;
-    }
-
-    @Override
     public boolean isPluginEnabled(String name) {
         return false;
     }
@@ -370,11 +352,7 @@ public class FakePlatform implements Platform {
 
     @Override
     public boolean isOnlineModeAuthenticated(UUID player) {
-        return onlineModeAuthenticated;
-    }
-
-    public void setOnlineModeAuthenticated(boolean onlineModeAuthenticated) {
-        this.onlineModeAuthenticated = onlineModeAuthenticated;
+        return true;
     }
 
     public static final class TextMessage {

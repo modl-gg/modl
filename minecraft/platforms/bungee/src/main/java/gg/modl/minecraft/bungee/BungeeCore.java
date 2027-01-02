@@ -50,7 +50,7 @@ final class BungeeCore implements CoreBootstrap {
         boolean packetInterception = decidePacketInterception(configuration);
         if (packetInterception) menus = new CirrusBungee(plugin).init();
 
-        BungeePlatform platform = new BungeePlatform(plugin, plugin.getLogger(), plugin.getDataFolder(),
+        BungeePlatform platform = new BungeePlatform(plugin, plugin.getLogger(),
                 PluginConfiguration.configuredServerName(plugin.getDataFolder().toPath(), pluginLogger),
                 packetInterception, skins, chat);
         PluginLoader loader = PluginLoader.create(platform, plugin.getDataFolder().toPath(), new ChatMessageCache(),

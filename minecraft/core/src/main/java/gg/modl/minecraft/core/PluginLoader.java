@@ -321,7 +321,7 @@ public class PluginLoader {
         this.punishmentTypeCacheManager = new PunishmentTypeCacheManager();
         this.pluginServices = new PluginServices(cache, this.localeManager, this.staff2faService,
                 staffActionGate, targetActions, chatInputManager,
-                this.punishmentMessageService, punishmentActionMessageService, punishmentTypeCacheManager, panelUrl,
+                punishmentActionMessageService, punishmentTypeCacheManager, panelUrl,
                 configManager, configurationReload, evidenceCaptures, new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(pluginServices);
         teardown.pushFinal("uninstall the plugin services", () -> PluginServices.uninstall(pluginServices));

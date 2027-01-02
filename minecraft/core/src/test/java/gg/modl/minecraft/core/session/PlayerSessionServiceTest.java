@@ -548,7 +548,7 @@ class PlayerSessionServiceTest {
         cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", null, new ArrayList<>());
         Staff2faService staff2fa = new Staff2faService(registry, new Staff2faConfig(twoFactor));
         services = new PluginServices(cache, locale, staff2fa, TestPluginServices.runningGate(cache, locale), null,
-                chatInput, null, null, new PunishmentTypeCacheManager(), PanelUrl.of("https://panel.example.com"), null,
+                chatInput, null, new PunishmentTypeCacheManager(), PanelUrl.of("https://panel.example.com"), null,
                 new ConfigurationReload(Runnable::run, locale, () -> { }, () -> { }), TestPluginServices.EVIDENCE,
                 new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(services);

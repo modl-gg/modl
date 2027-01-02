@@ -31,10 +31,6 @@ public final class AgeHistogram {
         return Math.max(0, oldestDays);
     }
 
-    public boolean isEmpty() {
-        return total == 0;
-    }
-
     public long olderThan(int keptDays) {
         long older = 0;
         for (int days = Math.max(0, keptDays); days <= MAX_DAYS; days++) {

@@ -19,7 +19,4 @@ public record LiveNetworkSession(
     @Nullable FeatureStatus features,
     @Nullable PluginUpdateReport update
 ) {
-    public @Nullable String keyName() {
-        return credential.keyName();
-    }
 }

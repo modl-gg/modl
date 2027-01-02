@@ -42,16 +42,6 @@ public class IPEntry {
     @Builder.Default
     private long loginCount = 1;
 
-    public void recordLogin(Instant login) {
-        if (lastLogin == null || login.isAfter(lastLogin)) {
-            lastLogin = login;
-        }
-        if (firstLogin == null || login.isBefore(firstLogin)) {
-            firstLogin = login;
-        }
-        loginCount = Math.max(loginCount, 0) + 1;
-    }
-
     public Instant lastSeen() {
         return lastLogin != null ? lastLogin : firstLogin;
     }

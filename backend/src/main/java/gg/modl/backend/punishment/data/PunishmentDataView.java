@@ -108,10 +108,6 @@ public final class PunishmentDataView {
         return data != null && data.get(PunishmentData.OFFENSE_LEVEL) instanceof String value ? value : null;
     }
 
-    public boolean hasOffenseLevel() {
-        return data != null && data.containsKey(PunishmentData.OFFENSE_LEVEL);
-    }
-
     public void setOffenseLevel(String offenseLevel) {
         mutable().put(PunishmentData.OFFENSE_LEVEL, offenseLevel);
     }

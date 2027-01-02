@@ -28,7 +28,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.function.Consumer;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -46,7 +45,6 @@ public class VelocityPlatform implements Platform {
     private final ProxyServer server;
     private final Object plugin;
     private final Logger logger;
-    private final File dataFolder;
     private final String configServerName;
     private final boolean menusAvailable;
     private final VelocityActors actors;
@@ -56,13 +54,12 @@ public class VelocityPlatform implements Platform {
     private final List<CommandMeta> registeredCommands = new CopyOnWriteArrayList<>();
     private volatile @Nullable VelocityLampConfig<VelocityCommandActor> lampConfig;
 
-    VelocityPlatform(Object plugin, ProxyServer server, Logger logger, File dataFolder,
+    VelocityPlatform(Object plugin, ProxyServer server, Logger logger,
                      String configServerName, PluginLogger pluginLogger, boolean menusAvailable, VelocityConsoleInput consoleInput) {
         this.server = server;
         this.actors = new VelocityActors(consoleInput, id -> server.getPlayer(id).orElse(null));
         this.plugin = plugin;
         this.logger = logger;
-        this.dataFolder = dataFolder;
         this.configServerName = configServerName;
         this.pluginLogger = pluginLogger;
         this.menusAvailable = menusAvailable;
@@ -240,11 +237,6 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public int getMaxPlayers() {
-        return server.getConfiguration().getShowMaxPlayers();
-    }
-
-    @Override
     public String getServerVersion() {
         return server.getVersion().getVersion();
     }
@@ -287,11 +279,6 @@ public class VelocityPlatform implements Platform {
             .flatMap(Player::getCurrentServer)
             .map(conn -> conn.getServerInfo().getName())
             .orElse(getServerName());
-    }
-
-    @Override
-    public File getDataFolder() {
-        return dataFolder;
     }
 
     @Override

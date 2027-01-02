@@ -272,10 +272,6 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         statusChanged.run();
     }
 
-    protected final FeatureSettings settings() {
-        return settings;
-    }
-
     private void applyOnMainThread(FeatureSettings next) {
         FeatureSettings previous = settings;
         settings = next;

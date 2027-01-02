@@ -69,10 +69,6 @@ final class Speaker {
         departedAtMs = NOT_DEPARTED;
     }
 
-    long lastPacketMs() {
-        return lastPacketMs;
-    }
-
     void spoke(long nowMs) {
         lastPacketMs = nowMs;
     }

@@ -30,7 +30,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.function.Consumer;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -43,7 +42,6 @@ import gg.modl.minecraft.core.util.PluginLogger;
 public class SpigotPlatform implements Platform {
     private static final int NAME_DERIVED_UUID_VERSION = 3;
     private final Logger logger;
-    private final File dataFolder;
     private final String configServerName;
     private final JavaPlugin plugin;
     private final ProxyForwarding proxyForwarding;
@@ -60,7 +58,7 @@ public class SpigotPlatform implements Platform {
     private final SignCommands signCommands;
     private @Nullable CommandBlockExecutors commandBlockExecutors;
 
-    public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
+    public SpigotPlatform(JavaPlugin plugin, Logger logger, String configServerName,
                           ProxyForwarding proxyForwarding, SpigotChat chat, SpigotDisconnects disconnects,
                           SignCommands signCommands) {
         this.plugin = plugin;
@@ -68,7 +66,6 @@ public class SpigotPlatform implements Platform {
         this.disconnects = disconnects;
         this.signCommands = signCommands;
         this.logger = logger;
-        this.dataFolder = dataFolder;
         this.configServerName = configServerName;
         this.proxyForwarding = proxyForwarding;
         this.pluginLogger = PluginLogger.fromJul(logger);
@@ -199,11 +196,6 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public int getMaxPlayers() {
-        return Bukkit.getMaxPlayers();
-    }
-
-    @Override
     public String getServerVersion() {
         return Bukkit.getVersion();
     }
@@ -265,11 +257,6 @@ public class SpigotPlatform implements Platform {
     @Override
     public String getServerName() {
         return configServerName;
-    }
-
-    @Override
-    public File getDataFolder() {
-        return dataFolder;
     }
 
     @Override

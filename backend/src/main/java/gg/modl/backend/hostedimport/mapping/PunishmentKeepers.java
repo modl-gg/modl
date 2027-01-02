@@ -30,10 +30,6 @@ public final class PunishmentKeepers {
         return keys[slot] == EMPTY || owners[slot] == ImportedIds.hash64(playerUuid);
     }
 
-    public int size() {
-        return size;
-    }
-
     private static int slotOf(long key, long[] table) {
         int mask = table.length - 1;
         int slot = (int) (key ^ (key >>> 32)) & mask;

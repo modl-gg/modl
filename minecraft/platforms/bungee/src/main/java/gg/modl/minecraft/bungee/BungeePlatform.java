@@ -23,7 +23,6 @@ import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import java.util.function.Consumer;
-import java.io.File;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -44,7 +43,6 @@ import org.jspecify.annotations.Nullable;
 public class BungeePlatform implements Platform {
     private final Plugin plugin;
     private final Logger logger;
-    private final File dataFolder;
     private final String configServerName;
     private final boolean menusAvailable;
     private final PluginLogger pluginLogger;
@@ -52,11 +50,10 @@ public class BungeePlatform implements Platform {
     private final BungeeChat chat;
     private @Setter @Nullable StaffAudience staffAudience;
 
-    public BungeePlatform(Plugin plugin, Logger logger, File dataFolder, String configServerName,
+    public BungeePlatform(Plugin plugin, Logger logger, String configServerName,
                           boolean menusAvailable, BungeeSkinResolver skinResolver, BungeeChat chat) {
         this.plugin = plugin;
         this.logger = logger;
-        this.dataFolder = dataFolder;
         this.configServerName = configServerName;
         this.menusAvailable = menusAvailable;
         this.pluginLogger = PluginLogger.fromJul(logger);
@@ -187,11 +184,6 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public int getMaxPlayers() {
-        return ProxyServer.getInstance().getConfig().getPlayerLimit();
-    }
-
-    @Override
     public String getServerVersion() {
         return ProxyServer.getInstance().getVersion();
     }
@@ -234,11 +226,6 @@ public class BungeePlatform implements Platform {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
         if (player != null && player.getServer() != null) return player.getServer().getInfo().getName();
         return getServerName();
-    }
-
-    @Override
-    public File getDataFolder() {
-        return dataFolder;
     }
 
     @Override

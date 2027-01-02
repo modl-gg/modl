@@ -53,10 +53,6 @@ final class AudienceSample {
         return groupHash;
     }
 
-    boolean grouped() {
-        return groupHash != VoiceRecorder.NO_GROUP;
-    }
-
     private int storedListeners() {
         return listeners.length / 2;
     }

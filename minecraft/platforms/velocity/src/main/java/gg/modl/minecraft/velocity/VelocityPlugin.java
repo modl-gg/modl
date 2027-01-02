@@ -101,7 +101,7 @@ public final class VelocityPlugin {
         initSignedVelocity(packetInterception);
         if (packetInterception) menus = new CirrusVelocity(this, server).init();
 
-        VelocityPlatform platform = new VelocityPlatform(this, this.server, logger, folder.toFile(),
+        VelocityPlatform platform = new VelocityPlatform(this, this.server, logger,
                 PluginConfiguration.configuredServerName(folder, pluginLogger),
                 pluginLogger, packetInterception, consoleInput);
         PluginLoader pluginLoader = PluginLoader.create(platform, folder, new ChatMessageCache(), availability,

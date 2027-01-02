@@ -16,10 +16,6 @@ public final class VoiceProcessingNotice implements VoiceSessions {
         return notice.noticed(player);
     }
 
-    public boolean active() {
-        return notice.active();
-    }
-
     public void setActive(boolean processing) {
         notice.setActive(processing);
     }

@@ -125,7 +125,7 @@ public class SpigotPlugin extends JavaPlugin {
 
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
-        SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
+        SpigotPlatform platform = new SpigotPlatform(this, getLogger(),
                 PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding,
                 chat, disconnects, signCommands());
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),

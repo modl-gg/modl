@@ -69,10 +69,6 @@ public final class ModdedStart {
         return logger;
     }
 
-    Path serverDirectory() {
-        return serverDirectory;
-    }
-
     Path dataFolder() {
         return dataFolder;
     }

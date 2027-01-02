@@ -11,7 +11,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -32,7 +31,7 @@ class SpigotPlatformBroadcastTest {
     private static final String TRANSLATED = "\u00a7c[Admin: slowed chat to 5s]";
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
-            Logger.getLogger(SpigotPlatformBroadcastTest.class.getName()), new File("build"), "test",
+            Logger.getLogger(SpigotPlatformBroadcastTest.class.getName()), "test",
             ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects(), SignCommands.byFrames());
     private final Player owner = mock(Player.class);
     private final Player bystander = mock(Player.class);
