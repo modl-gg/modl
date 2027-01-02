@@ -21,6 +21,7 @@ dependencies {
             attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, grimApiJavaVersion)
         }
     }
+    compileOnly(libs.intave.api)
     compileOnly(libs.polar.api)
     compileOnly(project(":minecraft:stubs:vulcan-api"))
     compileOnly(project(":minecraft:stubs:intave-api"))

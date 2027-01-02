@@ -1,13 +1,13 @@
 package gg.modl.minecraft.spigot.features;
 
+import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
-import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.link.CoreLink;
@@ -20,7 +20,7 @@ import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
 import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.features.voice.VoicePlatform;
-import gg.modl.minecraft.spigot.voice.SpigotVoice;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
@@ -31,11 +31,8 @@ import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
 import gg.modl.minecraft.spigot.features.handler.FreezeHandler;
 import gg.modl.minecraft.spigot.features.handler.MemberChatGuard;
 import gg.modl.minecraft.spigot.features.handler.StaffModeHandler;
-import gg.modl.minecraft.spigot.features.reporter.hook.GrimHook;
-import gg.modl.minecraft.spigot.features.reporter.hook.IntaveHook;
-import gg.modl.minecraft.spigot.features.reporter.hook.PluginAnticheat;
-import gg.modl.minecraft.spigot.features.reporter.hook.PolarHook;
-import gg.modl.minecraft.spigot.features.reporter.hook.VulcanHook;
+import gg.modl.minecraft.spigot.features.reporter.hook.*;
+import gg.modl.minecraft.spigot.voice.SpigotVoice;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -128,8 +125,10 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         return Arrays.asList(
                 PluginAnticheat.enabledPlugin(GrimHook.NAME, sink -> GrimHook.attach(plugin, sink)),
                 PluginAnticheat.enabledPlugin(VulcanHook.NAME, sink -> VulcanHook.attach(plugin, sink)),
-                PluginAnticheat.enabledPlugin(IntaveHook.NAME, sink -> IntaveHook.attach(plugin, sink)),
-                PluginAnticheat.when(PolarHook.NAME, () -> polarLoaderAvailable || PolarHook.apiPresent(), PolarHook::attach));
+                PluginAnticheat.when(LegacyIntaveHook.NAME, () -> !IntaveHook.shouldUseModernIntave(), sink -> LegacyIntaveHook.attach(plugin, sink)),
+                PluginAnticheat.when(PolarHook.NAME, () -> polarLoaderAvailable || PolarHook.apiPresent(), PolarHook::attach),
+                PluginAnticheat.when(ModernIntaveHook.NAME, IntaveHook::shouldUseModernIntave, ModernIntaveHook::attach)
+        );
     }
 
     public void anticheatLoaded() {
@@ -150,7 +149,8 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     public void pluginDisabled(PluginDisableEvent event) {
         if (event.getPlugin() == plugin) return;
         context.getScheduler().runLater(this::refreshAnticheats, 1L);
-        if (SpigotVoice.isVoicePlugin(event.getPlugin())) context.getScheduler().runLater(this::refreshVoiceIntegrations, 1L);
+        if (SpigotVoice.isVoicePlugin(event.getPlugin()))
+            context.getScheduler().runLater(this::refreshVoiceIntegrations, 1L);
     }
 
     @Override

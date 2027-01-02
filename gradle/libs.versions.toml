@@ -39,6 +39,7 @@ errorprone = "2.52.0"
 nullaway = "0.14.3"
 errorprone-gradle = "5.2.0"
 grim-api = "1.2.4.0"
+intave-api = "15.2.0"
 polar-api = "2.4.4"
 svc-api = "2.6.27"
 plasmo-voice = "2.1.17"
@@ -160,6 +161,7 @@ bungeecord-chat-legacy = { module = "net.md-5:bungeecord-chat", version.ref = "l
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 grim-api = { module = "ac.grim.grimac:GrimAPI", version.ref = "grim-api" }
+intave-api = { module = "ac.intave:access", version.ref = "intave-api" }
 polar-api = { module = "top.polar:api", version.ref = "polar-api" }
 svc-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "svc-api" }
 plasmo-voice-server = { module = "su.plo.voice.api:server", version.ref = "plasmo-voice" }

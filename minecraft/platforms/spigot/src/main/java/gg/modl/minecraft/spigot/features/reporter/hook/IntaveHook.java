@@ -1,37 +1,21 @@
 package gg.modl.minecraft.spigot.features.reporter.hook;
 
-import de.jpx3.intave.access.check.event.IntaveViolationEvent;
-import gg.modl.minecraft.features.reporter.detection.DetectionSource;
-import gg.modl.minecraft.features.reporter.hook.AnticheatAttachment;
-import gg.modl.minecraft.features.reporter.hook.AnticheatFlagSink;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 
-public final class IntaveHook implements Listener {
-    public static final String NAME = "Intave";
-    private static final DetectionSource SOURCE = DetectionSource.named(NAME);
+public class IntaveHook {
+    private static @Nullable Boolean shouldUse = null;
 
-    private final AnticheatFlagSink sink;
+    public static boolean shouldUseModernIntave() {
+        if (shouldUse != null)
+            return shouldUse;
 
-    private IntaveHook(AnticheatFlagSink sink) {
-        this.sink = sink;
-    }
-
-    public static AnticheatAttachment attach(JavaPlugin plugin, AnticheatFlagSink sink) {
-        return ListenerAttachment.register(plugin, new IntaveHook(sink));
-    }
-
-    @EventHandler
-    public void onFlag(IntaveViolationEvent event) {
-        Player player = event.player();
-        String check = event.checkName();
-        IntaveViolationEvent.Reaction reaction = event.reaction();
-        if (reaction == IntaveViolationEvent.Reaction.IGNORE || reaction == IntaveViolationEvent.Reaction.INTERRUPT) {
-            sink.skipped(SOURCE, check, player.getName());
-            return;
+        try {
+            Class.forName("ac.intave.access.IntaveAccessor");
+            shouldUse = true;
+            return true;
+        } catch (ClassNotFoundException e) {
+            shouldUse = false;
+            return false;
         }
-        sink.flag(SOURCE, player.getUniqueId(), player.getName(), check, event.message());
     }
 }
