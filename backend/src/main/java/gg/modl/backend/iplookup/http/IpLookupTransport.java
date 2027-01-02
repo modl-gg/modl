@@ -25,7 +25,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class IpLookupTransport implements DisposableBean {
-    static final Set<String> ALLOWED_HOSTS = Set.of("proxycheck.io", "vpnapi.io", "v2.api.iphub.info", "api.ipapi.is");
+    static final Set<String> ALLOWED_HOSTS = Set.of("proxycheck.io", "vpnapi.io", "v2.api.iphub.info", "api.ipapi.is",
+        "api.vpndetection.io");
     private static final int RESPONSE_LIMIT = 32 * 1024;
     private static final String HTTPS = "https";
     private static final Duration TOTAL_TIMEOUT = Duration.ofSeconds(10);

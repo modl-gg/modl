@@ -1,0 +1,83 @@
+{
+  "provider": "vpndetection",
+  "source": "https://docs.vpndetection.io/api/lookup/lookupIp?utm_source=github&utm_medium=referral&utm_campaign=integration-modl",
+  "cases": [
+    {
+      "name": "a VPN address on a free key",
+      "status": 200,
+      "body": {
+        "ip": "203.0.113.7",
+        "is_bogon": false, "is_vpn": true, "is_relay": false, "is_tor": false, "is_anycast": false,
+        "relay": {}, "tor": {},
+        "location": { "continent": "EU", "country": "SE", "country_name": "Sweden", "timezone": "Europe/Stockholm" },
+        "asn": { "asn": 64500, "name": "Example Hosting", "domain": "example.com", "prefix": "203.0.113.0/24", "country": "RO" },
+        "hostname": "vpn.example.com"
+      },
+      "outcome": "FOUND",
+      "expected": { "country": "SE", "region": null, "asn": "AS64500 Example Hosting", "vpn": "YES", "hosting": false }
+    },
+    {
+      "name": "a home address",
+      "status": 200,
+      "body": {
+        "ip": "203.0.113.8",
+        "is_bogon": false, "is_vpn": false, "is_relay": false, "is_tor": false, "is_anycast": false,
+        "location": { "country": "NL" },
+        "asn": { "asn": 64501, "name": "Example Broadband" }
+      },
+      "outcome": "FOUND",
+      "expected": { "country": "NL", "region": null, "asn": "AS64501 Example Broadband", "vpn": "NO", "hosting": false }
+    },
+    {
+      "name": "a Tor node counts as a VPN",
+      "status": 200,
+      "body": { "ip": "203.0.113.9", "is_vpn": false, "is_relay": false, "is_tor": true, "location": {}, "asn": {} },
+      "outcome": "FOUND",
+      "expected": { "country": null, "region": null, "asn": null, "vpn": "YES", "hosting": false }
+    },
+    {
+      "name": "a relay counts as a VPN",
+      "status": 200,
+      "body": { "ip": "203.0.113.9", "is_vpn": false, "is_relay": true, "is_tor": false, "location": {}, "asn": {} },
+      "outcome": "FOUND",
+      "expected": { "country": null, "region": null, "asn": null, "vpn": "YES", "hosting": false }
+    },
+    {
+      "name": "a paid plan adds the region and hosting",
+      "status": 200,
+      "body": {
+        "ip": "203.0.113.10",
+        "is_vpn": false, "is_relay": false, "is_tor": false, "is_hosting": true,
+        "location": { "country": "DE", "region": "Hesse" },
+        "asn": { "asn": 64502, "name": "Example Cloud" }
+      },
+      "outcome": "FOUND",
+      "expected": { "country": "DE", "region": "Hesse", "asn": "AS64502 Example Cloud", "vpn": "NO", "hosting": true }
+    },
+    {
+      "name": "a missing VPN flag leaves the status unknown",
+      "status": 200,
+      "body": { "ip": "203.0.113.8", "is_relay": false, "is_tor": false, "location": { "country": "NL" }, "asn": {} },
+      "outcome": "FOUND",
+      "expected": { "country": "NL", "region": null, "asn": null, "vpn": "UNKNOWN", "hosting": false }
+    },
+    {
+      "name": "an invalid key",
+      "status": 401,
+      "body": { "error": "invalid API key" },
+      "outcome": "REFUSED"
+    },
+    {
+      "name": "the monthly quota is used",
+      "status": 429,
+      "body": { "error": "this organization's quota is used until it resets" },
+      "outcome": "REFUSED"
+    },
+    {
+      "name": "an invalid address",
+      "status": 400,
+      "body": { "error": "invalid IP address" },
+      "outcome": "FAILED"
+    }
+  ]
+}
